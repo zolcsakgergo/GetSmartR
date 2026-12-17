@@ -23,6 +23,10 @@ pnpm dev     # dev harness
 
 A new kind of maths is an entry in `content/skills.json` (levels with `beta`, `limitMs` and generator `params`) plus a generator in `packages/core/src/generators.ts` or `exprgen.ts`. Expression trees and linear equations use exact rational arithmetic; `questionText` renders them in English or Hungarian. Questions can carry a `prefix` or `unit` for a future answer box, and code answers retain leading zeroes. `content/packs.json` maps the printed game packs to generated skill and level presets; the printed cards themselves are separate content. A new way to play implements the `Minigame` contract in `packages/core/src/minigames.ts`.
 
+## Shared table games
+
+Maths Conquest takes 2–5 distinct seat IDs, a host-held seed and a pack of at least 15 questions per difficulty for each seat. Call `legal` for the available choices and map moves; its `answer` entry signals that the seat may submit an answer value. Call `act` to reduce an action, `view` for one seat's question without its answer, `publicView` for the shared board, and `result` once the fifteenth round ends. Keep the reducer state and seed on the host: only the views are suitable for distribution. Packs may contain generated questions or compatible fixed cards. Shared games implement the `TableGame` contract in `packages/core/src/tablegame.ts`.
+
 ## Privacy rules
 
 No cookies, no `localStorage`, no network calls and no third-party requests from the engine. The only thing kept on a device is in `sessionStorage`, which the browser clears when the tab closes.
