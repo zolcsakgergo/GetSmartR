@@ -22,5 +22,19 @@
   "skill.times.tables2510": "A 2-es, 5-ös és 10-es szorzótábla",
   "skill.times.allto10": "Teljes szorzótábla 10 × 10-ig",
   "skill.div.facts": "Osztás a szorzótáblából",
-  "skill.missing.number": "Hiányzó szám"
+  "skill.missing.number": "Hiányzó szám",
+  "expr.half": "{x} fele",
+  "expr.double": "{x} kétszerese",
+  "expr.fracOf": "{x} {n}/{d} része",
+  "measure.squarePerimeter": "Egy négyzet oldala {a} cm. Mennyi a kerülete?",
+  "measure.rectanglePerimeter": "Egy téglalap oldalai {a} cm és {b} cm hosszúak. Mennyi a kerülete?",
+  "measure.triangleAngle": "Egy háromszög két szöge {a}° és {b}°. Mennyi a harmadik szög?",
+  "measure.straightAngle": "Egy egyenesszög egyik része {a}°. Mennyi a másik?",
+  "measure.metresToCm": "Hány centiméter {a} méter?",
+  "skill.expr.steps": "Műveletsorok",
+  "skill.expr.target": "Célértékes műveletsorok",
+  "skill.equation.linear": "Elsőfokú egyenletek",
+  "skill.fraction.of": "Egy szám törtrésze",
+  "skill.mental.halfdouble": "Felezés és duplázás",
+  "skill.measure": "Mértékegységek és mérés"
 }

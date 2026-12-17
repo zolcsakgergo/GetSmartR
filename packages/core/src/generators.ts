@@ -1,32 +1,8 @@
 import { getSkill } from "./catalog.ts";
-import { questionRng, type Rng } from "./prng.ts";
-import type { AnswerSpec, Catalog, LevelSpec, Question, QuestionBody } from "./types.ts";
-
-type Params = Record<string, unknown>;
-type Generator = (rng: Rng, p: Params) => { body: QuestionBody; answer: AnswerSpec };
-
-const num = (p: Params, key: string, fallback?: number): number => {
-  const v = p[key];
-  if (typeof v === "number") return v;
-  if (fallback !== undefined) return fallback;
-  throw new Error(`Level parameter ${key} is missing`);
-};
-const list = (p: Params, key: string): number[] => {
-  const v = p[key];
-  if (!Array.isArray(v) || v.length === 0) throw new Error(`Level parameter ${key} is missing`);
-  return v as number[];
-};
-
-const numberAnswer = (value: number): AnswerSpec => ({ kind: "number", value });
-
-/** Rejection sampling; every catalog level is checked by tests to succeed well inside the bound. */
-function sample<T>(attempts: number, make: () => T, accept: (v: T) => boolean): T {
-  for (let i = 0; i < attempts; i++) {
-    const v = make();
-    if (accept(v)) return v;
-  }
-  throw new Error("Generator could not satisfy its level constraints");
-}
+import { exprGenerators } from "./exprgen.ts";
+import { type Generator, list, num, numberAnswer, type Params, sample } from "./genutil.ts";
+import { questionRng } from "./prng.ts";
+import type { Catalog, LevelSpec, Question } from "./types.ts";
 
 /** A carry out of the units column, which is what "with carrying" asks for. */
 export const hasCarry = (a: number, b: number): boolean => (a % 10) + (b % 10) >= 10;
@@ -46,6 +22,7 @@ const modeOk = (mode: unknown, required: boolean, anywhere: boolean): boolean =>
 export const COMPARE_OPTIONS = ["<", "=", ">"];
 
 const generators: Record<string, Generator> = {
+  ...exprGenerators,
   compare(rng, p) {
     const max = num(p, "max");
     const closeBy = num(p, "closeBy", max);
@@ -140,11 +117,25 @@ export function generateQuestion(
   skillId: string,
   level: number,
   index: number,
+  /** Level parameters to override for this question, such as the `target` of expr.target. */
+  overrides: Params = {},
 ): Question {
   const skill = getSkill(catalog, skillId);
   const spec = levelSpec(catalog, skillId, level);
   const generate = generators[skill.gen];
   if (!generate) throw new Error(`Skill ${skillId} uses unknown generator ${skill.gen}`);
-  const { body, answer } = generate(questionRng(seed, skillId, level, index), spec.params);
-  return { ...body, skillId, level, index, timeLimitMs: spec.timeLimitMs, answer };
+  const { body, answer, unit, prefix } = generate(questionRng(seed, skillId, level, index), {
+    ...spec.params,
+    ...overrides,
+  });
+  return {
+    ...body,
+    skillId,
+    level,
+    index,
+    timeLimitMs: spec.timeLimitMs,
+    answer,
+    ...(unit === undefined ? {} : { unit }),
+    ...(prefix === undefined ? {} : { prefix }),
+  };
 }

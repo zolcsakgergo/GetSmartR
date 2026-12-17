@@ -475,6 +475,281 @@
           }
         }
       ]
+    },
+    {
+      "id": "expr.steps",
+      "gen": "expr.steps",
+      "grades": [2, 3, 4, 5, 6, 7, 8],
+      "prerequisites": [],
+      "warmup": false,
+      "levels": [
+        {
+          "beta": -2,
+          "limitMs": 45000,
+          "params": {
+            "max": 10,
+            "steps": 1
+          }
+        },
+        {
+          "beta": -1,
+          "limitMs": 45000,
+          "params": {
+            "max": 20,
+            "steps": 2
+          }
+        },
+        {
+          "beta": 0,
+          "limitMs": 45000,
+          "params": {
+            "max": 30,
+            "steps": 2,
+            "brackets": true
+          }
+        },
+        {
+          "beta": 1,
+          "limitMs": 45000,
+          "params": {
+            "max": 50,
+            "steps": 3,
+            "brackets": true,
+            "negatives": true
+          }
+        },
+        {
+          "beta": 2,
+          "limitMs": 45000,
+          "params": {
+            "max": 50,
+            "steps": 3,
+            "brackets": true,
+            "powers": true,
+            "negatives": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "expr.target",
+      "gen": "expr.target",
+      "grades": [2, 3, 4, 5, 6, 7, 8],
+      "prerequisites": [],
+      "warmup": false,
+      "levels": [
+        {
+          "beta": -2,
+          "limitMs": 45000,
+          "params": {
+            "max": 10
+          }
+        },
+        {
+          "beta": -1,
+          "limitMs": 45000,
+          "params": {
+            "max": 20
+          }
+        },
+        {
+          "beta": 0,
+          "limitMs": 45000,
+          "params": {
+            "max": 30
+          }
+        },
+        {
+          "beta": 1,
+          "limitMs": 45000,
+          "params": {
+            "max": 40
+          }
+        },
+        {
+          "beta": 2,
+          "limitMs": 45000,
+          "params": {
+            "max": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "equation.linear",
+      "gen": "equation.linear",
+      "grades": [5, 6, 7, 8],
+      "prerequisites": [],
+      "warmup": false,
+      "levels": [
+        {
+          "beta": -2,
+          "limitMs": 45000,
+          "params": {
+            "max": 4
+          }
+        },
+        {
+          "beta": -1,
+          "limitMs": 45000,
+          "params": {
+            "max": 6
+          }
+        },
+        {
+          "beta": 0,
+          "limitMs": 45000,
+          "params": {
+            "max": 8
+          }
+        },
+        {
+          "beta": 1,
+          "limitMs": 45000,
+          "params": {
+            "max": 10
+          }
+        },
+        {
+          "beta": 2,
+          "limitMs": 45000,
+          "params": {
+            "max": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "fraction.of",
+      "gen": "fraction.of",
+      "grades": [3, 4, 5, 6, 7, 8],
+      "prerequisites": [],
+      "warmup": false,
+      "levels": [
+        {
+          "beta": -2,
+          "limitMs": 45000,
+          "params": {
+            "maxDenominator": 3
+          }
+        },
+        {
+          "beta": -1,
+          "limitMs": 45000,
+          "params": {
+            "maxDenominator": 4
+          }
+        },
+        {
+          "beta": 0,
+          "limitMs": 45000,
+          "params": {
+            "maxDenominator": 5
+          }
+        },
+        {
+          "beta": 1,
+          "limitMs": 45000,
+          "params": {
+            "maxDenominator": 8
+          }
+        },
+        {
+          "beta": 2,
+          "limitMs": 45000,
+          "params": {
+            "maxDenominator": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "mental.halfdouble",
+      "gen": "mental.halfdouble",
+      "grades": [1, 2, 3, 4, 5],
+      "prerequisites": [],
+      "warmup": false,
+      "levels": [
+        {
+          "beta": -2,
+          "limitMs": 45000,
+          "params": {
+            "max": 10
+          }
+        },
+        {
+          "beta": -1,
+          "limitMs": 45000,
+          "params": {
+            "max": 20
+          }
+        },
+        {
+          "beta": 0,
+          "limitMs": 45000,
+          "params": {
+            "max": 50
+          }
+        },
+        {
+          "beta": 1,
+          "limitMs": 45000,
+          "params": {
+            "max": 100
+          }
+        },
+        {
+          "beta": 2,
+          "limitMs": 45000,
+          "params": {
+            "max": 200
+          }
+        }
+      ]
+    },
+    {
+      "id": "measure",
+      "gen": "measure",
+      "grades": [3, 4, 5, 6, 7, 8],
+      "prerequisites": [],
+      "warmup": false,
+      "levels": [
+        {
+          "beta": -2,
+          "limitMs": 45000,
+          "params": {
+            "max": 10
+          }
+        },
+        {
+          "beta": -1,
+          "limitMs": 45000,
+          "params": {
+            "max": 15
+          }
+        },
+        {
+          "beta": 0,
+          "limitMs": 45000,
+          "params": {
+            "max": 20
+          }
+        },
+        {
+          "beta": 1,
+          "limitMs": 45000,
+          "params": {
+            "max": 25
+          }
+        },
+        {
+          "beta": 2,
+          "limitMs": 45000,
+          "params": {
+            "max": 30
+          }
+        }
+      ]
     }
   ]
 }

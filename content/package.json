@@ -6,6 +6,7 @@
   "exports": {
     "./skills.json": "./skills.json",
     "./strings/*.json": "./strings/*.json",
-    "./wordproblems/*.json": "./wordproblems/*.json"
+    "./wordproblems/*.json": "./wordproblems/*.json",
+    "./packs.json": "./packs.json"
   }
 }

@@ -11,11 +11,22 @@ export function checkAnswer(answer: AnswerSpec, value: AnswerValue): boolean {
     case "truefalse":
       return typeof value === "boolean" && value === answer.value;
     case "fraction": {
-      if (typeof value !== "object" || Array.isArray(value) || !("n" in value)) return false;
+      if (value === null || typeof value !== "object" || Array.isArray(value) || !("n" in value))
+        return false;
       const { n, d } = value as { n: number; d: number };
-      // Equivalent fractions count: 2/4 is right for 1/2.
-      return d !== 0 && n * answer.d === answer.n * d;
+      if (
+        !Number.isSafeInteger(n) ||
+        !Number.isSafeInteger(d) ||
+        d === 0 ||
+        !Number.isSafeInteger(answer.n) ||
+        !Number.isSafeInteger(answer.d) ||
+        answer.d === 0
+      )
+        return false;
+      return BigInt(n) * BigInt(answer.d) === BigInt(answer.n) * BigInt(d);
     }
+    case "code":
+      return typeof value === "string" && value === answer.digits;
     case "ordering":
       return (
         Array.isArray(value) &&
@@ -25,6 +36,9 @@ export function checkAnswer(answer: AnswerSpec, value: AnswerValue): boolean {
   }
 }
 
+/** Printed cards and Hungarian keyboards give the true minus sign (U+2212); it reads as the hyphen-minus. */
+const minusToHyphen = (text: string): string => text.replaceAll("\u2212", "-");
+
 const INTEGER = /^-?\d+$/;
 const DECIMAL = /^-?\d+[.,]\d+$/;
 
@@ -33,7 +47,7 @@ const DECIMAL = /^-?\d+[.,]\d+$/;
  * Hungarian groups digits with spaces and so reads 1,000 as 1.0. Anything with other text is rejected.
  */
 export function parseNumber(text: string, locale: Locale): number | null {
-  let t = text.trim();
+  let t = minusToHyphen(text.trim());
   if (locale === "hu") t = t.replace(/(?<=\d)[\s  ](?=\d{3}\b)/g, "");
   if (locale === "en" && /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, "");
   if (INTEGER.test(t)) return Number(t);
@@ -41,13 +55,19 @@ export function parseNumber(text: string, locale: Locale): number | null {
   return null;
 }
 
-/** Reads "3/4" into a fraction; the denominator must not be zero. */
+/** Reads "3/4" or "-3/4" into a fraction. The sign belongs to the numerator; the denominator is positive. */
 export function parseFraction(text: string): { n: number; d: number } | null {
-  const m = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(text);
+  const m = /^\s*(-?)\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(minusToHyphen(text));
   if (!m) return null;
-  const n = Number(m[1]);
-  const d = Number(m[2]);
-  return d === 0 ? null : { n, d };
+  const n = Number(m[2]);
+  const d = Number(m[3]);
+  return d === 0 ? null : { n: m[1] ? -n : n, d };
+}
+
+/** Reads a vault code: digits only, as text, so leading zeros survive. Spaces around it are ignored. */
+export function parseCode(text: string): string | null {
+  const t = text.trim();
+  return /^\d+$/.test(t) ? t : null;
 }
 
 /** Turns typed text into a value for the answer kind, or null when it cannot be read. */
@@ -62,6 +82,8 @@ export function parseAnswer(
       return parseNumber(text, locale);
     case "fraction":
       return parseFraction(text);
+    case "code":
+      return parseCode(text);
     case "truefalse":
       return null;
     case "ordering": {
@@ -102,13 +124,18 @@ export function toChoiceQuestion(question: Question, rng: Rng): Question {
     case "missing":
       candidates.push(question.total, question.left + question.right);
       break;
+    case "expr":
+    case "equation":
+    case "measure":
+      candidates.push(-correct);
+      break;
     case "compare":
       return question;
   }
   candidates.push(correct + 1, correct - 1, correct + 10, correct - 10, correct + 2, correct - 2);
   const wrong: number[] = [];
   for (const c of candidates) {
-    if (c >= 0 && c !== correct && !wrong.includes(c)) wrong.push(c);
+    if ((c >= 0 || correct < 0) && c !== correct && !wrong.includes(c)) wrong.push(c);
     if (wrong.length === 3) break;
   }
   const options = rng.shuffle([correct, ...wrong]);

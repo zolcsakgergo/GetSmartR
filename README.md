@@ -21,7 +21,7 @@ pnpm dev     # dev harness
 
 ## Adding maths
 
-A new kind of maths is an entry in `content/skills.json` (levels with `beta`, `limitMs` and generator `params`) plus a generator in `packages/core/src/generators.ts`. A new way to play implements the `Minigame` contract in `packages/core/src/minigames.ts`.
+A new kind of maths is an entry in `content/skills.json` (levels with `beta`, `limitMs` and generator `params`) plus a generator in `packages/core/src/generators.ts` or `exprgen.ts`. Expression trees and linear equations use exact rational arithmetic; `questionText` renders them in English or Hungarian. Questions can carry a `prefix` or `unit` for a future answer box, and code answers retain leading zeroes. `content/packs.json` maps the printed game packs to generated skill and level presets; the printed cards themselves are separate content. A new way to play implements the `Minigame` contract in `packages/core/src/minigames.ts`.
 
 ## Privacy rules
 

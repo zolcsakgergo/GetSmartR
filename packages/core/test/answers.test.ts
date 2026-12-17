@@ -135,7 +135,9 @@ describe("choice of four", () => {
           throw new Error("expected choice");
         expect(new Set(choice.answer.options).size).toBe(4);
         expect(choice.answer.options[choice.answer.correct]).toBe(String(q.answer.value));
-        expect(choice.answer.options.every((o) => Number(o) >= 0)).toBe(true);
+        if (["add", "sub", "mul", "div", "missing"].includes(skill.gen)) {
+          expect(choice.answer.options.every((o) => Number(o) >= 0)).toBe(true);
+        }
       }),
       { numRuns: 1500 },
     );

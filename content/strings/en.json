@@ -22,5 +22,19 @@
   "skill.times.tables2510": "Times tables 2, 5 and 10",
   "skill.times.allto10": "All times tables to 10 × 10",
   "skill.div.facts": "Division facts",
-  "skill.missing.number": "Missing number"
+  "skill.missing.number": "Missing number",
+  "expr.half": "Half of {x}",
+  "expr.double": "Double {x}",
+  "expr.fracOf": "{n}/{d} of {x}",
+  "measure.squarePerimeter": "A square has side {a} cm. What is its perimeter?",
+  "measure.rectanglePerimeter": "A rectangle is {a} cm by {b} cm. What is its perimeter?",
+  "measure.triangleAngle": "Two angles of a triangle are {a}° and {b}°. What is the third angle?",
+  "measure.straightAngle": "One angle on a straight line is {a}°. What is the other angle?",
+  "measure.metresToCm": "How many centimetres are in {a} metres?",
+  "skill.expr.steps": "Expressions",
+  "skill.expr.target": "Target expressions",
+  "skill.equation.linear": "Linear equations",
+  "skill.fraction.of": "Fractions of a number",
+  "skill.mental.halfdouble": "Halves and doubles",
+  "skill.measure": "Measurements"
 }
