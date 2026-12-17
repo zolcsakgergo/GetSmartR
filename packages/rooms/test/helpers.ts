@@ -35,7 +35,7 @@ export function autoplay(p: PlayerSession, opts: { wrong?: boolean } = {}): () =
         const right = correct(q.answer);
         p.answer(opts.wrong ? (typeof right === "number" ? right + 1 : false) : right);
       }
-      await new Promise((r) => setTimeout(r, 40));
+      await new Promise((r) => setTimeout(r, 350));
     }
   };
   void loop();

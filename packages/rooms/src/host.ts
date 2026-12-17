@@ -40,6 +40,8 @@ export const COUNTDOWN_MS = 3000;
 /** After a round's nominal end, late answers are still welcome for this long. */
 export const END_GRACE_MS = 2000;
 export const MIN_ELAPSED_MS = 300;
+/** How early an answer may arrive, by the host's clock, and still count. */
+export const START_SLACK_MS = 500;
 /** Longest round-trip time the host will give a kid credit for when judging how long an answer took. */
 export const MAX_RTT_CREDIT_MS = 2000;
 
@@ -437,9 +439,13 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
     case "answer": {
       const round = s.round;
       const p = findBySlot(s, e.slot);
-      if (s.phase !== "round" || !round || !p || e.msg.roundId !== round.roundId) return same(s);
-      const next = applyAnswer(s, round, p.id, { index: e.msg.index, value: e.msg.value as AnswerValue, elapsedMs: e.msg.elapsedMs }, e.now);
-      return next ? same({ ...s, round: next }) : same(s);
+      // The kid's clock and the host's tick may disagree by a few hundred milliseconds about when the round began,
+      // and dropping the first answer would leave that kid's whole round out of step with the host.
+      const begun = s.phase === "round" || (s.phase === "countdown" && round !== null && e.now >= round.startAt - START_SLACK_MS);
+      if (!begun || !round || !p || e.msg.roundId !== round.roundId) return same(s);
+      const live = s.phase === "round" ? s : { ...s, phase: "round" as const };
+      const next = applyAnswer(live, round, p.id, { index: e.msg.index, value: e.msg.value as AnswerValue, elapsedMs: e.msg.elapsedMs }, e.now);
+      return next ? same({ ...live, round: next }) : same(s);
     }
     case "react": {
       const p = findBySlot(s, e.slot);

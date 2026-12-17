@@ -177,8 +177,15 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
       return same({ ...s, phase: "connecting" });
     case "leave":
       return same({ ...s, phase: "ended", endedReason: "left" });
-    case "peer":
-      return e.slot === 0 ? same({ ...s, hostAway: !e.up }) : same(s);
+    case "peer": {
+      if (e.slot !== 0) return same(s);
+      // The host came back (after a reload): knock again with the same token to take the seat back.
+      const back = e.up && s.id !== null;
+      return {
+        state: { ...s, hostAway: !e.up },
+        effects: back ? [{ type: "send", msg: hello(s.identity) }] : [],
+      };
+    }
     case "react":
       return { state: s, effects: [{ type: "send", msg: { type: "react", kind: e.kind } }] };
     case "tick": {

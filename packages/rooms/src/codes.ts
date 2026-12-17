@@ -35,3 +35,10 @@ export function randomToken(bytes = 16): string {
   crypto.getRandomValues(buf);
   return [...buf].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** Reads "#/join/CODE/KEY" (the fragment of a QR link). The key is never sent to any server. */
+export function parseJoinFragment(hash: string): { code: string; roomKey: string } | null {
+  const m = /^#\/join\/([^/]+)\/([A-Za-z0-9_-]{43})$/.exec(hash);
+  const code = m?.[1] ? normalizeRoomCode(m[1]) : null;
+  return code && m?.[2] ? { code, roomKey: m[2] } : null;
+}

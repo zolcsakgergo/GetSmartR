@@ -202,6 +202,9 @@ importers:
       '@getsmartr/memory':
         specifier: workspace:*
         version: link:../../packages/memory
+      '@getsmartr/rooms':
+        specifier: workspace:*
+        version: link:../../packages/rooms
 
   content: {}
 

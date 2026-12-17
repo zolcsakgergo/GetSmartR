@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { HostSession, MemoryNetwork, PlayerSession } from "../src/index.ts";
+import { HostSession, MemoryNetwork, PlayerSession, type RoundConfig } from "../src/index.ts";
 import { autoplay, until } from "./helpers.ts";
 
-const SPRINT = {
+const SPRINT: RoundConfig = {
   gameId: "sprint",
   skills: ["add.within10"],
   mode: "own-level",
   durationMs: 1500,
-} as const;
+};
 
 describe("a room on the in-memory relay", () => {
   it("lets kids in by link and by code, then runs a round with the same board everywhere", async () => {
