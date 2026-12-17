@@ -112,7 +112,8 @@ function currentLevel(state: GameState, skillId: string): number {
   const top = skill.levels.length - 1;
   if (config.gameId === "survival") {
     const every = config.levelEvery ?? DEFAULTS.levelEvery;
-    return Math.min(top, (state.startLevels[skillId] ?? 0) + Math.floor(state.right / every));
+    const progress = config.mode === "same-questions" ? state.index : state.right;
+    return Math.min(top, (state.startLevels[skillId] ?? 0) + Math.floor(progress / every));
   }
   if (config.mode === "own-level") return pickLevel(skill, ratingOf(state.learner, skillId).theta);
   return state.startLevels[skillId] ?? 0;

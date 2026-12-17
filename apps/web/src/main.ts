@@ -1,3 +1,4 @@
+import "./rooms.ts";
 import * as core from "@getsmartr/core";
 import { createBrowserMemory } from "@getsmartr/memory";
 

@@ -1,0 +1,670 @@
+import { type Catalog, defaultCatalog, type Locale, newLearner } from "@getsmartr/core";
+import type { BrowserMemory } from "@getsmartr/memory";
+import { generateRoomCode, normalizeRoomCode, randomToken } from "./codes.ts";
+import {
+  currentLobby,
+  type HostContext,
+  type HostEffect,
+  type HostEvent,
+  type HostSnapshot,
+  type HostState,
+  hostReduce,
+  newHostState,
+  type RoundConfig,
+  restoreHost,
+  snapshotHost,
+} from "./host.ts";
+import type { Levels } from "./levels.ts";
+import { generateAvatar, generateName } from "./names.ts";
+import {
+  newPlayerState,
+  type PlayerEffect,
+  type PlayerEvent,
+  type PlayerState,
+  playerReduce,
+} from "./player.ts";
+import {
+  BROADCAST,
+  HOST_SEND_BUDGET,
+  HOST_SLOT,
+  type HostMsg,
+  MAX_PLAYERS,
+  type PlayerMsg,
+  parseHostMsg,
+  parsePlayerMsg,
+  type Reaction,
+} from "./protocol.ts";
+import {
+  Counter,
+  deriveKxKey,
+  exportKey,
+  generateKx,
+  generateRoomKey,
+  importKey,
+  type KeyKind,
+  type KxKeyPair,
+  open,
+  ReplayGuard,
+  restoreKx,
+  seal,
+} from "./seal.ts";
+import { ConnectError, type Frame, type RoomConnector, type RoomLink } from "./transport.ts";
+
+/** The effectful shells around the pure reducers: sealing, transports, the clock and tab memory. */
+
+export interface Clock {
+  now(): number;
+}
+const systemClock: Clock = { now: () => Date.now() };
+
+type Listener<S> = (state: S) => void;
+
+export interface StoredHostRoom {
+  v: 1;
+  code: string;
+  hostToken: string;
+  roomKey: string;
+  kxPriv: JsonWebKey;
+  snapshot: HostSnapshot;
+}
+
+export interface HostOptions {
+  connector: RoomConnector;
+  catalog?: Catalog;
+  memory?: BrowserMemory;
+  clock?: Clock;
+  tickMs?: number;
+}
+
+const PERSIST_GAP_MS = 300;
+const REPLAY_GAP_MS = 60;
+/** Reactions go out as one frame per second, however many kids clapped. */
+const REACTION_GAP_MS = 1000;
+/** Roster changes within this window go out as one roster, since every roster is sealed once per kid. */
+const LOBBY_COALESCE_MS = 150;
+
+export class HostSession {
+  private state: HostState;
+  private readonly listeners = new Set<Listener<HostState>>();
+  private readonly ctx: HostContext;
+  private readonly guard = new ReplayGuard();
+  private readonly counter = new Counter();
+  /** Seats that joined by typed code and still talk under their pairwise key. */
+  private readonly pairwise = new Map<number, { key: CryptoKey; pub: string }>();
+  private queue: Promise<void> = Promise.resolve();
+  private readonly sentAt: number[] = [];
+  private persistedAt = 0;
+  private lobbyTimer: ReturnType<typeof setTimeout> | null = null;
+  private reactions: { id: string; kind: Reaction }[] = [];
+  private reactionsSentAt = 0;
+  private reactionTimer: ReturnType<typeof setTimeout> | null = null;
+  private persistTimer: ReturnType<typeof setTimeout> | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private closedLocally = false;
+
+  private constructor(
+    state: HostState,
+    private link: RoomLink,
+    private readonly roomKey: CryptoKey,
+    readonly roomKeyText: string,
+    private readonly kx: KxKeyPair,
+    private readonly hostToken: string,
+    private readonly opts: HostOptions,
+  ) {
+    this.state = state;
+    this.ctx = { catalog: opts.catalog ?? defaultCatalog };
+    this.attach(link);
+    this.timer = setInterval(
+      () => this.dispatch({ type: "tick", now: this.now() }),
+      opts.tickMs ?? 250,
+    );
+  }
+
+  /** Opens a new room under a fresh random code. */
+  static async create(opts: HostOptions): Promise<HostSession> {
+    const roomKey = await generateRoomKey();
+    const kx = await generateKx();
+    const hostToken = randomToken(16);
+    for (let attempt = 0; ; attempt++) {
+      const code = generateRoomCode();
+      try {
+        const link = await opts.connector.claim(code, hostToken, kx.pub);
+        const session = new HostSession(
+          newHostState(code),
+          link,
+          roomKey,
+          await exportKey(roomKey),
+          kx,
+          hostToken,
+          opts,
+        );
+        session.run({ type: "persist" });
+        return session;
+      } catch (e) {
+        if (!(e instanceof ConnectError && e.reason === "taken") || attempt >= 5) throw e;
+      }
+    }
+  }
+
+  /** Takes back the room saved in this tab. Returns null when there is nothing to resume or the room is gone. */
+  static async resume(opts: HostOptions): Promise<HostSession | null> {
+    const saved = opts.memory?.get("hostSnapshot") as StoredHostRoom | undefined;
+    if (saved?.v !== 1) return null;
+    const roomKey = await importKey(saved.roomKey);
+    const kx = await restoreKx(saved.kxPriv);
+    if (!roomKey || !kx) return null;
+    try {
+      const link = await opts.connector.claim(saved.code, saved.hostToken, kx.pub, true);
+      const ctx = { catalog: opts.catalog ?? defaultCatalog };
+      return new HostSession(
+        restoreHost(saved.snapshot, ctx),
+        link,
+        roomKey,
+        saved.roomKey,
+        kx,
+        saved.hostToken,
+        opts,
+      );
+    } catch (e) {
+      if (e instanceof ConnectError && e.reason !== "unreachable") {
+        opts.memory?.remove("hostSnapshot");
+        return null;
+      }
+      throw e;
+    }
+  }
+
+  get code(): string {
+    return this.state.code;
+  }
+  get current(): HostState {
+    return this.state;
+  }
+  subscribe(fn: Listener<HostState>): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+  /** The link a QR code carries. The key sits after #, which browsers never send to any server. */
+  joinLink(origin: string): string {
+    return `${origin}/#/join/${this.state.code}/${this.roomKeyText}`;
+  }
+
+  private now(): number {
+    return (this.opts.clock ?? systemClock).now();
+  }
+
+  admit = (id: string) => this.dispatch({ type: "admit", id, now: this.now() });
+  admitAll = () => this.dispatch({ type: "admitAll", now: this.now() });
+  decline = (id: string) => this.dispatch({ type: "decline", id, now: this.now() });
+  setLocked = (locked: boolean) => this.dispatch({ type: "setLocked", locked });
+  setAutoAdmit = (on: boolean) => this.dispatch({ type: "setAutoAdmit", on });
+  startRound = (config: RoundConfig, countdownMs?: number) =>
+    this.dispatch({
+      type: "start",
+      config,
+      seed: randomToken(8),
+      now: this.now(),
+      ...(countdownMs === undefined ? {} : { countdownMs }),
+    });
+  backToLobby = () => this.dispatch({ type: "toLobby", now: this.now() });
+
+  async endRoom(): Promise<void> {
+    this.dispatch({ type: "close", reason: "host-ended" });
+    await this.queue;
+  }
+
+  /** The page is going away but the room is not over: let go of the relay and keep the tab's snapshot for a resume. */
+  detach(): void {
+    this.stop();
+    this.link.close();
+  }
+
+  /** Resolves when everything queued so far has been sealed and sent. */
+  async flush(): Promise<void> {
+    await this.queue;
+  }
+
+  private attach(link: RoomLink): void {
+    this.link = link;
+    link.listen({
+      frame: (f) => void this.enqueue(() => this.onFrame(f)),
+      peer: (slot, up) => {
+        void this.enqueue(async () => {
+          if (up) {
+            this.guard.forget(slot);
+          } else {
+            this.pairwise.delete(slot);
+          }
+          this.dispatch({ type: "peer", slot, up, now: this.now() });
+        });
+      },
+      closed: (reason) => {
+        if (reason === "dropped" && !this.closedLocally) return void this.reconnect();
+        this.stop();
+        this.dispatch({
+          type: "close",
+          reason: reason === "dropped" ? "host-ended" : (reason as "time-limit" | "host-ended"),
+        });
+      },
+    });
+  }
+
+  private async reconnect(): Promise<void> {
+    for (let attempt = 0; attempt < 20 && !this.closedLocally; attempt++) {
+      await new Promise((r) => setTimeout(r, Math.min(500 * 2 ** attempt, 5000)));
+      try {
+        this.attach(
+          await this.opts.connector.claim(this.state.code, this.hostToken, this.kx.pub, true),
+        );
+        return;
+      } catch (e) {
+        if (e instanceof ConnectError && e.reason !== "unreachable") break;
+      }
+    }
+    this.stop();
+    this.dispatch({ type: "close", reason: "host-ended" });
+  }
+
+  private stop(): void {
+    this.closedLocally = true;
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    if (this.persistTimer) this.persistNow();
+    if (this.lobbyTimer) clearTimeout(this.lobbyTimer);
+    this.lobbyTimer = null;
+    if (this.reactionTimer) clearTimeout(this.reactionTimer);
+    this.reactionTimer = null;
+  }
+
+  private enqueue(job: () => Promise<void>): Promise<void> {
+    this.queue = this.queue.then(job).catch(() => {});
+    return this.queue;
+  }
+
+  private dispatch(event: HostEvent): void {
+    const step = hostReduce(this.state, event, this.ctx);
+    const changed = step.state !== this.state;
+    this.state = step.state;
+    for (const effect of step.effects) this.run(effect);
+    if (changed) for (const l of this.listeners) l(this.state);
+  }
+
+  /**
+   * Every accepted answer asks for a save so a reload loses almost nothing, but writing the whole room forty
+   * times a second would be wasteful: save at once, then at most every PERSIST_GAP_MS with the latest state.
+   */
+  private persistSoon(): void {
+    const gap = PERSIST_GAP_MS - (Date.now() - this.persistedAt);
+    if (gap <= 0) this.persistNow();
+    else this.persistTimer ??= setTimeout(() => this.persistNow(), gap);
+  }
+
+  private persistNow(): void {
+    if (this.persistTimer) clearTimeout(this.persistTimer);
+    this.persistTimer = null;
+    this.persistedAt = Date.now();
+    if (this.state.phase === "closed") return;
+    this.opts.memory?.set("hostSnapshot", {
+      v: 1,
+      code: this.state.code,
+      hostToken: this.hostToken,
+      roomKey: this.roomKeyText,
+      kxPriv: this.kx.privJwk,
+      snapshot: snapshotHost(this.state),
+    } satisfies StoredHostRoom);
+  }
+
+  private run(effect: HostEffect): void {
+    if (effect.type === "persist") {
+      this.persistSoon();
+    } else if (effect.type === "reaction") {
+      this.reactions.push({ id: effect.id, kind: effect.kind });
+      const wait = REACTION_GAP_MS - (Date.now() - this.reactionsSentAt);
+      if (wait <= 0) this.flushReactions();
+      else this.reactionTimer ??= setTimeout(() => this.flushReactions(), wait);
+    } else if (effect.type === "endRoom") {
+      if (this.persistTimer) clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+      void this.enqueue(async () => {
+        this.stop();
+        this.link.endRoom();
+        const saved = this.opts.memory?.get("hostSnapshot") as StoredHostRoom | undefined;
+        if (saved?.code === this.state.code && saved.hostToken === this.hostToken)
+          this.opts.memory?.remove("hostSnapshot");
+      });
+    } else if (effect.to === "all" && effect.msg.type === "lobby" && !effect.msg.restart) {
+      this.lobbyTimer ??= setTimeout(() => {
+        this.lobbyTimer = null;
+        if (this.state.phase !== "closed") this.fanOut(currentLobby(this.state));
+      }, LOBBY_COALESCE_MS);
+    } else if (effect.to === "all") {
+      this.fanOut(effect.msg);
+    } else {
+      void this.enqueue(() => this.sendTo(effect.to as number, effect.msg));
+    }
+  }
+
+  private flushReactions(): void {
+    if (this.reactionTimer) clearTimeout(this.reactionTimer);
+    this.reactionTimer = null;
+    this.reactionsSentAt = Date.now();
+    const items = this.reactions.splice(0, MAX_PLAYERS);
+    if (items.length > 0 && this.state.phase !== "closed")
+      this.fanOut({ type: "reactions", items });
+  }
+
+  private fanOut(message: HostMsg): void {
+    // A roster still waiting out its delay would otherwise arrive after a message that was caused later.
+    if (this.lobbyTimer && message.type !== "lobby") {
+      clearTimeout(this.lobbyTimer);
+      this.lobbyTimer = null;
+      this.fanOut(currentLobby(this.state));
+    }
+    const recipients = Object.values(this.state.players).filter(
+      (p) => p.admitted && p.slot !== null,
+    );
+    for (const recipient of recipients) {
+      const slot = recipient.slot as number;
+      let msg = message;
+      if (msg.type === "roundStart") {
+        const own = msg.playerLevels?.[recipient.id];
+        msg = { ...msg, playerLevels: own ? { [recipient.id]: own } : {} };
+      } else if (msg.type === "roundEnd") {
+        msg = {
+          ...msg,
+          results: msg.results.map((row) => {
+            if (row.id === recipient.id) return row;
+            const { levels: _private, ...publicRow } = row;
+            return publicRow;
+          }),
+        };
+      }
+      void this.enqueue(async () => {
+        const current = this.state.players[recipient.id];
+        if (current?.admitted && current.slot === slot) await this.sendTo(slot, msg);
+      });
+    }
+  }
+
+  /**
+   * Admitting a whole class sends a welcome and a roster to every kid at once; spreading the frames keeps the host
+   * under the relay's per-socket allowance instead of being disconnected for exceeding it.
+   */
+  private async paceSend(): Promise<void> {
+    for (;;) {
+      const now = Date.now();
+      while (this.sentAt.length > 0 && now - (this.sentAt[0] as number) >= 1000)
+        this.sentAt.shift();
+      if (this.sentAt.length < HOST_SEND_BUDGET) break;
+      await new Promise((resolve) =>
+        setTimeout(resolve, 1000 - (now - (this.sentAt[0] as number))),
+      );
+    }
+    this.sentAt.push(Date.now());
+  }
+
+  private async sendTo(to: number, msg: HostMsg): Promise<void> {
+    let key = this.roomKey;
+    let k: KeyKind = "r";
+    let out: HostMsg = msg;
+    const pw = this.pairwise.get(to);
+    if (pw) {
+      key = pw.key;
+      k = "p";
+      if (msg.type === "welcome") out = { ...msg, roomKey: this.roomKeyText };
+    }
+    const ct = await seal(key, { to, from: HOST_SLOT, k }, this.counter.next(), out);
+    await this.paceSend();
+    this.link.send({ to, k, ct });
+    // The room key has been handed over, so from here the kid speaks under it like everyone else.
+    if (pw && msg.type === "welcome") this.pairwise.delete(to);
+  }
+
+  private async onFrame(f: Frame): Promise<void> {
+    if (f.to !== HOST_SLOT || f.from === HOST_SLOT) return;
+    let key: CryptoKey | null = this.roomKey;
+    if (f.k === "p") {
+      if (!f.pub) return;
+      const known = this.pairwise.get(f.from);
+      if (known && known.pub === f.pub) key = known.key;
+      else {
+        key = await deriveKxKey(this.kx.priv, this.kx.pub, f.pub, this.kx.pub);
+        if (key) this.pairwise.set(f.from, { key, pub: f.pub });
+      }
+    }
+    if (!key) return;
+    const sealed = await open(key, { to: f.to, from: f.from, k: f.k }, f.ct);
+    if (!sealed || !this.guard.accept(f.from, sealed.c)) return;
+    const msg = parsePlayerMsg(sealed.m);
+    if (!msg) return;
+    const now = this.now();
+    switch (msg.type) {
+      case "hello":
+        return this.dispatch({ type: "knock", slot: f.from, hello: msg, now });
+      case "answer":
+        return this.dispatch({ type: "answer", slot: f.from, msg, now });
+      case "ping":
+        return this.dispatch({ type: "ping", slot: f.from, id: msg.id, rttMs: msg.rttMs, now });
+      case "react":
+        return this.dispatch({ type: "react", slot: f.from, kind: msg.kind, now });
+    }
+  }
+}
+
+export interface JoinOptions {
+  connector: RoomConnector;
+  /** Typed code or link code, any case. */
+  code: string;
+  /** The key from the link's fragment. Without it the join uses the typed-code key exchange. */
+  roomKey?: string;
+  locale?: Locale;
+  /** The name and avatar to knock with, from the preview the kid rerolled. Without them: this tab's saved ones, else new ones. */
+  identity?: { nickname: string; avatar: string };
+  catalog?: Catalog;
+  memory?: BrowserMemory;
+  clock?: Clock;
+  /** Starting levels, if this tab already knows the kid's level. */
+  levels?: Levels;
+  /** Pause between reconnect attempts; tests shorten it. */
+  retryMs?: number;
+}
+
+export class PlayerSession {
+  private state: PlayerState;
+  private readonly listeners = new Set<Listener<PlayerState>>();
+  private readonly ctx: { catalog: Catalog };
+  private readonly guard = new ReplayGuard();
+  private readonly counter = new Counter();
+  private key: CryptoKey | null = null;
+  private kx: KxKeyPair | null = null;
+  private pairKey: CryptoKey | null = null;
+  private link!: RoomLink;
+  private queue: Promise<void> = Promise.resolve();
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private leaving = false;
+  readonly code: string;
+
+  private constructor(
+    private readonly opts: JoinOptions,
+    code: string,
+    state: PlayerState,
+  ) {
+    this.state = state;
+    this.code = code;
+    this.ctx = { catalog: opts.catalog ?? defaultCatalog };
+  }
+
+  static async join(opts: JoinOptions): Promise<PlayerSession> {
+    const code = normalizeRoomCode(opts.code);
+    if (!code) throw new ConnectError("no-room");
+    const memory = opts.memory;
+    const locale = opts.locale ?? "en";
+    const savedToken = memory?.get("rejoinToken");
+    const [savedCode, token] = typeof savedToken === "string" ? savedToken.split(".") : [];
+    const identity = {
+      nickname:
+        opts.identity?.nickname ??
+        (memory?.get("name") as string | undefined) ??
+        generateName(locale),
+      avatar:
+        opts.identity?.avatar ?? (memory?.get("avatar") as string | undefined) ?? generateAvatar(),
+      token: savedCode === code && token ? token : randomToken(16),
+      levels: opts.levels ?? {},
+    };
+    const session = new PlayerSession(opts, code, newPlayerState(identity));
+    if (opts.roomKey) {
+      session.key = await importKey(opts.roomKey);
+      if (!session.key) throw new ConnectError("no-room");
+    }
+    await session.connect();
+    if (session.state.phase !== "ended")
+      session.timer = setInterval(
+        () => session.dispatch({ type: "tick", now: session.now() }),
+        100,
+      );
+    return session;
+  }
+
+  get current(): PlayerState {
+    return this.state;
+  }
+  subscribe(fn: Listener<PlayerState>): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+  private now(): number {
+    return (this.opts.clock ?? systemClock).now();
+  }
+
+  answer(
+    value: Parameters<typeof playerReduce>[1] extends infer E
+      ? E extends { type: "answer"; value: infer V }
+        ? V
+        : never
+      : never,
+  ): void {
+    this.dispatch({ type: "answer", value, now: this.now() });
+  }
+  react(kind: "clap" | "thumbsup" | "star" | "heart" | "laugh"): void {
+    this.dispatch({ type: "react", kind });
+  }
+  async flush(): Promise<void> {
+    await this.queue;
+  }
+  leave(): void {
+    this.dispatch({ type: "leave" });
+  }
+
+  private async connect(): Promise<void> {
+    const link = await this.opts.connector.join(this.code);
+    this.link = link;
+    if (!this.key) {
+      // Typed-code join: agree on a pairwise key with the host, and receive the room key under it.
+      if (!link.hostPub) throw new ConnectError("no-room");
+      this.kx = await generateKx();
+      this.pairKey = await deriveKxKey(this.kx.priv, this.kx.pub, link.hostPub, link.hostPub);
+    }
+    link.listen({
+      frame: (f) => void this.enqueue(() => this.onFrame(f)),
+      peer: (slot, up) => {
+        if (slot === HOST_SLOT && up) this.guard.forget(slot);
+        this.dispatch({ type: "peer", slot, up });
+      },
+      closed: (reason) => {
+        if (reason === "dropped" && !this.leaving) return void this.reconnect();
+        this.dispatch({
+          type: "host",
+          msg: { type: "closed", reason: reason === "dropped" ? "host-gone" : reason },
+          now: this.now(),
+        });
+      },
+    });
+    this.dispatch({ type: "linkUp", now: this.now() });
+  }
+
+  private async reconnect(): Promise<void> {
+    this.dispatch({ type: "linkDown" });
+    for (let attempt = 0; attempt < 30 && !this.leaving; attempt++) {
+      await new Promise((r) =>
+        setTimeout(r, this.opts.retryMs ?? Math.min(500 * 2 ** attempt, 5000)),
+      );
+      try {
+        await this.connect();
+        return;
+      } catch (e) {
+        if (e instanceof ConnectError && e.reason !== "unreachable") break;
+      }
+    }
+    this.dispatch({ type: "host", msg: { type: "closed", reason: "host-gone" }, now: this.now() });
+  }
+
+  private enqueue(job: () => Promise<void>): Promise<void> {
+    this.queue = this.queue.then(job).catch(() => {});
+    return this.queue;
+  }
+
+  private dispatch(event: PlayerEvent): void {
+    const identityToken = this.state.identity.token;
+    const step = playerReduce(this.state, event, this.ctx);
+    const changed = step.state !== this.state;
+    this.state = step.state;
+    if (this.state.phase === "ended" && !this.leaving) {
+      this.leaving = true;
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+      this.key = null;
+      this.pairKey = null;
+      this.kx = null;
+      const token = this.opts.memory?.get("rejoinToken");
+      if (token === `${this.code}.${identityToken}`) this.opts.memory?.remove("rejoinToken");
+      this.link.close();
+    }
+    for (const effect of step.effects) this.run(effect);
+    if (changed) for (const l of this.listeners) l(this.state);
+  }
+
+  private run(effect: PlayerEffect): void {
+    if (effect.type === "persist") {
+      const m = this.opts.memory;
+      if (!m) return;
+      m.set("name", this.state.identity.nickname);
+      m.set("avatar", this.state.identity.avatar);
+      if (this.state.id) m.set("rejoinToken", `${this.code}.${this.state.identity.token}`);
+      return;
+    }
+    const replay = effect.msg.type === "answer" && effect.msg.replay === true;
+    void this.enqueue(async () => {
+      // The relay drops a kid past 20 frames a second, and a long round's replay would otherwise go out at once.
+      if (replay) await new Promise((r) => setTimeout(r, REPLAY_GAP_MS));
+      await this.send(effect.msg);
+    });
+  }
+
+  private async send(msg: PlayerMsg): Promise<void> {
+    const slot = this.link.slot;
+    const pairwise = this.key === null;
+    const key = pairwise ? this.pairKey : this.key;
+    if (!key) return;
+    const k: KeyKind = pairwise ? "p" : "r";
+    const ct = await seal(key, { to: HOST_SLOT, from: slot, k }, this.counter.next(), msg);
+    this.link.send({ to: HOST_SLOT, k, ...(pairwise && this.kx ? { pub: this.kx.pub } : {}), ct });
+  }
+
+  private async onFrame(f: Frame): Promise<void> {
+    if (f.from !== HOST_SLOT || (f.to !== this.link.slot && f.to !== BROADCAST)) return;
+    const key = f.k === "p" ? this.pairKey : this.key;
+    if (!key) return;
+    const sealed = await open(key, { to: f.to, from: f.from, k: f.k }, f.ct);
+    if (!sealed || !this.guard.accept(f.from, sealed.c)) return;
+    const msg = parseHostMsg(sealed.m);
+    if (!msg) return;
+    if (msg.type === "welcome" && msg.roomKey && this.key === null) {
+      const key2 = await importKey(msg.roomKey);
+      if (!key2) return;
+      this.key = key2;
+    }
+    this.dispatch({ type: "host", msg, now: this.now() });
+  }
+}
+
+export { newLearner };
