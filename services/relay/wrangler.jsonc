@@ -1,0 +1,13 @@
+{
+  "name": "getsmartr-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Nothing about a room is worth keeping, so there is nothing to observe: no logs, no traces.
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO"] }],
+  "vars": {
+    // Comma-separated origins allowed to open a socket. Empty allows any, for local development.
+    "ALLOWED_ORIGINS": ""
+  }
+}

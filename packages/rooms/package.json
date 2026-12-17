@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./hub": "./src/hub.ts"
+    "./hub": "./src/hub.ts",
+    "./codes": "./src/codes.ts"
   },
   "dependencies": {
     "@getsmartr/content": "workspace:*",
