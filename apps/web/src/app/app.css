@@ -154,7 +154,7 @@ h2 {
   justify-content: center;
   gap: 16px;
   min-height: 260px;
-  padding: 32px 24px;
+  padding: 60px 24px 32px;
   transform: rotate(-1.5deg);
 }
 @media (min-width: 900px) {
