@@ -1,0 +1,34 @@
+{
+  // One Worker serves the whole site: the built pages as static assets and the study-room relay under /arena.
+  // Nothing here is deployed by hand; see docs/deploying.md.
+  "name": "getsmartr",
+  "main": "services/relay/src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Nothing about a room is worth keeping, so there is nothing to observe: no logs, no traces.
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "apps/web/dist",
+    // Files that exist are answered from the assets without running code. A path with no file, such as
+    // /favicon.ico, still reaches the Worker, which answers 404 and counts as a Worker request.
+    "run_worker_first": ["/arena/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }],
+    // A deploy waits up to 3 hours (the longest a room lives) before replacing running rooms, so they can
+    // finish on their own code. Cloudflare applies this best effort: a room is lost if its object restarts first.
+    "code_update_strategy": { "mode": "deferred", "max_delay": 10800 }
+  },
+  // The free plan only allows SQLite-backed classes. The relay never calls the storage API.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO"] }],
+  "vars": {
+    // Comma-separated origins allowed to open a socket besides the page's own origin. Empty is the deployed value.
+    "ALLOWED_ORIGINS": ""
+  },
+  // Each pull request gets its own Preview. Bindings and variables are not inherited, so the Durable Object
+  // binding is repeated: a Preview gets its own namespace and so its own rooms.
+  "previews": {
+    "observability": { "enabled": false },
+    "vars": { "ALLOWED_ORIGINS": "" },
+    "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }] }
+  }
+}
