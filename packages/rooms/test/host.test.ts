@@ -442,6 +442,69 @@ describe("host: a round", () => {
     expect(r.state.phase).toBe("results");
   });
 
+  it("ranks a Race by who reached the target first, even when a later finisher scored more", () => {
+    const r = new Run();
+    r.lobby();
+    r.start({
+      gameId: "race",
+      skills: ["add.within10"],
+      mode: "own-level",
+      durationMs: 120_000,
+      target: 1,
+    });
+    const play = (slot: number, id: string, ms: number) => {
+      const g = r.state.round?.games[id];
+      const step = minigames.race.next(g as never);
+      if (step.done) throw new Error("finished");
+      r.now += ms;
+      r.send({
+        type: "answer",
+        slot,
+        msg: {
+          type: "answer",
+          roundId: 1,
+          index: 0,
+          value: correct(step.question.answer),
+          elapsedMs: ms,
+        },
+        now: r.now,
+      });
+    };
+    play(2, "p2", 2500);
+    play(1, "p1", 400);
+    r.sent();
+    r.send({ type: "tick", now: r.now });
+    const end = r.sent().find((e) => e.type === "send" && e.msg.type === "roundEnd");
+    if (end?.type !== "send" || end.msg.type !== "roundEnd") throw new Error("no results");
+    const [first, second] = end.msg.results;
+    expect(first).toMatchObject({ id: "p2", rank: 1 });
+    expect(second).toMatchObject({ id: "p1", rank: 2 });
+    expect((second?.score ?? 0) > (first?.score ?? 0)).toBe(true);
+  });
+
+  it("ignores a first answer that reaches the host after the round's deadline", () => {
+    const r = new Run();
+    r.lobby();
+    r.start();
+    const round = r.state.round;
+    const g = round?.games.p1 as never;
+    const step = minigames.sprint.next(g);
+    if (step.done) throw new Error("no question");
+    r.send({
+      type: "answer",
+      slot: 1,
+      msg: {
+        type: "answer",
+        roundId: 1,
+        index: 0,
+        value: correct(step.question.answer),
+        elapsedMs: 500,
+      },
+      now: round?.endsAt as number,
+    });
+    expect(r.state.round?.games.p1?.index).toBe(0);
+  });
+
   it("goes back to the lobby after results and lets a new round start", () => {
     const r = new Run();
     r.lobby();

@@ -87,6 +87,8 @@ export interface RoundRun {
   /** Every accepted answer, so a reload can replay them. */
   log: Record<string, LoggedAnswer[]>;
   lastAnswerAt: Record<string, number>;
+  /** When the host received the answer that reached a Race target; the earliest wins regardless of points. */
+  finishedAt?: Record<string, number>;
   dirty: boolean;
   lastBoardAt: number | null;
 }
@@ -377,8 +379,13 @@ function applyAnswer(
   const elapsed = clampElapsed(a.elapsedMs, since, s.players[playerId]?.rttMs ?? 0);
   const out = game.answer(state, step.question, a.value, elapsed);
   if (!out.outcome) return null;
+  const reachedTarget =
+    round.config.gameId === "race" &&
+    round.finishedAt?.[playerId] === undefined &&
+    game.result(out.state).finished;
   return {
     ...round,
+    finishedAt: reachedTarget ? { ...round.finishedAt, [playerId]: arrivedAt } : round.finishedAt,
     games: { ...round.games, [playerId]: out.state },
     log: {
       ...round.log,
@@ -401,6 +408,22 @@ function boardMsg(s: HostState, round: RoundRun): HostMsg {
       }),
     ),
   };
+}
+
+/** Race to N is won by whoever reaches the target first; everyone else is ranked by points beneath them. */
+function rankResults(
+  round: RoundRun,
+  results: readonly { id: string; result: { score: number } }[],
+): { id: string; rank: number }[] {
+  const at = round.finishedAt ?? {};
+  const winners = results
+    .filter((r) => at[r.id] !== undefined)
+    .sort((a, b) => (at[a.id] as number) - (at[b.id] as number) || b.result.score - a.result.score)
+    .map((r, i) => ({ id: r.id, rank: i + 1 }));
+  const rest = rankScores(
+    results.filter((r) => at[r.id] === undefined).map((r) => ({ id: r.id, score: r.result.score })),
+  ).map((r) => ({ id: r.id, rank: r.rank + winners.length }));
+  return [...winners, ...rest];
 }
 
 function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
@@ -430,7 +453,7 @@ function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
       previousScore: r.result.score,
     };
   }
-  const ranked = rankScores(results.map((r) => ({ id: r.id, score: r.result.score })));
+  const ranked = rankResults(round, results);
   const rankOf = new Map(ranked.map((r) => [r.id, r.rank]));
   const rows: ResultRow[] = results
     .map((r) => ({
@@ -483,12 +506,14 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
         const { [e.id]: _game, ...games } = round.games;
         const { [e.id]: _log, ...log } = round.log;
         const { [e.id]: _last, ...lastAnswerAt } = round.lastAnswerAt;
+        const { [e.id]: _fin, ...finishedAt } = round.finishedAt ?? {};
         round = {
           ...round,
           participants: round.participants.filter((id) => id !== e.id),
           games,
           log,
           lastAnswerAt,
+          finishedAt,
           dirty: true,
         };
       }
@@ -520,6 +545,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
         s.phase === "round" ||
         (s.phase === "countdown" && round !== null && e.now >= round.startAt - START_SLACK_MS);
       if (!begun || !round || !p || e.msg.roundId !== round.roundId) return same(s);
+      if (e.now >= round.endsAt) return same(s);
       const live = s.phase === "round" ? s : { ...s, phase: "round" as const };
       const next = applyAnswer(
         live,
