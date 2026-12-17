@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 import { type Capture, findLeaks, leftovers, record, type Secrets } from "./support/privacy.ts";
 import { autoplay, device, playerState } from "./support/room.ts";
 
-const WEB = "http://localhost:5199";
-const RELAY = "ws://localhost:8787";
+const PORT = process.env.GSR_E2E_PORT ?? "8787";
+const WEB = `http://localhost:${PORT}`;
+const RELAY = `ws://localhost:${PORT}`;
 const OWN_ORIGINS = [WEB, RELAY];
 
 const emptyCapture = (): Capture => ({ requestUrls: [], sockets: [] });
@@ -59,7 +60,7 @@ test("a whole session puts no name, answer or key in plain text, calls nobody el
 
   // Something actually crossed the wire, so an empty capture cannot pass.
   expect(capture.sockets).toHaveLength(3);
-  expect(capture.sockets.every((s) => s.url.startsWith(`${RELAY}/room/${code}?`))).toBe(true);
+  expect(capture.sockets.every((s) => s.url.startsWith(`${RELAY}/arena/room/${code}?`))).toBe(true);
   expect(capture.sockets.flatMap((s) => s.frames).length).toBeGreaterThan(50);
   expect(findLeaks(capture, secrets)).toEqual([]);
 
@@ -87,21 +88,23 @@ test("the leak check can fail: a nickname sent in plain text, and a request to a
 }) => {
   const capture = emptyCapture();
   const d = await device(browser, "/", (p) => record(p, capture));
-  await d.page.evaluate(async () => {
-    const ws = new WebSocket("ws://localhost:8787/room/ABCDEF?role=player");
+  await d.page.evaluate(async (relay) => {
+    const ws = new WebSocket(`${relay}/arena/room/ABCDEF?role=player`);
     await new Promise((r) => {
       ws.onclose = r;
       ws.onopen = () => {
         ws.send(JSON.stringify({ t: "frame", to: 0, nickname: "Brave Otter" }));
       };
     });
-  });
+  }, RELAY);
   const leaks = findLeaks(capture, { words: ["Brave Otter"], origins: OWN_ORIGINS });
-  expect(leaks.some((l) => l.includes("Brave Otter"))).toBe(true);
-  expect(leaks.some((l) => l.includes('"nickname"'))).toBe(true);
+  // The word itself must be caught in the frame, not only reported inside the field-name message.
+  expect(leaks.some((l) => l.startsWith('"Brave Otter" appears in plain text'))).toBe(true);
+  // A separate detector: the frame is also caught for carrying a protocol field name in plain text.
+  expect(leaks.some((l) => l.startsWith('plain protocol field "nickname" in:'))).toBe(true);
 
   const posted: Capture = {
-    requestUrls: ["http://localhost:5199/log?who=Brave%20Otter"],
+    requestUrls: [`${WEB}/log?who=Brave%20Otter`],
     requestBodies: ["answer=42 Swift Panda"],
     sockets: [],
   };
