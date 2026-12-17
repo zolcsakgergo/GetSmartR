@@ -91,7 +91,7 @@ describe("host: removing a player", () => {
     const r = new Run();
     r.lobby();
     r.start();
-    r.send({ type: "decline", id: "p1" });
+    r.send({ type: "decline", id: "p1", now: r.now });
     expect(r.state.round?.participants).toEqual(["p2"]);
     expect(r.state.round?.games.p1).toBeUndefined();
     expect(r.state.round?.log.p1).toBeUndefined();
