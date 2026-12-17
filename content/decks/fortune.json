@@ -1,0 +1,3152 @@
+[
+  {
+    "id": "CORAL • LOW • 01",
+    "question": "7 + 4",
+    "printedAnswer": "11",
+    "questionHu": "7 + 4",
+    "answerHu": "11"
+  },
+  {
+    "id": "CORAL • LOW • 02",
+    "question": "6 − 1",
+    "printedAnswer": "5",
+    "questionHu": "6 − 1",
+    "answerHu": "5"
+  },
+  {
+    "id": "CORAL • LOW • 03",
+    "question": "5 × 4",
+    "printedAnswer": "20",
+    "questionHu": "5 · 4",
+    "answerHu": "20"
+  },
+  {
+    "id": "CORAL • LOW • 04",
+    "question": "4 + 4",
+    "printedAnswer": "8",
+    "questionHu": "4 + 4",
+    "answerHu": "8"
+  },
+  {
+    "id": "CORAL • LOW • 05",
+    "question": "33 − 9",
+    "printedAnswer": "24",
+    "questionHu": "33 − 9",
+    "answerHu": "24"
+  },
+  {
+    "id": "CORAL • LOW • 06",
+    "question": "6 × 1",
+    "printedAnswer": "6",
+    "questionHu": "6 · 1",
+    "answerHu": "6"
+  },
+  {
+    "id": "CORAL • LOW • 07",
+    "question": "8 + 9",
+    "printedAnswer": "17",
+    "questionHu": "8 + 9",
+    "answerHu": "17"
+  },
+  {
+    "id": "CORAL • LOW • 08",
+    "question": "23 − 8",
+    "printedAnswer": "15",
+    "questionHu": "23 − 8",
+    "answerHu": "15"
+  },
+  {
+    "id": "CORAL • LOW • 09",
+    "question": "10 × 3",
+    "printedAnswer": "30",
+    "questionHu": "10 · 3",
+    "answerHu": "30"
+  },
+  {
+    "id": "CORAL • LOW • 10",
+    "question": "2 + 10",
+    "printedAnswer": "12",
+    "questionHu": "2 + 10",
+    "answerHu": "12"
+  },
+  {
+    "id": "CORAL • MEDIUM • 01",
+    "question": "15 + 7",
+    "printedAnswer": "22",
+    "questionHu": "15 + 7",
+    "answerHu": "22"
+  },
+  {
+    "id": "CORAL • MEDIUM • 02",
+    "question": "43 − 15",
+    "printedAnswer": "28",
+    "questionHu": "43 − 15",
+    "answerHu": "28"
+  },
+  {
+    "id": "CORAL • MEDIUM • 03",
+    "question": "4 × 1",
+    "printedAnswer": "4",
+    "questionHu": "4 · 1",
+    "answerHu": "4"
+  },
+  {
+    "id": "CORAL • MEDIUM • 04",
+    "question": "36 + 24",
+    "printedAnswer": "60",
+    "questionHu": "36 + 24",
+    "answerHu": "60"
+  },
+  {
+    "id": "CORAL • MEDIUM • 05",
+    "question": "32 − 22",
+    "printedAnswer": "10",
+    "questionHu": "32 − 22",
+    "answerHu": "10"
+  },
+  {
+    "id": "CORAL • MEDIUM • 06",
+    "question": "14 × 2",
+    "printedAnswer": "28",
+    "questionHu": "14 · 2",
+    "answerHu": "28"
+  },
+  {
+    "id": "CORAL • MEDIUM • 07",
+    "question": "15 + 13",
+    "printedAnswer": "28",
+    "questionHu": "15 + 13",
+    "answerHu": "28"
+  },
+  {
+    "id": "CORAL • MEDIUM • 08",
+    "question": "36 − 16",
+    "printedAnswer": "20",
+    "questionHu": "36 − 16",
+    "answerHu": "20"
+  },
+  {
+    "id": "CORAL • MEDIUM • 09",
+    "question": "6 × 3",
+    "printedAnswer": "18",
+    "questionHu": "6 · 3",
+    "answerHu": "18"
+  },
+  {
+    "id": "CORAL • MEDIUM • 10",
+    "question": "32 + 13",
+    "printedAnswer": "45",
+    "questionHu": "32 + 13",
+    "answerHu": "45"
+  },
+  {
+    "id": "CORAL • HIGH • 01",
+    "question": "41 + 6 − 1",
+    "printedAnswer": "46",
+    "questionHu": "41 + 6 − 1",
+    "answerHu": "46"
+  },
+  {
+    "id": "CORAL • HIGH • 02",
+    "question": "(17 + 2) × 4",
+    "printedAnswer": "76",
+    "questionHu": "(17 + 2) · 4",
+    "answerHu": "76"
+  },
+  {
+    "id": "CORAL • HIGH • 03",
+    "question": "32 ÷ 4 + 5",
+    "printedAnswer": "13",
+    "questionHu": "32 : 4 + 5",
+    "answerHu": "13"
+  },
+  {
+    "id": "CORAL • HIGH • 04",
+    "question": "29 + 9 − 8",
+    "printedAnswer": "30",
+    "questionHu": "29 + 9 − 8",
+    "answerHu": "30"
+  },
+  {
+    "id": "CORAL • HIGH • 05",
+    "question": "(2 + 8) × 1",
+    "printedAnswer": "10",
+    "questionHu": "(2 + 8) · 1",
+    "answerHu": "10"
+  },
+  {
+    "id": "CORAL • HIGH • 06",
+    "question": "32 ÷ 4 + 6",
+    "printedAnswer": "14",
+    "questionHu": "32 : 4 + 6",
+    "answerHu": "14"
+  },
+  {
+    "id": "CORAL • HIGH • 07",
+    "question": "41 + 2 − 8",
+    "printedAnswer": "35",
+    "questionHu": "41 + 2 − 8",
+    "answerHu": "35"
+  },
+  {
+    "id": "CORAL • HIGH • 08",
+    "question": "(7 + 8) × 2",
+    "printedAnswer": "30",
+    "questionHu": "(7 + 8) · 2",
+    "answerHu": "30"
+  },
+  {
+    "id": "CORAL • HIGH • 09",
+    "question": "44 ÷ 4 + 5",
+    "printedAnswer": "16",
+    "questionHu": "44 : 4 + 5",
+    "answerHu": "16"
+  },
+  {
+    "id": "CORAL • HIGH • 10",
+    "question": "29 + 5 − 3",
+    "printedAnswer": "31",
+    "questionHu": "29 + 5 − 3",
+    "answerHu": "31"
+  },
+  {
+    "id": "LIME • LOW • 01",
+    "question": "1 + 7",
+    "printedAnswer": "8",
+    "questionHu": "1 + 7",
+    "answerHu": "8"
+  },
+  {
+    "id": "LIME • LOW • 02",
+    "question": "26 − 3",
+    "printedAnswer": "23",
+    "questionHu": "26 − 3",
+    "answerHu": "23"
+  },
+  {
+    "id": "LIME • LOW • 03",
+    "question": "9 × 4",
+    "printedAnswer": "36",
+    "questionHu": "9 · 4",
+    "answerHu": "36"
+  },
+  {
+    "id": "LIME • LOW • 04",
+    "question": "11 + 3",
+    "printedAnswer": "14",
+    "questionHu": "11 + 3",
+    "answerHu": "14"
+  },
+  {
+    "id": "LIME • LOW • 05",
+    "question": "30 − 4",
+    "printedAnswer": "26",
+    "questionHu": "30 − 4",
+    "answerHu": "26"
+  },
+  {
+    "id": "LIME • LOW • 06",
+    "question": "1 × 5",
+    "printedAnswer": "5",
+    "questionHu": "1 · 5",
+    "answerHu": "5"
+  },
+  {
+    "id": "LIME • LOW • 07",
+    "question": "11 + 6",
+    "printedAnswer": "17",
+    "questionHu": "11 + 6",
+    "answerHu": "17"
+  },
+  {
+    "id": "LIME • LOW • 08",
+    "question": "26 − 6",
+    "printedAnswer": "20",
+    "questionHu": "26 − 6",
+    "answerHu": "20"
+  },
+  {
+    "id": "LIME • LOW • 09",
+    "question": "8 × 1",
+    "printedAnswer": "8",
+    "questionHu": "8 · 1",
+    "answerHu": "8"
+  },
+  {
+    "id": "LIME • LOW • 10",
+    "question": "5 + 1",
+    "printedAnswer": "6",
+    "questionHu": "5 + 1",
+    "answerHu": "6"
+  },
+  {
+    "id": "LIME • MEDIUM • 01",
+    "question": "32 + 22",
+    "printedAnswer": "54",
+    "questionHu": "32 + 22",
+    "answerHu": "54"
+  },
+  {
+    "id": "LIME • MEDIUM • 02",
+    "question": "29 − 19",
+    "printedAnswer": "10",
+    "questionHu": "29 − 19",
+    "answerHu": "10"
+  },
+  {
+    "id": "LIME • MEDIUM • 03",
+    "question": "8 × 6",
+    "printedAnswer": "48",
+    "questionHu": "8 · 6",
+    "answerHu": "48"
+  },
+  {
+    "id": "LIME • MEDIUM • 04",
+    "question": "34 + 10",
+    "printedAnswer": "44",
+    "questionHu": "34 + 10",
+    "answerHu": "44"
+  },
+  {
+    "id": "LIME • MEDIUM • 05",
+    "question": "48 − 13",
+    "printedAnswer": "35",
+    "questionHu": "48 − 13",
+    "answerHu": "35"
+  },
+  {
+    "id": "LIME • MEDIUM • 06",
+    "question": "10 × 1",
+    "printedAnswer": "10",
+    "questionHu": "10 · 1",
+    "answerHu": "10"
+  },
+  {
+    "id": "LIME • MEDIUM • 07",
+    "question": "37 + 11",
+    "printedAnswer": "48",
+    "questionHu": "37 + 11",
+    "answerHu": "48"
+  },
+  {
+    "id": "LIME • MEDIUM • 08",
+    "question": "40 − 14",
+    "printedAnswer": "26",
+    "questionHu": "40 − 14",
+    "answerHu": "26"
+  },
+  {
+    "id": "LIME • MEDIUM • 09",
+    "question": "1 × 4",
+    "printedAnswer": "4",
+    "questionHu": "1 · 4",
+    "answerHu": "4"
+  },
+  {
+    "id": "LIME • MEDIUM • 10",
+    "question": "19 + 29",
+    "printedAnswer": "48",
+    "questionHu": "19 + 29",
+    "answerHu": "48"
+  },
+  {
+    "id": "LIME • HIGH • 01",
+    "question": "30 + 5 − 1",
+    "printedAnswer": "34",
+    "questionHu": "30 + 5 − 1",
+    "answerHu": "34"
+  },
+  {
+    "id": "LIME • HIGH • 02",
+    "question": "(25 + 2) × 5",
+    "printedAnswer": "135",
+    "questionHu": "(25 + 2) · 5",
+    "answerHu": "135"
+  },
+  {
+    "id": "LIME • HIGH • 03",
+    "question": "44 ÷ 4 + 6",
+    "printedAnswer": "17",
+    "questionHu": "44 : 4 + 6",
+    "answerHu": "17"
+  },
+  {
+    "id": "LIME • HIGH • 04",
+    "question": "38 + 2 − 1",
+    "printedAnswer": "39",
+    "questionHu": "38 + 2 − 1",
+    "answerHu": "39"
+  },
+  {
+    "id": "LIME • HIGH • 05",
+    "question": "(6 + 8) × 4",
+    "printedAnswer": "56",
+    "questionHu": "(6 + 8) · 4",
+    "answerHu": "56"
+  },
+  {
+    "id": "LIME • HIGH • 06",
+    "question": "44 ÷ 4 + 7",
+    "printedAnswer": "18",
+    "questionHu": "44 : 4 + 7",
+    "answerHu": "18"
+  },
+  {
+    "id": "LIME • HIGH • 07",
+    "question": "48 + 9 − 2",
+    "printedAnswer": "55",
+    "questionHu": "48 + 9 − 2",
+    "answerHu": "55"
+  },
+  {
+    "id": "LIME • HIGH • 08",
+    "question": "(11 + 13) × 1",
+    "printedAnswer": "24",
+    "questionHu": "(11 + 13) · 1",
+    "answerHu": "24"
+  },
+  {
+    "id": "LIME • HIGH • 09",
+    "question": "44 ÷ 4 + 1",
+    "printedAnswer": "12",
+    "questionHu": "44 : 4 + 1",
+    "answerHu": "12"
+  },
+  {
+    "id": "LIME • HIGH • 10",
+    "question": "37 + 7 − 2",
+    "printedAnswer": "42",
+    "questionHu": "37 + 7 − 2",
+    "answerHu": "42"
+  },
+  {
+    "id": "SKY • LOW • 01",
+    "question": "10 + 2",
+    "printedAnswer": "12",
+    "questionHu": "10 + 2",
+    "answerHu": "12"
+  },
+  {
+    "id": "SKY • LOW • 02",
+    "question": "28 − 9",
+    "printedAnswer": "19",
+    "questionHu": "28 − 9",
+    "answerHu": "19"
+  },
+  {
+    "id": "SKY • LOW • 03",
+    "question": "15 × 2",
+    "printedAnswer": "30",
+    "questionHu": "15 · 2",
+    "answerHu": "30"
+  },
+  {
+    "id": "SKY • LOW • 04",
+    "question": "17 + 6",
+    "printedAnswer": "23",
+    "questionHu": "17 + 6",
+    "answerHu": "23"
+  },
+  {
+    "id": "SKY • LOW • 05",
+    "question": "9 − 5",
+    "printedAnswer": "4",
+    "questionHu": "9 − 5",
+    "answerHu": "4"
+  },
+  {
+    "id": "SKY • LOW • 06",
+    "question": "2 × 3",
+    "printedAnswer": "6",
+    "questionHu": "2 · 3",
+    "answerHu": "6"
+  },
+  {
+    "id": "SKY • LOW • 07",
+    "question": "1 + 9",
+    "printedAnswer": "10",
+    "questionHu": "1 + 9",
+    "answerHu": "10"
+  },
+  {
+    "id": "SKY • LOW • 08",
+    "question": "39 − 7",
+    "printedAnswer": "32",
+    "questionHu": "39 − 7",
+    "answerHu": "32"
+  },
+  {
+    "id": "SKY • LOW • 09",
+    "question": "7 × 1",
+    "printedAnswer": "7",
+    "questionHu": "7 · 1",
+    "answerHu": "7"
+  },
+  {
+    "id": "SKY • LOW • 10",
+    "question": "24 + 5",
+    "printedAnswer": "29",
+    "questionHu": "24 + 5",
+    "answerHu": "29"
+  },
+  {
+    "id": "SKY • MEDIUM • 01",
+    "question": "20 + 12",
+    "printedAnswer": "32",
+    "questionHu": "20 + 12",
+    "answerHu": "32"
+  },
+  {
+    "id": "SKY • MEDIUM • 02",
+    "question": "39 − 11",
+    "printedAnswer": "28",
+    "questionHu": "39 − 11",
+    "answerHu": "28"
+  },
+  {
+    "id": "SKY • MEDIUM • 03",
+    "question": "4 × 4",
+    "printedAnswer": "16",
+    "questionHu": "4 · 4",
+    "answerHu": "16"
+  },
+  {
+    "id": "SKY • MEDIUM • 04",
+    "question": "36 + 19",
+    "printedAnswer": "55",
+    "questionHu": "36 + 19",
+    "answerHu": "55"
+  },
+  {
+    "id": "SKY • MEDIUM • 05",
+    "question": "33 − 25",
+    "printedAnswer": "8",
+    "questionHu": "33 − 25",
+    "answerHu": "8"
+  },
+  {
+    "id": "SKY • MEDIUM • 06",
+    "question": "10 × 6",
+    "printedAnswer": "60",
+    "questionHu": "10 · 6",
+    "answerHu": "60"
+  },
+  {
+    "id": "SKY • MEDIUM • 07",
+    "question": "35 + 19",
+    "printedAnswer": "54",
+    "questionHu": "35 + 19",
+    "answerHu": "54"
+  },
+  {
+    "id": "SKY • MEDIUM • 08",
+    "question": "35 − 15",
+    "printedAnswer": "20",
+    "questionHu": "35 − 15",
+    "answerHu": "20"
+  },
+  {
+    "id": "SKY • MEDIUM • 09",
+    "question": "12 × 7",
+    "printedAnswer": "84",
+    "questionHu": "12 · 7",
+    "answerHu": "84"
+  },
+  {
+    "id": "SKY • MEDIUM • 10",
+    "question": "39 + 27",
+    "printedAnswer": "66",
+    "questionHu": "39 + 27",
+    "answerHu": "66"
+  },
+  {
+    "id": "SKY • HIGH • 01",
+    "question": "18 + 9 − 10",
+    "printedAnswer": "17",
+    "questionHu": "18 + 9 − 10",
+    "answerHu": "17"
+  },
+  {
+    "id": "SKY • HIGH • 02",
+    "question": "(8 + 12) × 4",
+    "printedAnswer": "80",
+    "questionHu": "(8 + 12) · 4",
+    "answerHu": "80"
+  },
+  {
+    "id": "SKY • HIGH • 03",
+    "question": "8 ÷ 4 + 5",
+    "printedAnswer": "7",
+    "questionHu": "8 : 4 + 5",
+    "answerHu": "7"
+  },
+  {
+    "id": "SKY • HIGH • 04",
+    "question": "39 + 2 − 7",
+    "printedAnswer": "34",
+    "questionHu": "39 + 2 − 7",
+    "answerHu": "34"
+  },
+  {
+    "id": "SKY • HIGH • 05",
+    "question": "(6 + 2) × 4",
+    "printedAnswer": "32",
+    "questionHu": "(6 + 2) · 4",
+    "answerHu": "32"
+  },
+  {
+    "id": "SKY • HIGH • 06",
+    "question": "16 ÷ 4 + 3",
+    "printedAnswer": "7",
+    "questionHu": "16 : 4 + 3",
+    "answerHu": "7"
+  },
+  {
+    "id": "SKY • HIGH • 07",
+    "question": "23 + 2 − 12",
+    "printedAnswer": "13",
+    "questionHu": "23 + 2 − 12",
+    "answerHu": "13"
+  },
+  {
+    "id": "SKY • HIGH • 08",
+    "question": "(23 + 5) × 2",
+    "printedAnswer": "56",
+    "questionHu": "(23 + 5) · 2",
+    "answerHu": "56"
+  },
+  {
+    "id": "SKY • HIGH • 09",
+    "question": "8 ÷ 4 + 1",
+    "printedAnswer": "3",
+    "questionHu": "8 : 4 + 1",
+    "answerHu": "3"
+  },
+  {
+    "id": "SKY • HIGH • 10",
+    "question": "43 + 7 − 4",
+    "printedAnswer": "46",
+    "questionHu": "43 + 7 − 4",
+    "answerHu": "46"
+  },
+  {
+    "id": "ORANGE • LOW • 01",
+    "question": "6 × 12",
+    "printedAnswer": "72",
+    "questionHu": "6 · 12",
+    "answerHu": "72"
+  },
+  {
+    "id": "ORANGE • LOW • 02",
+    "question": "54 ÷ 9",
+    "printedAnswer": "6",
+    "questionHu": "54 : 9",
+    "answerHu": "6"
+  },
+  {
+    "id": "ORANGE • LOW • 03",
+    "question": "3 × 8",
+    "printedAnswer": "24",
+    "questionHu": "3 · 8",
+    "answerHu": "24"
+  },
+  {
+    "id": "ORANGE • LOW • 04",
+    "question": "3 × 7",
+    "printedAnswer": "21",
+    "questionHu": "3 · 7",
+    "answerHu": "21"
+  },
+  {
+    "id": "ORANGE • LOW • 05",
+    "question": "66 ÷ 6",
+    "printedAnswer": "11",
+    "questionHu": "66 : 6",
+    "answerHu": "11"
+  },
+  {
+    "id": "ORANGE • LOW • 06",
+    "question": "2 × 7",
+    "printedAnswer": "14",
+    "questionHu": "2 · 7",
+    "answerHu": "14"
+  },
+  {
+    "id": "ORANGE • LOW • 07",
+    "question": "10 × 4",
+    "printedAnswer": "40",
+    "questionHu": "10 · 4",
+    "answerHu": "40"
+  },
+  {
+    "id": "ORANGE • LOW • 08",
+    "question": "6 ÷ 2",
+    "printedAnswer": "3",
+    "questionHu": "6 : 2",
+    "answerHu": "3"
+  },
+  {
+    "id": "ORANGE • LOW • 09",
+    "question": "3 × 4",
+    "printedAnswer": "12",
+    "questionHu": "3 · 4",
+    "answerHu": "12"
+  },
+  {
+    "id": "ORANGE • LOW • 10",
+    "question": "9 × 10",
+    "printedAnswer": "90",
+    "questionHu": "9 · 10",
+    "answerHu": "90"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 01",
+    "question": "4 × 9 + 10",
+    "printedAnswer": "46",
+    "questionHu": "4 · 9 + 10",
+    "answerHu": "46"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 02",
+    "question": "8 ÷ 4 + 13",
+    "printedAnswer": "15",
+    "questionHu": "8 : 4 + 13",
+    "answerHu": "15"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 03",
+    "question": "40 − 2 × 12",
+    "printedAnswer": "16",
+    "questionHu": "40 − 2 · 12",
+    "answerHu": "16"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 04",
+    "question": "7 × 7 + 24",
+    "printedAnswer": "73",
+    "questionHu": "7 · 7 + 24",
+    "answerHu": "73"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 05",
+    "question": "50 ÷ 5 + 10",
+    "printedAnswer": "20",
+    "questionHu": "50 : 5 + 10",
+    "answerHu": "20"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 06",
+    "question": "46 − 4 × 10",
+    "printedAnswer": "6",
+    "questionHu": "46 − 4 · 10",
+    "answerHu": "6"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 07",
+    "question": "8 × 7 + 2",
+    "printedAnswer": "58",
+    "questionHu": "8 · 7 + 2",
+    "answerHu": "58"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 08",
+    "question": "60 ÷ 12 + 20",
+    "printedAnswer": "25",
+    "questionHu": "60 : 12 + 20",
+    "answerHu": "25"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 09",
+    "question": "53 − 3 × 11",
+    "printedAnswer": "20",
+    "questionHu": "53 − 3 · 11",
+    "answerHu": "20"
+  },
+  {
+    "id": "ORANGE • MEDIUM • 10",
+    "question": "5 × 12 + 12",
+    "printedAnswer": "72",
+    "questionHu": "5 · 12 + 12",
+    "answerHu": "72"
+  },
+  {
+    "id": "ORANGE • HIGH • 01",
+    "question": "(24 + 10) × 3",
+    "printedAnswer": "102",
+    "questionHu": "(24 + 10) · 3",
+    "answerHu": "102"
+  },
+  {
+    "id": "ORANGE • HIGH • 02",
+    "question": "28 ÷ 7 − 3",
+    "printedAnswer": "1",
+    "questionHu": "28 : 7 − 3",
+    "answerHu": "1"
+  },
+  {
+    "id": "ORANGE • HIGH • 03",
+    "question": "4 × 9 − 2 × 3",
+    "printedAnswer": "30",
+    "questionHu": "4 · 9 − 2 · 3",
+    "answerHu": "30"
+  },
+  {
+    "id": "ORANGE • HIGH • 04",
+    "question": "(16 + 11) × 11",
+    "printedAnswer": "297",
+    "questionHu": "(16 + 11) · 11",
+    "answerHu": "297"
+  },
+  {
+    "id": "ORANGE • HIGH • 05",
+    "question": "60 ÷ 6 − 8",
+    "printedAnswer": "2",
+    "questionHu": "60 : 6 − 8",
+    "answerHu": "2"
+  },
+  {
+    "id": "ORANGE • HIGH • 06",
+    "question": "3 × 12 − 10 × 2",
+    "printedAnswer": "16",
+    "questionHu": "3 · 12 − 10 · 2",
+    "answerHu": "16"
+  },
+  {
+    "id": "ORANGE • HIGH • 07",
+    "question": "(22 + 11) × 6",
+    "printedAnswer": "198",
+    "questionHu": "(22 + 11) · 6",
+    "answerHu": "198"
+  },
+  {
+    "id": "ORANGE • HIGH • 08",
+    "question": "54 ÷ 9 − 2",
+    "printedAnswer": "4",
+    "questionHu": "54 : 9 − 2",
+    "answerHu": "4"
+  },
+  {
+    "id": "ORANGE • HIGH • 09",
+    "question": "10 × 8 − 4 × 12",
+    "printedAnswer": "32",
+    "questionHu": "10 · 8 − 4 · 12",
+    "answerHu": "32"
+  },
+  {
+    "id": "ORANGE • HIGH • 10",
+    "question": "(18 + 7) × 10",
+    "printedAnswer": "250",
+    "questionHu": "(18 + 7) · 10",
+    "answerHu": "250"
+  },
+  {
+    "id": "TEAL • LOW • 01",
+    "question": "11 × 7",
+    "printedAnswer": "77",
+    "questionHu": "11 · 7",
+    "answerHu": "77"
+  },
+  {
+    "id": "TEAL • LOW • 02",
+    "question": "12 ÷ 6",
+    "printedAnswer": "2",
+    "questionHu": "12 : 6",
+    "answerHu": "2"
+  },
+  {
+    "id": "TEAL • LOW • 03",
+    "question": "12 × 3",
+    "printedAnswer": "36",
+    "questionHu": "12 · 3",
+    "answerHu": "36"
+  },
+  {
+    "id": "TEAL • LOW • 04",
+    "question": "9 × 6",
+    "printedAnswer": "54",
+    "questionHu": "9 · 6",
+    "answerHu": "54"
+  },
+  {
+    "id": "TEAL • LOW • 05",
+    "question": "88 ÷ 11",
+    "printedAnswer": "8",
+    "questionHu": "88 : 11",
+    "answerHu": "8"
+  },
+  {
+    "id": "TEAL • LOW • 06",
+    "question": "6 × 2",
+    "printedAnswer": "12",
+    "questionHu": "6 · 2",
+    "answerHu": "12"
+  },
+  {
+    "id": "TEAL • LOW • 07",
+    "question": "5 × 6",
+    "printedAnswer": "30",
+    "questionHu": "5 · 6",
+    "answerHu": "30"
+  },
+  {
+    "id": "TEAL • LOW • 08",
+    "question": "120 ÷ 12",
+    "printedAnswer": "10",
+    "questionHu": "120 : 12",
+    "answerHu": "10"
+  },
+  {
+    "id": "TEAL • LOW • 09",
+    "question": "11 × 5",
+    "printedAnswer": "55",
+    "questionHu": "11 · 5",
+    "answerHu": "55"
+  },
+  {
+    "id": "TEAL • LOW • 10",
+    "question": "3 × 10",
+    "printedAnswer": "30",
+    "questionHu": "3 · 10",
+    "answerHu": "30"
+  },
+  {
+    "id": "TEAL • MEDIUM • 01",
+    "question": "4 × 9 + 9",
+    "printedAnswer": "45",
+    "questionHu": "4 · 9 + 9",
+    "answerHu": "45"
+  },
+  {
+    "id": "TEAL • MEDIUM • 02",
+    "question": "70 ÷ 10 + 21",
+    "printedAnswer": "28",
+    "questionHu": "70 : 10 + 21",
+    "answerHu": "28"
+  },
+  {
+    "id": "TEAL • MEDIUM • 03",
+    "question": "42 − 3 × 11",
+    "printedAnswer": "9",
+    "questionHu": "42 − 3 · 11",
+    "answerHu": "9"
+  },
+  {
+    "id": "TEAL • MEDIUM • 04",
+    "question": "4 × 2 + 6",
+    "printedAnswer": "14",
+    "questionHu": "4 · 2 + 6",
+    "answerHu": "14"
+  },
+  {
+    "id": "TEAL • MEDIUM • 05",
+    "question": "40 ÷ 4 + 4",
+    "printedAnswer": "14",
+    "questionHu": "40 : 4 + 4",
+    "answerHu": "14"
+  },
+  {
+    "id": "TEAL • MEDIUM • 06",
+    "question": "37 − 3 × 8",
+    "printedAnswer": "13",
+    "questionHu": "37 − 3 · 8",
+    "answerHu": "13"
+  },
+  {
+    "id": "TEAL • MEDIUM • 07",
+    "question": "4 × 5 + 19",
+    "printedAnswer": "39",
+    "questionHu": "4 · 5 + 19",
+    "answerHu": "39"
+  },
+  {
+    "id": "TEAL • MEDIUM • 08",
+    "question": "120 ÷ 10 + 5",
+    "printedAnswer": "17",
+    "questionHu": "120 : 10 + 5",
+    "answerHu": "17"
+  },
+  {
+    "id": "TEAL • MEDIUM • 09",
+    "question": "38 − 7 × 2",
+    "printedAnswer": "24",
+    "questionHu": "38 − 7 · 2",
+    "answerHu": "24"
+  },
+  {
+    "id": "TEAL • MEDIUM • 10",
+    "question": "3 × 12 + 3",
+    "printedAnswer": "39",
+    "questionHu": "3 · 12 + 3",
+    "answerHu": "39"
+  },
+  {
+    "id": "TEAL • HIGH • 01",
+    "question": "(24 + 6) × 2",
+    "printedAnswer": "60",
+    "questionHu": "(24 + 6) · 2",
+    "answerHu": "60"
+  },
+  {
+    "id": "TEAL • HIGH • 02",
+    "question": "108 ÷ 9 − 9",
+    "printedAnswer": "3",
+    "questionHu": "108 : 9 − 9",
+    "answerHu": "3"
+  },
+  {
+    "id": "TEAL • HIGH • 03",
+    "question": "3 × 12 − 6 × 3",
+    "printedAnswer": "18",
+    "questionHu": "3 · 12 − 6 · 3",
+    "answerHu": "18"
+  },
+  {
+    "id": "TEAL • HIGH • 04",
+    "question": "(4 + 10) × 10",
+    "printedAnswer": "140",
+    "questionHu": "(4 + 10) · 10",
+    "answerHu": "140"
+  },
+  {
+    "id": "TEAL • HIGH • 05",
+    "question": "40 ÷ 4 − 6",
+    "printedAnswer": "4",
+    "questionHu": "40 : 4 − 6",
+    "answerHu": "4"
+  },
+  {
+    "id": "TEAL • HIGH • 06",
+    "question": "4 × 8 − 2 × 9",
+    "printedAnswer": "14",
+    "questionHu": "4 · 8 − 2 · 9",
+    "answerHu": "14"
+  },
+  {
+    "id": "TEAL • HIGH • 07",
+    "question": "(11 + 3) × 10",
+    "printedAnswer": "140",
+    "questionHu": "(11 + 3) · 10",
+    "answerHu": "140"
+  },
+  {
+    "id": "TEAL • HIGH • 08",
+    "question": "88 ÷ 11 − 2",
+    "printedAnswer": "6",
+    "questionHu": "88 : 11 − 2",
+    "answerHu": "6"
+  },
+  {
+    "id": "TEAL • HIGH • 09",
+    "question": "9 × 6 − 6 × 3",
+    "printedAnswer": "36",
+    "questionHu": "9 · 6 − 6 · 3",
+    "answerHu": "36"
+  },
+  {
+    "id": "TEAL • HIGH • 10",
+    "question": "(12 + 11) × 7",
+    "printedAnswer": "161",
+    "questionHu": "(12 + 11) · 7",
+    "answerHu": "161"
+  },
+  {
+    "id": "PINK • LOW • 01",
+    "question": "11 × 11",
+    "printedAnswer": "121",
+    "questionHu": "11 · 11",
+    "answerHu": "121"
+  },
+  {
+    "id": "PINK • LOW • 02",
+    "question": "64 ÷ 8",
+    "printedAnswer": "8",
+    "questionHu": "64 : 8",
+    "answerHu": "8"
+  },
+  {
+    "id": "PINK • LOW • 03",
+    "question": "7 × 9",
+    "printedAnswer": "63",
+    "questionHu": "7 · 9",
+    "answerHu": "63"
+  },
+  {
+    "id": "PINK • LOW • 04",
+    "question": "9 × 8",
+    "printedAnswer": "72",
+    "questionHu": "9 · 8",
+    "answerHu": "72"
+  },
+  {
+    "id": "PINK • LOW • 05",
+    "question": "40 ÷ 8",
+    "printedAnswer": "5",
+    "questionHu": "40 : 8",
+    "answerHu": "5"
+  },
+  {
+    "id": "PINK • LOW • 06",
+    "question": "11 × 4",
+    "printedAnswer": "44",
+    "questionHu": "11 · 4",
+    "answerHu": "44"
+  },
+  {
+    "id": "PINK • LOW • 07",
+    "question": "12 × 4",
+    "printedAnswer": "48",
+    "questionHu": "12 · 4",
+    "answerHu": "48"
+  },
+  {
+    "id": "PINK • LOW • 08",
+    "question": "50 ÷ 10",
+    "printedAnswer": "5",
+    "questionHu": "50 : 10",
+    "answerHu": "5"
+  },
+  {
+    "id": "PINK • LOW • 09",
+    "question": "2 × 11",
+    "printedAnswer": "22",
+    "questionHu": "2 · 11",
+    "answerHu": "22"
+  },
+  {
+    "id": "PINK • LOW • 10",
+    "question": "12 × 8",
+    "printedAnswer": "96",
+    "questionHu": "12 · 8",
+    "answerHu": "96"
+  },
+  {
+    "id": "PINK • MEDIUM • 01",
+    "question": "5 × 11 + 9",
+    "printedAnswer": "64",
+    "questionHu": "5 · 11 + 9",
+    "answerHu": "64"
+  },
+  {
+    "id": "PINK • MEDIUM • 02",
+    "question": "25 ÷ 5 + 12",
+    "printedAnswer": "17",
+    "questionHu": "25 : 5 + 12",
+    "answerHu": "17"
+  },
+  {
+    "id": "PINK • MEDIUM • 03",
+    "question": "47 − 11 × 2",
+    "printedAnswer": "25",
+    "questionHu": "47 − 11 · 2",
+    "answerHu": "25"
+  },
+  {
+    "id": "PINK • MEDIUM • 04",
+    "question": "2 × 10 + 12",
+    "printedAnswer": "32",
+    "questionHu": "2 · 10 + 12",
+    "answerHu": "32"
+  },
+  {
+    "id": "PINK • MEDIUM • 05",
+    "question": "90 ÷ 10 + 20",
+    "printedAnswer": "29",
+    "questionHu": "90 : 10 + 20",
+    "answerHu": "29"
+  },
+  {
+    "id": "PINK • MEDIUM • 06",
+    "question": "39 − 2 × 6",
+    "printedAnswer": "27",
+    "questionHu": "39 − 2 · 6",
+    "answerHu": "27"
+  },
+  {
+    "id": "PINK • MEDIUM • 07",
+    "question": "2 × 3 + 24",
+    "printedAnswer": "30",
+    "questionHu": "2 · 3 + 24",
+    "answerHu": "30"
+  },
+  {
+    "id": "PINK • MEDIUM • 08",
+    "question": "108 ÷ 9 + 20",
+    "printedAnswer": "32",
+    "questionHu": "108 : 9 + 20",
+    "answerHu": "32"
+  },
+  {
+    "id": "PINK • MEDIUM • 09",
+    "question": "58 − 6 × 4",
+    "printedAnswer": "34",
+    "questionHu": "58 − 6 · 4",
+    "answerHu": "34"
+  },
+  {
+    "id": "PINK • MEDIUM • 10",
+    "question": "6 × 3 + 25",
+    "printedAnswer": "43",
+    "questionHu": "6 · 3 + 25",
+    "answerHu": "43"
+  },
+  {
+    "id": "PINK • HIGH • 01",
+    "question": "(12 + 5) × 8",
+    "printedAnswer": "136",
+    "questionHu": "(12 + 5) · 8",
+    "answerHu": "136"
+  },
+  {
+    "id": "PINK • HIGH • 02",
+    "question": "40 ÷ 5 − 5",
+    "printedAnswer": "3",
+    "questionHu": "40 : 5 − 5",
+    "answerHu": "3"
+  },
+  {
+    "id": "PINK • HIGH • 03",
+    "question": "8 × 11 − 8 × 6",
+    "printedAnswer": "40",
+    "questionHu": "8 · 11 − 8 · 6",
+    "answerHu": "40"
+  },
+  {
+    "id": "PINK • HIGH • 04",
+    "question": "(8 + 12) × 8",
+    "printedAnswer": "160",
+    "questionHu": "(8 + 12) · 8",
+    "answerHu": "160"
+  },
+  {
+    "id": "PINK • HIGH • 05",
+    "question": "108 ÷ 9 − 11",
+    "printedAnswer": "1",
+    "questionHu": "108 : 9 − 11",
+    "answerHu": "1"
+  },
+  {
+    "id": "PINK • HIGH • 06",
+    "question": "11 × 10 − 3 × 9",
+    "printedAnswer": "83",
+    "questionHu": "11 · 10 − 3 · 9",
+    "answerHu": "83"
+  },
+  {
+    "id": "PINK • HIGH • 07",
+    "question": "(11 + 6) × 5",
+    "printedAnswer": "85",
+    "questionHu": "(11 + 6) · 5",
+    "answerHu": "85"
+  },
+  {
+    "id": "PINK • HIGH • 08",
+    "question": "24 ÷ 3 − 4",
+    "printedAnswer": "4",
+    "questionHu": "24 : 3 − 4",
+    "answerHu": "4"
+  },
+  {
+    "id": "PINK • HIGH • 09",
+    "question": "12 × 3 − 10 × 2",
+    "printedAnswer": "16",
+    "questionHu": "12 · 3 − 10 · 2",
+    "answerHu": "16"
+  },
+  {
+    "id": "PINK • HIGH • 10",
+    "question": "(12 + 11) × 12",
+    "printedAnswer": "276",
+    "questionHu": "(12 + 11) · 12",
+    "answerHu": "276"
+  },
+  {
+    "id": "GOLD • LOW • 01",
+    "question": "82 + 107",
+    "printedAnswer": "189",
+    "questionHu": "82 + 107",
+    "answerHu": "189"
+  },
+  {
+    "id": "GOLD • LOW • 02",
+    "question": "60 − 25",
+    "printedAnswer": "35",
+    "questionHu": "60 − 25",
+    "answerHu": "35"
+  },
+  {
+    "id": "GOLD • LOW • 03",
+    "question": "25 × 10",
+    "printedAnswer": "250",
+    "questionHu": "25 · 10",
+    "answerHu": "250"
+  },
+  {
+    "id": "GOLD • LOW • 04",
+    "question": "67 + 110",
+    "printedAnswer": "177",
+    "questionHu": "67 + 110",
+    "answerHu": "177"
+  },
+  {
+    "id": "GOLD • LOW • 05",
+    "question": "79 − 4",
+    "printedAnswer": "75",
+    "questionHu": "79 − 4",
+    "answerHu": "75"
+  },
+  {
+    "id": "GOLD • LOW • 06",
+    "question": "30 × 3",
+    "printedAnswer": "90",
+    "questionHu": "30 · 3",
+    "answerHu": "90"
+  },
+  {
+    "id": "GOLD • LOW • 07",
+    "question": "72 + 50",
+    "printedAnswer": "122",
+    "questionHu": "72 + 50",
+    "answerHu": "122"
+  },
+  {
+    "id": "GOLD • LOW • 08",
+    "question": "142 − 35",
+    "printedAnswer": "107",
+    "questionHu": "142 − 35",
+    "answerHu": "107"
+  },
+  {
+    "id": "GOLD • LOW • 09",
+    "question": "25 × 8",
+    "printedAnswer": "200",
+    "questionHu": "25 · 8",
+    "answerHu": "200"
+  },
+  {
+    "id": "GOLD • LOW • 10",
+    "question": "73 + 91",
+    "printedAnswer": "164",
+    "questionHu": "73 + 91",
+    "answerHu": "164"
+  },
+  {
+    "id": "GOLD • MEDIUM • 01",
+    "question": "81 + 6 × 4",
+    "printedAnswer": "105",
+    "questionHu": "81 + 6 · 4",
+    "answerHu": "105"
+  },
+  {
+    "id": "GOLD • MEDIUM • 02",
+    "question": "(24 − 12) × 3",
+    "printedAnswer": "36",
+    "questionHu": "(24 − 12) · 3",
+    "answerHu": "36"
+  },
+  {
+    "id": "GOLD • MEDIUM • 03",
+    "question": "198 ÷ 3 ÷ 11",
+    "printedAnswer": "6",
+    "questionHu": "198 : 3 : 11",
+    "answerHu": "6"
+  },
+  {
+    "id": "GOLD • MEDIUM • 04",
+    "question": "126 + 7 × 9",
+    "printedAnswer": "189",
+    "questionHu": "126 + 7 · 9",
+    "answerHu": "189"
+  },
+  {
+    "id": "GOLD • MEDIUM • 05",
+    "question": "(21 − 11) × 6",
+    "printedAnswer": "60",
+    "questionHu": "(21 − 11) · 6",
+    "answerHu": "60"
+  },
+  {
+    "id": "GOLD • MEDIUM • 06",
+    "question": "252 ÷ 2 ÷ 7",
+    "printedAnswer": "18",
+    "questionHu": "252 : 2 : 7",
+    "answerHu": "18"
+  },
+  {
+    "id": "GOLD • MEDIUM • 07",
+    "question": "122 + 10 × 6",
+    "printedAnswer": "182",
+    "questionHu": "122 + 10 · 6",
+    "answerHu": "182"
+  },
+  {
+    "id": "GOLD • MEDIUM • 08",
+    "question": "(47 − 9) × 4",
+    "printedAnswer": "152",
+    "questionHu": "(47 − 9) · 4",
+    "answerHu": "152"
+  },
+  {
+    "id": "GOLD • MEDIUM • 09",
+    "question": "682 ÷ 2 ÷ 11",
+    "printedAnswer": "31",
+    "questionHu": "682 : 2 : 11",
+    "answerHu": "31"
+  },
+  {
+    "id": "GOLD • MEDIUM • 10",
+    "question": "193 + 12 × 11",
+    "printedAnswer": "325",
+    "questionHu": "193 + 12 · 11",
+    "answerHu": "325"
+  },
+  {
+    "id": "GOLD • HIGH • 01",
+    "question": "47 × 21 − 30",
+    "printedAnswer": "957",
+    "questionHu": "47 · 21 − 30",
+    "answerHu": "957"
+  },
+  {
+    "id": "GOLD • HIGH • 02",
+    "question": "(180 ÷ 4 + 3) × 6",
+    "printedAnswer": "288",
+    "questionHu": "(180 : 4 + 3) · 6",
+    "answerHu": "288"
+  },
+  {
+    "id": "GOLD • HIGH • 03",
+    "question": "1600 − 11 × 11",
+    "printedAnswer": "1479",
+    "questionHu": "1 600 − 11 · 11",
+    "answerHu": "1 479"
+  },
+  {
+    "id": "GOLD • HIGH • 04",
+    "question": "41 × 4 − 53",
+    "printedAnswer": "111",
+    "questionHu": "41 · 4 − 53",
+    "answerHu": "111"
+  },
+  {
+    "id": "GOLD • HIGH • 05",
+    "question": "(315 ÷ 9 + 10) × 11",
+    "printedAnswer": "495",
+    "questionHu": "(315 : 9 + 10) · 11",
+    "answerHu": "495"
+  },
+  {
+    "id": "GOLD • HIGH • 06",
+    "question": "1700 − 32 × 25",
+    "printedAnswer": "900",
+    "questionHu": "1 700 − 32 · 25",
+    "answerHu": "900"
+  },
+  {
+    "id": "GOLD • HIGH • 07",
+    "question": "30 × 22 − 57",
+    "printedAnswer": "603",
+    "questionHu": "30 · 22 − 57",
+    "answerHu": "603"
+  },
+  {
+    "id": "GOLD • HIGH • 08",
+    "question": "(120 ÷ 10 + 12) × 7",
+    "printedAnswer": "168",
+    "questionHu": "(120 : 10 + 12) · 7",
+    "answerHu": "168"
+  },
+  {
+    "id": "GOLD • HIGH • 09",
+    "question": "1500 − 13 × 23",
+    "printedAnswer": "1201",
+    "questionHu": "1 500 − 13 · 23",
+    "answerHu": "1 201"
+  },
+  {
+    "id": "GOLD • HIGH • 10",
+    "question": "56 × 13 − 47",
+    "printedAnswer": "681",
+    "questionHu": "56 · 13 − 47",
+    "answerHu": "681"
+  },
+  {
+    "id": "BLUE • LOW • 01",
+    "question": "94 + 38",
+    "printedAnswer": "132",
+    "questionHu": "94 + 38",
+    "answerHu": "132"
+  },
+  {
+    "id": "BLUE • LOW • 02",
+    "question": "173 − 18",
+    "printedAnswer": "155",
+    "questionHu": "173 − 18",
+    "answerHu": "155"
+  },
+  {
+    "id": "BLUE • LOW • 03",
+    "question": "36 × 10",
+    "printedAnswer": "360",
+    "questionHu": "36 · 10",
+    "answerHu": "360"
+  },
+  {
+    "id": "BLUE • LOW • 04",
+    "question": "60 + 107",
+    "printedAnswer": "167",
+    "questionHu": "60 + 107",
+    "answerHu": "167"
+  },
+  {
+    "id": "BLUE • LOW • 05",
+    "question": "77 − 6",
+    "printedAnswer": "71",
+    "questionHu": "77 − 6",
+    "answerHu": "71"
+  },
+  {
+    "id": "BLUE • LOW • 06",
+    "question": "32 × 10",
+    "printedAnswer": "320",
+    "questionHu": "32 · 10",
+    "answerHu": "320"
+  },
+  {
+    "id": "BLUE • LOW • 07",
+    "question": "82 + 17",
+    "printedAnswer": "99",
+    "questionHu": "82 + 17",
+    "answerHu": "99"
+  },
+  {
+    "id": "BLUE • LOW • 08",
+    "question": "68 − 9",
+    "printedAnswer": "59",
+    "questionHu": "68 − 9",
+    "answerHu": "59"
+  },
+  {
+    "id": "BLUE • LOW • 09",
+    "question": "30 × 7",
+    "printedAnswer": "210",
+    "questionHu": "30 · 7",
+    "answerHu": "210"
+  },
+  {
+    "id": "BLUE • LOW • 10",
+    "question": "33 + 11",
+    "printedAnswer": "44",
+    "questionHu": "33 + 11",
+    "answerHu": "44"
+  },
+  {
+    "id": "BLUE • MEDIUM • 01",
+    "question": "75 + 12 × 4",
+    "printedAnswer": "123",
+    "questionHu": "75 + 12 · 4",
+    "answerHu": "123"
+  },
+  {
+    "id": "BLUE • MEDIUM • 02",
+    "question": "(55 − 6) × 6",
+    "printedAnswer": "294",
+    "questionHu": "(55 − 6) · 6",
+    "answerHu": "294"
+  },
+  {
+    "id": "BLUE • MEDIUM • 03",
+    "question": "6996 ÷ 11 ÷ 12",
+    "printedAnswer": "53",
+    "questionHu": "6 996 : 11 : 12",
+    "answerHu": "53"
+  },
+  {
+    "id": "BLUE • MEDIUM • 04",
+    "question": "202 + 2 × 4",
+    "printedAnswer": "210",
+    "questionHu": "202 + 2 · 4",
+    "answerHu": "210"
+  },
+  {
+    "id": "BLUE • MEDIUM • 05",
+    "question": "(25 − 7) × 6",
+    "printedAnswer": "108",
+    "questionHu": "(25 − 7) · 6",
+    "answerHu": "108"
+  },
+  {
+    "id": "BLUE • MEDIUM • 06",
+    "question": "3339 ÷ 9 ÷ 7",
+    "printedAnswer": "53",
+    "questionHu": "3 339 : 9 : 7",
+    "answerHu": "53"
+  },
+  {
+    "id": "BLUE • MEDIUM • 07",
+    "question": "217 + 9 × 8",
+    "printedAnswer": "289",
+    "questionHu": "217 + 9 · 8",
+    "answerHu": "289"
+  },
+  {
+    "id": "BLUE • MEDIUM • 08",
+    "question": "(53 − 11) × 12",
+    "printedAnswer": "504",
+    "questionHu": "(53 − 11) · 12",
+    "answerHu": "504"
+  },
+  {
+    "id": "BLUE • MEDIUM • 09",
+    "question": "1440 ÷ 10 ÷ 12",
+    "printedAnswer": "12",
+    "questionHu": "1 440 : 10 : 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "BLUE • MEDIUM • 10",
+    "question": "212 + 10 × 5",
+    "printedAnswer": "262",
+    "questionHu": "212 + 10 · 5",
+    "answerHu": "262"
+  },
+  {
+    "id": "BLUE • HIGH • 01",
+    "question": "42 × 22 − 48",
+    "printedAnswer": "876",
+    "questionHu": "42 · 22 − 48",
+    "answerHu": "876"
+  },
+  {
+    "id": "BLUE • HIGH • 02",
+    "question": "(385 ÷ 11 + 11) × 11",
+    "printedAnswer": "506",
+    "questionHu": "(385 : 11 + 11) · 11",
+    "answerHu": "506"
+  },
+  {
+    "id": "BLUE • HIGH • 03",
+    "question": "1400 − 14 × 24",
+    "printedAnswer": "1064",
+    "questionHu": "1 400 − 14 · 24",
+    "answerHu": "1 064"
+  },
+  {
+    "id": "BLUE • HIGH • 04",
+    "question": "35 × 23 − 50",
+    "printedAnswer": "755",
+    "questionHu": "35 · 23 − 50",
+    "answerHu": "755"
+  },
+  {
+    "id": "BLUE • HIGH • 05",
+    "question": "(82 ÷ 2 + 5) × 11",
+    "printedAnswer": "506",
+    "questionHu": "(82 : 2 + 5) · 11",
+    "answerHu": "506"
+  },
+  {
+    "id": "BLUE • HIGH • 06",
+    "question": "290 − 27 × 20",
+    "printedAnswer": "-250",
+    "questionHu": "290 − 27 · 20",
+    "answerHu": "-250"
+  },
+  {
+    "id": "BLUE • HIGH • 07",
+    "question": "34 × 11 − 43",
+    "printedAnswer": "331",
+    "questionHu": "34 · 11 − 43",
+    "answerHu": "331"
+  },
+  {
+    "id": "BLUE • HIGH • 08",
+    "question": "(16 ÷ 4 + 12) × 7",
+    "printedAnswer": "112",
+    "questionHu": "(16 : 4 + 12) · 7",
+    "answerHu": "112"
+  },
+  {
+    "id": "BLUE • HIGH • 09",
+    "question": "336 − 23 × 23",
+    "printedAnswer": "-193",
+    "questionHu": "336 − 23 · 23",
+    "answerHu": "-193"
+  },
+  {
+    "id": "BLUE • HIGH • 10",
+    "question": "55 × 24 − 19",
+    "printedAnswer": "1301",
+    "questionHu": "55 · 24 − 19",
+    "answerHu": "1 301"
+  },
+  {
+    "id": "MINT • LOW • 01",
+    "question": "96 + 99",
+    "printedAnswer": "195",
+    "questionHu": "96 + 99",
+    "answerHu": "195"
+  },
+  {
+    "id": "MINT • LOW • 02",
+    "question": "91 − 21",
+    "printedAnswer": "70",
+    "questionHu": "91 − 21",
+    "answerHu": "70"
+  },
+  {
+    "id": "MINT • LOW • 03",
+    "question": "40 × 2",
+    "printedAnswer": "80",
+    "questionHu": "40 · 2",
+    "answerHu": "80"
+  },
+  {
+    "id": "MINT • LOW • 04",
+    "question": "155 + 64",
+    "printedAnswer": "219",
+    "questionHu": "155 + 64",
+    "answerHu": "219"
+  },
+  {
+    "id": "MINT • LOW • 05",
+    "question": "172 − 7",
+    "printedAnswer": "165",
+    "questionHu": "172 − 7",
+    "answerHu": "165"
+  },
+  {
+    "id": "MINT • LOW • 06",
+    "question": "37 × 4",
+    "printedAnswer": "148",
+    "questionHu": "37 · 4",
+    "answerHu": "148"
+  },
+  {
+    "id": "MINT • LOW • 07",
+    "question": "78 + 81",
+    "printedAnswer": "159",
+    "questionHu": "78 + 81",
+    "answerHu": "159"
+  },
+  {
+    "id": "MINT • LOW • 08",
+    "question": "127 − 18",
+    "printedAnswer": "109",
+    "questionHu": "127 − 18",
+    "answerHu": "109"
+  },
+  {
+    "id": "MINT • LOW • 09",
+    "question": "44 × 11",
+    "printedAnswer": "484",
+    "questionHu": "44 · 11",
+    "answerHu": "484"
+  },
+  {
+    "id": "MINT • LOW • 10",
+    "question": "154 + 46",
+    "printedAnswer": "200",
+    "questionHu": "154 + 46",
+    "answerHu": "200"
+  },
+  {
+    "id": "MINT • MEDIUM • 01",
+    "question": "91 + 4 × 9",
+    "printedAnswer": "127",
+    "questionHu": "91 + 4 · 9",
+    "answerHu": "127"
+  },
+  {
+    "id": "MINT • MEDIUM • 02",
+    "question": "(12 − 3) × 7",
+    "printedAnswer": "63",
+    "questionHu": "(12 − 3) · 7",
+    "answerHu": "63"
+  },
+  {
+    "id": "MINT • MEDIUM • 03",
+    "question": "1800 ÷ 9 ÷ 10",
+    "printedAnswer": "20",
+    "questionHu": "1 800 : 9 : 10",
+    "answerHu": "20"
+  },
+  {
+    "id": "MINT • MEDIUM • 04",
+    "question": "201 + 5 × 2",
+    "printedAnswer": "211",
+    "questionHu": "201 + 5 · 2",
+    "answerHu": "211"
+  },
+  {
+    "id": "MINT • MEDIUM • 05",
+    "question": "(45 − 8) × 3",
+    "printedAnswer": "111",
+    "questionHu": "(45 − 8) · 3",
+    "answerHu": "111"
+  },
+  {
+    "id": "MINT • MEDIUM • 06",
+    "question": "216 ÷ 8 ÷ 3",
+    "printedAnswer": "9",
+    "questionHu": "216 : 8 : 3",
+    "answerHu": "9"
+  },
+  {
+    "id": "MINT • MEDIUM • 07",
+    "question": "236 + 7 × 5",
+    "printedAnswer": "271",
+    "questionHu": "236 + 7 · 5",
+    "answerHu": "271"
+  },
+  {
+    "id": "MINT • MEDIUM • 08",
+    "question": "(36 − 8) × 7",
+    "printedAnswer": "196",
+    "questionHu": "(36 − 8) · 7",
+    "answerHu": "196"
+  },
+  {
+    "id": "MINT • MEDIUM • 09",
+    "question": "184 ÷ 4 ÷ 2",
+    "printedAnswer": "23",
+    "questionHu": "184 : 4 : 2",
+    "answerHu": "23"
+  },
+  {
+    "id": "MINT • MEDIUM • 10",
+    "question": "143 + 10 × 3",
+    "printedAnswer": "173",
+    "questionHu": "143 + 10 · 3",
+    "answerHu": "173"
+  },
+  {
+    "id": "MINT • HIGH • 01",
+    "question": "40 × 19 − 28",
+    "printedAnswer": "732",
+    "questionHu": "40 · 19 − 28",
+    "answerHu": "732"
+  },
+  {
+    "id": "MINT • HIGH • 02",
+    "question": "(122 ÷ 2 + 2) × 11",
+    "printedAnswer": "693",
+    "questionHu": "(122 : 2 + 2) · 11",
+    "answerHu": "693"
+  },
+  {
+    "id": "MINT • HIGH • 03",
+    "question": "1900 − 15 × 15",
+    "printedAnswer": "1675",
+    "questionHu": "1 900 − 15 · 15",
+    "answerHu": "1 675"
+  },
+  {
+    "id": "MINT • HIGH • 04",
+    "question": "41 × 22 − 74",
+    "printedAnswer": "828",
+    "questionHu": "41 · 22 − 74",
+    "answerHu": "828"
+  },
+  {
+    "id": "MINT • HIGH • 05",
+    "question": "(132 ÷ 12 + 10) × 6",
+    "printedAnswer": "126",
+    "questionHu": "(132 : 12 + 10) · 6",
+    "answerHu": "126"
+  },
+  {
+    "id": "MINT • HIGH • 06",
+    "question": "357 − 15 × 15",
+    "printedAnswer": "132",
+    "questionHu": "357 − 15 · 15",
+    "answerHu": "132"
+  },
+  {
+    "id": "MINT • HIGH • 07",
+    "question": "39 × 6 − 22",
+    "printedAnswer": "212",
+    "questionHu": "39 · 6 − 22",
+    "answerHu": "212"
+  },
+  {
+    "id": "MINT • HIGH • 08",
+    "question": "(470 ÷ 10 + 7) × 7",
+    "printedAnswer": "378",
+    "questionHu": "(470 : 10 + 7) · 7",
+    "answerHu": "378"
+  },
+  {
+    "id": "MINT • HIGH • 09",
+    "question": "437 − 12 × 10",
+    "printedAnswer": "317",
+    "questionHu": "437 − 12 · 10",
+    "answerHu": "317"
+  },
+  {
+    "id": "MINT • HIGH • 10",
+    "question": "37 × 20 − 16",
+    "printedAnswer": "724",
+    "questionHu": "37 · 20 − 16",
+    "answerHu": "724"
+  },
+  {
+    "id": "VIOLET • LOW • 01",
+    "question": "−4 + 3",
+    "printedAnswer": "-1",
+    "questionHu": "−4 + 3",
+    "answerHu": "-1"
+  },
+  {
+    "id": "VIOLET • LOW • 02",
+    "question": "6² + 12",
+    "printedAnswer": "48",
+    "questionHu": "6² + 12",
+    "answerHu": "48"
+  },
+  {
+    "id": "VIOLET • LOW • 03",
+    "question": "1/9 of 36",
+    "printedAnswer": "4",
+    "questionHu": "36 · 1/9",
+    "answerHu": "4"
+  },
+  {
+    "id": "VIOLET • LOW • 04",
+    "question": "−12 + 9",
+    "printedAnswer": "-3",
+    "questionHu": "−12 + 9",
+    "answerHu": "-3"
+  },
+  {
+    "id": "VIOLET • LOW • 05",
+    "question": "9² + 12",
+    "printedAnswer": "93",
+    "questionHu": "9² + 12",
+    "answerHu": "93"
+  },
+  {
+    "id": "VIOLET • LOW • 06",
+    "question": "1/8 of 32",
+    "printedAnswer": "4",
+    "questionHu": "32 · 1/8",
+    "answerHu": "4"
+  },
+  {
+    "id": "VIOLET • LOW • 07",
+    "question": "−7 + 12",
+    "printedAnswer": "5",
+    "questionHu": "−7 + 12",
+    "answerHu": "5"
+  },
+  {
+    "id": "VIOLET • LOW • 08",
+    "question": "9² + 7",
+    "printedAnswer": "88",
+    "questionHu": "9² + 7",
+    "answerHu": "88"
+  },
+  {
+    "id": "VIOLET • LOW • 09",
+    "question": "1/9 of 54",
+    "printedAnswer": "6",
+    "questionHu": "54 · 1/9",
+    "answerHu": "6"
+  },
+  {
+    "id": "VIOLET • LOW • 10",
+    "question": "−5 + 5",
+    "printedAnswer": "0",
+    "questionHu": "−5 + 5",
+    "answerHu": "0"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 01",
+    "question": "3² − 8 × 5",
+    "printedAnswer": "-31",
+    "questionHu": "3² − 8 · 5",
+    "answerHu": "-31"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 02",
+    "question": "−6 − 3 + 2",
+    "printedAnswer": "-7",
+    "questionHu": "−6 − 3 + 2",
+    "answerHu": "-7"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 03",
+    "question": "4/8 of 48",
+    "printedAnswer": "24",
+    "questionHu": "48 · 4/8",
+    "answerHu": "24"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 04",
+    "question": "11² − 10 × 7",
+    "printedAnswer": "51",
+    "questionHu": "11² − 10 · 7",
+    "answerHu": "51"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 05",
+    "question": "−17 − 6 + 6",
+    "printedAnswer": "-17",
+    "questionHu": "−17 − 6 + 6",
+    "answerHu": "-17"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 06",
+    "question": "3/10 of 80",
+    "printedAnswer": "24",
+    "questionHu": "80 · 3/10",
+    "answerHu": "24"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 07",
+    "question": "4² − 9 × 5",
+    "printedAnswer": "-29",
+    "questionHu": "4² − 9 · 5",
+    "answerHu": "-29"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 08",
+    "question": "−10 − 2 + 12",
+    "printedAnswer": "0",
+    "questionHu": "−10 − 2 + 12",
+    "answerHu": "0"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 09",
+    "question": "4/10 of 90",
+    "printedAnswer": "36",
+    "questionHu": "90 · 4/10",
+    "answerHu": "36"
+  },
+  {
+    "id": "VIOLET • MEDIUM • 10",
+    "question": "11² − 7 × 9",
+    "printedAnswer": "58",
+    "questionHu": "11² − 7 · 9",
+    "answerHu": "58"
+  },
+  {
+    "id": "VIOLET • HIGH • 01",
+    "question": "(3² − 3²) × 5",
+    "printedAnswer": "0",
+    "questionHu": "(3² − 3²) · 5",
+    "answerHu": "0"
+  },
+  {
+    "id": "VIOLET • HIGH • 02",
+    "question": "−11 × (11 − 9) + 4²",
+    "printedAnswer": "-6",
+    "questionHu": "−11 · (11 − 9) + 4²",
+    "answerHu": "-6"
+  },
+  {
+    "id": "VIOLET • HIGH • 03",
+    "question": "4/8 of 56 − 9²",
+    "printedAnswer": "-53",
+    "questionHu": "56 · 4/8 − 9²",
+    "answerHu": "-53"
+  },
+  {
+    "id": "VIOLET • HIGH • 04",
+    "question": "(10² − 4²) × 12",
+    "printedAnswer": "1008",
+    "questionHu": "(10² − 4²) · 12",
+    "answerHu": "1 008"
+  },
+  {
+    "id": "VIOLET • HIGH • 05",
+    "question": "−5 × (9 − 3) + 7²",
+    "printedAnswer": "19",
+    "questionHu": "−5 · (9 − 3) + 7²",
+    "answerHu": "19"
+  },
+  {
+    "id": "VIOLET • HIGH • 06",
+    "question": "2/5 of 55 − 8²",
+    "printedAnswer": "-42",
+    "questionHu": "55 · 2/5 − 8²",
+    "answerHu": "-42"
+  },
+  {
+    "id": "VIOLET • HIGH • 07",
+    "question": "(9² − 12²) × 5",
+    "printedAnswer": "-315",
+    "questionHu": "(9² − 12²) · 5",
+    "answerHu": "-315"
+  },
+  {
+    "id": "VIOLET • HIGH • 08",
+    "question": "−18 × (9 − 2) + 9²",
+    "printedAnswer": "-45",
+    "questionHu": "−18 · (9 − 2) + 9²",
+    "answerHu": "-45"
+  },
+  {
+    "id": "VIOLET • HIGH • 09",
+    "question": "2/12 of 72 − 7²",
+    "printedAnswer": "-37",
+    "questionHu": "72 · 2/12 − 7²",
+    "answerHu": "-37"
+  },
+  {
+    "id": "VIOLET • HIGH • 10",
+    "question": "(8² − 10²) × 9",
+    "printedAnswer": "-324",
+    "questionHu": "(8² − 10²) · 9",
+    "answerHu": "-324"
+  },
+  {
+    "id": "CRIMSON • LOW • 01",
+    "question": "−3 + 5",
+    "printedAnswer": "2",
+    "questionHu": "−3 + 5",
+    "answerHu": "2"
+  },
+  {
+    "id": "CRIMSON • LOW • 02",
+    "question": "2² + 9",
+    "printedAnswer": "13",
+    "questionHu": "2² + 9",
+    "answerHu": "13"
+  },
+  {
+    "id": "CRIMSON • LOW • 03",
+    "question": "1/11 of 44",
+    "printedAnswer": "4",
+    "questionHu": "44 · 1/11",
+    "answerHu": "4"
+  },
+  {
+    "id": "CRIMSON • LOW • 04",
+    "question": "−22 + 8",
+    "printedAnswer": "-14",
+    "questionHu": "−22 + 8",
+    "answerHu": "-14"
+  },
+  {
+    "id": "CRIMSON • LOW • 05",
+    "question": "5² + 5",
+    "printedAnswer": "30",
+    "questionHu": "5² + 5",
+    "answerHu": "30"
+  },
+  {
+    "id": "CRIMSON • LOW • 06",
+    "question": "1/5 of 45",
+    "printedAnswer": "9",
+    "questionHu": "45 · 1/5",
+    "answerHu": "9"
+  },
+  {
+    "id": "CRIMSON • LOW • 07",
+    "question": "−12 + 3",
+    "printedAnswer": "-9",
+    "questionHu": "−12 + 3",
+    "answerHu": "-9"
+  },
+  {
+    "id": "CRIMSON • LOW • 08",
+    "question": "4² + 6",
+    "printedAnswer": "22",
+    "questionHu": "4² + 6",
+    "answerHu": "22"
+  },
+  {
+    "id": "CRIMSON • LOW • 09",
+    "question": "1/5 of 20",
+    "printedAnswer": "4",
+    "questionHu": "20 · 1/5",
+    "answerHu": "4"
+  },
+  {
+    "id": "CRIMSON • LOW • 10",
+    "question": "−17 + 5",
+    "printedAnswer": "-12",
+    "questionHu": "−17 + 5",
+    "answerHu": "-12"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 01",
+    "question": "10² − 8 × 7",
+    "printedAnswer": "44",
+    "questionHu": "10² − 8 · 7",
+    "answerHu": "44"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 02",
+    "question": "−16 − 2 + 11",
+    "printedAnswer": "-7",
+    "questionHu": "−16 − 2 + 11",
+    "answerHu": "-7"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 03",
+    "question": "2/5 of 45",
+    "printedAnswer": "18",
+    "questionHu": "45 · 2/5",
+    "answerHu": "18"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 04",
+    "question": "3² − 3 × 7",
+    "printedAnswer": "-12",
+    "questionHu": "3² − 3 · 7",
+    "answerHu": "-12"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 05",
+    "question": "−4 − 2 + 10",
+    "printedAnswer": "4",
+    "questionHu": "−4 − 2 + 10",
+    "answerHu": "4"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 06",
+    "question": "4/9 of 99",
+    "printedAnswer": "44",
+    "questionHu": "99 · 4/9",
+    "answerHu": "44"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 07",
+    "question": "4² − 12 × 7",
+    "printedAnswer": "-68",
+    "questionHu": "4² − 12 · 7",
+    "answerHu": "-68"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 08",
+    "question": "−14 − 11 + 9",
+    "printedAnswer": "-16",
+    "questionHu": "−14 − 11 + 9",
+    "answerHu": "-16"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 09",
+    "question": "4/5 of 20",
+    "printedAnswer": "16",
+    "questionHu": "20 · 4/5",
+    "answerHu": "16"
+  },
+  {
+    "id": "CRIMSON • MEDIUM • 10",
+    "question": "4² − 11 × 7",
+    "printedAnswer": "-61",
+    "questionHu": "4² − 11 · 7",
+    "answerHu": "-61"
+  },
+  {
+    "id": "CRIMSON • HIGH • 01",
+    "question": "(9² − 10²) × 6",
+    "printedAnswer": "-114",
+    "questionHu": "(9² − 10²) · 6",
+    "answerHu": "-114"
+  },
+  {
+    "id": "CRIMSON • HIGH • 02",
+    "question": "−11 × (11 − 9) + 8²",
+    "printedAnswer": "42",
+    "questionHu": "−11 · (11 − 9) + 8²",
+    "answerHu": "42"
+  },
+  {
+    "id": "CRIMSON • HIGH • 03",
+    "question": "4/11 of 44 − 6²",
+    "printedAnswer": "-20",
+    "questionHu": "44 · 4/11 − 6²",
+    "answerHu": "-20"
+  },
+  {
+    "id": "CRIMSON • HIGH • 04",
+    "question": "(5² − 6²) × 7",
+    "printedAnswer": "-77",
+    "questionHu": "(5² − 6²) · 7",
+    "answerHu": "-77"
+  },
+  {
+    "id": "CRIMSON • HIGH • 05",
+    "question": "−10 × (5 − 12) + 4²",
+    "printedAnswer": "86",
+    "questionHu": "−10 · (5 − 12) + 4²",
+    "answerHu": "86"
+  },
+  {
+    "id": "CRIMSON • HIGH • 06",
+    "question": "3/11 of 121 − 11²",
+    "printedAnswer": "-88",
+    "questionHu": "121 · 3/11 − 11²",
+    "answerHu": "-88"
+  },
+  {
+    "id": "CRIMSON • HIGH • 07",
+    "question": "(12² − 6²) × 2",
+    "printedAnswer": "216",
+    "questionHu": "(12² − 6²) · 2",
+    "answerHu": "216"
+  },
+  {
+    "id": "CRIMSON • HIGH • 08",
+    "question": "−24 × (5 − 6) + 5²",
+    "printedAnswer": "49",
+    "questionHu": "−24 · (5 − 6) + 5²",
+    "answerHu": "49"
+  },
+  {
+    "id": "CRIMSON • HIGH • 09",
+    "question": "2/11 of 110 − 8²",
+    "printedAnswer": "-44",
+    "questionHu": "110 · 2/11 − 8²",
+    "answerHu": "-44"
+  },
+  {
+    "id": "CRIMSON • HIGH • 10",
+    "question": "(2² − 7²) × 2",
+    "printedAnswer": "-90",
+    "questionHu": "(2² − 7²) · 2",
+    "answerHu": "-90"
+  },
+  {
+    "id": "SLATE • LOW • 01",
+    "question": "−12 + 5",
+    "printedAnswer": "-7",
+    "questionHu": "−12 + 5",
+    "answerHu": "-7"
+  },
+  {
+    "id": "SLATE • LOW • 02",
+    "question": "11² + 7",
+    "printedAnswer": "128",
+    "questionHu": "11² + 7",
+    "answerHu": "128"
+  },
+  {
+    "id": "SLATE • LOW • 03",
+    "question": "1/9 of 99",
+    "printedAnswer": "11",
+    "questionHu": "99 · 1/9",
+    "answerHu": "11"
+  },
+  {
+    "id": "SLATE • LOW • 04",
+    "question": "−11 + 4",
+    "printedAnswer": "-7",
+    "questionHu": "−11 + 4",
+    "answerHu": "-7"
+  },
+  {
+    "id": "SLATE • LOW • 05",
+    "question": "3² + 9",
+    "printedAnswer": "18",
+    "questionHu": "3² + 9",
+    "answerHu": "18"
+  },
+  {
+    "id": "SLATE • LOW • 06",
+    "question": "1/5 of 25",
+    "printedAnswer": "5",
+    "questionHu": "25 · 1/5",
+    "answerHu": "5"
+  },
+  {
+    "id": "SLATE • LOW • 07",
+    "question": "−8 + 4",
+    "printedAnswer": "-4",
+    "questionHu": "−8 + 4",
+    "answerHu": "-4"
+  },
+  {
+    "id": "SLATE • LOW • 08",
+    "question": "12² + 7",
+    "printedAnswer": "151",
+    "questionHu": "12² + 7",
+    "answerHu": "151"
+  },
+  {
+    "id": "SLATE • LOW • 09",
+    "question": "1/8 of 72",
+    "printedAnswer": "9",
+    "questionHu": "72 · 1/8",
+    "answerHu": "9"
+  },
+  {
+    "id": "SLATE • LOW • 10",
+    "question": "−21 + 12",
+    "printedAnswer": "-9",
+    "questionHu": "−21 + 12",
+    "answerHu": "-9"
+  },
+  {
+    "id": "SLATE • MEDIUM • 01",
+    "question": "7² − 11 × 5",
+    "printedAnswer": "-6",
+    "questionHu": "7² − 11 · 5",
+    "answerHu": "-6"
+  },
+  {
+    "id": "SLATE • MEDIUM • 02",
+    "question": "−12 − 8 + 10",
+    "printedAnswer": "-10",
+    "questionHu": "−12 − 8 + 10",
+    "answerHu": "-10"
+  },
+  {
+    "id": "SLATE • MEDIUM • 03",
+    "question": "2/9 of 108",
+    "printedAnswer": "24",
+    "questionHu": "108 · 2/9",
+    "answerHu": "24"
+  },
+  {
+    "id": "SLATE • MEDIUM • 04",
+    "question": "6² − 4 × 10",
+    "printedAnswer": "-4",
+    "questionHu": "6² − 4 · 10",
+    "answerHu": "-4"
+  },
+  {
+    "id": "SLATE • MEDIUM • 05",
+    "question": "−6 − 10 + 4",
+    "printedAnswer": "-12",
+    "questionHu": "−6 − 10 + 4",
+    "answerHu": "-12"
+  },
+  {
+    "id": "SLATE • MEDIUM • 06",
+    "question": "3/5 of 35",
+    "printedAnswer": "21",
+    "questionHu": "35 · 3/5",
+    "answerHu": "21"
+  },
+  {
+    "id": "SLATE • MEDIUM • 07",
+    "question": "5² − 11 × 10",
+    "printedAnswer": "-85",
+    "questionHu": "5² − 11 · 10",
+    "answerHu": "-85"
+  },
+  {
+    "id": "SLATE • MEDIUM • 08",
+    "question": "−13 − 7 + 9",
+    "printedAnswer": "-11",
+    "questionHu": "−13 − 7 + 9",
+    "answerHu": "-11"
+  },
+  {
+    "id": "SLATE • MEDIUM • 09",
+    "question": "4/11 of 66",
+    "printedAnswer": "24",
+    "questionHu": "66 · 4/11",
+    "answerHu": "24"
+  },
+  {
+    "id": "SLATE • MEDIUM • 10",
+    "question": "6² − 8 × 2",
+    "printedAnswer": "20",
+    "questionHu": "6² − 8 · 2",
+    "answerHu": "20"
+  },
+  {
+    "id": "SLATE • HIGH • 01",
+    "question": "(7² − 12²) × 2",
+    "printedAnswer": "-190",
+    "questionHu": "(7² − 12²) · 2",
+    "answerHu": "-190"
+  },
+  {
+    "id": "SLATE • HIGH • 02",
+    "question": "−24 × (8 − 8) + 12²",
+    "printedAnswer": "144",
+    "questionHu": "−24 · (8 − 8) + 12²",
+    "answerHu": "144"
+  },
+  {
+    "id": "SLATE • HIGH • 03",
+    "question": "2/5 of 25 − 5²",
+    "printedAnswer": "-15",
+    "questionHu": "25 · 2/5 − 5²",
+    "answerHu": "-15"
+  },
+  {
+    "id": "SLATE • HIGH • 04",
+    "question": "(4² − 6²) × 8",
+    "printedAnswer": "-160",
+    "questionHu": "(4² − 6²) · 8",
+    "answerHu": "-160"
+  },
+  {
+    "id": "SLATE • HIGH • 05",
+    "question": "−17 × (6 − 7) + 9²",
+    "printedAnswer": "98",
+    "questionHu": "−17 · (6 − 7) + 9²",
+    "answerHu": "98"
+  },
+  {
+    "id": "SLATE • HIGH • 06",
+    "question": "3/11 of 55 − 8²",
+    "printedAnswer": "-49",
+    "questionHu": "55 · 3/11 − 8²",
+    "answerHu": "-49"
+  },
+  {
+    "id": "SLATE • HIGH • 07",
+    "question": "(3² − 3²) × 10",
+    "printedAnswer": "0",
+    "questionHu": "(3² − 3²) · 10",
+    "answerHu": "0"
+  },
+  {
+    "id": "SLATE • HIGH • 08",
+    "question": "−8 × (5 − 4) + 10²",
+    "printedAnswer": "92",
+    "questionHu": "−8 · (5 − 4) + 10²",
+    "answerHu": "92"
+  },
+  {
+    "id": "SLATE • HIGH • 09",
+    "question": "4/7 of 70 − 12²",
+    "printedAnswer": "-104",
+    "questionHu": "70 · 4/7 − 12²",
+    "answerHu": "-104"
+  },
+  {
+    "id": "SLATE • HIGH • 10",
+    "question": "(8² − 3²) × 3",
+    "printedAnswer": "165",
+    "questionHu": "(8² − 3²) · 3",
+    "answerHu": "165"
+  },
+  {
+    "id": "TURQUOISE • LOW • 01",
+    "question": "11x + 2 = 46",
+    "printedAnswer": "4",
+    "questionHu": "11x + 2 = 46",
+    "answerHu": "4"
+  },
+  {
+    "id": "TURQUOISE • LOW • 02",
+    "question": "6² + 11³",
+    "printedAnswer": "1367",
+    "questionHu": "6² + 11³",
+    "answerHu": "1 367"
+  },
+  {
+    "id": "TURQUOISE • LOW • 03",
+    "question": "15 × (−4) + 11",
+    "printedAnswer": "-49",
+    "questionHu": "15 · (−4) + 11",
+    "answerHu": "-49"
+  },
+  {
+    "id": "TURQUOISE • LOW • 04",
+    "question": "8x + 9 = 57",
+    "printedAnswer": "6",
+    "questionHu": "8x + 9 = 57",
+    "answerHu": "6"
+  },
+  {
+    "id": "TURQUOISE • LOW • 05",
+    "question": "5² + 7³",
+    "printedAnswer": "368",
+    "questionHu": "5² + 7³",
+    "answerHu": "368"
+  },
+  {
+    "id": "TURQUOISE • LOW • 06",
+    "question": "2 × (−4) + 9",
+    "printedAnswer": "1",
+    "questionHu": "2 · (−4) + 9",
+    "answerHu": "1"
+  },
+  {
+    "id": "TURQUOISE • LOW • 07",
+    "question": "4x + 4 = 64",
+    "printedAnswer": "15",
+    "questionHu": "4x + 4 = 64",
+    "answerHu": "15"
+  },
+  {
+    "id": "TURQUOISE • LOW • 08",
+    "question": "4² + 11³",
+    "printedAnswer": "1347",
+    "questionHu": "4² + 11³",
+    "answerHu": "1 347"
+  },
+  {
+    "id": "TURQUOISE • LOW • 09",
+    "question": "11 × (−10) + 8",
+    "printedAnswer": "-102",
+    "questionHu": "11 · (−10) + 8",
+    "answerHu": "-102"
+  },
+  {
+    "id": "TURQUOISE • LOW • 10",
+    "question": "3x + 11 = 23",
+    "printedAnswer": "4",
+    "questionHu": "3x + 11 = 23",
+    "answerHu": "4"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 01",
+    "question": "7(x + 6) = 140",
+    "printedAnswer": "14",
+    "questionHu": "7(x + 6) = 140",
+    "answerHu": "14"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 02",
+    "question": "4³ − 3² × 6",
+    "printedAnswer": "10",
+    "questionHu": "4³ − 3² · 6",
+    "answerHu": "10"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 03",
+    "question": "4x − 9 = 8x − 65",
+    "printedAnswer": "14",
+    "questionHu": "4x − 9 = 8x − 65",
+    "answerHu": "14"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 04",
+    "question": "8(x + 3) = 104",
+    "printedAnswer": "10",
+    "questionHu": "8(x + 3) = 104",
+    "answerHu": "10"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 05",
+    "question": "8³ − 12² × 2",
+    "printedAnswer": "224",
+    "questionHu": "8³ − 12² · 2",
+    "answerHu": "224"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 06",
+    "question": "10x − 2 = 6x + 34",
+    "printedAnswer": "9",
+    "questionHu": "10x − 2 = 6x + 34",
+    "answerHu": "9"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 07",
+    "question": "6(x + 2) = 24",
+    "printedAnswer": "2",
+    "questionHu": "6(x + 2) = 24",
+    "answerHu": "2"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 08",
+    "question": "2³ − 3² × 5",
+    "printedAnswer": "-37",
+    "questionHu": "2³ − 3² · 5",
+    "answerHu": "-37"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 09",
+    "question": "4x − 8 = 2x + 8",
+    "printedAnswer": "8",
+    "questionHu": "4x − 8 = 2x + 8",
+    "answerHu": "8"
+  },
+  {
+    "id": "TURQUOISE • MEDIUM • 10",
+    "question": "12(x + 2) = 108",
+    "printedAnswer": "7",
+    "questionHu": "12(x + 2) = 108",
+    "answerHu": "7"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 01",
+    "question": "4(x − 2) = 5x − 13",
+    "printedAnswer": "5",
+    "questionHu": "4(x − 2) = 5x − 13",
+    "answerHu": "5"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 02",
+    "question": "(4³ − 2²) × (−6)",
+    "printedAnswer": "-360",
+    "questionHu": "(4³ − 2²) · (−6)",
+    "answerHu": "-360"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 03",
+    "question": "12(8x + 2) − 7x = 825",
+    "printedAnswer": "9",
+    "questionHu": "12(8x + 2) − 7x = 825",
+    "answerHu": "9"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 04",
+    "question": "10(x − 6) = 3x + 3",
+    "printedAnswer": "9",
+    "questionHu": "10(x − 6) = 3x + 3",
+    "answerHu": "9"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 05",
+    "question": "(3³ − 10²) × (−8)",
+    "printedAnswer": "584",
+    "questionHu": "(3³ − 10²) · (−8)",
+    "answerHu": "584"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 06",
+    "question": "3(10x + 12) − 12x = 216",
+    "printedAnswer": "10",
+    "questionHu": "3(10x + 12) − 12x = 216",
+    "answerHu": "10"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 07",
+    "question": "2(x − 10) = 6x − 60",
+    "printedAnswer": "10",
+    "questionHu": "2(x − 10) = 6x − 60",
+    "answerHu": "10"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 08",
+    "question": "(7³ − 5²) × (−6)",
+    "printedAnswer": "-1908",
+    "questionHu": "(7³ − 5²) · (−6)",
+    "answerHu": "-1 908"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 09",
+    "question": "10(11x + 3) − 9x = 1141",
+    "printedAnswer": "11",
+    "questionHu": "10(11x + 3) − 9x = 1 141",
+    "answerHu": "11"
+  },
+  {
+    "id": "TURQUOISE • HIGH • 10",
+    "question": "8(x − 9) = 6x − 46",
+    "printedAnswer": "13",
+    "questionHu": "8(x − 9) = 6x − 46",
+    "answerHu": "13"
+  },
+  {
+    "id": "MAGENTA • LOW • 01",
+    "question": "8x + 6 = 70",
+    "printedAnswer": "8",
+    "questionHu": "8x + 6 = 70",
+    "answerHu": "8"
+  },
+  {
+    "id": "MAGENTA • LOW • 02",
+    "question": "5² + 8³",
+    "printedAnswer": "537",
+    "questionHu": "5² + 8³",
+    "answerHu": "537"
+  },
+  {
+    "id": "MAGENTA • LOW • 03",
+    "question": "6 × (−8) + 8",
+    "printedAnswer": "-40",
+    "questionHu": "6 · (−8) + 8",
+    "answerHu": "-40"
+  },
+  {
+    "id": "MAGENTA • LOW • 04",
+    "question": "7x + 7 = 21",
+    "printedAnswer": "2",
+    "questionHu": "7x + 7 = 21",
+    "answerHu": "2"
+  },
+  {
+    "id": "MAGENTA • LOW • 05",
+    "question": "9² + 8³",
+    "printedAnswer": "593",
+    "questionHu": "9² + 8³",
+    "answerHu": "593"
+  },
+  {
+    "id": "MAGENTA • LOW • 06",
+    "question": "4 × (−3) + 11",
+    "printedAnswer": "-1",
+    "questionHu": "4 · (−3) + 11",
+    "answerHu": "-1"
+  },
+  {
+    "id": "MAGENTA • LOW • 07",
+    "question": "9x + 6 = 51",
+    "printedAnswer": "5",
+    "questionHu": "9x + 6 = 51",
+    "answerHu": "5"
+  },
+  {
+    "id": "MAGENTA • LOW • 08",
+    "question": "9² + 7³",
+    "printedAnswer": "424",
+    "questionHu": "9² + 7³",
+    "answerHu": "424"
+  },
+  {
+    "id": "MAGENTA • LOW • 09",
+    "question": "18 × (−10) + 7",
+    "printedAnswer": "-173",
+    "questionHu": "18 · (−10) + 7",
+    "answerHu": "-173"
+  },
+  {
+    "id": "MAGENTA • LOW • 10",
+    "question": "10x + 10 = 140",
+    "printedAnswer": "13",
+    "questionHu": "10x + 10 = 140",
+    "answerHu": "13"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 01",
+    "question": "2(x + 8) = 26",
+    "printedAnswer": "5",
+    "questionHu": "2(x + 8) = 26",
+    "answerHu": "5"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 02",
+    "question": "12³ − 8² × 6",
+    "printedAnswer": "1344",
+    "questionHu": "12³ − 8² · 6",
+    "answerHu": "1 344"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 03",
+    "question": "5x − 12 = 2x + 9",
+    "printedAnswer": "7",
+    "questionHu": "5x − 12 = 2x + 9",
+    "answerHu": "7"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 04",
+    "question": "4(x + 11) = 68",
+    "printedAnswer": "6",
+    "questionHu": "4(x + 11) = 68",
+    "answerHu": "6"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 05",
+    "question": "11³ − 5² × 2",
+    "printedAnswer": "1281",
+    "questionHu": "11³ − 5² · 2",
+    "answerHu": "1 281"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 06",
+    "question": "8x − 12 = 7x − 5",
+    "printedAnswer": "7",
+    "questionHu": "8x − 12 = 7x − 5",
+    "answerHu": "7"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 07",
+    "question": "6(x + 7) = 60",
+    "printedAnswer": "3",
+    "questionHu": "6(x + 7) = 60",
+    "answerHu": "3"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 08",
+    "question": "8³ − 6² × 12",
+    "printedAnswer": "80",
+    "questionHu": "8³ − 6² · 12",
+    "answerHu": "80"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 09",
+    "question": "5x − 8 = 6x − 10",
+    "printedAnswer": "2",
+    "questionHu": "5x − 8 = 6x − 10",
+    "answerHu": "2"
+  },
+  {
+    "id": "MAGENTA • MEDIUM • 10",
+    "question": "8(x + 7) = 96",
+    "printedAnswer": "5",
+    "questionHu": "8(x + 7) = 96",
+    "answerHu": "5"
+  },
+  {
+    "id": "MAGENTA • HIGH • 01",
+    "question": "10(x − 12) = 5x − 65",
+    "printedAnswer": "11",
+    "questionHu": "10(x − 12) = 5x − 65",
+    "answerHu": "11"
+  },
+  {
+    "id": "MAGENTA • HIGH • 02",
+    "question": "(2³ − 6²) × (−9)",
+    "printedAnswer": "252",
+    "questionHu": "(2³ − 6²) · (−9)",
+    "answerHu": "252"
+  },
+  {
+    "id": "MAGENTA • HIGH • 03",
+    "question": "9(8x + 2) − 11x = 506",
+    "printedAnswer": "8",
+    "questionHu": "9(8x + 2) − 11x = 506",
+    "answerHu": "8"
+  },
+  {
+    "id": "MAGENTA • HIGH • 04",
+    "question": "9(x − 6) = 6x − 24",
+    "printedAnswer": "10",
+    "questionHu": "9(x − 6) = 6x − 24",
+    "answerHu": "10"
+  },
+  {
+    "id": "MAGENTA • HIGH • 05",
+    "question": "(4³ − 12²) × (−11)",
+    "printedAnswer": "880",
+    "questionHu": "(4³ − 12²) · (−11)",
+    "answerHu": "880"
+  },
+  {
+    "id": "MAGENTA • HIGH • 06",
+    "question": "8(10x + 7) − 2x = 602",
+    "printedAnswer": "7",
+    "questionHu": "8(10x + 7) − 2x = 602",
+    "answerHu": "7"
+  },
+  {
+    "id": "MAGENTA • HIGH • 07",
+    "question": "9(x − 5) = 3x − 9",
+    "printedAnswer": "6",
+    "questionHu": "9(x − 5) = 3x − 9",
+    "answerHu": "6"
+  },
+  {
+    "id": "MAGENTA • HIGH • 08",
+    "question": "(5³ − 5²) × (−2)",
+    "printedAnswer": "-200",
+    "questionHu": "(5³ − 5²) · (−2)",
+    "answerHu": "-200"
+  },
+  {
+    "id": "MAGENTA • HIGH • 09",
+    "question": "4(9x + 4) − 9x = 151",
+    "printedAnswer": "5",
+    "questionHu": "4(9x + 4) − 9x = 151",
+    "answerHu": "5"
+  },
+  {
+    "id": "MAGENTA • HIGH • 10",
+    "question": "6(x − 7) = 9x − 60",
+    "printedAnswer": "6",
+    "questionHu": "6(x − 7) = 9x − 60",
+    "answerHu": "6"
+  },
+  {
+    "id": "INDIGO • LOW • 01",
+    "question": "9x + 11 = 56",
+    "printedAnswer": "5",
+    "questionHu": "9x + 11 = 56",
+    "answerHu": "5"
+  },
+  {
+    "id": "INDIGO • LOW • 02",
+    "question": "8² + 12³",
+    "printedAnswer": "1792",
+    "questionHu": "8² + 12³",
+    "answerHu": "1 792"
+  },
+  {
+    "id": "INDIGO • LOW • 03",
+    "question": "9 × (−5) + 2",
+    "printedAnswer": "-43",
+    "questionHu": "9 · (−5) + 2",
+    "answerHu": "-43"
+  },
+  {
+    "id": "INDIGO • LOW • 04",
+    "question": "3x + 3 = 21",
+    "printedAnswer": "6",
+    "questionHu": "3x + 3 = 21",
+    "answerHu": "6"
+  },
+  {
+    "id": "INDIGO • LOW • 05",
+    "question": "4² + 3³",
+    "printedAnswer": "43",
+    "questionHu": "4² + 3³",
+    "answerHu": "43"
+  },
+  {
+    "id": "INDIGO • LOW • 06",
+    "question": "11 × (−11) + 10",
+    "printedAnswer": "-111",
+    "questionHu": "11 · (−11) + 10",
+    "answerHu": "-111"
+  },
+  {
+    "id": "INDIGO • LOW • 07",
+    "question": "12x + 6 = 54",
+    "printedAnswer": "4",
+    "questionHu": "12x + 6 = 54",
+    "answerHu": "4"
+  },
+  {
+    "id": "INDIGO • LOW • 08",
+    "question": "4² + 6³",
+    "printedAnswer": "232",
+    "questionHu": "4² + 6³",
+    "answerHu": "232"
+  },
+  {
+    "id": "INDIGO • LOW • 09",
+    "question": "7 × (−6) + 6",
+    "printedAnswer": "-36",
+    "questionHu": "7 · (−6) + 6",
+    "answerHu": "-36"
+  },
+  {
+    "id": "INDIGO • LOW • 10",
+    "question": "9x + 12 = 120",
+    "printedAnswer": "12",
+    "questionHu": "9x + 12 = 120",
+    "answerHu": "12"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 01",
+    "question": "2(x + 2) = 8",
+    "printedAnswer": "2",
+    "questionHu": "2(x + 2) = 8",
+    "answerHu": "2"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 02",
+    "question": "5³ − 11² × 4",
+    "printedAnswer": "-359",
+    "questionHu": "5³ − 11² · 4",
+    "answerHu": "-359"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 03",
+    "question": "12x − 10 = 4x + 54",
+    "printedAnswer": "8",
+    "questionHu": "12x − 10 = 4x + 54",
+    "answerHu": "8"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 04",
+    "question": "12(x + 11) = 312",
+    "printedAnswer": "15",
+    "questionHu": "12(x + 11) = 312",
+    "answerHu": "15"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 05",
+    "question": "12³ − 11² × 3",
+    "printedAnswer": "1365",
+    "questionHu": "12³ − 11² · 3",
+    "answerHu": "1 365"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 06",
+    "question": "5x − 7 = 8x − 19",
+    "printedAnswer": "4",
+    "questionHu": "5x − 7 = 8x − 19",
+    "answerHu": "4"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 07",
+    "question": "4(x + 11) = 104",
+    "printedAnswer": "15",
+    "questionHu": "4(x + 11) = 104",
+    "answerHu": "15"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 08",
+    "question": "7³ − 8² × 7",
+    "printedAnswer": "-105",
+    "questionHu": "7³ − 8² · 7",
+    "answerHu": "-105"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 09",
+    "question": "12x − 3 = 6x + 87",
+    "printedAnswer": "15",
+    "questionHu": "12x − 3 = 6x + 87",
+    "answerHu": "15"
+  },
+  {
+    "id": "INDIGO • MEDIUM • 10",
+    "question": "2(x + 3) = 34",
+    "printedAnswer": "14",
+    "questionHu": "2(x + 3) = 34",
+    "answerHu": "14"
+  },
+  {
+    "id": "INDIGO • HIGH • 01",
+    "question": "10(x − 9) = 4x − 60",
+    "printedAnswer": "5",
+    "questionHu": "10(x − 9) = 4x − 60",
+    "answerHu": "5"
+  },
+  {
+    "id": "INDIGO • HIGH • 02",
+    "question": "(6³ − 2²) × (−10)",
+    "printedAnswer": "-2120",
+    "questionHu": "(6³ − 2²) · (−10)",
+    "answerHu": "-2 120"
+  },
+  {
+    "id": "INDIGO • HIGH • 03",
+    "question": "8(4x + 9) − 7x = 147",
+    "printedAnswer": "3",
+    "questionHu": "8(4x + 9) − 7x = 147",
+    "answerHu": "3"
+  },
+  {
+    "id": "INDIGO • HIGH • 04",
+    "question": "2(x − 4) = 3x − 16",
+    "printedAnswer": "8",
+    "questionHu": "2(x − 4) = 3x − 16",
+    "answerHu": "8"
+  },
+  {
+    "id": "INDIGO • HIGH • 05",
+    "question": "(8³ − 5²) × (−12)",
+    "printedAnswer": "-5844",
+    "questionHu": "(8³ − 5²) · (−12)",
+    "answerHu": "-5 844"
+  },
+  {
+    "id": "INDIGO • HIGH • 06",
+    "question": "11(8x + 10) − 5x = 1106",
+    "printedAnswer": "12",
+    "questionHu": "11(8x + 10) − 5x = 1 106",
+    "answerHu": "12"
+  },
+  {
+    "id": "INDIGO • HIGH • 07",
+    "question": "9(x − 5) = 5x − 1",
+    "printedAnswer": "11",
+    "questionHu": "9(x − 5) = 5x − 1",
+    "answerHu": "11"
+  },
+  {
+    "id": "INDIGO • HIGH • 08",
+    "question": "(10³ − 9²) × (−10)",
+    "printedAnswer": "-9190",
+    "questionHu": "(10³ − 9²) · (−10)",
+    "answerHu": "-9 190"
+  },
+  {
+    "id": "INDIGO • HIGH • 09",
+    "question": "9(3x + 8) − 9x = 342",
+    "printedAnswer": "15",
+    "questionHu": "9(3x + 8) − 9x = 342",
+    "answerHu": "15"
+  },
+  {
+    "id": "INDIGO • HIGH • 10",
+    "question": "11(x − 2) = 5x + 38",
+    "printedAnswer": "10",
+    "questionHu": "11(x − 2) = 5x + 38",
+    "answerHu": "10"
+  }
+]

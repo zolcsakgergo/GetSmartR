@@ -1,0 +1,1542 @@
+[
+  {
+    "id": "MISSION 01 • RED",
+    "title": {
+      "en": "THE MYSTERIOUS LETTER",
+      "hu": "A rejtélyes levél"
+    },
+    "story": {
+      "en": "A letter arrives marked TOP SECRET. The Professor’s desk has a six-digit lock. Crack it to discover what is hidden inside.",
+      "hu": "Egy SZIGORÚAN TITKOS jelzésű levél érkezik. A professzor íróasztalát hatjegyű zár védi. Fejtsd meg, mi rejtőzik benne!"
+    },
+    "sums": [
+      "17 + 12 − 25",
+      "53 − 15 − 30",
+      "5 × 6 − 27",
+      "34 − 20 − 10",
+      "3 × 7 − 18",
+      "42 − 18 − 17"
+    ],
+    "printedCode": "483437",
+    "sumsHu": [
+      "17 + 12 − 25",
+      "53 − 15 − 30",
+      "5 · 6 − 27",
+      "34 − 20 − 10",
+      "3 · 7 − 18",
+      "42 − 18 − 17"
+    ]
+  },
+  {
+    "id": "MISSION 02 • RED",
+    "title": {
+      "en": "THE LOCKED DRAWER",
+      "hu": "A zárt fiók"
+    },
+    "story": {
+      "en": "The drawer clicks open. Inside is a torn map and a second locked compartment. Find its code to reveal the laboratory’s location.",
+      "hu": "A fiók kattanva kinyílik. Egy elszakadt térkép és egy másik zárt rekesz van benne. Keresd meg a kódját, hogy megtudd, hol a laboratórium!"
+    },
+    "sums": [
+      "(43 + 15) − 52",
+      "80 − (18 + 60)",
+      "6 × 4 − 17",
+      "26 − 12 − 8",
+      "4 × 5 − 17",
+      "(35 − 19) ÷ 2"
+    ],
+    "printedCode": "627638",
+    "sumsHu": [
+      "(43 + 15) − 52",
+      "80 − (18 + 60)",
+      "6 · 4 − 17",
+      "26 − 12 − 8",
+      "4 · 5 − 17",
+      "(35 − 19) : 2"
+    ]
+  },
+  {
+    "id": "MISSION 03 • RED",
+    "title": {
+      "en": "THE HIDDEN LABORATORY",
+      "hu": "A rejtett laboratórium"
+    },
+    "story": {
+      "en": "The map leads to a steel laboratory door. Its keypad is still active. Solve the security challenge before the alarm sounds.",
+      "hu": "A térkép egy acél laborajtóhoz vezet. A billentyűzet még működik. Oldd meg a biztonsági feladatot, mielőtt megszólal a riasztó!"
+    },
+    "sums": [
+      "17 + 15 − 29",
+      "58 − 21 − 32",
+      "5 × 6 − 21",
+      "31 − 14 − 9",
+      "3 × 8 − 19",
+      "(28 − 10) ÷ 3"
+    ],
+    "printedCode": "359856",
+    "sumsHu": [
+      "17 + 15 − 29",
+      "58 − 21 − 32",
+      "5 · 6 − 21",
+      "31 − 14 − 9",
+      "3 · 8 − 19",
+      "(28 − 10) : 3"
+    ]
+  },
+  {
+    "id": "MISSION 04 • RED",
+    "title": {
+      "en": "THE CAMERA RECORDING",
+      "hu": "A kamerafelvétel"
+    },
+    "story": {
+      "en": "Inside, a damaged camera shows four suspicious figures. Recover the recording code to reveal the person who entered the lab.",
+      "hu": "Odabent egy sérült kamera négy gyanús alakot mutat. Szerezd meg a felvétel kódját, hogy kiderüljön, ki lépett a laborba!"
+    },
+    "sums": [
+      "(49 + 11) − 53",
+      "64 − (18 + 42)",
+      "7 × 4 − 22",
+      "35 − 16 − 12",
+      "4 × 6 − 20",
+      "(30 − 12) ÷ 3"
+    ],
+    "printedCode": "746746",
+    "sumsHu": [
+      "(49 + 11) − 53",
+      "64 − (18 + 42)",
+      "7 · 4 − 22",
+      "35 − 16 − 12",
+      "4 · 6 − 20",
+      "(30 − 12) : 3"
+    ]
+  },
+  {
+    "id": "MISSION 05 • RED",
+    "title": {
+      "en": "THE SECRET LIFT",
+      "hu": "A titkos lift"
+    },
+    "story": {
+      "en": "The recording points towards a lift beneath the laboratory. Work out the access code to descend towards the vault.",
+      "hu": "A felvétel egy, a laboratórium alatti liftre utal. Számold ki a belépési kódot, és ereszkedj le a páncélteremhez!"
+    },
+    "sums": [
+      "17 + 18 − 30",
+      "63 − 15 − 40",
+      "5 × 6 − 28",
+      "42 − 25 − 10",
+      "3 × 9 − 24",
+      "(32 − 14) ÷ 2"
+    ],
+    "printedCode": "582739",
+    "sumsHu": [
+      "17 + 18 − 30",
+      "63 − 15 − 40",
+      "5 · 6 − 28",
+      "42 − 25 − 10",
+      "3 · 9 − 24",
+      "(32 − 14) : 2"
+    ]
+  },
+  {
+    "id": "MISSION 06 • RED",
+    "title": {
+      "en": "THE LASER CORRIDOR",
+      "hu": "A lézerfolyosó"
+    },
+    "story": {
+      "en": "Red laser beams sweep across a narrow corridor. The control panel has six switches. Calculate the code to deactivate them.",
+      "hu": "Vörös lézersugarak pásztáznak egy keskeny folyosót. A vezérlőpulton hat kapcsoló van. Számold ki a kikapcsolásukhoz szükséges kódot!"
+    },
+    "sums": [
+      "(25 + 15) − 31",
+      "68 − (18 + 47)",
+      "8 × 4 − 28",
+      "37 − 19 − 10",
+      "4 × 7 − 24",
+      "(27 − 9) ÷ 2"
+    ],
+    "printedCode": "934849",
+    "sumsHu": [
+      "(25 + 15) − 31",
+      "68 − (18 + 47)",
+      "8 · 4 − 28",
+      "37 − 19 − 10",
+      "4 · 7 − 24",
+      "(27 − 9) : 2"
+    ]
+  },
+  {
+    "id": "MISSION 07 • RED",
+    "title": {
+      "en": "THE PROFESSOR’S NOTEBOOK",
+      "hu": "A professzor jegyzetfüzete"
+    },
+    "story": {
+      "en": "Beyond the lasers lies the Professor’s notebook. Its pages are scrambled. Unlock the coded clasp to read the next clue.",
+      "hu": "A lézereken túl ott a professzor jegyzetfüzete. A lapjai összekeveredtek. Nyisd ki a számzáras csatot a következő nyomért!"
+    },
+    "sums": [
+      "17 + 21 − 36",
+      "68 − 21 − 41",
+      "5 × 6 − 22",
+      "29 − 13 − 10",
+      "3 × 9 − 20",
+      "(40 − 22) ÷ 3"
+    ],
+    "printedCode": "268676",
+    "sumsHu": [
+      "17 + 21 − 36",
+      "68 − 21 − 41",
+      "5 · 6 − 22",
+      "29 − 13 − 10",
+      "3 · 9 − 20",
+      "(40 − 22) : 3"
+    ]
+  },
+  {
+    "id": "MISSION 08 • RED",
+    "title": {
+      "en": "THE THREE SECURITY KEYS",
+      "hu": "A három biztonsági kulcs"
+    },
+    "story": {
+      "en": "The notebook describes three keys hidden in a cabinet. The cabinet opens only when its number puzzle is solved.",
+      "hu": "A jegyzetfüzet három, egy szekrényben rejtőző kulcsot ír le. A szekrény csak a számos feladat megoldásával nyílik ki."
+    },
+    "sums": [
+      "(31 + 11) − 35",
+      "72 − (18 + 53)",
+      "9 × 4 − 31",
+      "38 − 17 − 12",
+      "4 × 8 − 27",
+      "(25 − 7) ÷ 2"
+    ],
+    "printedCode": "715959",
+    "sumsHu": [
+      "(31 + 11) − 35",
+      "72 − (18 + 53)",
+      "9 · 4 − 31",
+      "38 − 17 − 12",
+      "4 · 8 − 27",
+      "(25 − 7) : 2"
+    ]
+  },
+  {
+    "id": "MISSION 09 • RED",
+    "title": {
+      "en": "THE FINAL PASSWORD",
+      "hu": "Az utolsó jelszó"
+    },
+    "story": {
+      "en": "The keys fit a final security terminal. Find its code, then gather the evidence letters from your detective case file.",
+      "hu": "A kulcsok egy utolsó biztonsági terminálhoz illenek. Keresd meg a kódját, majd gyűjtsd össze a bizonyítékok betűit a nyomozói aktából!"
+    },
+    "sums": [
+      "17 + 24 − 33",
+      "48 − 15 − 29",
+      "5 × 6 − 24",
+      "36 − 18 − 11",
+      "3 × 8 − 18",
+      "(33 − 15) ÷ 2"
+    ],
+    "printedCode": "846769",
+    "sumsHu": [
+      "17 + 24 − 33",
+      "48 − 15 − 29",
+      "5 · 6 − 24",
+      "36 − 18 − 11",
+      "3 · 8 − 18",
+      "(33 − 15) : 2"
+    ]
+  },
+  {
+    "id": "MISSION 10 • RED",
+    "title": {
+      "en": "THE GOLDEN VAULT",
+      "hu": "Az arany páncélterem"
+    },
+    "story": {
+      "en": "The vault door begins to glow. Enter the last six-digit code AND the nine-letter password collected during the investigation.",
+      "hu": "A páncélterem ajtaja izzani kezd. Add meg az utolsó hatjegyű kódot ÉS a nyomozás során összegyűjtött kilencbetűs jelszót!"
+    },
+    "sums": [
+      "(37 + 15) − 49",
+      "76 − (18 + 49)",
+      "10 × 4 − 33",
+      "41 − 23 − 10",
+      "4 × 9 − 31",
+      "(29 − 11) ÷ 3"
+    ],
+    "printedCode": "397856",
+    "sumsHu": [
+      "(37 + 15) − 49",
+      "76 − (18 + 49)",
+      "10 · 4 − 33",
+      "41 − 23 − 10",
+      "4 · 9 − 31",
+      "(29 − 11) : 3"
+    ]
+  },
+  {
+    "id": "MISSION 01 • BLUE",
+    "title": {
+      "en": "THE MYSTERIOUS LETTER",
+      "hu": "A rejtélyes levél"
+    },
+    "story": {
+      "en": "A letter arrives marked TOP SECRET. The Professor’s desk has a six-digit lock. Crack it to discover what is hidden inside.",
+      "hu": "Egy SZIGORÚAN TITKOS jelzésű levél érkezik. A professzor íróasztalát hatjegyű zár védi. Fejtsd meg, mi rejtőzik benne!"
+    },
+    "sums": ["7 × 5 − 30", "(28 ÷ 4) − 5", "(8 × 6) − 41", "9² − 78", "36 ÷ 4 − 4", "8² − 56"],
+    "printedCode": "527358",
+    "sumsHu": ["7 · 5 − 30", "(28 : 4) − 5", "(8 · 6) − 41", "9² − 78", "36 : 4 − 4", "8² − 56"]
+  },
+  {
+    "id": "MISSION 02 • BLUE",
+    "title": {
+      "en": "THE LOCKED DRAWER",
+      "hu": "A zárt fiók"
+    },
+    "story": {
+      "en": "The drawer clicks open. Inside is a torn map and a second locked compartment. Find its code to reveal the laboratory’s location.",
+      "hu": "A fiók kattanva kinyílik. Egy elszakadt térkép és egy másik zárt rekesz van benne. Keresd meg a kódját, hogy megtudd, hol a laboratórium!"
+    },
+    "sums": ["10² − 96", "5 × (4 + 2) − 25", "50 ÷ 5 − 2", "7² − 42", "(32 ÷ 4) − 3", "6² − 28"],
+    "printedCode": "458758",
+    "sumsHu": ["10² − 96", "5 · (4 + 2) − 25", "50 : 5 − 2", "7² − 42", "(32 : 4) − 3", "6² − 28"]
+  },
+  {
+    "id": "MISSION 03 • BLUE",
+    "title": {
+      "en": "THE HIDDEN LABORATORY",
+      "hu": "A rejtett laboratórium"
+    },
+    "story": {
+      "en": "The map leads to a steel laboratory door. Its keypad is still active. Solve the security challenge before the alarm sounds.",
+      "hu": "A térkép egy acél laborajtóhoz vezet. A billentyűzet még működik. Oldd meg a biztonsági feladatot, mielőtt megszólal a riasztó!"
+    },
+    "sums": ["8 × 7 − 55", "48 ÷ 6 − 2", "9 × 4 − 34", "6² − 30", "56 ÷ 7 − 3", "5² − 16"],
+    "printedCode": "162659",
+    "sumsHu": ["8 · 7 − 55", "48 : 6 − 2", "9 · 4 − 34", "6² − 30", "56 : 7 − 3", "5² − 16"]
+  },
+  {
+    "id": "MISSION 04 • BLUE",
+    "title": {
+      "en": "THE CAMERA RECORDING",
+      "hu": "A kamerafelvétel"
+    },
+    "story": {
+      "en": "Inside, a damaged camera shows four suspicious figures. Recover the recording code to reveal the person who entered the lab.",
+      "hu": "Odabent egy sérült kamera négy gyanús alakot mutat. Szerezd meg a felvétel kódját, hogy kiderüljön, ki lépett a laborba!"
+    },
+    "sums": ["8² − 55", "7 × (6 + 2) − 54", "50 ÷ 5 − 5", "5² − 18", "(48 ÷ 6) − 5", "7² − 42"],
+    "printedCode": "925737",
+    "sumsHu": ["8² − 55", "7 · (6 + 2) − 54", "50 : 5 − 5", "5² − 18", "(48 : 6) − 5", "7² − 42"]
+  },
+  {
+    "id": "MISSION 05 • BLUE",
+    "title": {
+      "en": "THE SECRET LIFT",
+      "hu": "A titkos lift"
+    },
+    "story": {
+      "en": "The recording points towards a lift beneath the laboratory. Work out the access code to descend towards the vault.",
+      "hu": "A felvétel egy, a laboratórium alatti liftre utal. Számold ki a belépési kódot, és ereszkedj le a páncélteremhez!"
+    },
+    "sums": ["9 × 5 − 42", "(32 ÷ 4) − 1", "10 × 6 − 51", "7² − 41", "64 ÷ 8 − 6", "8² − 57"],
+    "printedCode": "379827",
+    "sumsHu": ["9 · 5 − 42", "(32 : 4) − 1", "10 · 6 − 51", "7² − 41", "64 : 8 − 6", "8² − 57"]
+  },
+  {
+    "id": "MISSION 06 • BLUE",
+    "title": {
+      "en": "THE LASER CORRIDOR",
+      "hu": "A lézerfolyosó"
+    },
+    "story": {
+      "en": "Red laser beams sweep across a narrow corridor. The control panel has six switches. Calculate the code to deactivate them.",
+      "hu": "Vörös lézersugarak pásztáznak egy keskeny folyosót. A vezérlőpulton hat kapcsoló van. Számold ki a kikapcsolásukhoz szükséges kódot!"
+    },
+    "sums": ["10² − 92", "5 × (4 + 2) − 29", "65 ÷ 5 − 7", "8² − 58", "(42 ÷ 6) − 4", "9² − 73"],
+    "printedCode": "816638",
+    "sumsHu": ["10² − 92", "5 · (4 + 2) − 29", "65 : 5 − 7", "8² − 58", "(42 : 6) − 4", "9² − 73"]
+  },
+  {
+    "id": "MISSION 07 • BLUE",
+    "title": {
+      "en": "THE PROFESSOR’S NOTEBOOK",
+      "hu": "A professzor jegyzetfüzete"
+    },
+    "story": {
+      "en": "Beyond the lasers lies the Professor’s notebook. Its pages are scrambled. Unlock the coded clasp to read the next clue.",
+      "hu": "A lézereken túl ott a professzor jegyzetfüzete. A lapjai összekeveredtek. Nyisd ki a számzáras csatot a következő nyomért!"
+    },
+    "sums": ["10 × 7 − 67", "60 ÷ 6 − 1", "6 × 4 − 19", "9² − 80", "45 ÷ 5 − 3", "7² − 42"],
+    "printedCode": "395167",
+    "sumsHu": ["10 · 7 − 67", "60 : 6 − 1", "6 · 4 − 19", "9² − 80", "45 : 5 − 3", "7² − 42"]
+  },
+  {
+    "id": "MISSION 08 • BLUE",
+    "title": {
+      "en": "THE THREE SECURITY KEYS",
+      "hu": "A három biztonsági kulcs"
+    },
+    "story": {
+      "en": "The notebook describes three keys hidden in a cabinet. The cabinet opens only when its number puzzle is solved.",
+      "hu": "A jegyzetfüzet három, egy szekrényben rejtőző kulcsot ír le. A szekrény csak a számos feladat megoldásával nyílik ki."
+    },
+    "sums": ["8² − 56", "7 × (6 + 2) − 53", "65 ÷ 5 − 7", "6² − 31", "(35 ÷ 5) − 2", "9² − 73"],
+    "printedCode": "836558",
+    "sumsHu": ["8² − 56", "7 · (6 + 2) − 53", "65 : 5 − 7", "6² − 31", "(35 : 5) − 2", "9² − 73"]
+  },
+  {
+    "id": "MISSION 09 • BLUE",
+    "title": {
+      "en": "THE FINAL PASSWORD",
+      "hu": "Az utolsó jelszó"
+    },
+    "story": {
+      "en": "The keys fit a final security terminal. Find its code, then gather the evidence letters from your detective case file.",
+      "hu": "A kulcsok egy utolsó biztonsági terminálhoz illenek. Keresd meg a kódját, majd gyűjtsd össze a bizonyítékok betűit a nyomozói aktából!"
+    },
+    "sums": ["11 × 5 − 53", "(32 ÷ 4) − 3", "7 × 6 − 33", "8² − 57", "54 ÷ 6 − 4", "6² − 28"],
+    "printedCode": "259758",
+    "sumsHu": ["11 · 5 − 53", "(32 : 4) − 3", "7 · 6 − 33", "8² − 57", "54 : 6 − 4", "6² − 28"]
+  },
+  {
+    "id": "MISSION 10 • BLUE",
+    "title": {
+      "en": "THE GOLDEN VAULT",
+      "hu": "Az arany páncélterem"
+    },
+    "story": {
+      "en": "The vault door begins to glow. Enter the last six-digit code AND the nine-letter password collected during the investigation.",
+      "hu": "A páncélterem ajtaja izzani kezd. Add meg az utolsó hatjegyű kódot ÉS a nyomozás során összegyűjtött kilencbetűs jelszót!"
+    },
+    "sums": ["10² − 96", "5 × (4 + 2) − 24", "70 ÷ 5 − 6", "7² − 41", "(40 ÷ 5) − 6", "8² − 57"],
+    "printedCode": "468827",
+    "sumsHu": ["10² − 96", "5 · (4 + 2) − 24", "70 : 5 − 6", "7² − 41", "(40 : 5) − 6", "8² − 57"]
+  },
+  {
+    "id": "MISSION 01 • GOLD",
+    "title": {
+      "en": "THE MYSTERIOUS LETTER",
+      "hu": "A rejtélyes levél"
+    },
+    "story": {
+      "en": "A letter arrives marked TOP SECRET. The Professor’s desk has a six-digit lock. Crack it to discover what is hidden inside.",
+      "hu": "Egy SZIGORÚAN TITKOS jelzésű levél érkezik. A professzor íróasztalát hatjegyű zár védi. Fejtsd meg, mi rejtőzik benne!"
+    },
+    "sums": [
+      "((3² + 1) × 3 ÷ 2) + (-4) − (8 + 2)",
+      "((2³ + 1) × 5 ÷ 3) + (-6) − (5 + 1)",
+      "((8 + 8) × 5 ÷ 4) + (-1) − (3 + 10)",
+      "((14 + 12) × 3 ÷ 2) + (-2) − (8 + 24)",
+      "((7 + 5) × 5 ÷ 3) + (-5) − (8 + 5)",
+      "((13 + 7) × 5 ÷ 4) + (-1) − (2 + 15)"
+    ],
+    "printedCode": "136527",
+    "sumsHu": [
+      "((3² + 1) · 3 : 2) + (-4) − (8 + 2)",
+      "((2³ + 1) · 5 : 3) + (-6) − (5 + 1)",
+      "((8 + 8) · 5 : 4) + (-1) − (3 + 10)",
+      "((14 + 12) · 3 : 2) + (-2) − (8 + 24)",
+      "((7 + 5) · 5 : 3) + (-5) − (8 + 5)",
+      "((13 + 7) · 5 : 4) + (-1) − (2 + 15)"
+    ]
+  },
+  {
+    "id": "MISSION 02 • GOLD",
+    "title": {
+      "en": "THE LOCKED DRAWER",
+      "hu": "A zárt fiók"
+    },
+    "story": {
+      "en": "The drawer clicks open. Inside is a torn map and a second locked compartment. Find its code to reveal the laboratory’s location.",
+      "hu": "A fiók kattanva kinyílik. Egy elszakadt térkép és egy másik zárt rekesz van benne. Keresd meg a kódját, hogy megtudd, hol a laboratórium!"
+    },
+    "sums": [
+      "((3² + 3) × 3 ÷ 2) + (-1) − (8 + 1)",
+      "((2³ + 4) × 4 ÷ 3) + (-1) − (6 + 6)",
+      "((7 + 9) × 3 ÷ 2) + (-4) − (3 + 14)",
+      "((12 + 12) × 4 ÷ 3) + (-3) − (3 + 19)",
+      "((10 + 10) × 3 ÷ 2) + (-6) − (7 + 9)",
+      "((8 + 8) × 7 ÷ 4) + (-4) − (8 + 11)"
+    ],
+    "printedCode": "833785",
+    "sumsHu": [
+      "((3² + 3) · 3 : 2) + (-1) − (8 + 1)",
+      "((2³ + 4) · 4 : 3) + (-1) − (6 + 6)",
+      "((7 + 9) · 3 : 2) + (-4) − (3 + 14)",
+      "((12 + 12) · 4 : 3) + (-3) − (3 + 19)",
+      "((10 + 10) · 3 : 2) + (-6) − (7 + 9)",
+      "((8 + 8) · 7 : 4) + (-4) − (8 + 11)"
+    ]
+  },
+  {
+    "id": "MISSION 03 • GOLD",
+    "title": {
+      "en": "THE HIDDEN LABORATORY",
+      "hu": "A rejtett laboratórium"
+    },
+    "story": {
+      "en": "The map leads to a steel laboratory door. Its keypad is still active. Solve the security challenge before the alarm sounds.",
+      "hu": "A térkép egy acél laborajtóhoz vezet. A billentyűzet még működik. Oldd meg a biztonsági feladatot, mielőtt megszólal a riasztó!"
+    },
+    "sums": [
+      "((3² + 1) × 6 ÷ 5) + (-5) − (2 + 2)",
+      "((2³ + 7) × 4 ÷ 3) + (-1) − (7 + 11)",
+      "((9 + 11) × 3 ÷ 2) + (-3) − (6 + 18)",
+      "((12 + 12) × 5 ÷ 4) + (-4) − (2 + 23)",
+      "((7 + 14) × 4 ÷ 3) + (-6) − (4 + 17)",
+      "((10 + 5) × 5 ÷ 3) + (-8) − (5 + 10)"
+    ],
+    "printedCode": "313112",
+    "sumsHu": [
+      "((3² + 1) · 6 : 5) + (-5) − (2 + 2)",
+      "((2³ + 7) · 4 : 3) + (-1) − (7 + 11)",
+      "((9 + 11) · 3 : 2) + (-3) − (6 + 18)",
+      "((12 + 12) · 5 : 4) + (-4) − (2 + 23)",
+      "((7 + 14) · 4 : 3) + (-6) − (4 + 17)",
+      "((10 + 5) · 5 : 3) + (-8) − (5 + 10)"
+    ]
+  },
+  {
+    "id": "MISSION 04 • GOLD",
+    "title": {
+      "en": "THE CAMERA RECORDING",
+      "hu": "A kamerafelvétel"
+    },
+    "story": {
+      "en": "Inside, a damaged camera shows four suspicious figures. Recover the recording code to reveal the person who entered the lab.",
+      "hu": "Odabent egy sérült kamera négy gyanús alakot mutat. Szerezd meg a felvétel kódját, hogy kiderüljön, ki lépett a laborba!"
+    },
+    "sums": [
+      "((2² + 6) × 6 ÷ 5) + (-1) − (5 + 3)",
+      "((3³ + 3) × 6 ÷ 5) + (-4) − (4 + 20)",
+      "((11 + 9) × 6 ÷ 5) + (-7) − (3 + 14)",
+      "((12 + 8) × 6 ÷ 5) + (-2) − (6 + 8)",
+      "((8 + 10) × 4 ÷ 3) + (-6) − (6 + 3)",
+      "((7 + 5) × 7 ÷ 4) + (-5) − (5 + 11)"
+    ],
+    "printedCode": "380890",
+    "sumsHu": [
+      "((2² + 6) · 6 : 5) + (-1) − (5 + 3)",
+      "((3³ + 3) · 6 : 5) + (-4) − (4 + 20)",
+      "((11 + 9) · 6 : 5) + (-7) − (3 + 14)",
+      "((12 + 8) · 6 : 5) + (-2) − (6 + 8)",
+      "((8 + 10) · 4 : 3) + (-6) − (6 + 3)",
+      "((7 + 5) · 7 : 4) + (-5) − (5 + 11)"
+    ]
+  },
+  {
+    "id": "MISSION 05 • GOLD",
+    "title": {
+      "en": "THE SECRET LIFT",
+      "hu": "A titkos lift"
+    },
+    "story": {
+      "en": "The recording points towards a lift beneath the laboratory. Work out the access code to descend towards the vault.",
+      "hu": "A felvétel egy, a laboratórium alatti liftre utal. Számold ki a belépési kódot, és ereszkedj le a páncélteremhez!"
+    },
+    "sums": [
+      "((4² + 4) × 7 ÷ 4) + (-2) − (4 + 25)",
+      "((2³ + 8) × 7 ÷ 4) + (-1) − (7 + 20)",
+      "((11 + 9) × 6 ÷ 5) + (-5) − (8 + 11)",
+      "((9 + 11) × 6 ÷ 5) + (-1) − (8 + 9)",
+      "((11 + 13) × 4 ÷ 3) + (-4) − (7 + 17)",
+      "((13 + 5) × 4 ÷ 3) + (-1) − (5 + 12)"
+    ],
+    "printedCode": "400646",
+    "sumsHu": [
+      "((4² + 4) · 7 : 4) + (-2) − (4 + 25)",
+      "((2³ + 8) · 7 : 4) + (-1) − (7 + 20)",
+      "((11 + 9) · 6 : 5) + (-5) − (8 + 11)",
+      "((9 + 11) · 6 : 5) + (-1) − (8 + 9)",
+      "((11 + 13) · 4 : 3) + (-4) − (7 + 17)",
+      "((13 + 5) · 4 : 3) + (-1) − (5 + 12)"
+    ]
+  },
+  {
+    "id": "MISSION 06 • GOLD",
+    "title": {
+      "en": "THE LASER CORRIDOR",
+      "hu": "A lézerfolyosó"
+    },
+    "story": {
+      "en": "Red laser beams sweep across a narrow corridor. The control panel has six switches. Calculate the code to deactivate them.",
+      "hu": "Vörös lézersugarak pásztáznak egy keskeny folyosót. A vezérlőpulton hat kapcsoló van. Számold ki a kikapcsolásukhoz szükséges kódot!"
+    },
+    "sums": [
+      "((3² + 5) × 3 ÷ 2) + (-3) − (1 + 10)",
+      "((2³ + 2) × 3 ÷ 2) + (-6) − (7 + 1)",
+      "((7 + 13) × 3 ÷ 2) + (-6) − (1 + 21)",
+      "((13 + 11) × 5 ÷ 4) + (-1) − (8 + 13)",
+      "((10 + 10) × 3 ÷ 2) + (-5) − (6 + 16)",
+      "((11 + 13) × 7 ÷ 4) + (-7) − (8 + 21)"
+    ],
+    "printedCode": "712836",
+    "sumsHu": [
+      "((3² + 5) · 3 : 2) + (-3) − (1 + 10)",
+      "((2³ + 2) · 3 : 2) + (-6) − (7 + 1)",
+      "((7 + 13) · 3 : 2) + (-6) − (1 + 21)",
+      "((13 + 11) · 5 : 4) + (-1) − (8 + 13)",
+      "((10 + 10) · 3 : 2) + (-5) − (6 + 16)",
+      "((11 + 13) · 7 : 4) + (-7) − (8 + 21)"
+    ]
+  },
+  {
+    "id": "MISSION 07 • GOLD",
+    "title": {
+      "en": "THE PROFESSOR’S NOTEBOOK",
+      "hu": "A professzor jegyzetfüzete"
+    },
+    "story": {
+      "en": "Beyond the lasers lies the Professor’s notebook. Its pages are scrambled. Unlock the coded clasp to read the next clue.",
+      "hu": "A lézereken túl ott a professzor jegyzetfüzete. A lapjai összekeveredtek. Nyisd ki a számzáras csatot a következő nyomért!"
+    },
+    "sums": [
+      "((4² + 4) × 7 ÷ 4) + (-6) − (5 + 16)",
+      "((2³ + 4) × 4 ÷ 3) + (-1) − (4 + 5)",
+      "((11 + 5) × 7 ÷ 4) + (-6) − (4 + 10)",
+      "((12 + 6) × 5 ÷ 3) + (-8) − (7 + 12)",
+      "((8 + 12) × 6 ÷ 5) + (-7) − (5 + 8)",
+      "((10 + 6) × 3 ÷ 2) + (-6) − (7 + 4)"
+    ],
+    "printedCode": "868347",
+    "sumsHu": [
+      "((4² + 4) · 7 : 4) + (-6) − (5 + 16)",
+      "((2³ + 4) · 4 : 3) + (-1) − (4 + 5)",
+      "((11 + 5) · 7 : 4) + (-6) − (4 + 10)",
+      "((12 + 6) · 5 : 3) + (-8) − (7 + 12)",
+      "((8 + 12) · 6 : 5) + (-7) − (5 + 8)",
+      "((10 + 6) · 3 : 2) + (-6) − (7 + 4)"
+    ]
+  },
+  {
+    "id": "MISSION 08 • GOLD",
+    "title": {
+      "en": "THE THREE SECURITY KEYS",
+      "hu": "A három biztonsági kulcs"
+    },
+    "story": {
+      "en": "The notebook describes three keys hidden in a cabinet. The cabinet opens only when its number puzzle is solved.",
+      "hu": "A jegyzetfüzet három, egy szekrényben rejtőző kulcsot ír le. A szekrény csak a számos feladat megoldásával nyílik ki."
+    },
+    "sums": [
+      "((5² + 1) × 3 ÷ 2) + (-4) − (4 + 23)",
+      "((2³ + 8) × 3 ÷ 2) + (-3) − (8 + 9)",
+      "((13 + 5) × 4 ÷ 3) + (-8) − (5 + 3)",
+      "((14 + 7) × 4 ÷ 3) + (-7) − (3 + 12)",
+      "((13 + 5) × 3 ÷ 2) + (-1) − (4 + 13)",
+      "((7 + 13) × 3 ÷ 2) + (-6) − (3 + 15)"
+    ],
+    "printedCode": "848696",
+    "sumsHu": [
+      "((5² + 1) · 3 : 2) + (-4) − (4 + 23)",
+      "((2³ + 8) · 3 : 2) + (-3) − (8 + 9)",
+      "((13 + 5) · 4 : 3) + (-8) − (5 + 3)",
+      "((14 + 7) · 4 : 3) + (-7) − (3 + 12)",
+      "((13 + 5) · 3 : 2) + (-1) − (4 + 13)",
+      "((7 + 13) · 3 : 2) + (-6) − (3 + 15)"
+    ]
+  },
+  {
+    "id": "MISSION 09 • GOLD",
+    "title": {
+      "en": "THE FINAL PASSWORD",
+      "hu": "Az utolsó jelszó"
+    },
+    "story": {
+      "en": "The keys fit a final security terminal. Find its code, then gather the evidence letters from your detective case file.",
+      "hu": "A kulcsok egy utolsó biztonsági terminálhoz illenek. Keresd meg a kódját, majd gyűjtsd össze a bizonyítékok betűit a nyomozói aktából!"
+    },
+    "sums": [
+      "((4² + 2) × 5 ÷ 3) + (-3) − (3 + 17)",
+      "((2³ + 1) × 5 ÷ 3) + (-7) − (2 + 3)",
+      "((7 + 14) × 4 ÷ 3) + (-7) − (5 + 8)",
+      "((10 + 10) × 5 ÷ 4) + (-2) − (4 + 11)",
+      "((8 + 12) × 7 ÷ 4) + (-2) − (8 + 22)",
+      "((11 + 5) × 3 ÷ 2) + (-5) − (1 + 13)"
+    ],
+    "printedCode": "738835",
+    "sumsHu": [
+      "((4² + 2) · 5 : 3) + (-3) − (3 + 17)",
+      "((2³ + 1) · 5 : 3) + (-7) − (2 + 3)",
+      "((7 + 14) · 4 : 3) + (-7) − (5 + 8)",
+      "((10 + 10) · 5 : 4) + (-2) − (4 + 11)",
+      "((8 + 12) · 7 : 4) + (-2) − (8 + 22)",
+      "((11 + 5) · 3 : 2) + (-5) − (1 + 13)"
+    ]
+  },
+  {
+    "id": "MISSION 10 • GOLD",
+    "title": {
+      "en": "THE GOLDEN VAULT",
+      "hu": "Az arany páncélterem"
+    },
+    "story": {
+      "en": "The vault door begins to glow. Enter the last six-digit code AND the nine-letter password collected during the investigation.",
+      "hu": "A páncélterem ajtaja izzani kezd. Add meg az utolsó hatjegyű kódot ÉS a nyomozás során összegyűjtött kilencbetűs jelszót!"
+    },
+    "sums": [
+      "((2² + 8) × 5 ÷ 3) + (-3) − (6 + 6)",
+      "((2³ + 6) × 3 ÷ 2) + (-4) − (6 + 4)",
+      "((7 + 9) × 7 ÷ 4) + (-7) − (2 + 13)",
+      "((8 + 8) × 3 ÷ 2) + (-8) − (6 + 9)",
+      "((10 + 8) × 3 ÷ 2) + (-7) − (4 + 8)",
+      "((11 + 9) × 3 ÷ 2) + (-4) − (8 + 13)"
+    ],
+    "printedCode": "576185",
+    "sumsHu": [
+      "((2² + 8) · 5 : 3) + (-3) − (6 + 6)",
+      "((2³ + 6) · 3 : 2) + (-4) − (6 + 4)",
+      "((7 + 9) · 7 : 4) + (-7) − (2 + 13)",
+      "((8 + 8) · 3 : 2) + (-8) − (6 + 9)",
+      "((10 + 8) · 3 : 2) + (-7) − (4 + 8)",
+      "((11 + 9) · 3 : 2) + (-4) − (8 + 13)"
+    ]
+  },
+  {
+    "id": "MISSION 01 • ORANGE",
+    "title": {
+      "en": "THE MYSTERIOUS LETTER",
+      "hu": "A rejtélyes levél"
+    },
+    "story": {
+      "en": "A letter arrives marked TOP SECRET. The Professor’s desk has a six-digit lock. Crack it to discover what is hidden inside.",
+      "hu": "Egy SZIGORÚAN TITKOS jelzésű levél érkezik. A professzor íróasztalát hatjegyű zár védi. Fejtsd meg, mi rejtőzik benne!"
+    },
+    "sums": [
+      "15 + 12 − 21",
+      "60 − (20 + 38)",
+      "6 × 7 − 33",
+      "(38 − 30) ÷ 2",
+      "4 × 8 − 31",
+      "60 ÷ 6 − (10 − 5)"
+    ],
+    "printedCode": "629415",
+    "sumsHu": [
+      "15 + 12 − 21",
+      "60 − (20 + 38)",
+      "6 · 7 − 33",
+      "(38 − 30) : 2",
+      "4 · 8 − 31",
+      "60 : 6 − (10 − 5)"
+    ]
+  },
+  {
+    "id": "MISSION 02 • ORANGE",
+    "title": {
+      "en": "THE LOCKED DRAWER",
+      "hu": "A zárt fiók"
+    },
+    "story": {
+      "en": "The drawer clicks open. Inside is a torn map and a second locked compartment. Find its code to reveal the laboratory’s location.",
+      "hu": "A fiók kattanva kinyílik. Egy elszakadt térkép és egy másik zárt rekesz van benne. Keresd meg a kódját, hogy megtudd, hol a laboratórium!"
+    },
+    "sums": [
+      "6 × 7 − 34",
+      "(36 − 30) ÷ 2",
+      "4 × 8 − 27",
+      "60 ÷ 6 − (10 − 2)",
+      "15 + 12 − 20",
+      "60 − (20 + 34)"
+    ],
+    "printedCode": "835276",
+    "sumsHu": [
+      "6 · 7 − 34",
+      "(36 − 30) : 2",
+      "4 · 8 − 27",
+      "60 : 6 − (10 − 2)",
+      "15 + 12 − 20",
+      "60 − (20 + 34)"
+    ]
+  },
+  {
+    "id": "MISSION 03 • ORANGE",
+    "title": {
+      "en": "THE HIDDEN LABORATORY",
+      "hu": "A rejtett laboratórium"
+    },
+    "story": {
+      "en": "The map leads to a steel laboratory door. Its keypad is still active. Solve the security challenge before the alarm sounds.",
+      "hu": "A térkép egy acél laborajtóhoz vezet. A billentyűzet még működik. Oldd meg a biztonsági feladatot, mielőtt megszólal a riasztó!"
+    },
+    "sums": [
+      "4 × 8 − 28",
+      "60 ÷ 6 − (10 − 7)",
+      "15 + 12 − 26",
+      "60 − (20 + 31)",
+      "6 × 7 − 39",
+      "(46 − 30) ÷ 2"
+    ],
+    "printedCode": "471938",
+    "sumsHu": [
+      "4 · 8 − 28",
+      "60 : 6 − (10 − 7)",
+      "15 + 12 − 26",
+      "60 − (20 + 31)",
+      "6 · 7 − 39",
+      "(46 − 30) : 2"
+    ]
+  },
+  {
+    "id": "MISSION 04 • ORANGE",
+    "title": {
+      "en": "THE CAMERA RECORDING",
+      "hu": "A kamerafelvétel"
+    },
+    "story": {
+      "en": "Inside, a damaged camera shows four suspicious figures. Recover the recording code to reveal the person who entered the lab.",
+      "hu": "Odabent egy sérült kamera négy gyanús alakot mutat. Szerezd meg a felvétel kódját, hogy kiderüljön, ki lépett a laborba!"
+    },
+    "sums": [
+      "15 + 12 − 25",
+      "60 − (20 + 31)",
+      "6 × 7 − 36",
+      "(40 − 30) ÷ 2",
+      "4 × 8 − 24",
+      "60 ÷ 6 − (10 − 4)"
+    ],
+    "printedCode": "296584",
+    "sumsHu": [
+      "15 + 12 − 25",
+      "60 − (20 + 31)",
+      "6 · 7 − 36",
+      "(40 − 30) : 2",
+      "4 · 8 − 24",
+      "60 : 6 − (10 − 4)"
+    ]
+  },
+  {
+    "id": "MISSION 05 • ORANGE",
+    "title": {
+      "en": "THE SECRET LIFT",
+      "hu": "A titkos lift"
+    },
+    "story": {
+      "en": "The recording points towards a lift beneath the laboratory. Work out the access code to descend towards the vault.",
+      "hu": "A felvétel egy, a laboratórium alatti liftre utal. Számold ki a belépési kódot, és ereszkedj le a páncélteremhez!"
+    },
+    "sums": [
+      "6 × 7 − 35",
+      "(38 − 30) ÷ 2",
+      "4 × 8 − 29",
+      "60 ÷ 6 − (10 − 1)",
+      "15 + 12 − 25",
+      "60 − (20 + 31)"
+    ],
+    "printedCode": "743129",
+    "sumsHu": [
+      "6 · 7 − 35",
+      "(38 − 30) : 2",
+      "4 · 8 − 29",
+      "60 : 6 − (10 − 1)",
+      "15 + 12 − 25",
+      "60 − (20 + 31)"
+    ]
+  },
+  {
+    "id": "MISSION 06 • ORANGE",
+    "title": {
+      "en": "THE LASER CORRIDOR",
+      "hu": "A lézerfolyosó"
+    },
+    "story": {
+      "en": "Red laser beams sweep across a narrow corridor. The control panel has six switches. Calculate the code to deactivate them.",
+      "hu": "Vörös lézersugarak pásztáznak egy keskeny folyosót. A vezérlőpulton hat kapcsoló van. Számold ki a kikapcsolásukhoz szükséges kódot!"
+    },
+    "sums": [
+      "4 × 8 − 27",
+      "60 ÷ 6 − (10 − 1)",
+      "15 + 12 − 19",
+      "60 − (20 + 36)",
+      "6 × 7 − 36",
+      "(36 − 30) ÷ 2"
+    ],
+    "printedCode": "518463",
+    "sumsHu": [
+      "4 · 8 − 27",
+      "60 : 6 − (10 − 1)",
+      "15 + 12 − 19",
+      "60 − (20 + 36)",
+      "6 · 7 − 36",
+      "(36 − 30) : 2"
+    ]
+  },
+  {
+    "id": "MISSION 07 • ORANGE",
+    "title": {
+      "en": "THE PROFESSOR’S NOTEBOOK",
+      "hu": "A professzor jegyzetfüzete"
+    },
+    "story": {
+      "en": "Beyond the lasers lies the Professor’s notebook. Its pages are scrambled. Unlock the coded clasp to read the next clue.",
+      "hu": "A lézereken túl ott a professzor jegyzetfüzete. A lapjai összekeveredtek. Nyisd ki a számzáras csatot a következő nyomért!"
+    },
+    "sums": [
+      "15 + 12 − 18",
+      "60 − (20 + 34)",
+      "6 × 7 − 38",
+      "(34 − 30) ÷ 2",
+      "4 × 8 − 25",
+      "60 ÷ 6 − (10 − 5)"
+    ],
+    "printedCode": "964275",
+    "sumsHu": [
+      "15 + 12 − 18",
+      "60 − (20 + 34)",
+      "6 · 7 − 38",
+      "(34 − 30) : 2",
+      "4 · 8 − 25",
+      "60 : 6 − (10 − 5)"
+    ]
+  },
+  {
+    "id": "MISSION 08 • ORANGE",
+    "title": {
+      "en": "THE THREE SECURITY KEYS",
+      "hu": "A három biztonsági kulcs"
+    },
+    "story": {
+      "en": "The notebook describes three keys hidden in a cabinet. The cabinet opens only when its number puzzle is solved.",
+      "hu": "A jegyzetfüzet három, egy szekrényben rejtőző kulcsot ír le. A szekrény csak a számos feladat megoldásával nyílik ki."
+    },
+    "sums": [
+      "6 × 7 − 41",
+      "(40 − 30) ÷ 2",
+      "4 × 8 − 30",
+      "60 ÷ 6 − (10 − 8)",
+      "15 + 12 − 23",
+      "60 − (20 + 33)"
+    ],
+    "printedCode": "152847",
+    "sumsHu": [
+      "6 · 7 − 41",
+      "(40 − 30) : 2",
+      "4 · 8 − 30",
+      "60 : 6 − (10 − 8)",
+      "15 + 12 − 23",
+      "60 − (20 + 33)"
+    ]
+  },
+  {
+    "id": "MISSION 09 • ORANGE",
+    "title": {
+      "en": "THE FINAL PASSWORD",
+      "hu": "Az utolsó jelszó"
+    },
+    "story": {
+      "en": "The keys fit a final security terminal. Find its code, then gather the evidence letters from your detective case file.",
+      "hu": "A kulcsok egy utolsó biztonsági terminálhoz illenek. Keresd meg a kódját, majd gyűjtsd össze a bizonyítékok betűit a nyomozói aktából!"
+    },
+    "sums": [
+      "4 × 8 − 29",
+      "60 ÷ 6 − (10 − 8)",
+      "15 + 12 − 20",
+      "60 − (20 + 35)",
+      "6 × 7 − 41",
+      "(42 − 30) ÷ 2"
+    ],
+    "printedCode": "387516",
+    "sumsHu": [
+      "4 · 8 − 29",
+      "60 : 6 − (10 − 8)",
+      "15 + 12 − 20",
+      "60 − (20 + 35)",
+      "6 · 7 − 41",
+      "(42 − 30) : 2"
+    ]
+  },
+  {
+    "id": "MISSION 10 • ORANGE",
+    "title": {
+      "en": "THE GOLDEN VAULT",
+      "hu": "Az arany páncélterem"
+    },
+    "story": {
+      "en": "The vault door begins to glow. Enter the last six-digit code AND the nine-letter password collected during the investigation.",
+      "hu": "A páncélterem ajtaja izzani kezd. Add meg az utolsó hatjegyű kódot ÉS a nyomozás során összegyűjtött kilencbetűs jelszót!"
+    },
+    "sums": [
+      "15 + 12 − 21",
+      "60 − (20 + 38)",
+      "6 × 7 − 41",
+      "(44 − 30) ÷ 2",
+      "4 × 8 − 23",
+      "60 ÷ 6 − (10 − 4)"
+    ],
+    "printedCode": "621794",
+    "sumsHu": [
+      "15 + 12 − 21",
+      "60 − (20 + 38)",
+      "6 · 7 − 41",
+      "(44 − 30) : 2",
+      "4 · 8 − 23",
+      "60 : 6 − (10 − 4)"
+    ]
+  },
+  {
+    "id": "MISSION 01 • GREEN",
+    "title": {
+      "en": "THE MYSTERIOUS LETTER",
+      "hu": "A rejtélyes levél"
+    },
+    "story": {
+      "en": "A letter arrives marked TOP SECRET. The Professor’s desk has a six-digit lock. Crack it to discover what is hidden inside.",
+      "hu": "Egy SZIGORÚAN TITKOS jelzésű levél érkezik. A professzor íróasztalát hatjegyű zár védi. Fejtsd meg, mi rejtőzik benne!"
+    },
+    "sums": [
+      "8² − (64 − 7)",
+      "5 × (4 + 2) − (30 − 1)",
+      "54 ÷ 6 − (9 − 8)",
+      "7² − (49 − 2)",
+      "6 × (5 + 2) − (42 − 6)",
+      "((36 + 12) ÷ 4) − 9"
+    ],
+    "printedCode": "718263",
+    "sumsHu": [
+      "8² − (64 − 7)",
+      "5 · (4 + 2) − (30 − 1)",
+      "54 : 6 − (9 − 8)",
+      "7² − (49 − 2)",
+      "6 · (5 + 2) − (42 − 6)",
+      "((36 + 12) : 4) − 9"
+    ]
+  },
+  {
+    "id": "MISSION 02 • GREEN",
+    "title": {
+      "en": "THE LOCKED DRAWER",
+      "hu": "A zárt fiók"
+    },
+    "story": {
+      "en": "The drawer clicks open. Inside is a torn map and a second locked compartment. Find its code to reveal the laboratory’s location.",
+      "hu": "A fiók kattanva kinyílik. Egy elszakadt térkép és egy másik zárt rekesz van benne. Keresd meg a kódját, hogy megtudd, hol a laboratórium!"
+    },
+    "sums": [
+      "54 ÷ 6 − (9 − 2)",
+      "7² − (49 − 6)",
+      "6 × (5 + 2) − (42 − 4)",
+      "((36 + 32) ÷ 4) − 9",
+      "8² − (64 − 1)",
+      "5 × (4 + 2) − (30 − 9)"
+    ],
+    "printedCode": "264819",
+    "sumsHu": [
+      "54 : 6 − (9 − 2)",
+      "7² − (49 − 6)",
+      "6 · (5 + 2) − (42 − 4)",
+      "((36 + 32) : 4) − 9",
+      "8² − (64 − 1)",
+      "5 · (4 + 2) − (30 − 9)"
+    ]
+  },
+  {
+    "id": "MISSION 03 • GREEN",
+    "title": {
+      "en": "THE HIDDEN LABORATORY",
+      "hu": "A rejtett laboratórium"
+    },
+    "story": {
+      "en": "The map leads to a steel laboratory door. Its keypad is still active. Solve the security challenge before the alarm sounds.",
+      "hu": "A térkép egy acél laborajtóhoz vezet. A billentyűzet még működik. Oldd meg a biztonsági feladatot, mielőtt megszólal a riasztó!"
+    },
+    "sums": [
+      "6 × (5 + 2) − (42 − 9)",
+      "((36 + 20) ÷ 4) − 9",
+      "8² − (64 − 3)",
+      "5 × (4 + 2) − (30 − 1)",
+      "54 ÷ 6 − (9 − 7)",
+      "7² − (49 − 4)"
+    ],
+    "printedCode": "953174",
+    "sumsHu": [
+      "6 · (5 + 2) − (42 − 9)",
+      "((36 + 20) : 4) − 9",
+      "8² − (64 − 3)",
+      "5 · (4 + 2) − (30 − 1)",
+      "54 : 6 − (9 − 7)",
+      "7² − (49 − 4)"
+    ]
+  },
+  {
+    "id": "MISSION 04 • GREEN",
+    "title": {
+      "en": "THE CAMERA RECORDING",
+      "hu": "A kamerafelvétel"
+    },
+    "story": {
+      "en": "Inside, a damaged camera shows four suspicious figures. Recover the recording code to reveal the person who entered the lab.",
+      "hu": "Odabent egy sérült kamera négy gyanús alakot mutat. Szerezd meg a felvétel kódját, hogy kiderüljön, ki lépett a laborba!"
+    },
+    "sums": [
+      "8² − (64 − 8)",
+      "5 × (4 + 2) − (30 − 3)",
+      "54 ÷ 6 − (9 − 7)",
+      "7² − (49 − 2)",
+      "6 × (5 + 2) − (42 − 1)",
+      "((36 + 24) ÷ 4) − 9"
+    ],
+    "printedCode": "837216",
+    "sumsHu": [
+      "8² − (64 − 8)",
+      "5 · (4 + 2) − (30 − 3)",
+      "54 : 6 − (9 − 7)",
+      "7² − (49 − 2)",
+      "6 · (5 + 2) − (42 − 1)",
+      "((36 + 24) : 4) − 9"
+    ]
+  },
+  {
+    "id": "MISSION 05 • GREEN",
+    "title": {
+      "en": "THE SECRET LIFT",
+      "hu": "A titkos lift"
+    },
+    "story": {
+      "en": "The recording points towards a lift beneath the laboratory. Work out the access code to descend towards the vault.",
+      "hu": "A felvétel egy, a laboratórium alatti liftre utal. Számold ki a belépési kódot, és ereszkedj le a páncélteremhez!"
+    },
+    "sums": [
+      "54 ÷ 6 − (9 − 2)",
+      "7² − (49 − 8)",
+      "6 × (5 + 2) − (42 − 6)",
+      "((36 + 16) ÷ 4) − 9",
+      "8² − (64 − 7)",
+      "5 × (4 + 2) − (30 − 3)"
+    ],
+    "printedCode": "286473",
+    "sumsHu": [
+      "54 : 6 − (9 − 2)",
+      "7² − (49 − 8)",
+      "6 · (5 + 2) − (42 − 6)",
+      "((36 + 16) : 4) − 9",
+      "8² − (64 − 7)",
+      "5 · (4 + 2) − (30 − 3)"
+    ]
+  },
+  {
+    "id": "MISSION 06 • GREEN",
+    "title": {
+      "en": "THE LASER CORRIDOR",
+      "hu": "A lézerfolyosó"
+    },
+    "story": {
+      "en": "Red laser beams sweep across a narrow corridor. The control panel has six switches. Calculate the code to deactivate them.",
+      "hu": "Vörös lézersugarak pásztáznak egy keskeny folyosót. A vezérlőpulton hat kapcsoló van. Számold ki a kikapcsolásukhoz szükséges kódot!"
+    },
+    "sums": [
+      "6 × (5 + 2) − (42 − 9)",
+      "((36 + 16) ÷ 4) − 9",
+      "8² − (64 − 3)",
+      "5 × (4 + 2) − (30 − 7)",
+      "54 ÷ 6 − (9 − 2)",
+      "7² − (49 − 5)"
+    ],
+    "printedCode": "943725",
+    "sumsHu": [
+      "6 · (5 + 2) − (42 − 9)",
+      "((36 + 16) : 4) − 9",
+      "8² − (64 − 3)",
+      "5 · (4 + 2) − (30 − 7)",
+      "54 : 6 − (9 − 2)",
+      "7² − (49 − 5)"
+    ]
+  },
+  {
+    "id": "MISSION 07 • GREEN",
+    "title": {
+      "en": "THE PROFESSOR’S NOTEBOOK",
+      "hu": "A professzor jegyzetfüzete"
+    },
+    "story": {
+      "en": "Beyond the lasers lies the Professor’s notebook. Its pages are scrambled. Unlock the coded clasp to read the next clue.",
+      "hu": "A lézereken túl ott a professzor jegyzetfüzete. A lapjai összekeveredtek. Nyisd ki a számzáras csatot a következő nyomért!"
+    },
+    "sums": [
+      "8² − (64 − 2)",
+      "5 × (4 + 2) − (30 − 3)",
+      "54 ÷ 6 − (9 − 6)",
+      "7² − (49 − 9)",
+      "6 × (5 + 2) − (42 − 1)",
+      "((36 + 32) ÷ 4) − 9"
+    ],
+    "printedCode": "236918",
+    "sumsHu": [
+      "8² − (64 − 2)",
+      "5 · (4 + 2) − (30 − 3)",
+      "54 : 6 − (9 − 6)",
+      "7² − (49 − 9)",
+      "6 · (5 + 2) − (42 − 1)",
+      "((36 + 32) : 4) − 9"
+    ]
+  },
+  {
+    "id": "MISSION 08 • GREEN",
+    "title": {
+      "en": "THE THREE SECURITY KEYS",
+      "hu": "A három biztonsági kulcs"
+    },
+    "story": {
+      "en": "The notebook describes three keys hidden in a cabinet. The cabinet opens only when its number puzzle is solved.",
+      "hu": "A jegyzetfüzet három, egy szekrényben rejtőző kulcsot ír le. A szekrény csak a számos feladat megoldásával nyílik ki."
+    },
+    "sums": [
+      "54 ÷ 6 − (9 − 8)",
+      "7² − (49 − 9)",
+      "6 × (5 + 2) − (42 − 4)",
+      "((36 + 12) ÷ 4) − 9",
+      "8² − (64 − 6)",
+      "5 × (4 + 2) − (30 − 2)"
+    ],
+    "printedCode": "894362",
+    "sumsHu": [
+      "54 : 6 − (9 − 8)",
+      "7² − (49 − 9)",
+      "6 · (5 + 2) − (42 − 4)",
+      "((36 + 12) : 4) − 9",
+      "8² − (64 − 6)",
+      "5 · (4 + 2) − (30 − 2)"
+    ]
+  },
+  {
+    "id": "MISSION 09 • GREEN",
+    "title": {
+      "en": "THE FINAL PASSWORD",
+      "hu": "Az utolsó jelszó"
+    },
+    "story": {
+      "en": "The keys fit a final security terminal. Find its code, then gather the evidence letters from your detective case file.",
+      "hu": "A kulcsok egy utolsó biztonsági terminálhoz illenek. Keresd meg a kódját, majd gyűjtsd össze a bizonyítékok betűit a nyomozói aktából!"
+    },
+    "sums": [
+      "6 × (5 + 2) − (42 − 6)",
+      "((36 + 8) ÷ 4) − 9",
+      "8² − (64 − 4)",
+      "5 × (4 + 2) − (30 − 8)",
+      "54 ÷ 6 − (9 − 3)",
+      "7² − (49 − 7)"
+    ],
+    "printedCode": "624837",
+    "sumsHu": [
+      "6 · (5 + 2) − (42 − 6)",
+      "((36 + 8) : 4) − 9",
+      "8² − (64 − 4)",
+      "5 · (4 + 2) − (30 − 8)",
+      "54 : 6 − (9 − 3)",
+      "7² − (49 − 7)"
+    ]
+  },
+  {
+    "id": "MISSION 10 • GREEN",
+    "title": {
+      "en": "THE GOLDEN VAULT",
+      "hu": "Az arany páncélterem"
+    },
+    "story": {
+      "en": "The vault door begins to glow. Enter the last six-digit code AND the nine-letter password collected during the investigation.",
+      "hu": "A páncélterem ajtaja izzani kezd. Add meg az utolsó hatjegyű kódot ÉS a nyomozás során összegyűjtött kilencbetűs jelszót!"
+    },
+    "sums": [
+      "8² − (64 − 2)",
+      "5 × (4 + 2) − (30 − 9)",
+      "54 ÷ 6 − (9 − 5)",
+      "7² − (49 − 6)",
+      "6 × (5 + 2) − (42 − 3)",
+      "((36 + 32) ÷ 4) − 9"
+    ],
+    "printedCode": "295638",
+    "sumsHu": [
+      "8² − (64 − 2)",
+      "5 · (4 + 2) − (30 − 9)",
+      "54 : 6 − (9 − 5)",
+      "7² − (49 − 6)",
+      "6 · (5 + 2) − (42 − 3)",
+      "((36 + 32) : 4) − 9"
+    ]
+  },
+  {
+    "id": "MISSION 01 • SILVER",
+    "title": {
+      "en": "THE MYSTERIOUS LETTER",
+      "hu": "A rejtélyes levél"
+    },
+    "story": {
+      "en": "A letter arrives marked TOP SECRET. The Professor’s desk has a six-digit lock. Crack it to discover what is hidden inside.",
+      "hu": "Egy SZIGORÚAN TITKOS jelzésű levél érkezik. A professzor íróasztalát hatjegyű zár védi. Fejtsd meg, mi rejtőzik benne!"
+    },
+    "sums": [
+      "((3² + 7) × 5 ÷ 4) + (-8) − (1 + 4)",
+      "((2³ + 8) × 7 ÷ 4) + (-3) − (8 + 12)",
+      "((12 + 13) × 6 ÷ 5) + (-2) − (8 + 17)",
+      "((5 + 7) × 7 ÷ 4) + (-6) − (6 + 2)",
+      "((13 + 7) × 3 ÷ 2) + (-6) − (4 + 13)",
+      "((14 + 7) × 5 ÷ 3) + (-8) − (3 + 18)"
+    ],
+    "printedCode": "753776",
+    "sumsHu": [
+      "((3² + 7) · 5 : 4) + (-8) − (1 + 4)",
+      "((2³ + 8) · 7 : 4) + (-3) − (8 + 12)",
+      "((12 + 13) · 6 : 5) + (-2) − (8 + 17)",
+      "((5 + 7) · 7 : 4) + (-6) − (6 + 2)",
+      "((13 + 7) · 3 : 2) + (-6) − (4 + 13)",
+      "((14 + 7) · 5 : 3) + (-8) − (3 + 18)"
+    ]
+  },
+  {
+    "id": "MISSION 02 • SILVER",
+    "title": {
+      "en": "THE LOCKED DRAWER",
+      "hu": "A zárt fiók"
+    },
+    "story": {
+      "en": "The drawer clicks open. Inside is a torn map and a second locked compartment. Find its code to reveal the laboratory’s location.",
+      "hu": "A fiók kattanva kinyílik. Egy elszakadt térkép és egy másik zárt rekesz van benne. Keresd meg a kódját, hogy megtudd, hol a laboratórium!"
+    },
+    "sums": [
+      "((5² + 3) × 3 ÷ 2) + (-7) − (7 + 21)",
+      "((2³ + 4) × 4 ÷ 3) + (-2) − (1 + 5)",
+      "((7 + 5) × 7 ÷ 4) + (-8) − (8 + 4)",
+      "((8 + 14) × 3 ÷ 2) + (-3) − (6 + 19)",
+      "((8 + 6) × 3 ÷ 2) + (-2) − (4 + 7)",
+      "((8 + 8) × 7 ÷ 4) + (-2) − (2 + 18)"
+    ],
+    "printedCode": "781586",
+    "sumsHu": [
+      "((5² + 3) · 3 : 2) + (-7) − (7 + 21)",
+      "((2³ + 4) · 4 : 3) + (-2) − (1 + 5)",
+      "((7 + 5) · 7 : 4) + (-8) − (8 + 4)",
+      "((8 + 14) · 3 : 2) + (-3) − (6 + 19)",
+      "((8 + 6) · 3 : 2) + (-2) − (4 + 7)",
+      "((8 + 8) · 7 : 4) + (-2) − (2 + 18)"
+    ]
+  },
+  {
+    "id": "MISSION 03 • SILVER",
+    "title": {
+      "en": "THE HIDDEN LABORATORY",
+      "hu": "A rejtett laboratórium"
+    },
+    "story": {
+      "en": "The map leads to a steel laboratory door. Its keypad is still active. Solve the security challenge before the alarm sounds.",
+      "hu": "A térkép egy acél laborajtóhoz vezet. A billentyűzet még működik. Oldd meg a biztonsági feladatot, mielőtt megszólal a riasztó!"
+    },
+    "sums": [
+      "((4² + 8) × 5 ÷ 3) + (-3) − (5 + 24)",
+      "((2³ + 4) × 5 ÷ 4) + (-3) − (4 + 3)",
+      "((12 + 13) × 6 ÷ 5) + (-6) − (7 + 17)",
+      "((13 + 11) × 5 ÷ 3) + (-7) − (8 + 22)",
+      "((6 + 10) × 7 ÷ 4) + (-6) − (7 + 9)",
+      "((14 + 6) × 7 ÷ 4) + (-2) − (7 + 20)"
+    ],
+    "printedCode": "850366",
+    "sumsHu": [
+      "((4² + 8) · 5 : 3) + (-3) − (5 + 24)",
+      "((2³ + 4) · 5 : 4) + (-3) − (4 + 3)",
+      "((12 + 13) · 6 : 5) + (-6) − (7 + 17)",
+      "((13 + 11) · 5 : 3) + (-7) − (8 + 22)",
+      "((6 + 10) · 7 : 4) + (-6) − (7 + 9)",
+      "((14 + 6) · 7 : 4) + (-2) − (7 + 20)"
+    ]
+  },
+  {
+    "id": "MISSION 04 • SILVER",
+    "title": {
+      "en": "THE CAMERA RECORDING",
+      "hu": "A kamerafelvétel"
+    },
+    "story": {
+      "en": "Inside, a damaged camera shows four suspicious figures. Recover the recording code to reveal the person who entered the lab.",
+      "hu": "Odabent egy sérült kamera négy gyanús alakot mutat. Szerezd meg a felvétel kódját, hogy kiderüljön, ki lépett a laborba!"
+    },
+    "sums": [
+      "((4² + 4) × 7 ÷ 4) + (-1) − (3 + 25)",
+      "((3³ + 3) × 6 ÷ 5) + (-7) − (4 + 22)",
+      "((7 + 11) × 5 ÷ 3) + (-2) − (7 + 18)",
+      "((13 + 7) × 7 ÷ 4) + (-5) − (6 + 23)",
+      "((12 + 6) × 3 ÷ 2) + (-7) − (2 + 17)",
+      "((6 + 12) × 3 ÷ 2) + (-4) − (1 + 15)"
+    ],
+    "printedCode": "633117",
+    "sumsHu": [
+      "((4² + 4) · 7 : 4) + (-1) − (3 + 25)",
+      "((3³ + 3) · 6 : 5) + (-7) − (4 + 22)",
+      "((7 + 11) · 5 : 3) + (-2) − (7 + 18)",
+      "((13 + 7) · 7 : 4) + (-5) − (6 + 23)",
+      "((12 + 6) · 3 : 2) + (-7) − (2 + 17)",
+      "((6 + 12) · 3 : 2) + (-4) − (1 + 15)"
+    ]
+  },
+  {
+    "id": "MISSION 05 • SILVER",
+    "title": {
+      "en": "THE SECRET LIFT",
+      "hu": "A titkos lift"
+    },
+    "story": {
+      "en": "The recording points towards a lift beneath the laboratory. Work out the access code to descend towards the vault.",
+      "hu": "A felvétel egy, a laboratórium alatti liftre utal. Számold ki a belépési kódot, és ereszkedj le a páncélteremhez!"
+    },
+    "sums": [
+      "((5² + 5) × 6 ÷ 5) + (-2) − (3 + 24)",
+      "((2³ + 4) × 4 ÷ 3) + (-4) − (5 + 7)",
+      "((8 + 12) × 5 ÷ 4) + (-7) − (7 + 3)",
+      "((11 + 9) × 7 ÷ 4) + (-3) − (3 + 21)",
+      "((14 + 8) × 3 ÷ 2) + (-6) − (3 + 23)",
+      "((10 + 8) × 5 ÷ 3) + (-1) − (6 + 23)"
+    ],
+    "printedCode": "708810",
+    "sumsHu": [
+      "((5² + 5) · 6 : 5) + (-2) − (3 + 24)",
+      "((2³ + 4) · 4 : 3) + (-4) − (5 + 7)",
+      "((8 + 12) · 5 : 4) + (-7) − (7 + 3)",
+      "((11 + 9) · 7 : 4) + (-3) − (3 + 21)",
+      "((14 + 8) · 3 : 2) + (-6) − (3 + 23)",
+      "((10 + 8) · 5 : 3) + (-1) − (6 + 23)"
+    ]
+  },
+  {
+    "id": "MISSION 06 • SILVER",
+    "title": {
+      "en": "THE LASER CORRIDOR",
+      "hu": "A lézerfolyosó"
+    },
+    "story": {
+      "en": "Red laser beams sweep across a narrow corridor. The control panel has six switches. Calculate the code to deactivate them.",
+      "hu": "Vörös lézersugarak pásztáznak egy keskeny folyosót. A vezérlőpulton hat kapcsoló van. Számold ki a kikapcsolásukhoz szükséges kódot!"
+    },
+    "sums": [
+      "((3² + 7) × 3 ÷ 2) + (-1) − (7 + 7)",
+      "((2³ + 6) × 3 ÷ 2) + (-3) − (2 + 10)",
+      "((10 + 5) × 6 ÷ 5) + (-5) − (2 + 8)",
+      "((7 + 11) × 4 ÷ 3) + (-1) − (1 + 18)",
+      "((7 + 5) × 5 ÷ 4) + (-8) − (4 + 2)",
+      "((9 + 9) × 3 ÷ 2) + (-3) − (5 + 12)"
+    ],
+    "printedCode": "963417",
+    "sumsHu": [
+      "((3² + 7) · 3 : 2) + (-1) − (7 + 7)",
+      "((2³ + 6) · 3 : 2) + (-3) − (2 + 10)",
+      "((10 + 5) · 6 : 5) + (-5) − (2 + 8)",
+      "((7 + 11) · 4 : 3) + (-1) − (1 + 18)",
+      "((7 + 5) · 5 : 4) + (-8) − (4 + 2)",
+      "((9 + 9) · 3 : 2) + (-3) − (5 + 12)"
+    ]
+  },
+  {
+    "id": "MISSION 07 • SILVER",
+    "title": {
+      "en": "THE PROFESSOR’S NOTEBOOK",
+      "hu": "A professzor jegyzetfüzete"
+    },
+    "story": {
+      "en": "Beyond the lasers lies the Professor’s notebook. Its pages are scrambled. Unlock the coded clasp to read the next clue.",
+      "hu": "A lézereken túl ott a professzor jegyzetfüzete. A lapjai összekeveredtek. Nyisd ki a számzáras csatot a következő nyomért!"
+    },
+    "sums": [
+      "((4² + 4) × 6 ÷ 5) + (-7) − (8 + 4)",
+      "((3³ + 8) × 6 ÷ 5) + (-2) − (7 + 24)",
+      "((5 + 9) × 3 ÷ 2) + (-3) − (1 + 12)",
+      "((11 + 9) × 3 ÷ 2) + (-8) − (5 + 10)",
+      "((12 + 6) × 5 ÷ 3) + (-7) − (5 + 9)",
+      "((7 + 13) × 7 ÷ 4) + (-3) − (5 + 23)"
+    ],
+    "printedCode": "595794",
+    "sumsHu": [
+      "((4² + 4) · 6 : 5) + (-7) − (8 + 4)",
+      "((3³ + 8) · 6 : 5) + (-2) − (7 + 24)",
+      "((5 + 9) · 3 : 2) + (-3) − (1 + 12)",
+      "((11 + 9) · 3 : 2) + (-8) − (5 + 10)",
+      "((12 + 6) · 5 : 3) + (-7) − (5 + 9)",
+      "((7 + 13) · 7 : 4) + (-3) − (5 + 23)"
+    ]
+  },
+  {
+    "id": "MISSION 08 • SILVER",
+    "title": {
+      "en": "THE THREE SECURITY KEYS",
+      "hu": "A három biztonsági kulcs"
+    },
+    "story": {
+      "en": "The notebook describes three keys hidden in a cabinet. The cabinet opens only when its number puzzle is solved.",
+      "hu": "A jegyzetfüzet három, egy szekrényben rejtőző kulcsot ír le. A szekrény csak a számos feladat megoldásával nyílik ki."
+    },
+    "sums": [
+      "((4² + 8) × 3 ÷ 2) + (-4) − (8 + 24)",
+      "((2³ + 7) × 6 ÷ 5) + (-7) − (3 + 3)",
+      "((11 + 9) × 5 ÷ 4) + (-6) − (8 + 2)",
+      "((11 + 7) × 3 ÷ 2) + (-2) − (1 + 24)",
+      "((6 + 12) × 3 ÷ 2) + (-1) − (5 + 12)",
+      "((6 + 14) × 5 ÷ 4) + (-8) − (7 + 7)"
+    ],
+    "printedCode": "059093",
+    "sumsHu": [
+      "((4² + 8) · 3 : 2) + (-4) − (8 + 24)",
+      "((2³ + 7) · 6 : 5) + (-7) − (3 + 3)",
+      "((11 + 9) · 5 : 4) + (-6) − (8 + 2)",
+      "((11 + 7) · 3 : 2) + (-2) − (1 + 24)",
+      "((6 + 12) · 3 : 2) + (-1) − (5 + 12)",
+      "((6 + 14) · 5 : 4) + (-8) − (7 + 7)"
+    ]
+  },
+  {
+    "id": "MISSION 09 • SILVER",
+    "title": {
+      "en": "THE FINAL PASSWORD",
+      "hu": "Az utolsó jelszó"
+    },
+    "story": {
+      "en": "The keys fit a final security terminal. Find its code, then gather the evidence letters from your detective case file.",
+      "hu": "A kulcsok egy utolsó biztonsági terminálhoz illenek. Keresd meg a kódját, majd gyűjtsd össze a bizonyítékok betűit a nyomozói aktából!"
+    },
+    "sums": [
+      "((3² + 7) × 7 ÷ 4) + (-4) − (3 + 19)",
+      "((2³ + 8) × 7 ÷ 4) + (-7) − (8 + 6)",
+      "((7 + 7) × 3 ÷ 2) + (-1) − (7 + 5)",
+      "((7 + 13) × 3 ÷ 2) + (-8) − (5 + 10)",
+      "((14 + 6) × 5 ÷ 4) + (-1) − (5 + 15)",
+      "((12 + 6) × 3 ÷ 2) + (-4) − (2 + 15)"
+    ],
+    "printedCode": "278746",
+    "sumsHu": [
+      "((3² + 7) · 7 : 4) + (-4) − (3 + 19)",
+      "((2³ + 8) · 7 : 4) + (-7) − (8 + 6)",
+      "((7 + 7) · 3 : 2) + (-1) − (7 + 5)",
+      "((7 + 13) · 3 : 2) + (-8) − (5 + 10)",
+      "((14 + 6) · 5 : 4) + (-1) − (5 + 15)",
+      "((12 + 6) · 3 : 2) + (-4) − (2 + 15)"
+    ]
+  },
+  {
+    "id": "MISSION 10 • SILVER",
+    "title": {
+      "en": "THE GOLDEN VAULT",
+      "hu": "Az arany páncélterem"
+    },
+    "story": {
+      "en": "The vault door begins to glow. Enter the last six-digit code AND the nine-letter password collected during the investigation.",
+      "hu": "A páncélterem ajtaja izzani kezd. Add meg az utolsó hatjegyű kódot ÉS a nyomozás során összegyűjtött kilencbetűs jelszót!"
+    },
+    "sums": [
+      "((2² + 5) × 4 ÷ 3) + (-5) − (3 + 3)",
+      "((2³ + 1) × 4 ÷ 3) + (-1) − (3 + 4)",
+      "((9 + 12) × 4 ÷ 3) + (-7) − (2 + 19)",
+      "((8 + 13) × 5 ÷ 3) + (-6) − (2 + 22)",
+      "((11 + 13) × 5 ÷ 4) + (-5) − (3 + 18)",
+      "((7 + 13) × 5 ÷ 4) + (-5) − (8 + 12)"
+    ],
+    "printedCode": "140540",
+    "sumsHu": [
+      "((2² + 5) · 4 : 3) + (-5) − (3 + 3)",
+      "((2³ + 1) · 4 : 3) + (-1) − (3 + 4)",
+      "((9 + 12) · 4 : 3) + (-7) − (2 + 19)",
+      "((8 + 13) · 5 : 3) + (-6) − (2 + 22)",
+      "((11 + 13) · 5 : 4) + (-5) − (3 + 18)",
+      "((7 + 13) · 5 : 4) + (-5) − (8 + 12)"
+    ]
+  }
+]

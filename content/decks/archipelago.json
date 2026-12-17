@@ -1,0 +1,1035 @@
+{
+  "cards": [
+    {
+      "id": "P1",
+      "question": {
+        "en": "17 + 26",
+        "hu": "17 + 26"
+      },
+      "printedAnswer": "43",
+      "answerHu": "43"
+    },
+    {
+      "id": "P2",
+      "question": {
+        "en": "54 - 19",
+        "hu": "54 − 19"
+      },
+      "printedAnswer": "35",
+      "answerHu": "35"
+    },
+    {
+      "id": "P3",
+      "question": {
+        "en": "6 × 4",
+        "hu": "6 · 4"
+      },
+      "printedAnswer": "24",
+      "answerHu": "24"
+    },
+    {
+      "id": "P4",
+      "question": {
+        "en": "35 ÷ 5",
+        "hu": "35 : 5"
+      },
+      "printedAnswer": "7",
+      "answerHu": "7"
+    },
+    {
+      "id": "P5",
+      "question": {
+        "en": "48 + 27",
+        "hu": "48 + 27"
+      },
+      "printedAnswer": "75",
+      "answerHu": "75"
+    },
+    {
+      "id": "P6",
+      "question": {
+        "en": "90 - 46",
+        "hu": "90 − 46"
+      },
+      "printedAnswer": "44",
+      "answerHu": "44"
+    },
+    {
+      "id": "P7",
+      "question": {
+        "en": "7 × 5",
+        "hu": "7 · 5"
+      },
+      "printedAnswer": "35",
+      "answerHu": "35"
+    },
+    {
+      "id": "P8",
+      "question": {
+        "en": "42 ÷ 6",
+        "hu": "42 : 6"
+      },
+      "printedAnswer": "7",
+      "answerHu": "7"
+    },
+    {
+      "id": "P9",
+      "question": {
+        "en": "Half of 38",
+        "hu": "38 fele"
+      },
+      "printedAnswer": "19",
+      "answerHu": "19"
+    },
+    {
+      "id": "P10",
+      "question": {
+        "en": "Double 24",
+        "hu": "24 kétszerese"
+      },
+      "printedAnswer": "48",
+      "answerHu": "48"
+    },
+    {
+      "id": "P11",
+      "question": {
+        "en": "3 × 8 + 4",
+        "hu": "3 · 8 + 4"
+      },
+      "printedAnswer": "28",
+      "answerHu": "28"
+    },
+    {
+      "id": "P12",
+      "question": {
+        "en": "60 - 5 × 6",
+        "hu": "60 − 5 · 6"
+      },
+      "printedAnswer": "30",
+      "answerHu": "30"
+    },
+    {
+      "id": "P13",
+      "question": {
+        "en": "100 - 37",
+        "hu": "100 − 37"
+      },
+      "printedAnswer": "63",
+      "answerHu": "63"
+    },
+    {
+      "id": "P14",
+      "question": {
+        "en": "9 × 3",
+        "hu": "9 · 3"
+      },
+      "printedAnswer": "27",
+      "answerHu": "27"
+    },
+    {
+      "id": "P15",
+      "question": {
+        "en": "56 ÷ 8",
+        "hu": "56 : 8"
+      },
+      "printedAnswer": "7",
+      "answerHu": "7"
+    },
+    {
+      "id": "P16",
+      "question": {
+        "en": "25 + 25 + 18",
+        "hu": "25 + 25 + 18"
+      },
+      "printedAnswer": "68",
+      "answerHu": "68"
+    },
+    {
+      "id": "P17",
+      "question": {
+        "en": "¼ of 28",
+        "hu": "28 · ¼"
+      },
+      "printedAnswer": "7",
+      "answerHu": "7"
+    },
+    {
+      "id": "P18",
+      "question": {
+        "en": "70 - 28",
+        "hu": "70 − 28"
+      },
+      "printedAnswer": "42",
+      "answerHu": "42"
+    },
+    {
+      "id": "P19",
+      "question": {
+        "en": "8 × 7",
+        "hu": "8 · 7"
+      },
+      "printedAnswer": "56",
+      "answerHu": "56"
+    },
+    {
+      "id": "P20",
+      "question": {
+        "en": "39 + 16",
+        "hu": "39 + 16"
+      },
+      "printedAnswer": "55",
+      "answerHu": "55"
+    },
+    {
+      "id": "PC1",
+      "question": {
+        "en": "69 + 28",
+        "hu": "69 + 28"
+      },
+      "printedAnswer": "97",
+      "answerHu": "97"
+    },
+    {
+      "id": "PC2",
+      "question": {
+        "en": "84 - 39",
+        "hu": "84 − 39"
+      },
+      "printedAnswer": "45",
+      "answerHu": "45"
+    },
+    {
+      "id": "PC3",
+      "question": {
+        "en": "9 × 6",
+        "hu": "9 · 6"
+      },
+      "printedAnswer": "54",
+      "answerHu": "54"
+    },
+    {
+      "id": "PC4",
+      "question": {
+        "en": "72 ÷ 9",
+        "hu": "72 : 9"
+      },
+      "printedAnswer": "8",
+      "answerHu": "8"
+    },
+    {
+      "id": "PC5",
+      "question": {
+        "en": "5 × (7 + 3)",
+        "hu": "5 · (7 + 3)"
+      },
+      "printedAnswer": "50",
+      "answerHu": "50"
+    },
+    {
+      "id": "PC6",
+      "question": {
+        "en": "What is 3/4 of 20?",
+        "hu": "Mennyi 20 háromnegyede?"
+      },
+      "printedAnswer": "15",
+      "answerHu": "15"
+    },
+    {
+      "id": "PC7",
+      "question": {
+        "en": "Perimeter of a square with side 9 cm",
+        "hu": "Mekkora a 9 cm oldalú négyzet kerülete?"
+      },
+      "printedAnswer": "36",
+      "answerHu": "36 cm",
+      "printedAnswerAsPrinted": "36 cm"
+    },
+    {
+      "id": "PC8",
+      "question": {
+        "en": "96 - 27",
+        "hu": "96 − 27"
+      },
+      "printedAnswer": "69",
+      "answerHu": "69"
+    },
+    {
+      "id": "PC9",
+      "question": {
+        "en": "12 more than 58",
+        "hu": "Mennyi 58-nál 12-vel több?"
+      },
+      "printedAnswer": "70",
+      "answerHu": "70"
+    },
+    {
+      "id": "PC10",
+      "question": {
+        "en": "(4 × 6) + 11",
+        "hu": "(4 · 6) + 11"
+      },
+      "printedAnswer": "35",
+      "answerHu": "35"
+    },
+    {
+      "id": "PC11",
+      "question": {
+        "en": "Double 37",
+        "hu": "37 kétszerese"
+      },
+      "printedAnswer": "74",
+      "answerHu": "74"
+    },
+    {
+      "id": "PC12",
+      "question": {
+        "en": "Half of 94",
+        "hu": "94 fele"
+      },
+      "printedAnswer": "47",
+      "answerHu": "47"
+    },
+    {
+      "id": "B1",
+      "question": {
+        "en": "246 + 178",
+        "hu": "246 + 178"
+      },
+      "printedAnswer": "424",
+      "answerHu": "424"
+    },
+    {
+      "id": "B2",
+      "question": {
+        "en": "503 - 267",
+        "hu": "503 − 267"
+      },
+      "printedAnswer": "236",
+      "answerHu": "236"
+    },
+    {
+      "id": "B3",
+      "question": {
+        "en": "14 × 6",
+        "hu": "14 · 6"
+      },
+      "printedAnswer": "84",
+      "answerHu": "84"
+    },
+    {
+      "id": "B4",
+      "question": {
+        "en": "144 ÷ 12",
+        "hu": "144 : 12"
+      },
+      "printedAnswer": "12",
+      "answerHu": "12"
+    },
+    {
+      "id": "B5",
+      "question": {
+        "en": "¾ of 60",
+        "hu": "60 · ¾"
+      },
+      "printedAnswer": "45",
+      "answerHu": "45"
+    },
+    {
+      "id": "B6",
+      "question": {
+        "en": "2/5 of 75",
+        "hu": "75 · 2/5"
+      },
+      "printedAnswer": "30",
+      "answerHu": "30"
+    },
+    {
+      "id": "B7",
+      "question": {
+        "en": "7 × 18",
+        "hu": "7 · 18"
+      },
+      "printedAnswer": "126",
+      "answerHu": "126"
+    },
+    {
+      "id": "B8",
+      "question": {
+        "en": "936 ÷ 9",
+        "hu": "936 : 9"
+      },
+      "printedAnswer": "104",
+      "answerHu": "104"
+    },
+    {
+      "id": "B9",
+      "question": {
+        "en": "2.7 + 4.85",
+        "hu": "2,7 + 4,85"
+      },
+      "printedAnswer": "7.55",
+      "answerHu": "7,55"
+    },
+    {
+      "id": "B10",
+      "question": {
+        "en": "10 - 3.46",
+        "hu": "10 − 3,46"
+      },
+      "printedAnswer": "6.54",
+      "answerHu": "6,54"
+    },
+    {
+      "id": "B11",
+      "question": {
+        "en": "6 × (9 + 4)",
+        "hu": "6 · (9 + 4)"
+      },
+      "printedAnswer": "78",
+      "answerHu": "78"
+    },
+    {
+      "id": "B12",
+      "question": {
+        "en": "150 - 8 × 9",
+        "hu": "150 − 8 · 9"
+      },
+      "printedAnswer": "78",
+      "answerHu": "78"
+    },
+    {
+      "id": "B13",
+      "question": {
+        "en": "Round 3,746 to nearest 100",
+        "hu": "Kerekítsd 3 746-ot a legközelebbi százasra!"
+      },
+      "printedAnswer": "3,700",
+      "answerHu": "3 700"
+    },
+    {
+      "id": "B14",
+      "question": {
+        "en": "25% of 120",
+        "hu": "120 25%-a"
+      },
+      "printedAnswer": "30",
+      "answerHu": "30"
+    },
+    {
+      "id": "B15",
+      "question": {
+        "en": "1.5 × 8",
+        "hu": "1,5 · 8"
+      },
+      "printedAnswer": "12",
+      "answerHu": "12"
+    },
+    {
+      "id": "B16",
+      "question": {
+        "en": "360 ÷ 15",
+        "hu": "360 : 15"
+      },
+      "printedAnswer": "24",
+      "answerHu": "24"
+    },
+    {
+      "id": "B17",
+      "question": {
+        "en": "4² + 9",
+        "hu": "4² + 9"
+      },
+      "printedAnswer": "25",
+      "answerHu": "25"
+    },
+    {
+      "id": "B18",
+      "question": {
+        "en": "0.6 of 50",
+        "hu": "50 · 0,6"
+      },
+      "printedAnswer": "30",
+      "answerHu": "30"
+    },
+    {
+      "id": "B19",
+      "question": {
+        "en": "84 ÷ 7 + 16",
+        "hu": "84 : 7 + 16"
+      },
+      "printedAnswer": "28",
+      "answerHu": "28"
+    },
+    {
+      "id": "B20",
+      "question": {
+        "en": "1/8 of 96",
+        "hu": "96 · 1/8"
+      },
+      "printedAnswer": "12",
+      "answerHu": "12"
+    },
+    {
+      "id": "BC1",
+      "question": {
+        "en": "438 + 267",
+        "hu": "438 + 267"
+      },
+      "printedAnswer": "705",
+      "answerHu": "705"
+    },
+    {
+      "id": "BC2",
+      "question": {
+        "en": "1,004 - 578",
+        "hu": "1 004 − 578"
+      },
+      "printedAnswer": "426",
+      "answerHu": "426"
+    },
+    {
+      "id": "BC3",
+      "question": {
+        "en": "18 × 7",
+        "hu": "18 · 7"
+      },
+      "printedAnswer": "126",
+      "answerHu": "126"
+    },
+    {
+      "id": "BC4",
+      "question": {
+        "en": "216 ÷ 12",
+        "hu": "216 : 12"
+      },
+      "printedAnswer": "18",
+      "answerHu": "18"
+    },
+    {
+      "id": "BC5",
+      "question": {
+        "en": "35% of 80",
+        "hu": "80 35%-a"
+      },
+      "printedAnswer": "28",
+      "answerHu": "28"
+    },
+    {
+      "id": "BC6",
+      "question": {
+        "en": "3.75 + 2.48",
+        "hu": "3,75 + 2,48"
+      },
+      "printedAnswer": "6.23",
+      "answerHu": "6,23"
+    },
+    {
+      "id": "BC7",
+      "question": {
+        "en": "4/5 of 95",
+        "hu": "95 · 4/5"
+      },
+      "printedAnswer": "76",
+      "answerHu": "76"
+    },
+    {
+      "id": "BC8",
+      "question": {
+        "en": "(16 × 5) - 12",
+        "hu": "(16 · 5) − 12"
+      },
+      "printedAnswer": "68",
+      "answerHu": "68"
+    },
+    {
+      "id": "BC9",
+      "question": {
+        "en": "Rectangle 8 cm by 13 cm: perimeter",
+        "hu": "Mekkora a 8 cm és 13 cm oldalú téglalap kerülete?"
+      },
+      "printedAnswer": "42",
+      "answerHu": "42 cm",
+      "printedAnswerAsPrinted": "42 cm"
+    },
+    {
+      "id": "BC10",
+      "question": {
+        "en": "2.4 m in cm",
+        "hu": "Hány cm a 2,4 m?"
+      },
+      "printedAnswer": "240",
+      "answerHu": "240 cm",
+      "printedAnswerAsPrinted": "240 cm"
+    },
+    {
+      "id": "BC11",
+      "question": {
+        "en": "Round 8,349 to nearest 10",
+        "hu": "Kerekítsd 8 349-et a legközelebbi tízesre!"
+      },
+      "printedAnswer": "8,350",
+      "answerHu": "8 350"
+    },
+    {
+      "id": "BC12",
+      "question": {
+        "en": "7² - 9",
+        "hu": "7² − 9"
+      },
+      "printedAnswer": "40",
+      "answerHu": "40"
+    },
+    {
+      "id": "G1",
+      "question": {
+        "en": "3,846 + 2,975",
+        "hu": "3 846 + 2 975"
+      },
+      "printedAnswer": "6,821",
+      "answerHu": "6 821"
+    },
+    {
+      "id": "G2",
+      "question": {
+        "en": "8,003 - 4,687",
+        "hu": "8 003 − 4 687"
+      },
+      "printedAnswer": "3,316",
+      "answerHu": "3 316"
+    },
+    {
+      "id": "G3",
+      "question": {
+        "en": "27 × 34",
+        "hu": "27 · 34"
+      },
+      "printedAnswer": "918",
+      "answerHu": "918"
+    },
+    {
+      "id": "G4",
+      "question": {
+        "en": "1,872 ÷ 24",
+        "hu": "1 872 : 24"
+      },
+      "printedAnswer": "78",
+      "answerHu": "78"
+    },
+    {
+      "id": "G5",
+      "question": {
+        "en": "7/8 of 320",
+        "hu": "320 · 7/8"
+      },
+      "printedAnswer": "280",
+      "answerHu": "280"
+    },
+    {
+      "id": "G6",
+      "question": {
+        "en": "35% of 260",
+        "hu": "260 35%-a"
+      },
+      "printedAnswer": "91",
+      "answerHu": "91"
+    },
+    {
+      "id": "G7",
+      "question": {
+        "en": "4.75 × 16",
+        "hu": "4,75 · 16"
+      },
+      "printedAnswer": "76",
+      "answerHu": "76"
+    },
+    {
+      "id": "G8",
+      "question": {
+        "en": "12.6 ÷ 0.7",
+        "hu": "12,6 : 0,7"
+      },
+      "printedAnswer": "18",
+      "answerHu": "18"
+    },
+    {
+      "id": "G9",
+      "question": {
+        "en": "3.84 + 7.095",
+        "hu": "3,84 + 7,095"
+      },
+      "printedAnswer": "10.935",
+      "answerHu": "10,935"
+    },
+    {
+      "id": "G10",
+      "question": {
+        "en": "20 - 8.763",
+        "hu": "20 − 8,763"
+      },
+      "printedAnswer": "11.237",
+      "answerHu": "11,237"
+    },
+    {
+      "id": "G11",
+      "question": {
+        "en": "5 × (18 - 7) + 9",
+        "hu": "5 · (18 − 7) + 9"
+      },
+      "printedAnswer": "64",
+      "answerHu": "64"
+    },
+    {
+      "id": "G12",
+      "question": {
+        "en": "240 ÷ (6 + 4)",
+        "hu": "240 : (6 + 4)"
+      },
+      "printedAnswer": "24",
+      "answerHu": "24"
+    },
+    {
+      "id": "G13",
+      "question": {
+        "en": "2³ × 7",
+        "hu": "2³ · 7"
+      },
+      "printedAnswer": "56",
+      "answerHu": "56"
+    },
+    {
+      "id": "G14",
+      "question": {
+        "en": "0.375 as a fraction",
+        "hu": "Írd fel 0,375-öt törtként!"
+      },
+      "printedAnswer": "3/8",
+      "answerHu": "3/8"
+    },
+    {
+      "id": "G15",
+      "question": {
+        "en": "Ratio 3:5 totals 64. Smaller part?",
+        "hu": "Az arány 3:5, az összeg 64. Mennyi a kisebbik rész?"
+      },
+      "printedAnswer": "24",
+      "answerHu": "24"
+    },
+    {
+      "id": "G16",
+      "question": {
+        "en": "15% of 480",
+        "hu": "480 15%-a"
+      },
+      "printedAnswer": "72",
+      "answerHu": "72"
+    },
+    {
+      "id": "G17",
+      "question": {
+        "en": "2.4 × 3.5",
+        "hu": "2,4 · 3,5"
+      },
+      "printedAnswer": "8.4",
+      "answerHu": "8,4"
+    },
+    {
+      "id": "G18",
+      "question": {
+        "en": "(72 ÷ 8) × (15 - 9)",
+        "hu": "(72 : 8) · (15 − 9)"
+      },
+      "printedAnswer": "54",
+      "answerHu": "54"
+    },
+    {
+      "id": "G19",
+      "question": {
+        "en": "1.2 ÷ 0.03",
+        "hu": "1,2 : 0,03"
+      },
+      "printedAnswer": "40",
+      "answerHu": "40"
+    },
+    {
+      "id": "G20",
+      "question": {
+        "en": "42% of 350",
+        "hu": "350 42%-a"
+      },
+      "printedAnswer": "147",
+      "answerHu": "147"
+    },
+    {
+      "id": "GC1",
+      "question": {
+        "en": "5,768 + 2,994",
+        "hu": "5 768 + 2 994"
+      },
+      "printedAnswer": "8,762",
+      "answerHu": "8 762"
+    },
+    {
+      "id": "GC2",
+      "question": {
+        "en": "9,000 - 4,387",
+        "hu": "9 000 − 4 387"
+      },
+      "printedAnswer": "4,613",
+      "answerHu": "4 613"
+    },
+    {
+      "id": "GC3",
+      "question": {
+        "en": "46 × 28",
+        "hu": "46 · 28"
+      },
+      "printedAnswer": "1,288",
+      "answerHu": "1 288"
+    },
+    {
+      "id": "GC4",
+      "question": {
+        "en": "2,304 ÷ 32",
+        "hu": "2 304 : 32"
+      },
+      "printedAnswer": "72",
+      "answerHu": "72"
+    },
+    {
+      "id": "GC5",
+      "question": {
+        "en": "62.5% of 160",
+        "hu": "160 62,5%-a"
+      },
+      "printedAnswer": "100",
+      "answerHu": "100"
+    },
+    {
+      "id": "GC6",
+      "question": {
+        "en": "7.2 × 3.75",
+        "hu": "7,2 · 3,75"
+      },
+      "printedAnswer": "27",
+      "answerHu": "27"
+    },
+    {
+      "id": "GC7",
+      "question": {
+        "en": "18.9 ÷ 0.7",
+        "hu": "18,9 : 0,7"
+      },
+      "printedAnswer": "27",
+      "answerHu": "27"
+    },
+    {
+      "id": "GC8",
+      "question": {
+        "en": "(24 - 7) × 5 + 8",
+        "hu": "(24 − 7) · 5 + 8"
+      },
+      "printedAnswer": "93",
+      "answerHu": "93"
+    },
+    {
+      "id": "GC9",
+      "question": {
+        "en": "Solve: 3x + 7 = 40",
+        "hu": "Oldd meg: 3x + 7 = 40!"
+      },
+      "printedAnswer": "11",
+      "answerHu": "x = 11",
+      "printedAnswerAsPrinted": "x = 11"
+    },
+    {
+      "id": "GC10",
+      "question": {
+        "en": "Triangle angles 52° and 61°: third angle",
+        "hu": "Egy háromszög két szöge 52° és 61°. Mekkora a harmadik?"
+      },
+      "printedAnswer": "67",
+      "answerHu": "67°",
+      "printedAnswerAsPrinted": "67°"
+    },
+    {
+      "id": "GC11",
+      "question": {
+        "en": "0.84 as a fraction",
+        "hu": "Írd fel 0,84-et törtként!"
+      },
+      "printedAnswer": "21/25",
+      "answerHu": "21/25"
+    },
+    {
+      "id": "GC12",
+      "question": {
+        "en": "Ratio 4:7 totals 99: larger part",
+        "hu": "Az arány 4:7, az összeg 99. Mennyi a nagyobbik rész?"
+      },
+      "printedAnswer": "63",
+      "answerHu": "63"
+    }
+  ],
+  "riskCards": [
+    {
+      "id": "R1",
+      "text": {
+        "en": "Strong tailwind! Move forward 4 spaces.",
+        "hu": "Erős hátszél! Lépj 4 mezőt előre!"
+      },
+      "move": 4
+    },
+    {
+      "id": "R2",
+      "text": {
+        "en": "Friendly current! Move forward 3 spaces.",
+        "hu": "Kedvező áramlat! Lépj 3 mezőt előre!"
+      },
+      "move": 3
+    },
+    {
+      "id": "R3",
+      "text": {
+        "en": "Island shortcut! Move forward 2 spaces.",
+        "hu": "Szigeti rövidítés! Lépj 2 mezőt előre!"
+      },
+      "move": 2
+    },
+    {
+      "id": "R4",
+      "text": {
+        "en": "Lucky gull! Move forward 1 space.",
+        "hu": "Szerencsés sirály! Lépj 1 mezőt előre!"
+      },
+      "move": 1
+    },
+    {
+      "id": "R5",
+      "text": {
+        "en": "Treasure clue! Move forward 4 spaces.",
+        "hu": "Kincsre vezető nyom! Lépj 4 mezőt előre!"
+      },
+      "move": 4
+    },
+    {
+      "id": "R6",
+      "text": {
+        "en": "Sunny breeze! Move forward 3 spaces.",
+        "hu": "Napos szellő! Lépj 3 mezőt előre!"
+      },
+      "move": 3
+    },
+    {
+      "id": "R7",
+      "text": {
+        "en": "Helpful dolphin! Move forward 2 spaces.",
+        "hu": "Segítőkész delfin! Lépj 2 mezőt előre!"
+      },
+      "move": 2
+    },
+    {
+      "id": "R8",
+      "text": {
+        "en": "Secret map! Move forward 1 space.",
+        "hu": "Titkos térkép! Lépj 1 mezőt előre!"
+      },
+      "move": 1
+    },
+    {
+      "id": "R9",
+      "text": {
+        "en": "Swift canoe! Move forward 4 spaces.",
+        "hu": "Gyors kenu! Lépj 4 mezőt előre!"
+      },
+      "move": 4
+    },
+    {
+      "id": "R10",
+      "text": {
+        "en": "Favourable tide! Move forward 2 spaces.",
+        "hu": "Kedvező dagály! Lépj 2 mezőt előre!"
+      },
+      "move": 2
+    },
+    {
+      "id": "R11",
+      "text": {
+        "en": "Leaky boat! Move back 1 space.",
+        "hu": "Szivárgó csónak! Lépj 1 mezőt vissza!"
+      },
+      "move": -1
+    },
+    {
+      "id": "R12",
+      "text": {
+        "en": "Wrong turning! Move back 2 spaces.",
+        "hu": "Rossz forduló! Lépj 2 mezőt vissza!"
+      },
+      "move": -2
+    },
+    {
+      "id": "R13",
+      "text": {
+        "en": "Sudden squall! Move back 3 spaces.",
+        "hu": "Hirtelen szélroham! Lépj 3 mezőt vissza!"
+      },
+      "move": -3
+    },
+    {
+      "id": "R14",
+      "text": {
+        "en": "Pirate ambush! Move back 4 spaces.",
+        "hu": "Kalóztámadás! Lépj 4 mezőt vissza!"
+      },
+      "move": -4
+    },
+    {
+      "id": "R15",
+      "text": {
+        "en": "Broken paddle! Move back 2 spaces.",
+        "hu": "Eltört evező! Lépj 2 mezőt vissza!"
+      },
+      "move": -2
+    },
+    {
+      "id": "R16",
+      "text": {
+        "en": "Stormy waters! Move back 4 spaces.",
+        "hu": "Viharos vizek! Lépj 4 mezőt vissza!"
+      },
+      "move": -4
+    },
+    {
+      "id": "R17",
+      "text": {
+        "en": "Lost oar! Move back 1 space.",
+        "hu": "Elveszett evező! Lépj 1 mezőt vissza!"
+      },
+      "move": -1
+    },
+    {
+      "id": "R18",
+      "text": {
+        "en": "Whirlpool! Move back 3 spaces.",
+        "hu": "Örvény! Lépj 3 mezőt vissza!"
+      },
+      "move": -3
+    },
+    {
+      "id": "R19",
+      "text": {
+        "en": "Sleepy crew! Move back 2 spaces.",
+        "hu": "Aluszékony legénység! Lépj 2 mezőt vissza!"
+      },
+      "move": -2
+    },
+    {
+      "id": "R20",
+      "text": {
+        "en": "Heavy anchor! Move back 1 space.",
+        "hu": "Nehéz horgony! Lépj 1 mezőt vissza!"
+      },
+      "move": -1
+    }
+  ]
+}

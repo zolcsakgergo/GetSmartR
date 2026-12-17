@@ -1,0 +1,101 @@
+[
+  {
+    "id": "1",
+    "title": {
+      "en": "REVERSE",
+      "hu": "Fordítás"
+    },
+    "text": {
+      "en": "Lowest answer wins.",
+      "hu": "A legkisebb válasz nyer."
+    }
+  },
+  {
+    "id": "2",
+    "title": {
+      "en": "BULLSEYE 50",
+      "hu": "Cél az 50"
+    },
+    "text": {
+      "en": "Closest to 50 wins.",
+      "hu": "Az 50-hez legközelebbi válasz nyer."
+    }
+  },
+  {
+    "id": "3",
+    "title": {
+      "en": "BULLSEYE 100",
+      "hu": "Cél a 100"
+    },
+    "text": {
+      "en": "Closest to 100 wins.",
+      "hu": "A 100-hoz legközelebbi válasz nyer."
+    }
+  },
+  {
+    "id": "4",
+    "title": {
+      "en": "DOUBLE TROUBLE",
+      "hu": "Dupla kihívás"
+    },
+    "text": {
+      "en": "Leader plays 2 cards. Add answers. Highest wins.",
+      "hu": "A kezdő játékos 2 lapot játszik ki. Add össze a válaszokat! A legnagyobb nyer."
+    }
+  },
+  {
+    "id": "5",
+    "title": {
+      "en": "DOUBLE POWER",
+      "hu": "Dupla erő"
+    },
+    "text": {
+      "en": "Leader doubles their answer. Highest wins.",
+      "hu": "A kezdő játékos megduplázza a válaszát. A legnagyobb nyer."
+    }
+  },
+  {
+    "id": "6",
+    "title": {
+      "en": "BONUS 25",
+      "hu": "25 bónusz"
+    },
+    "text": {
+      "en": "Leader adds 25 to their answer. Highest wins.",
+      "hu": "A kezdő játékos 25-öt ad a válaszához. A legnagyobb nyer."
+    }
+  },
+  {
+    "id": "7",
+    "title": {
+      "en": "MIDDLE WINS",
+      "hu": "A középső nyer"
+    },
+    "text": {
+      "en": "Middle-ranked answer wins.",
+      "hu": "A középső helyen álló válasz nyer."
+    }
+  },
+  {
+    "id": "8",
+    "title": {
+      "en": "LUCKY SEVEN",
+      "hu": "Szerencsés hetes"
+    },
+    "text": {
+      "en": "Closest to a multiple of 7 wins.",
+      "hu": "A 7 valamely többszöröséhez legközelebbi válasz nyer."
+    }
+  },
+  {
+    "id": "9",
+    "title": {
+      "en": "HOT POTATO",
+      "hu": "Forró krumpli"
+    },
+    "text": {
+      "en": "Furthest from 75 wins.",
+      "hu": "A 75-től legtávolabbi válasz nyer."
+    }
+  }
+]
