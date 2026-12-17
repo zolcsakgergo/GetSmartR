@@ -8,6 +8,7 @@ import {
   RelayConnector,
   type RoomConnector,
   type RoundConfig,
+  rollIdentity,
 } from "@getsmartr/rooms";
 
 /**
@@ -28,7 +29,11 @@ let player: PlayerSession | null = null;
 const memory = createBrowserMemory();
 
 /** What this page's kid saw, for tests: when each board arrived and which questions were shown, in order. */
-const seen = { boardTimes: [] as number[], questions: [] as string[] };
+const seen = {
+  boardTimes: [] as number[],
+  boards: [] as { roundId: number; rows: { id: string; rank: number; score: number }[] }[],
+  questions: [] as string[],
+};
 function watch(p: PlayerSession) {
   let lastBoard: unknown = null;
   let lastQuestion: unknown = null;
@@ -39,7 +44,13 @@ function watch(p: PlayerSession) {
       lastRound = r.start.roundId;
       seen.questions = [];
     }
-    if (r && r.board !== lastBoard && r.board.length > 0) seen.boardTimes.push(Date.now());
+    if (r && r.board !== lastBoard && r.board.length > 0) {
+      seen.boardTimes.push(Date.now());
+      seen.boards.push({
+        roundId: r.start.roundId,
+        rows: r.board.map(({ id, rank, score }) => ({ id, rank, score })),
+      });
+    }
     lastBoard = r?.board ?? null;
     if (r?.question && r.question !== lastQuestion) {
       const { index, skillId, level, answer: _a, timeLimitMs: _t, ...body } = r.question;
@@ -63,7 +74,12 @@ export const gsrRooms = {
     return host ? { code: host.code, link: host.joinLink(location.origin) } : null;
   },
   /** Joins from a link fragment (key included) or a typed code. */
-  async join(input: { code: string; roomKey?: string }) {
+  async join(input: {
+    code: string;
+    roomKey?: string;
+    locale?: "en" | "hu";
+    identity?: { nickname: string; avatar: string };
+  }) {
     player = await PlayerSession.join({ connector: connector(), memory, ...input });
     watch(player);
     return player.current.nickname;
@@ -74,6 +90,8 @@ export const gsrRooms = {
     if (!parsed) throw new Error("No join link in this page");
     return gsrRooms.join(parsed);
   },
+  /** What the reroll button would show in a language. */
+  roll: (locale: "en" | "hu") => rollIdentity(locale),
   hostState: () => (host ? clean(host.current) : null),
   playerState: () => (player ? clean({ ...player.current }) : null),
   admitAll: () => host?.admitAll(),

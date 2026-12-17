@@ -33,10 +33,12 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
 
   await expect.poll(async () => Object.keys((await hostState(host))?.players ?? {}).length).toBe(3);
   // Nobody is let in until the host says so.
-  for (const k of kids) expect((await playerState(k))?.phase).toBe("waiting");
+  for (const k of kids)
+    await expect.poll(async () => (await playerState(k))?.phase).toBe("waiting");
+  for (const k of kids) expect((await playerState(k))?.lobby).toEqual([]);
   await host.page.evaluate(() => window.gsrRooms.admitAll());
   for (const k of kids) await expect.poll(async () => (await playerState(k))?.phase).toBe("lobby");
-  expect((await playerState(cy))?.lobby).toHaveLength(3);
+  await expect.poll(async () => (await playerState(cy))?.lobby.length).toBe(3);
   const names = (await playerState(cy))?.lobby.map((p: { nickname: string }) => p.nickname) ?? [];
   expect(new Set(names).size).toBe(3);
   for (const n of names) expect(n).toMatch(/^[\p{L}]+ [\p{L}]+( \d)?$/u);
@@ -67,6 +69,18 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
   expect(rows[0]?.score).toBeGreaterThan(0);
   expect(rows[0]?.rank).toBe(1);
 
+  // Every kid saw the same successive boards, and they changed as answers came in.
+  const roundOne = await Promise.all(
+    kids.map(async (k) =>
+      (await k.page.evaluate(() => window.gsrRooms.seen().boards))
+        .filter((b) => b.roundId === 1)
+        .map((b) => JSON.stringify(b.rows)),
+    ),
+  );
+  expect(new Set(roundOne[0]).size).toBeGreaterThan(1);
+  expect(roundOne[1]).toEqual(roundOne[0]);
+  expect(roundOne[2]).toEqual(roundOne[0]);
+
   // The board reached kids at most once a second.
   const seen = await ana.page.evaluate(() => window.gsrRooms.seen());
   expect(seen.boardTimes.length).toBeGreaterThan(0);
@@ -87,11 +101,21 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
   await autoplay(ben);
   await autoplay(cy);
   await expect.poll(async () => (await playerState(ana))?.round?.started).toBe(true);
-  await host.page.waitForTimeout(1500);
+  const anaId = (await playerState(ana))?.id as string;
+  const scoreOf = async (k: typeof ana) =>
+    (await k.page.evaluate(() => window.gsrRooms.seen().boards))
+      .filter((b) => b.roundId === 2)
+      .at(-1)
+      ?.rows.find((r) => r.id === anaId)?.score ?? 0;
+  await expect.poll(() => scoreOf(ana)).toBeGreaterThan(0);
+  const beforeReload = await scoreOf(ana);
   await host.page.reload();
   await host.page.waitForFunction(() => "gsrRooms" in window);
   const resumed = await host.page.evaluate(() => window.gsrRooms.resume());
   expect(resumed?.code).toBe(code);
+  // Answers given after the reload still count on top of what was saved before it.
+  await expect.poll(() => scoreOf(ben), { timeout: 20_000 }).toBeGreaterThan(0);
+  await expect.poll(() => scoreOf(ana), { timeout: 20_000 }).toBeGreaterThan(beforeReload);
   for (const k of kids)
     await expect
       .poll(async () => (await playerState(k))?.phase, { timeout: 20_000 })
@@ -158,4 +182,59 @@ test("a host who is away longer than the grace period finds the room closed, and
   expect(await host.page.evaluate(() => window.gsrRooms.resume())).toBeNull();
   await host.context.close();
   await kid.context.close();
+});
+
+test("kids can reroll a generated name in either language, and a typed name or a wrong key never gets in", async ({
+  browser,
+}) => {
+  const host = await device(browser);
+  const { code, link } = await host.page.evaluate(() => window.gsrRooms.host());
+
+  const hu = await device(browser);
+  const huName = await hu.page.evaluate((c) => {
+    const identity = window.gsrRooms.roll("hu");
+    return window.gsrRooms.join({ code: c, locale: "hu", identity }).then(() => identity.nickname);
+  }, code);
+  const en = await device(browser);
+  const enName = await en.page.evaluate((c) => {
+    const identity = window.gsrRooms.roll("en");
+    return window.gsrRooms.join({ code: c, locale: "en", identity }).then(() => identity.nickname);
+  }, code);
+  await expect.poll(async () => Object.keys((await hostState(host))?.players ?? {}).length).toBe(2);
+  await host.page.evaluate(() => window.gsrRooms.admitAll());
+  await expect.poll(async () => (await playerState(en))?.lobby.length).toBe(2);
+  const listed = (await playerState(en))?.lobby.map((p: { nickname: string }) => p.nickname);
+  expect(listed).toEqual(expect.arrayContaining([huName, enName]));
+  expect(huName).not.toBe(enName);
+
+  // A name somebody typed is refused; the room never lists it.
+  const typed = await device(browser);
+  const typedPhase = await typed.page.evaluate(
+    (c) =>
+      window.gsrRooms
+        .join({ code: c, identity: { nickname: "Kovács Béla", avatar: "🦊" } })
+        .then(() => new Promise((r) => setTimeout(r, 1500)))
+        .then(() => window.gsrRooms.playerState()?.phase),
+    code,
+  );
+  expect(typedPhase).toBe("ended");
+
+  // A link with the wrong key opens nothing: the host never sees a knock from it.
+  const wrongKey = link.replace(/\/[^/]+$/, "/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+  const intruder = await device(browser, wrongKey);
+  await intruder.page.evaluate(() => window.gsrRooms.joinFromFragment().catch(() => null));
+  await intruder.page.waitForTimeout(1500);
+  expect(Object.keys((await hostState(host))?.players ?? {})).toHaveLength(2);
+  expect((await playerState(intruder))?.phase).not.toBe("lobby");
+
+  // An unknown room code is refused outright.
+  const nowhere = await device(browser);
+  const refused = await nowhere.page.evaluate(() =>
+    window.gsrRooms.join({ code: "ZZZZZZ" }).then(
+      () => "joined",
+      () => "refused",
+    ),
+  );
+  expect(refused).toBe("refused");
+  for (const d of [host, hu, en, typed, intruder, nowhere]) await d.context.close();
 });
