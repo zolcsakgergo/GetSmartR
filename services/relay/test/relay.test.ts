@@ -149,6 +149,7 @@ describe("relay routing", () => {
     expect((await req("/arena/room/RTAAAA", "https://evil.example")).status).toBe(403);
     expect((await req("/arena/room/RTAAAA", "http://relay.test")).status).toBe(403);
     expect((await req("/arena/room/RTAAAA")).status).toBe(403);
+    expect((await req("/room/RTAAAA", "https://relay.test")).status).toBe(404);
 
     const withDev = { ...env, ALLOWED_ORIGINS: "http://localhost:5173" };
     expect((await req("/arena/room/RTAAAA", "http://localhost:5173", withDev)).status).toBe(101);
