@@ -193,7 +193,7 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
     case "peer": {
       if (e.slot !== 0) return same(s);
       // The host came back (after a reload): knock again with the same token to take the seat back.
-      const back = e.up && s.id !== null;
+      const back = e.up && (s.id !== null || s.phase === "waiting" || s.phase === "knocking");
       return {
         state: { ...s, hostAway: !e.up },
         effects: back ? [{ type: "send", msg: hello(s.identity) }] : [],

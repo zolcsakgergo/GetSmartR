@@ -1,6 +1,7 @@
 import { createBrowserMemory, type StorageLike } from "@getsmartr/memory";
 import { describe, expect, it } from "vitest";
 import {
+  ConnectError,
   exportKey,
   type Frame,
   generateRoomKey,
@@ -163,6 +164,42 @@ describe("host reload", () => {
       key: (i) => [...m.keys()][i] ?? null,
     };
   };
+
+  it("keeps a newly opened room snapshot through a temporary relay outage", async () => {
+    const net = new MemoryNetwork();
+    const connector = net.connector();
+    const memory = createBrowserMemory(tabStorage());
+    const host = await HostSession.create({ connector, memory, tickMs: 20 });
+    host.detach();
+    const offline: RoomConnector = {
+      ...connector,
+      claim: async () => {
+        throw new ConnectError("unreachable");
+      },
+    };
+    await expect(HostSession.resume({ connector: offline, memory })).rejects.toMatchObject({
+      reason: "unreachable",
+    });
+    expect(memory.get("hostSnapshot")).toBeDefined();
+    const resumed = await HostSession.resume({ connector, memory, tickMs: 20 });
+    expect(resumed?.code).toBe(host.code);
+    await resumed?.endRoom();
+  });
+
+  it("restores a waiting code join after the host reloads", async () => {
+    const net = new MemoryNetwork();
+    const connector = net.connector();
+    const memory = createBrowserMemory(tabStorage());
+    const host = await HostSession.create({ connector, memory, tickMs: 20 });
+    const kid = await PlayerSession.join({ connector, code: host.code });
+    await until(() => kid.current.phase === "waiting");
+    host.detach();
+    const resumed = await HostSession.resume({ connector, memory, tickMs: 20 });
+    await until(() => Object.values(resumed?.current.players ?? {}).some((p) => p.slot !== null));
+    resumed?.admitAll();
+    await until(() => kid.current.phase === "lobby");
+    await resumed?.endRoom();
+  });
 
   it("takes the same room back from the tab's snapshot, and the kids knock again by themselves", async () => {
     const net = new MemoryNetwork();

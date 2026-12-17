@@ -111,7 +111,7 @@ export class HostSession {
       const code = generateRoomCode();
       try {
         const link = await opts.connector.claim(code, hostToken, kx.pub);
-        return new HostSession(
+        const session = new HostSession(
           newHostState(code),
           link,
           roomKey,
@@ -120,6 +120,8 @@ export class HostSession {
           hostToken,
           opts,
         );
+        session.run({ type: "persist" });
+        return session;
       } catch (e) {
         if (!(e instanceof ConnectError && e.reason === "taken") || attempt >= 5) throw e;
       }
@@ -146,8 +148,7 @@ export class HostSession {
         opts,
       );
     } catch (e) {
-      if (e instanceof ConnectError) {
-        // The two minutes ran out (or the code is gone): nothing to come back to.
+      if (e instanceof ConnectError && e.reason !== "unreachable") {
         opts.memory?.remove("hostSnapshot");
         return null;
       }
