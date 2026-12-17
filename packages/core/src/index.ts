@@ -1,6 +1,7 @@
 export * from "./answers.ts";
 export * from "./catalog.ts";
 export * from "./conquest.ts";
+export * from "./deck.ts";
 export * from "./expr.ts";
 export * from "./generators.ts";
 export * from "./minigames.ts";

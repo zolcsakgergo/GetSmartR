@@ -1,0 +1,3890 @@
+[
+  {
+    "id": "AMBER 1",
+    "level": "EE",
+    "question": "6 × (2 + 2) − 12",
+    "printedAnswer": "12",
+    "questionHu": "6 · (2 + 2) − 12",
+    "printedWorking": "6 × (2 + 2) − 12 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "AMBER 2",
+    "level": "EE",
+    "question": "4² + 2",
+    "printedAnswer": "18",
+    "questionHu": "4² + 2",
+    "printedWorking": "16 + 2 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "AMBER 3",
+    "level": "EE",
+    "question": "(42 − 9) − 9",
+    "printedAnswer": "24",
+    "questionHu": "(42 − 9) − 9",
+    "printedWorking": "(42 − 9) − 9 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "AMBER 4",
+    "level": "EE",
+    "question": "3² + 19",
+    "printedAnswer": "28",
+    "questionHu": "3² + 19",
+    "printedWorking": "9 + 19 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "AMBER 5",
+    "level": "EE",
+    "question": "4³ − 32",
+    "printedAnswer": "32",
+    "questionHu": "4³ − 32",
+    "printedWorking": "64 − 32 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "AMBER 6",
+    "level": "EE",
+    "question": "2² × 5 + 16",
+    "printedAnswer": "36",
+    "questionHu": "2² · 5 + 16",
+    "printedWorking": "4 × 5 + 16 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "AMBER 7",
+    "level": "EE",
+    "question": "(64 − 12) − 3 × 4",
+    "printedAnswer": "40",
+    "questionHu": "(64 − 12) − 3 · 4",
+    "printedWorking": "(64 − 12) − 3 × 4 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "AMBER 8",
+    "level": "EE",
+    "question": "(52 − 5) − 5",
+    "printedAnswer": "42",
+    "questionHu": "(52 − 5) − 5",
+    "printedWorking": "(52 − 5) − 5 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "AMBER 9",
+    "level": "EE",
+    "question": "4² × 3 + -3",
+    "printedAnswer": "45",
+    "questionHu": "4² · 3 + -3",
+    "printedWorking": "16 × 3 + -3 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "AMBER 10",
+    "level": "EE",
+    "question": "6² + 12",
+    "printedAnswer": "48",
+    "questionHu": "6² + 12",
+    "printedWorking": "36 + 12 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "AMBER 11",
+    "level": "EE",
+    "question": "(66 − 6) − 6",
+    "printedAnswer": "54",
+    "questionHu": "(66 − 6) − 6",
+    "printedWorking": "(66 − 6) − 6 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "AMBER 12",
+    "level": "EE",
+    "question": "2 × (28 + 2) − 4",
+    "printedAnswer": "56",
+    "questionHu": "2 · (28 + 2) − 4",
+    "printedWorking": "2 × (28 + 2) − 4 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "AMBER 13",
+    "level": "EE",
+    "question": "4² + 44",
+    "printedAnswer": "60",
+    "questionHu": "4² + 44",
+    "printedWorking": "16 + 44 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "AMBER 14",
+    "level": "EE",
+    "question": "(81 − 9) − 9",
+    "printedAnswer": "63",
+    "questionHu": "(81 − 9) − 9",
+    "printedWorking": "(81 − 9) − 9 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "AMBER 15",
+    "level": "EE",
+    "question": "3² + 55",
+    "printedAnswer": "64",
+    "questionHu": "3² + 55",
+    "printedWorking": "9 + 55 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "AMBER 16",
+    "level": "EE",
+    "question": "5³ − 59",
+    "printedAnswer": "66",
+    "questionHu": "5³ − 59",
+    "printedWorking": "5³ − 59 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "AMBER 17",
+    "level": "EE",
+    "question": "2² × 5 + 52",
+    "printedAnswer": "72",
+    "questionHu": "2² · 5 + 52",
+    "printedWorking": "4 × 5 + 52 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "AMBER 18",
+    "level": "EE",
+    "question": "(99 − 12) − 3 × 4",
+    "printedAnswer": "75",
+    "questionHu": "(99 − 12) − 3 · 4",
+    "printedWorking": "(99 − 12) − 3 × 4 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "AMBER 19",
+    "level": "EE",
+    "question": "(90 − 5) − 5",
+    "printedAnswer": "80",
+    "questionHu": "(90 − 5) − 5",
+    "printedWorking": "(90 − 5) − 5 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "AMBER 20",
+    "level": "EE",
+    "question": "4² × 3 + 33",
+    "printedAnswer": "81",
+    "questionHu": "4² · 3 + 33",
+    "printedWorking": "16 × 3 + 33 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "AMBER 21",
+    "level": "EE",
+    "question": "6² + 48",
+    "printedAnswer": "84",
+    "questionHu": "6² + 48",
+    "printedWorking": "36 + 48 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "AMBER 22",
+    "level": "EE",
+    "question": "(102 − 6) − 6",
+    "printedAnswer": "90",
+    "questionHu": "(102 − 6) − 6",
+    "printedWorking": "(102 − 6) − 6 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "AMBER 23",
+    "level": "EE",
+    "question": "6 × (16 + 2) − 12",
+    "printedAnswer": "96",
+    "questionHu": "6 · (16 + 2) − 12",
+    "printedWorking": "6 × (16 + 2) − 12 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "AMBER 24",
+    "level": "EE",
+    "question": "4² + 84",
+    "printedAnswer": "100",
+    "questionHu": "4² + 84",
+    "printedWorking": "16 + 84 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "AMBER 25",
+    "level": "EE",
+    "question": "(126 − 9) − 9",
+    "printedAnswer": "108",
+    "questionHu": "(126 − 9) − 9",
+    "printedWorking": "(126 − 9) − 9 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "AMBER 26",
+    "level": "EE",
+    "question": "3² + 111",
+    "printedAnswer": "120",
+    "questionHu": "3² + 111",
+    "printedWorking": "9 + 111 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "AMBER 27",
+    "level": "EE",
+    "question": "5³ + 19",
+    "printedAnswer": "144",
+    "questionHu": "5³ + 19",
+    "printedWorking": "5³ + 19 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "AMBER 28",
+    "level": "EE",
+    "question": "2³ × 2",
+    "printedAnswer": "16",
+    "questionHu": "2³ · 2",
+    "printedWorking": "8 × 2 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "AMBER 29",
+    "level": "EE",
+    "question": "(6² − 6)",
+    "printedAnswer": "30",
+    "questionHu": "(6² − 6)",
+    "printedWorking": "(36 − 6) = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "AMBER 30",
+    "level": "EE",
+    "question": "5² + 13",
+    "printedAnswer": "38",
+    "questionHu": "5² + 13",
+    "printedWorking": "25 + 13 = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "AMBER 31",
+    "level": "EE",
+    "question": "3² × 6 − 4",
+    "printedAnswer": "50",
+    "questionHu": "3² · 6 − 4",
+    "printedWorking": "9 × 6 − 4 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "AMBER 32",
+    "level": "EE",
+    "question": "(8² − 6)",
+    "printedAnswer": "58",
+    "questionHu": "(8² − 6)",
+    "printedWorking": "(64 − 6) = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "AMBER 33",
+    "level": "EE",
+    "question": "4³ + 4",
+    "printedAnswer": "68",
+    "questionHu": "4³ + 4",
+    "printedWorking": "64 + 4 = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "AMBER 34",
+    "level": "EE",
+    "question": "(9² − 3)",
+    "printedAnswer": "78",
+    "questionHu": "(9² − 3)",
+    "printedWorking": "(81 − 3) = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "AMBER 35",
+    "level": "EE",
+    "question": "(10² − 12)",
+    "printedAnswer": "88",
+    "questionHu": "(10² − 12)",
+    "printedWorking": "(10² − 12) = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "AMBER 36",
+    "level": "EE",
+    "question": "(6² × 3) + 4",
+    "printedAnswer": "112",
+    "questionHu": "(6² · 3) + 4",
+    "printedWorking": "(36 × 3) + 4 = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "CRIMSON 1",
+    "level": "EE",
+    "question": "3² + 6 ÷ 2",
+    "printedAnswer": "12",
+    "questionHu": "3² + 6 : 2",
+    "printedWorking": "3² + 6 ÷ 2 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "CRIMSON 2",
+    "level": "EE",
+    "question": "(5² − 7)",
+    "printedAnswer": "18",
+    "questionHu": "(5² − 7)",
+    "printedWorking": "(5² − 7) = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "CRIMSON 3",
+    "level": "EE",
+    "question": "2³ × (5 − 2)",
+    "printedAnswer": "24",
+    "questionHu": "2³ · (5 − 2)",
+    "printedWorking": "2³ × (5 − 2) = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "CRIMSON 4",
+    "level": "EE",
+    "question": "(6² − 8)",
+    "printedAnswer": "28",
+    "questionHu": "(6² − 8)",
+    "printedWorking": "(6² − 8) = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "CRIMSON 5",
+    "level": "EE",
+    "question": "4² × 2",
+    "printedAnswer": "32",
+    "questionHu": "4² · 2",
+    "printedWorking": "4² × 2 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "CRIMSON 6",
+    "level": "EE",
+    "question": "(3³ + 9)",
+    "printedAnswer": "36",
+    "questionHu": "(3³ + 9)",
+    "printedWorking": "(3³ + 9) = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "CRIMSON 7",
+    "level": "EE",
+    "question": "5² + 3 × 5",
+    "printedAnswer": "40",
+    "questionHu": "5² + 3 · 5",
+    "printedWorking": "5² + 3 × 5 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "CRIMSON 8",
+    "level": "EE",
+    "question": "(7² − 7)",
+    "printedAnswer": "42",
+    "questionHu": "(7² − 7)",
+    "printedWorking": "(7² − 7) = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "CRIMSON 9",
+    "level": "EE",
+    "question": "3³ + 6 × 3",
+    "printedAnswer": "45",
+    "questionHu": "3³ + 6 · 3",
+    "printedWorking": "3³ + 6 × 3 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "CRIMSON 10",
+    "level": "EE",
+    "question": "(4³ − 16)",
+    "printedAnswer": "48",
+    "questionHu": "(4³ − 16)",
+    "printedWorking": "(4³ − 16) = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "CRIMSON 11",
+    "level": "EE",
+    "question": "3³ × 2",
+    "printedAnswer": "54",
+    "questionHu": "3³ · 2",
+    "printedWorking": "3³ × 2 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "CRIMSON 12",
+    "level": "EE",
+    "question": "(8² − 2³)",
+    "printedAnswer": "56",
+    "questionHu": "(8² − 2³)",
+    "printedWorking": "(8² − 2³) = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "CRIMSON 13",
+    "level": "EE",
+    "question": "(5² − 5) × 3",
+    "printedAnswer": "60",
+    "questionHu": "(5² − 5) · 3",
+    "printedWorking": "(5² − 5) × 3 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "CRIMSON 14",
+    "level": "EE",
+    "question": "7² + 2 × 7",
+    "printedAnswer": "63",
+    "questionHu": "7² + 2 · 7",
+    "printedWorking": "7² + 2 × 7 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "CRIMSON 15",
+    "level": "EE",
+    "question": "2³ × 2³",
+    "printedAnswer": "64",
+    "questionHu": "2³ · 2³",
+    "printedWorking": "2³ × 2³ = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "CRIMSON 16",
+    "level": "EE",
+    "question": "(8² + 2)",
+    "printedAnswer": "66",
+    "questionHu": "(8² + 2)",
+    "printedWorking": "(8² + 2) = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "CRIMSON 17",
+    "level": "EE",
+    "question": "(9² − 9)",
+    "printedAnswer": "72",
+    "questionHu": "(9² − 9)",
+    "printedWorking": "(9² − 9) = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "CRIMSON 18",
+    "level": "EE",
+    "question": "(4³ + 11)",
+    "printedAnswer": "75",
+    "questionHu": "(4³ + 11)",
+    "printedWorking": "(4³ + 11) = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "CRIMSON 19",
+    "level": "EE",
+    "question": "(3² − 1) × 10",
+    "printedAnswer": "80",
+    "questionHu": "(3² − 1) · 10",
+    "printedWorking": "(3² − 1) × 10 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "CRIMSON 20",
+    "level": "EE",
+    "question": "3⁴",
+    "printedAnswer": "81",
+    "questionHu": "3⁴",
+    "printedWorking": "3⁴ = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "CRIMSON 21",
+    "level": "EE",
+    "question": "(5² − 4) × 4",
+    "printedAnswer": "84",
+    "questionHu": "(5² − 4) · 4",
+    "printedWorking": "(5² − 4) × 4 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "CRIMSON 22",
+    "level": "EE",
+    "question": "(6² + 9) × 2",
+    "printedAnswer": "90",
+    "questionHu": "(6² + 9) · 2",
+    "printedWorking": "(6² + 9) × 2 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "CRIMSON 23",
+    "level": "EE",
+    "question": "(5² − 1) × 4",
+    "printedAnswer": "96",
+    "questionHu": "(5² − 1) · 4",
+    "printedWorking": "(5² − 1) × 4 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "CRIMSON 24",
+    "level": "EE",
+    "question": "(6² − 11) × 4",
+    "printedAnswer": "100",
+    "questionHu": "(6² − 11) · 4",
+    "printedWorking": "(6² − 11) × 4 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "CRIMSON 25",
+    "level": "EE",
+    "question": "3³ × 4",
+    "printedAnswer": "108",
+    "questionHu": "3³ · 4",
+    "printedWorking": "3³ × 4 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "CRIMSON 26",
+    "level": "EE",
+    "question": "(5³ − 5)",
+    "printedAnswer": "120",
+    "questionHu": "(5³ − 5)",
+    "printedWorking": "(5³ − 5) = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "CRIMSON 27",
+    "level": "EE",
+    "question": "(8² + 8) × 2",
+    "printedAnswer": "144",
+    "questionHu": "(8² + 8) · 2",
+    "printedWorking": "(8² + 8) × 2 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "CRIMSON 28",
+    "level": "EE",
+    "question": "(3² − 1) × 2",
+    "printedAnswer": "16",
+    "questionHu": "(3² − 1) · 2",
+    "printedWorking": "(3² − 1) × 2 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "CRIMSON 29",
+    "level": "EE",
+    "question": "(4² − 6) × 3",
+    "printedAnswer": "30",
+    "questionHu": "(4² − 6) · 3",
+    "printedWorking": "(4² − 6) × 3 = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "CRIMSON 30",
+    "level": "EE",
+    "question": "(5² + 13)",
+    "printedAnswer": "38",
+    "questionHu": "(5² + 13)",
+    "printedWorking": "(5² + 13) = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "CRIMSON 31",
+    "level": "EE",
+    "question": "(3³ − 2) × 2",
+    "printedAnswer": "50",
+    "questionHu": "(3³ − 2) · 2",
+    "printedWorking": "(3³ − 2) × 2 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "CRIMSON 32",
+    "level": "EE",
+    "question": "(7² + 9)",
+    "printedAnswer": "58",
+    "questionHu": "(7² + 9)",
+    "printedWorking": "(7² + 9) = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "CRIMSON 33",
+    "level": "EE",
+    "question": "(237 − 13²)",
+    "printedAnswer": "68",
+    "questionHu": "(237 − 13²)",
+    "printedWorking": "(237 − 13²) = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "CRIMSON 34",
+    "level": "EE",
+    "question": "(247 − 13²)",
+    "printedAnswer": "78",
+    "questionHu": "(247 − 13²)",
+    "printedWorking": "(247 − 13²) = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "CRIMSON 35",
+    "level": "EE",
+    "question": "(257 − 13²)",
+    "printedAnswer": "88",
+    "questionHu": "(257 − 13²)",
+    "printedWorking": "(257 − 13²) = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "CRIMSON 36",
+    "level": "EE",
+    "question": "(281 − 13²)",
+    "printedAnswer": "112",
+    "questionHu": "(281 − 13²)",
+    "printedWorking": "(281 − 13²) = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "EMERALD 1",
+    "level": "EE",
+    "question": "2² × 5 + -8",
+    "printedAnswer": "12",
+    "questionHu": "2² · 5 + -8",
+    "printedWorking": "4 × 5 + -8 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "EMERALD 2",
+    "level": "EE",
+    "question": "(42 − 12) − 3 × 4",
+    "printedAnswer": "18",
+    "questionHu": "(42 − 12) − 3 · 4",
+    "printedWorking": "(42 − 12) − 3 × 4 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "EMERALD 3",
+    "level": "EE",
+    "question": "(34 − 5) − 5",
+    "printedAnswer": "24",
+    "questionHu": "(34 − 5) − 5",
+    "printedWorking": "(34 − 5) − 5 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "EMERALD 4",
+    "level": "EE",
+    "question": "4² × 3 + -20",
+    "printedAnswer": "28",
+    "questionHu": "4² · 3 + -20",
+    "printedWorking": "16 × 3 + -20 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "EMERALD 5",
+    "level": "EE",
+    "question": "6² + -4",
+    "printedAnswer": "32",
+    "questionHu": "6² + -4",
+    "printedWorking": "36 + -4 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "EMERALD 6",
+    "level": "EE",
+    "question": "(48 − 6) − 6",
+    "printedAnswer": "36",
+    "questionHu": "(48 − 6) − 6",
+    "printedWorking": "(48 − 6) − 6 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "EMERALD 7",
+    "level": "EE",
+    "question": "5² + 15",
+    "printedAnswer": "40",
+    "questionHu": "5² + 15",
+    "printedWorking": "25 + 15 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "EMERALD 8",
+    "level": "EE",
+    "question": "4² + 26",
+    "printedAnswer": "42",
+    "questionHu": "4² + 26",
+    "printedWorking": "16 + 26 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "EMERALD 9",
+    "level": "EE",
+    "question": "(63 − 9) − 9",
+    "printedAnswer": "45",
+    "questionHu": "(63 − 9) − 9",
+    "printedWorking": "(63 − 9) − 9 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "EMERALD 10",
+    "level": "EE",
+    "question": "3² + 39",
+    "printedAnswer": "48",
+    "questionHu": "3² + 39",
+    "printedWorking": "9 + 39 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "EMERALD 11",
+    "level": "EE",
+    "question": "4³ − 10",
+    "printedAnswer": "54",
+    "questionHu": "4³ − 10",
+    "printedWorking": "64 − 10 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "EMERALD 12",
+    "level": "EE",
+    "question": "2² × 5 + 36",
+    "printedAnswer": "56",
+    "questionHu": "2² · 5 + 36",
+    "printedWorking": "4 × 5 + 36 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "EMERALD 13",
+    "level": "EE",
+    "question": "(84 − 12) − 3 × 4",
+    "printedAnswer": "60",
+    "questionHu": "(84 − 12) − 3 · 4",
+    "printedWorking": "(84 − 12) − 3 × 4 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "EMERALD 14",
+    "level": "EE",
+    "question": "(73 − 5) − 5",
+    "printedAnswer": "63",
+    "questionHu": "(73 − 5) − 5",
+    "printedWorking": "(73 − 5) − 5 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "EMERALD 15",
+    "level": "EE",
+    "question": "4² × 3 + 16",
+    "printedAnswer": "64",
+    "questionHu": "4² · 3 + 16",
+    "printedWorking": "16 × 3 + 16 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "EMERALD 16",
+    "level": "EE",
+    "question": "6² + 30",
+    "printedAnswer": "66",
+    "questionHu": "6² + 30",
+    "printedWorking": "36 + 30 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "EMERALD 17",
+    "level": "EE",
+    "question": "(84 − 6) − 6",
+    "printedAnswer": "72",
+    "questionHu": "(84 − 6) − 6",
+    "printedWorking": "(84 − 6) − 6 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "EMERALD 18",
+    "level": "EE",
+    "question": "5² + 50",
+    "printedAnswer": "75",
+    "questionHu": "5² + 50",
+    "printedWorking": "25 + 50 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "EMERALD 19",
+    "level": "EE",
+    "question": "2³ × 10",
+    "printedAnswer": "80",
+    "questionHu": "2³ · 10",
+    "printedWorking": "8 × 10 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "EMERALD 20",
+    "level": "EE",
+    "question": "(99 − 9) − 9",
+    "printedAnswer": "81",
+    "questionHu": "(99 − 9) − 9",
+    "printedWorking": "(99 − 9) − 9 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "EMERALD 21",
+    "level": "EE",
+    "question": "3² + 75",
+    "printedAnswer": "84",
+    "questionHu": "3² + 75",
+    "printedWorking": "9 + 75 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "EMERALD 22",
+    "level": "EE",
+    "question": "4³ + 26",
+    "printedAnswer": "90",
+    "questionHu": "4³ + 26",
+    "printedWorking": "64 + 26 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "EMERALD 23",
+    "level": "EE",
+    "question": "2² × 5 + 76",
+    "printedAnswer": "96",
+    "questionHu": "2² · 5 + 76",
+    "printedWorking": "4 × 5 + 76 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "EMERALD 24",
+    "level": "EE",
+    "question": "(124 − 12) − 3 × 4",
+    "printedAnswer": "100",
+    "questionHu": "(124 − 12) − 3 · 4",
+    "printedWorking": "(124 − 12) − 3 × 4 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "EMERALD 25",
+    "level": "EE",
+    "question": "(118 − 5) − 5",
+    "printedAnswer": "108",
+    "questionHu": "(118 − 5) − 5",
+    "printedWorking": "(118 − 5) − 5 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "EMERALD 26",
+    "level": "EE",
+    "question": "4² × 3 + 72",
+    "printedAnswer": "120",
+    "questionHu": "4² · 3 + 72",
+    "printedWorking": "16 × 3 + 72 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "EMERALD 27",
+    "level": "EE",
+    "question": "6² + 108",
+    "printedAnswer": "144",
+    "questionHu": "6² + 108",
+    "printedWorking": "36 + 108 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "EMERALD 28",
+    "level": "EE",
+    "question": "4²",
+    "printedAnswer": "16",
+    "questionHu": "4²",
+    "printedWorking": "16 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "EMERALD 29",
+    "level": "EE",
+    "question": "2³ × 4 − 2",
+    "printedAnswer": "30",
+    "questionHu": "2³ · 4 − 2",
+    "printedWorking": "8 × 4 − 2 = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "EMERALD 30",
+    "level": "EE",
+    "question": "(7² − 11)",
+    "printedAnswer": "38",
+    "questionHu": "(7² − 11)",
+    "printedWorking": "(49 − 11) = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "EMERALD 31",
+    "level": "EE",
+    "question": "5³ ÷ 5 × 2",
+    "printedAnswer": "50",
+    "questionHu": "5³ : 5 · 2",
+    "printedWorking": "5³ ÷ 5 × 2 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "EMERALD 32",
+    "level": "EE",
+    "question": "(3³ × 2) + 4",
+    "printedAnswer": "58",
+    "questionHu": "(3³ · 2) + 4",
+    "printedWorking": "(27 × 2) + 4 = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "EMERALD 33",
+    "level": "EE",
+    "question": "(4³ + 4)",
+    "printedAnswer": "68",
+    "questionHu": "(4³ + 4)",
+    "printedWorking": "(64 + 4) = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "EMERALD 34",
+    "level": "EE",
+    "question": "(10² − 22)",
+    "printedAnswer": "78",
+    "questionHu": "(10² − 22)",
+    "printedWorking": "(10² − 22) = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "EMERALD 35",
+    "level": "EE",
+    "question": "(6² × 2) + 16",
+    "printedAnswer": "88",
+    "questionHu": "(6² · 2) + 16",
+    "printedWorking": "(36 × 2) + 16 = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "EMERALD 36",
+    "level": "EE",
+    "question": "(5³ − 13)",
+    "printedAnswer": "112",
+    "questionHu": "(5³ − 13)",
+    "printedWorking": "(5³ − 13) = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "INDIGO 1",
+    "level": "EE",
+    "question": "(24 − 6) − 6",
+    "printedAnswer": "12",
+    "questionHu": "(24 − 6) − 6",
+    "printedWorking": "(24 − 6) − 6 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "INDIGO 2",
+    "level": "EE",
+    "question": "2 × (9 + 2) − 4",
+    "printedAnswer": "18",
+    "questionHu": "2 · (9 + 2) − 4",
+    "printedWorking": "2 × (9 + 2) − 4 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "INDIGO 3",
+    "level": "EE",
+    "question": "2³ × 3",
+    "printedAnswer": "24",
+    "questionHu": "2³ · 3",
+    "printedWorking": "8 × 3 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "INDIGO 4",
+    "level": "EE",
+    "question": "(46 − 9) − 9",
+    "printedAnswer": "28",
+    "questionHu": "(46 − 9) − 9",
+    "printedWorking": "(46 − 9) − 9 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "INDIGO 5",
+    "level": "EE",
+    "question": "3² + 23",
+    "printedAnswer": "32",
+    "questionHu": "3² + 23",
+    "printedWorking": "9 + 23 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "INDIGO 6",
+    "level": "EE",
+    "question": "3³ + 9",
+    "printedAnswer": "36",
+    "questionHu": "3³ + 9",
+    "printedWorking": "27 + 9 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "INDIGO 7",
+    "level": "EE",
+    "question": "2² × 5 + 20",
+    "printedAnswer": "40",
+    "questionHu": "2² · 5 + 20",
+    "printedWorking": "4 × 5 + 20 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "INDIGO 8",
+    "level": "EE",
+    "question": "(66 − 12) − 3 × 4",
+    "printedAnswer": "42",
+    "questionHu": "(66 − 12) − 3 · 4",
+    "printedWorking": "(66 − 12) − 3 × 4 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "INDIGO 9",
+    "level": "EE",
+    "question": "(55 − 5) − 5",
+    "printedAnswer": "45",
+    "questionHu": "(55 − 5) − 5",
+    "printedWorking": "(55 − 5) − 5 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "INDIGO 10",
+    "level": "EE",
+    "question": "4² × 3 + 0",
+    "printedAnswer": "48",
+    "questionHu": "4² · 3 + 0",
+    "printedWorking": "16 × 3 + 0 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "INDIGO 11",
+    "level": "EE",
+    "question": "6² + 18",
+    "printedAnswer": "54",
+    "questionHu": "6² + 18",
+    "printedWorking": "36 + 18 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "INDIGO 12",
+    "level": "EE",
+    "question": "(68 − 6) − 6",
+    "printedAnswer": "56",
+    "questionHu": "(68 − 6) − 6",
+    "printedWorking": "(68 − 6) − 6 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "INDIGO 13",
+    "level": "EE",
+    "question": "6 × (10 + 2) − 12",
+    "printedAnswer": "60",
+    "questionHu": "6 · (10 + 2) − 12",
+    "printedWorking": "6 × (10 + 2) − 12 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "INDIGO 14",
+    "level": "EE",
+    "question": "4² + 47",
+    "printedAnswer": "63",
+    "questionHu": "4² + 47",
+    "printedWorking": "16 + 47 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "INDIGO 15",
+    "level": "EE",
+    "question": "(82 − 9) − 9",
+    "printedAnswer": "64",
+    "questionHu": "(82 − 9) − 9",
+    "printedWorking": "(82 − 9) − 9 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "INDIGO 16",
+    "level": "EE",
+    "question": "3² + 57",
+    "printedAnswer": "66",
+    "questionHu": "3² + 57",
+    "printedWorking": "9 + 57 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "INDIGO 17",
+    "level": "EE",
+    "question": "3³ + 45",
+    "printedAnswer": "72",
+    "questionHu": "3³ + 45",
+    "printedWorking": "27 + 45 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "INDIGO 18",
+    "level": "EE",
+    "question": "2² × 5 + 55",
+    "printedAnswer": "75",
+    "questionHu": "2² · 5 + 55",
+    "printedWorking": "4 × 5 + 55 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "INDIGO 19",
+    "level": "EE",
+    "question": "(104 − 12) − 3 × 4",
+    "printedAnswer": "80",
+    "questionHu": "(104 − 12) − 3 · 4",
+    "printedWorking": "(104 − 12) − 3 × 4 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "INDIGO 20",
+    "level": "EE",
+    "question": "(91 − 5) − 5",
+    "printedAnswer": "81",
+    "questionHu": "(91 − 5) − 5",
+    "printedWorking": "(91 − 5) − 5 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "INDIGO 21",
+    "level": "EE",
+    "question": "4² × 3 + 36",
+    "printedAnswer": "84",
+    "questionHu": "4² · 3 + 36",
+    "printedWorking": "16 × 3 + 36 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "INDIGO 22",
+    "level": "EE",
+    "question": "6² + 54",
+    "printedAnswer": "90",
+    "questionHu": "6² + 54",
+    "printedWorking": "36 + 54 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "INDIGO 23",
+    "level": "EE",
+    "question": "(108 − 6) − 6",
+    "printedAnswer": "96",
+    "questionHu": "(108 − 6) − 6",
+    "printedWorking": "(108 − 6) − 6 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "INDIGO 24",
+    "level": "EE",
+    "question": "4 × (25 + 2) − 8",
+    "printedAnswer": "100",
+    "questionHu": "4 · (25 + 2) − 8",
+    "printedWorking": "4 × (25 + 2) − 8 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "INDIGO 25",
+    "level": "EE",
+    "question": "4² + 92",
+    "printedAnswer": "108",
+    "questionHu": "4² + 92",
+    "printedWorking": "16 + 92 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "INDIGO 26",
+    "level": "EE",
+    "question": "(138 − 9) − 9",
+    "printedAnswer": "120",
+    "questionHu": "(138 − 9) − 9",
+    "printedWorking": "(138 − 9) − 9 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "INDIGO 27",
+    "level": "EE",
+    "question": "3² + 135",
+    "printedAnswer": "144",
+    "questionHu": "3² + 135",
+    "printedWorking": "9 + 135 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "INDIGO 28",
+    "level": "EE",
+    "question": "2⁴",
+    "printedAnswer": "16",
+    "questionHu": "2⁴",
+    "printedWorking": "16 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "INDIGO 29",
+    "level": "EE",
+    "question": "3³ + 3",
+    "printedAnswer": "30",
+    "questionHu": "3³ + 3",
+    "printedWorking": "27 + 3 = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "INDIGO 30",
+    "level": "EE",
+    "question": "(6² + 2)",
+    "printedAnswer": "38",
+    "questionHu": "(6² + 2)",
+    "printedWorking": "(36 + 2) = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "INDIGO 31",
+    "level": "EE",
+    "question": "(4³ − 14)",
+    "printedAnswer": "50",
+    "questionHu": "(4³ − 14)",
+    "printedWorking": "(64 − 14) = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "INDIGO 32",
+    "level": "EE",
+    "question": "(8² − 6)",
+    "printedAnswer": "58",
+    "questionHu": "(8² − 6)",
+    "printedWorking": "(64 − 6) = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "INDIGO 33",
+    "level": "EE",
+    "question": "(7² + 19)",
+    "printedAnswer": "68",
+    "questionHu": "(7² + 19)",
+    "printedWorking": "(49 + 19) = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "INDIGO 34",
+    "level": "EE",
+    "question": "(3³ × 3) − 3",
+    "printedAnswer": "78",
+    "questionHu": "(3³ · 3) − 3",
+    "printedWorking": "(27 × 3) − 3 = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "INDIGO 35",
+    "level": "EE",
+    "question": "(9² + 7)",
+    "printedAnswer": "88",
+    "questionHu": "(9² + 7)",
+    "printedWorking": "(81 + 7) = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "INDIGO 36",
+    "level": "EE",
+    "question": "(12² − 32)",
+    "printedAnswer": "112",
+    "questionHu": "(12² − 32)",
+    "printedWorking": "(14 − 32) = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "OCEAN 1",
+    "level": "WA",
+    "question": "4 × 3",
+    "printedAnswer": "12",
+    "questionHu": "4 · 3",
+    "printedWorking": "4 × 3 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "OCEAN 2",
+    "level": "WA",
+    "question": "2 × 9",
+    "printedAnswer": "18",
+    "questionHu": "2 · 9",
+    "printedWorking": "2 × 9 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "OCEAN 3",
+    "level": "WA",
+    "question": "48 ÷ 2",
+    "printedAnswer": "24",
+    "questionHu": "48 : 2",
+    "printedWorking": "48 ÷ 2 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "OCEAN 4",
+    "level": "WA",
+    "question": "112 ÷ 4",
+    "printedAnswer": "28",
+    "questionHu": "112 : 4",
+    "printedWorking": "112 ÷ 4 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "OCEAN 5",
+    "level": "WA",
+    "question": "-8 + 40",
+    "printedAnswer": "32",
+    "questionHu": "-8 + 40",
+    "printedWorking": "-8 + 40 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "OCEAN 6",
+    "level": "WA",
+    "question": "2 × (16 + 2)",
+    "printedAnswer": "36",
+    "questionHu": "2 · (16 + 2)",
+    "printedWorking": "2 × (16 + 2) = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "OCEAN 7",
+    "level": "WA",
+    "question": "70 − 10 − 20",
+    "printedAnswer": "40",
+    "questionHu": "70 − 10 − 20",
+    "printedWorking": "70 − 10 − 20 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "OCEAN 8",
+    "level": "WA",
+    "question": "8² − 22",
+    "printedAnswer": "42",
+    "questionHu": "8² − 22",
+    "printedWorking": "64 − 22 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "OCEAN 9",
+    "level": "WA",
+    "question": "279 − 234",
+    "printedAnswer": "45",
+    "questionHu": "279 − 234",
+    "printedWorking": "279 − 234 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "OCEAN 10",
+    "level": "WA",
+    "question": "Half of 96",
+    "printedAnswer": "48",
+    "questionHu": "96 fele",
+    "printedWorking": "96 ÷ 2 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "OCEAN 11",
+    "level": "WA",
+    "question": "-6 + 60",
+    "printedAnswer": "54",
+    "questionHu": "-6 + 60",
+    "printedWorking": "-6 + 60 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "OCEAN 12",
+    "level": "WA",
+    "question": "14 × 4",
+    "printedAnswer": "56",
+    "questionHu": "14 · 4",
+    "printedWorking": "14 × 4 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "OCEAN 13",
+    "level": "WA",
+    "question": "10 × 6",
+    "printedAnswer": "60",
+    "questionHu": "10 · 6",
+    "printedWorking": "10 × 6 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "OCEAN 14",
+    "level": "WA",
+    "question": "567 ÷ 9",
+    "printedAnswer": "63",
+    "questionHu": "567 : 9",
+    "printedWorking": "567 ÷ 9 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "OCEAN 15",
+    "level": "WA",
+    "question": "128 ÷ 2",
+    "printedAnswer": "64",
+    "questionHu": "128 : 2",
+    "printedWorking": "128 ÷ 2 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "OCEAN 16",
+    "level": "WA",
+    "question": "41 + 25",
+    "printedAnswer": "66",
+    "questionHu": "41 + 25",
+    "printedWorking": "41 + 25 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "OCEAN 17",
+    "level": "WA",
+    "question": "2 × (34 + 2)",
+    "printedAnswer": "72",
+    "questionHu": "2 · (34 + 2)",
+    "printedWorking": "2 × (34 + 2) = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "OCEAN 18",
+    "level": "WA",
+    "question": "105 − 10 − 20",
+    "printedAnswer": "75",
+    "questionHu": "105 − 10 − 20",
+    "printedWorking": "105 − 10 − 20 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "OCEAN 19",
+    "level": "WA",
+    "question": "6² + 44",
+    "printedAnswer": "80",
+    "questionHu": "6² + 44",
+    "printedWorking": "36 + 44 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "OCEAN 20",
+    "level": "WA",
+    "question": "218 − 137",
+    "printedAnswer": "81",
+    "questionHu": "218 − 137",
+    "printedWorking": "218 − 137 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "OCEAN 21",
+    "level": "WA",
+    "question": "44 + 40",
+    "printedAnswer": "84",
+    "questionHu": "44 + 40",
+    "printedWorking": "44 + 40 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "OCEAN 22",
+    "level": "WA",
+    "question": "15 + 75",
+    "printedAnswer": "90",
+    "questionHu": "15 + 75",
+    "printedWorking": "15 + 75 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "OCEAN 23",
+    "level": "WA",
+    "question": "12 × 8",
+    "printedAnswer": "96",
+    "questionHu": "12 · 8",
+    "printedWorking": "12 × 8 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "OCEAN 24",
+    "level": "WA",
+    "question": "25 × 4",
+    "printedAnswer": "100",
+    "questionHu": "25 · 4",
+    "printedWorking": "25 × 4 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "OCEAN 25",
+    "level": "WA",
+    "question": "972 ÷ 9",
+    "printedAnswer": "108",
+    "questionHu": "972 : 9",
+    "printedWorking": "972 ÷ 9 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "OCEAN 26",
+    "level": "WA",
+    "question": "960 ÷ 8",
+    "printedAnswer": "120",
+    "questionHu": "960 : 8",
+    "printedWorking": "960 ÷ 8 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "OCEAN 27",
+    "level": "WA",
+    "question": "84 + 60",
+    "printedAnswer": "144",
+    "questionHu": "84 + 60",
+    "printedWorking": "84 + 60 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "OCEAN 28",
+    "level": "WA",
+    "question": "4²",
+    "printedAnswer": "16",
+    "questionHu": "4²",
+    "printedWorking": "16 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "OCEAN 29",
+    "level": "WA",
+    "question": "15 × 2",
+    "printedAnswer": "30",
+    "questionHu": "15 · 2",
+    "printedWorking": "15 × 2 = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "OCEAN 30",
+    "level": "WA",
+    "question": "19 × 2",
+    "printedAnswer": "38",
+    "questionHu": "19 · 2",
+    "printedWorking": "19 × 2 = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "OCEAN 31",
+    "level": "WA",
+    "question": "5² × 2",
+    "printedAnswer": "50",
+    "questionHu": "5² · 2",
+    "printedWorking": "25 × 2 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "OCEAN 32",
+    "level": "WA",
+    "question": "3² + 49",
+    "printedAnswer": "58",
+    "questionHu": "3² + 49",
+    "printedWorking": "9 + 49 = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "OCEAN 33",
+    "level": "WA",
+    "question": "(20 − 3) × 4",
+    "printedAnswer": "68",
+    "questionHu": "(20 − 3) · 4",
+    "printedWorking": "(20 − 3) × 4 = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "OCEAN 34",
+    "level": "WA",
+    "question": "13 × 6",
+    "printedAnswer": "78",
+    "questionHu": "13 · 6",
+    "printedWorking": "13 × 6 = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "OCEAN 35",
+    "level": "WA",
+    "question": "11 × (4 + 4)",
+    "printedAnswer": "88",
+    "questionHu": "11 · (4 + 4)",
+    "printedWorking": "11 × (4 + 4) = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "OCEAN 36",
+    "level": "WA",
+    "question": "7 × 16",
+    "printedAnswer": "112",
+    "questionHu": "7 · 16",
+    "printedWorking": "7 × 16 = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "ROSE 1",
+    "level": "WA",
+    "question": "42 − 10 − 20",
+    "printedAnswer": "12",
+    "questionHu": "42 − 10 − 20",
+    "printedWorking": "42 − 10 − 20 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "ROSE 2",
+    "level": "WA",
+    "question": "7² − 31",
+    "printedAnswer": "18",
+    "questionHu": "7² − 31",
+    "printedWorking": "49 − 31 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "ROSE 3",
+    "level": "WA",
+    "question": "282 − 258",
+    "printedAnswer": "24",
+    "questionHu": "282 − 258",
+    "printedWorking": "282 − 258 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "ROSE 4",
+    "level": "WA",
+    "question": "Half of 56",
+    "printedAnswer": "28",
+    "questionHu": "56 fele",
+    "printedWorking": "56 ÷ 2 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "ROSE 5",
+    "level": "WA",
+    "question": "-8 + 40",
+    "printedAnswer": "32",
+    "questionHu": "-8 + 40",
+    "printedWorking": "-8 + 40 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "ROSE 6",
+    "level": "WA",
+    "question": "4 × 9",
+    "printedAnswer": "36",
+    "questionHu": "4 · 9",
+    "printedWorking": "4 × 9 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "ROSE 7",
+    "level": "WA",
+    "question": "10 × 4",
+    "printedAnswer": "40",
+    "questionHu": "10 · 4",
+    "printedWorking": "10 × 4 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "ROSE 8",
+    "level": "WA",
+    "question": "252 ÷ 6",
+    "printedAnswer": "42",
+    "questionHu": "252 : 6",
+    "printedWorking": "252 ÷ 6 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "ROSE 9",
+    "level": "WA",
+    "question": "405 ÷ 9",
+    "printedAnswer": "45",
+    "questionHu": "405 : 9",
+    "printedWorking": "405 ÷ 9 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "ROSE 10",
+    "level": "WA",
+    "question": "23 + 25",
+    "printedAnswer": "48",
+    "questionHu": "23 + 25",
+    "printedWorking": "23 + 25 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "ROSE 11",
+    "level": "WA",
+    "question": "2 × (25 + 2)",
+    "printedAnswer": "54",
+    "questionHu": "2 · (25 + 2)",
+    "printedWorking": "2 × (25 + 2) = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "ROSE 12",
+    "level": "WA",
+    "question": "86 − 10 − 20",
+    "printedAnswer": "56",
+    "questionHu": "86 − 10 − 20",
+    "printedWorking": "86 − 10 − 20 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "ROSE 13",
+    "level": "WA",
+    "question": "5² + 35",
+    "printedAnswer": "60",
+    "questionHu": "5² + 35",
+    "printedWorking": "25 + 35 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "ROSE 14",
+    "level": "WA",
+    "question": "214 − 151",
+    "printedAnswer": "63",
+    "questionHu": "214 − 151",
+    "printedWorking": "214 − 151 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "ROSE 15",
+    "level": "WA",
+    "question": "24 + 40",
+    "printedAnswer": "64",
+    "questionHu": "24 + 40",
+    "printedWorking": "24 + 40 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "ROSE 16",
+    "level": "WA",
+    "question": "-9 + 75",
+    "printedAnswer": "66",
+    "questionHu": "-9 + 75",
+    "printedWorking": "-9 + 75 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "ROSE 17",
+    "level": "WA",
+    "question": "36 × 2",
+    "printedAnswer": "72",
+    "questionHu": "36 · 2",
+    "printedWorking": "36 × 2 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "ROSE 18",
+    "level": "WA",
+    "question": "25 × 3",
+    "printedAnswer": "75",
+    "questionHu": "25 · 3",
+    "printedWorking": "25 × 3 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "ROSE 19",
+    "level": "WA",
+    "question": "320 ÷ 4",
+    "printedAnswer": "80",
+    "questionHu": "320 : 4",
+    "printedWorking": "320 ÷ 4 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "ROSE 20",
+    "level": "WA",
+    "question": "243 ÷ 3",
+    "printedAnswer": "81",
+    "questionHu": "243 : 3",
+    "printedWorking": "243 ÷ 3 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "ROSE 21",
+    "level": "WA",
+    "question": "24 + 60",
+    "printedAnswer": "84",
+    "questionHu": "24 + 60",
+    "printedWorking": "24 + 60 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "ROSE 22",
+    "level": "WA",
+    "question": "2 × (43 + 2)",
+    "printedAnswer": "90",
+    "questionHu": "2 · (43 + 2)",
+    "printedWorking": "2 × (43 + 2) = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "ROSE 23",
+    "level": "WA",
+    "question": "126 − 10 − 20",
+    "printedAnswer": "96",
+    "questionHu": "126 − 10 − 20",
+    "printedWorking": "126 − 10 − 20 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "ROSE 24",
+    "level": "WA",
+    "question": "8² + 36",
+    "printedAnswer": "100",
+    "questionHu": "8² + 36",
+    "printedWorking": "64 + 36 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "ROSE 25",
+    "level": "WA",
+    "question": "280 − 172",
+    "printedAnswer": "108",
+    "questionHu": "280 − 172",
+    "printedWorking": "280 − 172 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "ROSE 26",
+    "level": "WA",
+    "question": "80 + 40",
+    "printedAnswer": "120",
+    "questionHu": "80 + 40",
+    "printedWorking": "80 + 40 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "ROSE 27",
+    "level": "WA",
+    "question": "69 + 75",
+    "printedAnswer": "144",
+    "questionHu": "69 + 75",
+    "printedWorking": "69 + 75 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "ROSE 28",
+    "level": "WA",
+    "question": "2³ + 8",
+    "printedAnswer": "16",
+    "questionHu": "2³ + 8",
+    "printedWorking": "8 + 8 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "ROSE 29",
+    "level": "WA",
+    "question": "5 × (4 + 2)",
+    "printedAnswer": "30",
+    "questionHu": "5 · (4 + 2)",
+    "printedWorking": "5 × (4 + 2) = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "ROSE 30",
+    "level": "WA",
+    "question": "3² + 29",
+    "printedAnswer": "38",
+    "questionHu": "3² + 29",
+    "printedWorking": "9 + 29 = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "ROSE 31",
+    "level": "WA",
+    "question": "200 ÷ 4",
+    "printedAnswer": "50",
+    "questionHu": "200 : 4",
+    "printedWorking": "200 ÷ 4 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "ROSE 32",
+    "level": "WA",
+    "question": "Half of 116",
+    "printedAnswer": "58",
+    "questionHu": "116 fele",
+    "printedWorking": "116 ÷ 2 = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "ROSE 33",
+    "level": "WA",
+    "question": "17 × 4",
+    "printedAnswer": "68",
+    "questionHu": "17 · 4",
+    "printedWorking": "17 × 4 = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "ROSE 34",
+    "level": "WA",
+    "question": "6 × 13",
+    "printedAnswer": "78",
+    "questionHu": "6 · 13",
+    "printedWorking": "6 × 13 = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "ROSE 35",
+    "level": "WA",
+    "question": "11 × 8",
+    "printedAnswer": "88",
+    "questionHu": "11 · 8",
+    "printedWorking": "11 × 8 = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "ROSE 36",
+    "level": "WA",
+    "question": "14 × 8",
+    "printedAnswer": "112",
+    "questionHu": "14 · 8",
+    "printedWorking": "14 × 8 = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "TEAL 1",
+    "level": "WA",
+    "question": "96 ÷ 8",
+    "printedAnswer": "12",
+    "questionHu": "96 : 8",
+    "printedWorking": "96 ÷ 8 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "TEAL 2",
+    "level": "WA",
+    "question": "6² ÷ 2",
+    "printedAnswer": "18",
+    "questionHu": "6² : 2",
+    "printedWorking": "6² ÷ 2 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "TEAL 3",
+    "level": "WA",
+    "question": "(5 + 3) × 3",
+    "printedAnswer": "24",
+    "questionHu": "(5 + 3) · 3",
+    "printedWorking": "(5 + 3) × 3 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "TEAL 4",
+    "level": "WA",
+    "question": "196 ÷ 7",
+    "printedAnswer": "28",
+    "questionHu": "196 : 7",
+    "printedWorking": "196 ÷ 7 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "TEAL 5",
+    "level": "WA",
+    "question": "2⁵",
+    "printedAnswer": "32",
+    "questionHu": "2⁵",
+    "printedWorking": "2⁵ = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "TEAL 6",
+    "level": "WA",
+    "question": "149 − 113",
+    "printedAnswer": "36",
+    "questionHu": "149 − 113",
+    "printedWorking": "149 − 113 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "TEAL 7",
+    "level": "WA",
+    "question": "160 ÷ 4",
+    "printedAnswer": "40",
+    "questionHu": "160 : 4",
+    "printedWorking": "160 ÷ 4 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "TEAL 8",
+    "level": "WA",
+    "question": "6² + 6",
+    "printedAnswer": "42",
+    "questionHu": "6² + 6",
+    "printedWorking": "6² + 6 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "TEAL 9",
+    "level": "WA",
+    "question": "15 × 3",
+    "printedAnswer": "45",
+    "questionHu": "15 · 3",
+    "printedWorking": "15 × 3 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "TEAL 10",
+    "level": "WA",
+    "question": "384 ÷ 8",
+    "printedAnswer": "48",
+    "questionHu": "384 : 8",
+    "printedWorking": "384 ÷ 8 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "TEAL 11",
+    "level": "WA",
+    "question": "-12 + 66",
+    "printedAnswer": "54",
+    "questionHu": "-12 + 66",
+    "printedWorking": "-12 + 66 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "TEAL 12",
+    "level": "WA",
+    "question": "7 × 8",
+    "printedAnswer": "56",
+    "questionHu": "7 · 8",
+    "printedWorking": "7 × 8 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "TEAL 13",
+    "level": "WA",
+    "question": "240 ÷ 4",
+    "printedAnswer": "60",
+    "questionHu": "240 : 4",
+    "printedWorking": "240 ÷ 4 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "TEAL 14",
+    "level": "WA",
+    "question": "7² + 14",
+    "printedAnswer": "63",
+    "questionHu": "7² + 14",
+    "printedWorking": "7² + 14 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "TEAL 15",
+    "level": "WA",
+    "question": "256 ÷ 4",
+    "printedAnswer": "64",
+    "questionHu": "256 : 4",
+    "printedWorking": "256 ÷ 4 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "TEAL 16",
+    "level": "WA",
+    "question": "22 × 3",
+    "printedAnswer": "66",
+    "questionHu": "22 · 3",
+    "printedWorking": "22 × 3 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "TEAL 17",
+    "level": "WA",
+    "question": "216 ÷ 3",
+    "printedAnswer": "72",
+    "questionHu": "216 : 3",
+    "printedWorking": "216 ÷ 3 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "TEAL 18",
+    "level": "WA",
+    "question": "300 ÷ 4",
+    "printedAnswer": "75",
+    "questionHu": "300 : 4",
+    "printedWorking": "300 ÷ 4 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "TEAL 19",
+    "level": "WA",
+    "question": "16 × 5",
+    "printedAnswer": "80",
+    "questionHu": "16 · 5",
+    "printedWorking": "16 × 5 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "TEAL 20",
+    "level": "WA",
+    "question": "9²",
+    "printedAnswer": "81",
+    "questionHu": "9²",
+    "printedWorking": "9² = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "TEAL 21",
+    "level": "WA",
+    "question": "14 × 6",
+    "printedAnswer": "84",
+    "questionHu": "14 · 6",
+    "printedWorking": "14 × 6 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "TEAL 22",
+    "level": "WA",
+    "question": "450 ÷ 5",
+    "printedAnswer": "90",
+    "questionHu": "450 : 5",
+    "printedWorking": "450 ÷ 5 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "TEAL 23",
+    "level": "WA",
+    "question": "24 × 4",
+    "printedAnswer": "96",
+    "questionHu": "24 · 4",
+    "printedWorking": "24 × 4 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "TEAL 24",
+    "level": "WA",
+    "question": "125 − 25",
+    "printedAnswer": "100",
+    "questionHu": "125 − 25",
+    "printedWorking": "125 − 25 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "TEAL 25",
+    "level": "WA",
+    "question": "12 × 9",
+    "printedAnswer": "108",
+    "questionHu": "12 · 9",
+    "printedWorking": "12 × 9 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "TEAL 26",
+    "level": "WA",
+    "question": "15 × 8",
+    "printedAnswer": "120",
+    "questionHu": "15 · 8",
+    "printedWorking": "15 × 8 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "TEAL 27",
+    "level": "WA",
+    "question": "12²",
+    "printedAnswer": "144",
+    "questionHu": "12²",
+    "printedWorking": "12² = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "TEAL 28",
+    "level": "WA",
+    "question": "129 − 113",
+    "printedAnswer": "16",
+    "questionHu": "129 − 113",
+    "printedWorking": "129 − 113 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "TEAL 29",
+    "level": "WA",
+    "question": "150 ÷ 5",
+    "printedAnswer": "30",
+    "questionHu": "150 : 5",
+    "printedWorking": "150 ÷ 5 = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "TEAL 30",
+    "level": "WA",
+    "question": "151 − 113",
+    "printedAnswer": "38",
+    "questionHu": "151 − 113",
+    "printedWorking": "151 − 113 = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "TEAL 31",
+    "level": "WA",
+    "question": "250 ÷ 5",
+    "printedAnswer": "50",
+    "questionHu": "250 : 5",
+    "printedWorking": "250 ÷ 5 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "TEAL 32",
+    "level": "WA",
+    "question": "7² + 9",
+    "printedAnswer": "58",
+    "questionHu": "7² + 9",
+    "printedWorking": "7² + 9 = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "TEAL 33",
+    "level": "WA",
+    "question": "272 ÷ 4",
+    "printedAnswer": "68",
+    "questionHu": "272 : 4",
+    "printedWorking": "272 ÷ 4 = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "TEAL 34",
+    "level": "WA",
+    "question": "26 × 3",
+    "printedAnswer": "78",
+    "questionHu": "26 · 3",
+    "printedWorking": "26 × 3 = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "TEAL 35",
+    "level": "WA",
+    "question": "22 × 4",
+    "printedAnswer": "88",
+    "questionHu": "22 · 4",
+    "printedWorking": "22 × 4 = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "TEAL 36",
+    "level": "WA",
+    "question": "224 ÷ 2",
+    "printedAnswer": "112",
+    "questionHu": "224 : 2",
+    "printedWorking": "224 ÷ 2 = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "VIOLET 1",
+    "level": "WA",
+    "question": "2 × (4 + 2)",
+    "printedAnswer": "12",
+    "questionHu": "2 · (4 + 2)",
+    "printedWorking": "2 × (4 + 2) = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "VIOLET 2",
+    "level": "WA",
+    "question": "48 − 10 − 20",
+    "printedAnswer": "18",
+    "questionHu": "48 − 10 − 20",
+    "printedWorking": "48 − 10 − 20 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "VIOLET 3",
+    "level": "WA",
+    "question": "3² + 15",
+    "printedAnswer": "24",
+    "questionHu": "3² + 15",
+    "printedWorking": "9 + 15 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "VIOLET 4",
+    "level": "WA",
+    "question": "251 − 223",
+    "printedAnswer": "28",
+    "questionHu": "251 − 223",
+    "printedWorking": "251 − 223 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "VIOLET 5",
+    "level": "WA",
+    "question": "Half of 64",
+    "printedAnswer": "32",
+    "questionHu": "64 fele",
+    "printedWorking": "64 ÷ 2 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "VIOLET 6",
+    "level": "WA",
+    "question": "¾ of 48",
+    "printedAnswer": "36",
+    "questionHu": "48 · ¾",
+    "printedWorking": "48 ÷ 4 × 3 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "VIOLET 7",
+    "level": "WA",
+    "question": "5 × 8",
+    "printedAnswer": "40",
+    "questionHu": "5 · 8",
+    "printedWorking": "5 × 8 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "VIOLET 8",
+    "level": "WA",
+    "question": "7 × 6",
+    "printedAnswer": "42",
+    "questionHu": "7 · 6",
+    "printedWorking": "7 × 6 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "VIOLET 9",
+    "level": "WA",
+    "question": "225 ÷ 5",
+    "printedAnswer": "45",
+    "questionHu": "225 : 5",
+    "printedWorking": "225 ÷ 5 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "VIOLET 10",
+    "level": "WA",
+    "question": "192 ÷ 4",
+    "printedAnswer": "48",
+    "questionHu": "192 : 4",
+    "printedWorking": "192 ÷ 4 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "VIOLET 11",
+    "level": "WA",
+    "question": "-6 + 60",
+    "printedAnswer": "54",
+    "questionHu": "-6 + 60",
+    "printedWorking": "-6 + 60 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "VIOLET 12",
+    "level": "WA",
+    "question": "2 × (26 + 2)",
+    "printedAnswer": "56",
+    "questionHu": "2 · (26 + 2)",
+    "printedWorking": "2 × (26 + 2) = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "VIOLET 13",
+    "level": "WA",
+    "question": "90 − 10 − 20",
+    "printedAnswer": "60",
+    "questionHu": "90 − 10 − 20",
+    "printedWorking": "90 − 10 − 20 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "VIOLET 14",
+    "level": "WA",
+    "question": "3² + 54",
+    "printedAnswer": "63",
+    "questionHu": "3² + 54",
+    "printedWorking": "9 + 54 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "VIOLET 15",
+    "level": "WA",
+    "question": "332 − 268",
+    "printedAnswer": "64",
+    "questionHu": "332 − 268",
+    "printedWorking": "332 − 268 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "VIOLET 16",
+    "level": "WA",
+    "question": "41 + 25",
+    "printedAnswer": "66",
+    "questionHu": "41 + 25",
+    "printedWorking": "41 + 25 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "VIOLET 17",
+    "level": "WA",
+    "question": "12 + 60",
+    "printedAnswer": "72",
+    "questionHu": "12 + 60",
+    "printedWorking": "12 + 60 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "VIOLET 18",
+    "level": "WA",
+    "question": "25 × 3",
+    "printedAnswer": "75",
+    "questionHu": "25 · 3",
+    "printedWorking": "25 × 3 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "VIOLET 19",
+    "level": "WA",
+    "question": "40 × 2",
+    "printedAnswer": "80",
+    "questionHu": "40 · 2",
+    "printedWorking": "40 × 2 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "VIOLET 20",
+    "level": "WA",
+    "question": "243 ÷ 3",
+    "printedAnswer": "81",
+    "questionHu": "243 : 3",
+    "printedWorking": "243 ÷ 3 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "VIOLET 21",
+    "level": "WA",
+    "question": "252 ÷ 3",
+    "printedAnswer": "84",
+    "questionHu": "252 : 3",
+    "printedWorking": "252 ÷ 3 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "VIOLET 22",
+    "level": "WA",
+    "question": "15 + 75",
+    "printedAnswer": "90",
+    "questionHu": "15 + 75",
+    "printedWorking": "15 + 75 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "VIOLET 23",
+    "level": "WA",
+    "question": "2 × (46 + 2)",
+    "printedAnswer": "96",
+    "questionHu": "2 · (46 + 2)",
+    "printedWorking": "2 × (46 + 2) = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "VIOLET 24",
+    "level": "WA",
+    "question": "130 − 10 − 20",
+    "printedAnswer": "100",
+    "questionHu": "130 − 10 − 20",
+    "printedWorking": "130 − 10 − 20 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "VIOLET 25",
+    "level": "WA",
+    "question": "8² + 44",
+    "printedAnswer": "108",
+    "questionHu": "8² + 44",
+    "printedWorking": "64 + 44 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "VIOLET 26",
+    "level": "WA",
+    "question": "251 − 131",
+    "printedAnswer": "120",
+    "questionHu": "251 − 131",
+    "printedWorking": "251 − 131 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "VIOLET 27",
+    "level": "WA",
+    "question": "119 + 25",
+    "printedAnswer": "144",
+    "questionHu": "119 + 25",
+    "printedWorking": "119 + 25 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "VIOLET 28",
+    "level": "WA",
+    "question": "64 ÷ 4",
+    "printedAnswer": "16",
+    "questionHu": "64 : 4",
+    "printedWorking": "64 ÷ 4 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "VIOLET 29",
+    "level": "WA",
+    "question": "3 × (8 + 2)",
+    "printedAnswer": "30",
+    "questionHu": "3 · (8 + 2)",
+    "printedWorking": "3 × (8 + 2) = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "VIOLET 30",
+    "level": "WA",
+    "question": "2² + 34",
+    "printedAnswer": "38",
+    "questionHu": "2² + 34",
+    "printedWorking": "4 + 34 = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "VIOLET 31",
+    "level": "WA",
+    "question": "10² ÷ 2",
+    "printedAnswer": "50",
+    "questionHu": "10² : 2",
+    "printedWorking": "10² ÷ 2 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "VIOLET 32",
+    "level": "WA",
+    "question": "(8 × 8) − 6",
+    "printedAnswer": "58",
+    "questionHu": "(8 · 8) − 6",
+    "printedWorking": "(8 × 8) − 6 = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "VIOLET 33",
+    "level": "WA",
+    "question": "4 × 17",
+    "printedAnswer": "68",
+    "questionHu": "4 · 17",
+    "printedWorking": "4 × 17 = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "VIOLET 34",
+    "level": "WA",
+    "question": "3 × 26",
+    "printedAnswer": "78",
+    "questionHu": "3 · 26",
+    "printedWorking": "3 × 26 = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "VIOLET 35",
+    "level": "WA",
+    "question": "8 × 11",
+    "printedAnswer": "88",
+    "questionHu": "8 · 11",
+    "printedWorking": "8 × 11 = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "VIOLET 36",
+    "level": "WA",
+    "question": "16 × 7",
+    "printedAnswer": "112",
+    "questionHu": "16 · 7",
+    "printedWorking": "16 × 7 = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "CORAL 1",
+    "level": "WT",
+    "question": "37 − 25",
+    "printedAnswer": "12",
+    "questionHu": "37 − 25",
+    "printedWorking": "37 − 25 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "CORAL 2",
+    "level": "WT",
+    "question": "6 × 3",
+    "printedAnswer": "18",
+    "questionHu": "6 · 3",
+    "printedWorking": "6 × 3 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "CORAL 3",
+    "level": "WT",
+    "question": "Double 12",
+    "printedAnswer": "24",
+    "questionHu": "12 kétszerese",
+    "printedWorking": "12 × 2 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "CORAL 4",
+    "level": "WT",
+    "question": "48 − 20",
+    "printedAnswer": "28",
+    "questionHu": "48 − 20",
+    "printedWorking": "48 − 20 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "CORAL 5",
+    "level": "WT",
+    "question": "Half of 64",
+    "printedAnswer": "32",
+    "questionHu": "64 fele",
+    "printedWorking": "64 ÷ 2 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "CORAL 6",
+    "level": "WT",
+    "question": "Double 18",
+    "printedAnswer": "36",
+    "questionHu": "18 kétszerese",
+    "printedWorking": "18 × 2 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "CORAL 7",
+    "level": "WT",
+    "question": "10 × 4",
+    "printedAnswer": "40",
+    "questionHu": "10 · 4",
+    "printedWorking": "10 × 4 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "CORAL 8",
+    "level": "WT",
+    "question": "Half of 84",
+    "printedAnswer": "42",
+    "questionHu": "84 fele",
+    "printedWorking": "84 ÷ 2 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "CORAL 9",
+    "level": "WT",
+    "question": "95 − 50",
+    "printedAnswer": "45",
+    "questionHu": "95 − 50",
+    "printedWorking": "95 − 50 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "CORAL 10",
+    "level": "WT",
+    "question": "8 × 6",
+    "printedAnswer": "48",
+    "questionHu": "8 · 6",
+    "printedWorking": "8 × 6 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "CORAL 11",
+    "level": "WT",
+    "question": "24 + 30",
+    "printedAnswer": "54",
+    "questionHu": "24 + 30",
+    "printedWorking": "24 + 30 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "CORAL 12",
+    "level": "WT",
+    "question": "66 − 10",
+    "printedAnswer": "56",
+    "questionHu": "66 − 10",
+    "printedWorking": "66 − 10 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "CORAL 13",
+    "level": "WT",
+    "question": "6 × 10",
+    "printedAnswer": "60",
+    "questionHu": "6 · 10",
+    "printedWorking": "6 × 10 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "CORAL 14",
+    "level": "WT",
+    "question": "43 + 20",
+    "printedAnswer": "63",
+    "questionHu": "43 + 20",
+    "printedWorking": "43 + 20 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "CORAL 15",
+    "level": "WT",
+    "question": "74 − 10",
+    "printedAnswer": "64",
+    "questionHu": "74 − 10",
+    "printedWorking": "74 − 10 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "CORAL 16",
+    "level": "WT",
+    "question": "54 + 12",
+    "printedAnswer": "66",
+    "questionHu": "54 + 12",
+    "printedWorking": "54 + 12 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "CORAL 17",
+    "level": "WT",
+    "question": "Double 36",
+    "printedAnswer": "72",
+    "questionHu": "36 kétszerese",
+    "printedWorking": "36 × 2 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "CORAL 18",
+    "level": "WT",
+    "question": "63 + 12",
+    "printedAnswer": "75",
+    "questionHu": "63 + 12",
+    "printedWorking": "63 + 12 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "CORAL 19",
+    "level": "WT",
+    "question": "55 + 25",
+    "printedAnswer": "80",
+    "questionHu": "55 + 25",
+    "printedWorking": "55 + 25 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "CORAL 20",
+    "level": "WT",
+    "question": "131 − 50",
+    "printedAnswer": "81",
+    "questionHu": "131 − 50",
+    "printedWorking": "131 − 50 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "CORAL 21",
+    "level": "WT",
+    "question": "12 × 7",
+    "printedAnswer": "84",
+    "questionHu": "12 · 7",
+    "printedWorking": "12 × 7 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "CORAL 22",
+    "level": "WT",
+    "question": "82 + 8",
+    "printedAnswer": "90",
+    "questionHu": "82 + 8",
+    "printedWorking": "82 + 8 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "CORAL 23",
+    "level": "WT",
+    "question": "106 − 10",
+    "printedAnswer": "96",
+    "questionHu": "106 − 10",
+    "printedWorking": "106 − 10 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "CORAL 24",
+    "level": "WT",
+    "question": "10 × 10",
+    "printedAnswer": "100",
+    "questionHu": "10 · 10",
+    "printedWorking": "10 × 10 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "CORAL 25",
+    "level": "WT",
+    "question": "96 + 12",
+    "printedAnswer": "108",
+    "questionHu": "96 + 12",
+    "printedWorking": "96 + 12 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "CORAL 26",
+    "level": "WT",
+    "question": "130 − 10",
+    "printedAnswer": "120",
+    "questionHu": "130 − 10",
+    "printedWorking": "130 − 10 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "CORAL 27",
+    "level": "WT",
+    "question": "114 + 30",
+    "printedAnswer": "144",
+    "questionHu": "114 + 30",
+    "printedWorking": "114 + 30 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "CORAL 28",
+    "level": "WT",
+    "question": "Double 8",
+    "printedAnswer": "16",
+    "questionHu": "8 kétszerese",
+    "printedWorking": "8 × 2 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "CORAL 29",
+    "level": "WT",
+    "question": "3 × 10",
+    "printedAnswer": "30",
+    "questionHu": "3 · 10",
+    "printedWorking": "3 × 10 = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "CORAL 30",
+    "level": "WT",
+    "question": "Half of 76",
+    "printedAnswer": "38",
+    "questionHu": "76 fele",
+    "printedWorking": "76 ÷ 2 = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "CORAL 31",
+    "level": "WT",
+    "question": "5 × 10",
+    "printedAnswer": "50",
+    "questionHu": "5 · 10",
+    "printedWorking": "5 × 10 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "CORAL 32",
+    "level": "WT",
+    "question": "70 − 12",
+    "printedAnswer": "58",
+    "questionHu": "70 − 12",
+    "printedWorking": "70 − 12 = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "CORAL 33",
+    "level": "WT",
+    "question": "80 − 12",
+    "printedAnswer": "68",
+    "questionHu": "80 − 12",
+    "printedWorking": "80 − 12 = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "CORAL 34",
+    "level": "WT",
+    "question": "80 − 2",
+    "printedAnswer": "78",
+    "questionHu": "80 − 2",
+    "printedWorking": "80 − 2 = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "CORAL 35",
+    "level": "WT",
+    "question": "100 − 12",
+    "printedAnswer": "88",
+    "questionHu": "100 − 12",
+    "printedWorking": "100 − 12 = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "CORAL 36",
+    "level": "WT",
+    "question": "100 + 12",
+    "printedAnswer": "112",
+    "questionHu": "100 + 12",
+    "printedWorking": "100 + 12 = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "LIME 1",
+    "level": "WT",
+    "question": "3 × 4",
+    "printedAnswer": "12",
+    "questionHu": "3 · 4",
+    "printedWorking": "3 × 4 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "LIME 2",
+    "level": "WT",
+    "question": "31 − 13",
+    "printedAnswer": "18",
+    "questionHu": "31 − 13",
+    "printedWorking": "31 − 13 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "LIME 3",
+    "level": "WT",
+    "question": "8 × 3",
+    "printedAnswer": "24",
+    "questionHu": "8 · 3",
+    "printedWorking": "8 × 3 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "LIME 4",
+    "level": "WT",
+    "question": "Double 14",
+    "printedAnswer": "28",
+    "questionHu": "14 kétszerese",
+    "printedWorking": "14 × 2 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "LIME 5",
+    "level": "WT",
+    "question": "40 − 8",
+    "printedAnswer": "32",
+    "questionHu": "40 − 8",
+    "printedWorking": "40 − 8 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "LIME 6",
+    "level": "WT",
+    "question": "6 × 6",
+    "printedAnswer": "36",
+    "questionHu": "6 · 6",
+    "printedWorking": "6 × 6 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "LIME 7",
+    "level": "WT",
+    "question": "Double 20",
+    "printedAnswer": "40",
+    "questionHu": "20 kétszerese",
+    "printedWorking": "20 × 2 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "LIME 8",
+    "level": "WT",
+    "question": "55 − 13",
+    "printedAnswer": "42",
+    "questionHu": "55 − 13",
+    "printedWorking": "55 − 13 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "LIME 9",
+    "level": "WT",
+    "question": "50 − 5",
+    "printedAnswer": "45",
+    "questionHu": "50 − 5",
+    "printedWorking": "50 − 5 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "LIME 10",
+    "level": "WT",
+    "question": "4 × 12",
+    "printedAnswer": "48",
+    "questionHu": "4 · 12",
+    "printedWorking": "4 × 12 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "LIME 11",
+    "level": "WT",
+    "question": "6 × 9",
+    "printedAnswer": "54",
+    "questionHu": "6 · 9",
+    "printedWorking": "6 × 9 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "LIME 12",
+    "level": "WT",
+    "question": "70 − 14",
+    "printedAnswer": "56",
+    "questionHu": "70 − 14",
+    "printedWorking": "70 − 14 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "LIME 13",
+    "level": "WT",
+    "question": "5 × 12",
+    "printedAnswer": "60",
+    "questionHu": "5 · 12",
+    "printedWorking": "5 × 12 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "LIME 14",
+    "level": "WT",
+    "question": "9 × 7",
+    "printedAnswer": "63",
+    "questionHu": "9 · 7",
+    "printedWorking": "9 × 7 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "LIME 15",
+    "level": "WT",
+    "question": "Half of 128",
+    "printedAnswer": "64",
+    "questionHu": "128 fele",
+    "printedWorking": "128 ÷ 2 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "LIME 16",
+    "level": "WT",
+    "question": "60 + 6",
+    "printedAnswer": "66",
+    "questionHu": "60 + 6",
+    "printedWorking": "60 + 6 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "LIME 17",
+    "level": "WT",
+    "question": "9 × 8",
+    "printedAnswer": "72",
+    "questionHu": "9 · 8",
+    "printedWorking": "9 × 8 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "LIME 18",
+    "level": "WT",
+    "question": "100 − 25",
+    "printedAnswer": "75",
+    "questionHu": "100 − 25",
+    "printedWorking": "100 − 25 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "LIME 19",
+    "level": "WT",
+    "question": "93 − 13",
+    "printedAnswer": "80",
+    "questionHu": "93 − 13",
+    "printedWorking": "93 − 13 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "LIME 20",
+    "level": "WT",
+    "question": "9 × 9",
+    "printedAnswer": "81",
+    "questionHu": "9 · 9",
+    "printedWorking": "9 × 9 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "LIME 21",
+    "level": "WT",
+    "question": "90 − 6",
+    "printedAnswer": "84",
+    "questionHu": "90 − 6",
+    "printedWorking": "90 − 6 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "LIME 22",
+    "level": "WT",
+    "question": "103 − 13",
+    "printedAnswer": "90",
+    "questionHu": "103 − 13",
+    "printedWorking": "103 − 13 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "LIME 23",
+    "level": "WT",
+    "question": "109 − 13",
+    "printedAnswer": "96",
+    "questionHu": "109 − 13",
+    "printedWorking": "109 − 13 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "LIME 24",
+    "level": "WT",
+    "question": "50 + 50",
+    "printedAnswer": "100",
+    "questionHu": "50 + 50",
+    "printedWorking": "50 + 50 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "LIME 25",
+    "level": "WT",
+    "question": "9 × 12",
+    "printedAnswer": "108",
+    "questionHu": "9 · 12",
+    "printedWorking": "9 × 12 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "LIME 26",
+    "level": "WT",
+    "question": "10 × 12",
+    "printedAnswer": "120",
+    "questionHu": "10 · 12",
+    "printedWorking": "10 × 12 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "LIME 27",
+    "level": "WT",
+    "question": "157 − 13",
+    "printedAnswer": "144",
+    "questionHu": "157 − 13",
+    "printedWorking": "157 − 13 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "LIME 28",
+    "level": "WT",
+    "question": "29 − 13",
+    "printedAnswer": "16",
+    "questionHu": "29 − 13",
+    "printedWorking": "29 − 13 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "LIME 29",
+    "level": "WT",
+    "question": "Double 15",
+    "printedAnswer": "30",
+    "questionHu": "15 kétszerese",
+    "printedWorking": "15 × 2 = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "LIME 30",
+    "level": "WT",
+    "question": "50 − 12",
+    "printedAnswer": "38",
+    "questionHu": "50 − 12",
+    "printedWorking": "50 − 12 = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "LIME 31",
+    "level": "WT",
+    "question": "63 − 13",
+    "printedAnswer": "50",
+    "questionHu": "63 − 13",
+    "printedWorking": "63 − 13 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "LIME 32",
+    "level": "WT",
+    "question": "50 + 8",
+    "printedAnswer": "58",
+    "questionHu": "50 + 8",
+    "printedWorking": "50 + 8 = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "LIME 33",
+    "level": "WT",
+    "question": "81 − 13",
+    "printedAnswer": "68",
+    "questionHu": "81 − 13",
+    "printedWorking": "81 − 13 = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "LIME 34",
+    "level": "WT",
+    "question": "Double 39",
+    "printedAnswer": "78",
+    "questionHu": "39 kétszerese",
+    "printedWorking": "39 × 2 = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "LIME 35",
+    "level": "WT",
+    "question": "Double 44",
+    "printedAnswer": "88",
+    "questionHu": "44 kétszerese",
+    "printedWorking": "44 × 2 = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "LIME 36",
+    "level": "WT",
+    "question": "125 − 13",
+    "printedAnswer": "112",
+    "questionHu": "125 − 13",
+    "printedWorking": "125 − 13 = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "MINT 1",
+    "level": "WT",
+    "question": "2 × 6",
+    "printedAnswer": "12",
+    "questionHu": "2 · 6",
+    "printedWorking": "2 × 6 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "MINT 2",
+    "level": "WT",
+    "question": "Half of 36",
+    "printedAnswer": "18",
+    "questionHu": "36 fele",
+    "printedWorking": "36 ÷ 2 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "MINT 3",
+    "level": "WT",
+    "question": "64 − 40",
+    "printedAnswer": "24",
+    "questionHu": "64 − 40",
+    "printedWorking": "64 − 40 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "MINT 4",
+    "level": "WT",
+    "question": "7 × 4",
+    "printedAnswer": "28",
+    "questionHu": "7 · 4",
+    "printedWorking": "7 × 4 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "MINT 5",
+    "level": "WT",
+    "question": "12 + 20",
+    "printedAnswer": "32",
+    "questionHu": "12 + 20",
+    "printedWorking": "12 + 20 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "MINT 6",
+    "level": "WT",
+    "question": "76 − 40",
+    "printedAnswer": "36",
+    "questionHu": "76 − 40",
+    "printedWorking": "76 − 40 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "MINT 7",
+    "level": "WT",
+    "question": "8 × 5",
+    "printedAnswer": "40",
+    "questionHu": "8 · 5",
+    "printedWorking": "8 × 5 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "MINT 8",
+    "level": "WT",
+    "question": "Double 21",
+    "printedAnswer": "42",
+    "questionHu": "21 kétszerese",
+    "printedWorking": "21 × 2 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "MINT 9",
+    "level": "WT",
+    "question": "85 − 40",
+    "printedAnswer": "45",
+    "questionHu": "85 − 40",
+    "printedWorking": "85 − 40 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "MINT 10",
+    "level": "WT",
+    "question": "Half of 96",
+    "printedAnswer": "48",
+    "questionHu": "96 fele",
+    "printedWorking": "96 ÷ 2 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "MINT 11",
+    "level": "WT",
+    "question": "Double 27",
+    "printedAnswer": "54",
+    "questionHu": "27 kétszerese",
+    "printedWorking": "27 × 2 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "MINT 12",
+    "level": "WT",
+    "question": "8 × 7",
+    "printedAnswer": "56",
+    "questionHu": "8 · 7",
+    "printedWorking": "8 × 7 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "MINT 13",
+    "level": "WT",
+    "question": "30 + 30",
+    "printedAnswer": "60",
+    "questionHu": "30 + 30",
+    "printedWorking": "30 + 30 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "MINT 14",
+    "level": "WT",
+    "question": "113 − 50",
+    "printedAnswer": "63",
+    "questionHu": "113 − 50",
+    "printedWorking": "113 − 50 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "MINT 15",
+    "level": "WT",
+    "question": "8 × 8",
+    "printedAnswer": "64",
+    "questionHu": "8 · 8",
+    "printedWorking": "8 × 8 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "MINT 16",
+    "level": "WT",
+    "question": "54 + 12",
+    "printedAnswer": "66",
+    "questionHu": "54 + 12",
+    "printedWorking": "54 + 12 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "MINT 17",
+    "level": "WT",
+    "question": "112 − 40",
+    "printedAnswer": "72",
+    "questionHu": "112 − 40",
+    "printedWorking": "112 − 40 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "MINT 18",
+    "level": "WT",
+    "question": "67 + 8",
+    "printedAnswer": "75",
+    "questionHu": "67 + 8",
+    "printedWorking": "67 + 8 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "MINT 19",
+    "level": "WT",
+    "question": "Double 40",
+    "printedAnswer": "80",
+    "questionHu": "40 kétszerese",
+    "printedWorking": "40 × 2 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "MINT 20",
+    "level": "WT",
+    "question": "111 − 30",
+    "printedAnswer": "81",
+    "questionHu": "111 − 30",
+    "printedWorking": "111 − 30 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "MINT 21",
+    "level": "WT",
+    "question": "54 + 30",
+    "printedAnswer": "84",
+    "questionHu": "54 + 30",
+    "printedWorking": "54 + 30 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "MINT 22",
+    "level": "WT",
+    "question": "Double 45",
+    "printedAnswer": "90",
+    "questionHu": "45 kétszerese",
+    "printedWorking": "45 × 2 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "MINT 23",
+    "level": "WT",
+    "question": "8 × 12",
+    "printedAnswer": "96",
+    "questionHu": "8 · 12",
+    "printedWorking": "8 × 12 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "MINT 24",
+    "level": "WT",
+    "question": "92 + 8",
+    "printedAnswer": "100",
+    "questionHu": "92 + 8",
+    "printedWorking": "92 + 8 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "MINT 25",
+    "level": "WT",
+    "question": "148 − 40",
+    "printedAnswer": "108",
+    "questionHu": "148 − 40",
+    "printedWorking": "148 − 40 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "MINT 26",
+    "level": "WT",
+    "question": "12 × 10",
+    "printedAnswer": "120",
+    "questionHu": "12 · 10",
+    "printedWorking": "12 × 10 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "MINT 27",
+    "level": "WT",
+    "question": "124 + 20",
+    "printedAnswer": "144",
+    "questionHu": "124 + 20",
+    "printedWorking": "124 + 20 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "MINT 28",
+    "level": "WT",
+    "question": "4 × 4",
+    "printedAnswer": "16",
+    "questionHu": "4 · 4",
+    "printedWorking": "4 × 4 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "MINT 29",
+    "level": "WT",
+    "question": "5 × 6",
+    "printedAnswer": "30",
+    "questionHu": "5 · 6",
+    "printedWorking": "5 × 6 = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "MINT 30",
+    "level": "WT",
+    "question": "Double 19",
+    "printedAnswer": "38",
+    "questionHu": "19 kétszerese",
+    "printedWorking": "19 × 2 = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "MINT 31",
+    "level": "WT",
+    "question": "Half of 100",
+    "printedAnswer": "50",
+    "questionHu": "100 fele",
+    "printedWorking": "100 ÷ 2 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "MINT 32",
+    "level": "WT",
+    "question": "60 − 2",
+    "printedAnswer": "58",
+    "questionHu": "60 − 2",
+    "printedWorking": "60 − 2 = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "MINT 33",
+    "level": "WT",
+    "question": "Double 34",
+    "printedAnswer": "68",
+    "questionHu": "34 kétszerese",
+    "printedWorking": "34 × 2 = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "MINT 34",
+    "level": "WT",
+    "question": "90 − 12",
+    "printedAnswer": "78",
+    "questionHu": "90 − 12",
+    "printedWorking": "90 − 12 = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "MINT 35",
+    "level": "WT",
+    "question": "8 × 11",
+    "printedAnswer": "88",
+    "questionHu": "8 · 11",
+    "printedWorking": "8 × 11 = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "MINT 36",
+    "level": "WT",
+    "question": "100 + 12",
+    "printedAnswer": "112",
+    "questionHu": "100 + 12",
+    "printedWorking": "100 + 12 = 112",
+    "answerHu": "112"
+  },
+  {
+    "id": "SKY 1",
+    "level": "WT",
+    "question": "Double 6",
+    "printedAnswer": "12",
+    "questionHu": "6 kétszerese",
+    "printedWorking": "6 × 2 = 12",
+    "answerHu": "12"
+  },
+  {
+    "id": "SKY 2",
+    "level": "WT",
+    "question": "9 × 2",
+    "printedAnswer": "18",
+    "questionHu": "9 · 2",
+    "printedWorking": "9 × 2 = 18",
+    "answerHu": "18"
+  },
+  {
+    "id": "SKY 3",
+    "level": "WT",
+    "question": "Half of 48",
+    "printedAnswer": "24",
+    "questionHu": "48 fele",
+    "printedWorking": "48 ÷ 2 = 24",
+    "answerHu": "24"
+  },
+  {
+    "id": "SKY 4",
+    "level": "WT",
+    "question": "43 − 15",
+    "printedAnswer": "28",
+    "questionHu": "43 − 15",
+    "printedWorking": "43 − 15 = 28",
+    "answerHu": "28"
+  },
+  {
+    "id": "SKY 5",
+    "level": "WT",
+    "question": "4 × 8",
+    "printedAnswer": "32",
+    "questionHu": "4 · 8",
+    "printedWorking": "4 × 8 = 32",
+    "answerHu": "32"
+  },
+  {
+    "id": "SKY 6",
+    "level": "WT",
+    "question": "11 + 25",
+    "printedAnswer": "36",
+    "questionHu": "11 + 25",
+    "printedWorking": "11 + 25 = 36",
+    "answerHu": "36"
+  },
+  {
+    "id": "SKY 7",
+    "level": "WT",
+    "question": "70 − 30",
+    "printedAnswer": "40",
+    "questionHu": "70 − 30",
+    "printedWorking": "70 − 30 = 40",
+    "answerHu": "40"
+  },
+  {
+    "id": "SKY 8",
+    "level": "WT",
+    "question": "7 × 6",
+    "printedAnswer": "42",
+    "questionHu": "7 · 6",
+    "printedWorking": "7 × 6 = 42",
+    "answerHu": "42"
+  },
+  {
+    "id": "SKY 9",
+    "level": "WT",
+    "question": "30 + 15",
+    "printedAnswer": "45",
+    "questionHu": "30 + 15",
+    "printedWorking": "30 + 15 = 45",
+    "answerHu": "45"
+  },
+  {
+    "id": "SKY 10",
+    "level": "WT",
+    "question": "63 − 15",
+    "printedAnswer": "48",
+    "questionHu": "63 − 15",
+    "printedWorking": "63 − 15 = 48",
+    "answerHu": "48"
+  },
+  {
+    "id": "SKY 11",
+    "level": "WT",
+    "question": "24 + 30",
+    "printedAnswer": "54",
+    "questionHu": "24 + 30",
+    "printedWorking": "24 + 30 = 54",
+    "answerHu": "54"
+  },
+  {
+    "id": "SKY 12",
+    "level": "WT",
+    "question": "Double 28",
+    "printedAnswer": "56",
+    "questionHu": "28 kétszerese",
+    "printedWorking": "28 × 2 = 56",
+    "answerHu": "56"
+  },
+  {
+    "id": "SKY 13",
+    "level": "WT",
+    "question": "10 × 6",
+    "printedAnswer": "60",
+    "questionHu": "10 · 6",
+    "printedWorking": "10 × 6 = 60",
+    "answerHu": "60"
+  },
+  {
+    "id": "SKY 14",
+    "level": "WT",
+    "question": "43 + 20",
+    "printedAnswer": "63",
+    "questionHu": "43 + 20",
+    "printedWorking": "43 + 20 = 63",
+    "answerHu": "63"
+  },
+  {
+    "id": "SKY 15",
+    "level": "WT",
+    "question": "114 − 50",
+    "printedAnswer": "64",
+    "questionHu": "114 − 50",
+    "printedWorking": "114 − 50 = 64",
+    "answerHu": "64"
+  },
+  {
+    "id": "SKY 16",
+    "level": "WT",
+    "question": "11 × 6",
+    "printedAnswer": "66",
+    "questionHu": "11 · 6",
+    "printedWorking": "11 × 6 = 66",
+    "answerHu": "66"
+  },
+  {
+    "id": "SKY 17",
+    "level": "WT",
+    "question": "42 + 30",
+    "printedAnswer": "72",
+    "questionHu": "42 + 30",
+    "printedWorking": "42 + 30 = 72",
+    "answerHu": "72"
+  },
+  {
+    "id": "SKY 18",
+    "level": "WT",
+    "question": "105 − 30",
+    "printedAnswer": "75",
+    "questionHu": "105 − 30",
+    "printedWorking": "105 − 30 = 75",
+    "answerHu": "75"
+  },
+  {
+    "id": "SKY 19",
+    "level": "WT",
+    "question": "8 × 10",
+    "printedAnswer": "80",
+    "questionHu": "8 · 10",
+    "printedWorking": "8 × 10 = 80",
+    "answerHu": "80"
+  },
+  {
+    "id": "SKY 20",
+    "level": "WT",
+    "question": "51 + 30",
+    "printedAnswer": "81",
+    "questionHu": "51 + 30",
+    "printedWorking": "51 + 30 = 81",
+    "answerHu": "81"
+  },
+  {
+    "id": "SKY 21",
+    "level": "WT",
+    "question": "124 − 40",
+    "printedAnswer": "84",
+    "questionHu": "124 − 40",
+    "printedWorking": "124 − 40 = 84",
+    "answerHu": "84"
+  },
+  {
+    "id": "SKY 22",
+    "level": "WT",
+    "question": "70 + 20",
+    "printedAnswer": "90",
+    "questionHu": "70 + 20",
+    "printedWorking": "70 + 20 = 90",
+    "answerHu": "90"
+  },
+  {
+    "id": "SKY 23",
+    "level": "WT",
+    "question": "84 + 12",
+    "printedAnswer": "96",
+    "questionHu": "84 + 12",
+    "printedWorking": "84 + 12 = 96",
+    "answerHu": "96"
+  },
+  {
+    "id": "SKY 24",
+    "level": "WT",
+    "question": "10 × 10",
+    "printedAnswer": "100",
+    "questionHu": "10 · 10",
+    "printedWorking": "10 × 10 = 100",
+    "answerHu": "100"
+  },
+  {
+    "id": "SKY 25",
+    "level": "WT",
+    "question": "68 + 40",
+    "printedAnswer": "108",
+    "questionHu": "68 + 40",
+    "printedWorking": "68 + 40 = 108",
+    "answerHu": "108"
+  },
+  {
+    "id": "SKY 26",
+    "level": "WT",
+    "question": "160 − 40",
+    "printedAnswer": "120",
+    "questionHu": "160 − 40",
+    "printedWorking": "160 − 40 = 120",
+    "answerHu": "120"
+  },
+  {
+    "id": "SKY 27",
+    "level": "WT",
+    "question": "12 × 12",
+    "printedAnswer": "144",
+    "questionHu": "12 · 12",
+    "printedWorking": "12 × 12 = 144",
+    "answerHu": "144"
+  },
+  {
+    "id": "SKY 28",
+    "level": "WT",
+    "question": "20 − 4",
+    "printedAnswer": "16",
+    "questionHu": "20 − 4",
+    "printedWorking": "20 − 4 = 16",
+    "answerHu": "16"
+  },
+  {
+    "id": "SKY 29",
+    "level": "WT",
+    "question": "Half of 60",
+    "printedAnswer": "30",
+    "questionHu": "60 fele",
+    "printedWorking": "60 ÷ 2 = 30",
+    "answerHu": "30"
+  },
+  {
+    "id": "SKY 30",
+    "level": "WT",
+    "question": "40 − 2",
+    "printedAnswer": "38",
+    "questionHu": "40 − 2",
+    "printedWorking": "40 − 2 = 38",
+    "answerHu": "38"
+  },
+  {
+    "id": "SKY 31",
+    "level": "WT",
+    "question": "Double 25",
+    "printedAnswer": "50",
+    "questionHu": "25 kétszerese",
+    "printedWorking": "25 × 2 = 50",
+    "answerHu": "50"
+  },
+  {
+    "id": "SKY 32",
+    "level": "WT",
+    "question": "60 − 2",
+    "printedAnswer": "58",
+    "questionHu": "60 − 2",
+    "printedWorking": "60 − 2 = 58",
+    "answerHu": "58"
+  },
+  {
+    "id": "SKY 33",
+    "level": "WT",
+    "question": "70 − 2",
+    "printedAnswer": "68",
+    "questionHu": "70 − 2",
+    "printedWorking": "70 − 2 = 68",
+    "answerHu": "68"
+  },
+  {
+    "id": "SKY 34",
+    "level": "WT",
+    "question": "90 − 12",
+    "printedAnswer": "78",
+    "questionHu": "90 − 12",
+    "printedWorking": "90 − 12 = 78",
+    "answerHu": "78"
+  },
+  {
+    "id": "SKY 35",
+    "level": "WT",
+    "question": "80 + 8",
+    "printedAnswer": "88",
+    "questionHu": "80 + 8",
+    "printedWorking": "80 + 8 = 88",
+    "answerHu": "88"
+  },
+  {
+    "id": "SKY 36",
+    "level": "WT",
+    "question": "120 − 8",
+    "printedAnswer": "112",
+    "questionHu": "120 − 8",
+    "printedWorking": "120 − 8 = 112",
+    "answerHu": "112"
+  }
+]
