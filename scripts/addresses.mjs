@@ -14,9 +14,10 @@ const ALLOWED = {
 
 const ADDRESS_END = "[^\\s\"'`<>)\\\\]*";
 const ABSOLUTE = new RegExp(`\\b(?:https?|wss?|ftp)://${ADDRESS_END}`, "gi");
-// Protocol-relative: after a quote, backtick, "(", "=" or "," and any spaces (so `a//b` and comments never match,
-// while `src= //h`, `url( //h )` and a later srcset candidate do), a host with an optional port, which may be a
-// single label such as localhost.
+// Protocol-relative: after a quote, backtick, "(", "=" or "," and any spaces (so `a//b` never matches, while
+// `src= //h`, `url( //h )` and a later srcset candidate do), a host with an optional port, which may be a single
+// label such as localhost. A compact comment right after a comma, as in `[1,//note`, also matches: the check
+// errs towards reporting.
 const PROTOCOL_RELATIVE = new RegExp(
   `(?<=["'\`(=,]\\s*)//[a-z0-9-]+(?:\\.[a-z0-9-]+)*(?::\\d+)?(?=[/?#:"'\`)\\s>]|$)${ADDRESS_END}`,
   "gi",
@@ -30,14 +31,14 @@ function* walk(dir) {
   }
 }
 
-/** Every absolute address named in the files under `dir`, as `{ file, address }`. */
+/** Every address named in the files under `dir` that is not an approved exception, as `{ file, address }`. */
 export function foreignAddresses(dir) {
   const found = [];
   for (const file of walk(dir)) {
     const text = readFileSync(file, "utf8");
+    const name = relative(dir, file).split(sep).join("/");
     for (const re of [ABSOLUTE, PROTOCOL_RELATIVE]) {
       for (const match of text.matchAll(re)) {
-        const name = relative(dir, file).split(sep).join("/");
         if (!ALLOWED[name]?.includes(match[0])) found.push({ file: name, address: match[0] });
       }
     }
