@@ -11,6 +11,7 @@ import {
   type HostState,
   hostReduce,
   newHostState,
+  PROTOCOL_VERSION,
   type RoundConfig,
   restoreHost,
   snapshotHost,
@@ -20,7 +21,7 @@ import { correct } from "./helpers.ts";
 const ctx = { catalog: defaultCatalog };
 const hello = (nickname: string, token: string, extra: Partial<HelloMsg> = {}): HelloMsg => ({
   type: "hello",
-  protocol: 1,
+  protocol: PROTOCOL_VERSION,
   nickname,
   avatar: "🦦",
   levels: {},
@@ -162,7 +163,13 @@ describe("host: joining", () => {
     expect(out).toContainEqual({
       type: "send",
       to: 1,
-      msg: { type: "welcome", protocol: 1, id: "p1", nickname: "Brave Otter", hostNow: r.now },
+      msg: {
+        type: "welcome",
+        protocol: PROTOCOL_VERSION,
+        id: "p1",
+        nickname: "Brave Otter",
+        hostNow: r.now,
+      },
     });
     expect(out).toContainEqual({
       type: "send",
@@ -197,7 +204,7 @@ describe("host: joining", () => {
 
   it("refuses an old protocol and, when locked, any new kid", () => {
     const r = new Run();
-    r.knock(1, "Brave Otter", "t1", { protocol: 2 });
+    r.knock(1, "Brave Otter", "t1", { protocol: 1 });
     expect(r.sent()).toEqual([
       { type: "send", to: 1, msg: { type: "denied", reason: "protocol" } },
     ]);

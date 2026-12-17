@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { nextAction } from "../packages/rooms/test/arena-support.ts";
 import { type Capture, findLeaks, leftovers, record, type Secrets } from "./support/privacy.ts";
-import { autoplay, device, playerState } from "./support/room.ts";
+import { autoplay, device, hostState, playerState, playTable } from "./support/room.ts";
 
 const PORT = process.env.GSR_E2E_PORT ?? "8787";
 const WEB = `http://localhost:${PORT}`;
@@ -81,6 +82,74 @@ test("a whole session puts no name, answer or key in plain text, calls nobody el
   expect(keys.length).toBeGreaterThan(0);
   expect(keys.every((k) => k.startsWith("gsr:v1:"))).toBe(true);
   for (const d of [host, byLink, byCode]) await d.context.close();
+});
+
+test("a hosted round of Maths Tricks puts no hand, answer or name in plain text and no hand on another kid's connection", async ({
+  browser,
+}) => {
+  const capture = emptyCapture();
+  const perKid: Capture[] = [emptyCapture(), emptyCapture()];
+  const host = await device(browser, "/", (p) => record(p, capture));
+  const { code } = await host.page.evaluate(() => window.gsrRooms.host());
+  const kids = [
+    await device(browser, "/", (p) => (record(p, capture), record(p, perKid[0] as Capture))),
+    await device(browser, "/", (p) => (record(p, capture), record(p, perKid[1] as Capture))),
+  ];
+  for (const k of kids) await k.page.evaluate((c) => window.gsrRooms.join({ code: c }), code);
+  await expect
+    .poll(() =>
+      host.page.evaluate(() => Object.keys(window.gsrRooms.hostState()?.players ?? {}).length),
+    )
+    .toBe(2);
+  await host.page.evaluate(() => window.gsrRooms.admitAll());
+  for (const k of kids) await expect.poll(async () => (await playerState(k))?.phase).toBe("lobby");
+  await host.page.evaluate(() =>
+    window.gsrRooms.startRound(
+      { gameId: "tricks", skills: ["add.within10"], mode: "own-level", durationMs: 300_000 },
+      500,
+    ),
+  );
+  for (const k of kids)
+    await expect.poll(async () => (await playerState(k))?.round?.hosted?.view).toBeTruthy();
+
+  // Hands as the host holds them, read before anything is played, so they are what the wire must never show.
+  const table = (await hostState(host))?.round?.hosted?.tables[0] as
+    | { state: { players: Record<string, { hand: unknown[] }> } }
+    | undefined;
+  const hands: string[] = Object.values(table?.state.players ?? {}).flatMap((p) =>
+    p.hand.map((c) => JSON.stringify(c)),
+  );
+  expect(hands.length).toBeGreaterThanOrEqual(6);
+  const names = await Promise.all(
+    kids.map(async (k) => (await playerState(k))?.nickname as string),
+  );
+  const secrets: Secrets = { words: names.filter(Boolean), origins: OWN_ORIGINS };
+  expect(secrets.words).toHaveLength(2);
+
+  await playTable(host, kids, "tricks", nextAction, async () =>
+    (await Promise.all(kids.map(playerState))).every((s) => s?.phase === "results"),
+  );
+
+  const frames = capture.sockets.flatMap((s) => s.frames);
+  expect(frames.length).toBeGreaterThan(100);
+  expect(findLeaks(capture, secrets)).toEqual([]);
+  for (const hand of hands) expect(frames.some((f) => f.includes(hand))).toBe(false);
+
+  // Each kid's own connection carried views sealed for that kid alone: no ciphertext is shared between the two.
+  const sealedTo = (c: Capture) =>
+    c.sockets
+      .flatMap((s) => s.frames)
+      .map((f) => JSON.parse(f) as { t?: string; k?: string; ct?: string; to?: number })
+      .filter((f) => f.t === "frame" && f.k === "p" && typeof f.ct === "string");
+  const [a, b] = [sealedTo(perKid[0] as Capture), sealedTo(perKid[1] as Capture)];
+  expect(a.length).toBeGreaterThan(5);
+  expect(b.length).toBeGreaterThan(5);
+  const received = (list: typeof a) => list.filter((f) => f.to !== 0);
+  const cts = new Set(received(a).map((f) => f.ct));
+  expect(received(b).filter((f) => cts.has(f.ct))).toEqual([]);
+
+  await host.page.evaluate(() => window.gsrRooms.endRoom());
+  for (const d of [host, ...kids]) await d.context.close();
 });
 
 test("the leak check can fail: a nickname sent in plain text, and a request to another site, are both caught", async ({

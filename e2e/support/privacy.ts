@@ -41,6 +41,11 @@ const FIELD_NAMES = [
   "score",
   "levels",
   "token",
+  "hand",
+  "answer",
+  "action",
+  "tableId",
+  "seed",
 ];
 
 /** Returns a description of everything wrong. An empty list means a clean capture. */

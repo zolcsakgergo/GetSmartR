@@ -1,4 +1,4 @@
-import packs from "@getsmartr/content/packs.json";
+import packs from "@getsmartr/content/packs.json" with { type: "json" };
 import { getSkill } from "./catalog.ts";
 import { type FixedMission, fixedRating } from "./fixed-decks.ts";
 import { generateQuestion } from "./generators.ts";

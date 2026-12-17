@@ -6,6 +6,7 @@ import {
   type PlayerEffect,
   type PlayerEvent,
   type PlayerState,
+  PROTOCOL_VERSION,
   playerReduce,
   type RoundStartMsg,
 } from "../src/index.ts";
@@ -54,7 +55,10 @@ const start = (extra: Partial<RoundStartMsg> = {}): HostMsg => ({
 function inLobby(): Kid {
   const k = new Kid();
   k.send({ type: "linkUp", now: 0 });
-  k.host({ type: "welcome", protocol: 1, id: "p1", nickname: "Brave Otter", hostNow: 0 }, 0);
+  k.host(
+    { type: "welcome", protocol: PROTOCOL_VERSION, id: "p1", nickname: "Brave Otter", hostNow: 0 },
+    0,
+  );
   k.take();
   return k;
 }
@@ -70,7 +74,7 @@ describe("player: getting in", () => {
         type: "send",
         msg: {
           type: "hello",
-          protocol: 1,
+          protocol: PROTOCOL_VERSION,
           nickname: "Brave Otter",
           avatar: "🦦",
           levels: { "add.within10": 0 },
@@ -85,7 +89,13 @@ describe("player: getting in", () => {
   it("is in the lobby after the welcome and keeps the name the host settled on", () => {
     const k = new Kid();
     k.send({ type: "linkUp", now: 0 });
-    k.host({ type: "welcome", protocol: 1, id: "p4", nickname: "Brave Otter 2", hostNow: 0 });
+    k.host({
+      type: "welcome",
+      protocol: PROTOCOL_VERSION,
+      id: "p4",
+      nickname: "Brave Otter 2",
+      hostNow: 0,
+    });
     expect(k.state).toMatchObject({ phase: "lobby", id: "p4", nickname: "Brave Otter 2" });
   });
 
@@ -100,7 +110,16 @@ describe("player: getting in", () => {
     const k = new Kid();
     k.send({ type: "linkUp", now: 0 });
     k.take();
-    k.host({ type: "welcome", protocol: 1, id: "p1", nickname: "Brave Otter", hostNow: 0 }, 1000);
+    k.host(
+      {
+        type: "welcome",
+        protocol: PROTOCOL_VERSION,
+        id: "p1",
+        nickname: "Brave Otter",
+        hostNow: 0,
+      },
+      1000,
+    );
     // Host clock runs 500 ms ahead of the kid's. Round trips of 40, 60, 20, 200, 40 ms.
     const trips = [40, 60, 20, 200, 40];
     let now = 1000;
@@ -150,7 +169,13 @@ describe("player: a round", () => {
     const k = new Kid();
     k.send({ type: "linkUp", now: 1000 });
     k.host(
-      { type: "welcome", protocol: 1, id: "p1", nickname: "Brave Otter", hostNow: 1500 },
+      {
+        type: "welcome",
+        protocol: PROTOCOL_VERSION,
+        id: "p1",
+        nickname: "Brave Otter",
+        hostNow: 1500,
+      },
       1000,
     );
     k.host(start({ startAt: 10_000 }));
@@ -236,7 +261,7 @@ describe("player: a round", () => {
     k.host(
       {
         type: "welcome",
-        protocol: 1,
+        protocol: PROTOCOL_VERSION,
         id: "p1",
         nickname: "Brave Otter",
         hostNow: 0,
@@ -273,7 +298,7 @@ describe("player: a round", () => {
     k.host(
       {
         type: "welcome",
-        protocol: 1,
+        protocol: PROTOCOL_VERSION,
         id: "p1",
         nickname: "Brave Otter",
         hostNow: 0,
@@ -326,7 +351,16 @@ describe("player: a round", () => {
     const k = inLobby();
     k.host(start());
     const rows = [
-      { id: "p1", nickname: "Brave Otter", avatar: "🦦", rank: 1, score: 120, streak: 1 },
+      {
+        id: "p1",
+        nickname: "Brave Otter",
+        avatar: "🦦",
+        rank: 1,
+        score: 120,
+        streak: 1,
+        unit: "points" as const,
+        tiebreak: null,
+      },
     ];
     k.host({ type: "board", roundId: 7, rows });
     expect(k.state.round?.board).toEqual([]);
@@ -354,6 +388,8 @@ describe("player: a round", () => {
           bestStreak: 4,
           fastestRightMs: 700,
           levels: { "add.within10": 1 },
+          unit: "points" as const,
+          tiebreak: null,
         },
       ],
     });

@@ -1,7 +1,7 @@
-import skillsStringsEn from "@getsmartr/content/strings/en.json";
-import skillsStringsHu from "@getsmartr/content/strings/hu.json";
-import wordEn from "@getsmartr/content/wordproblems/en.json";
-import wordHu from "@getsmartr/content/wordproblems/hu.json";
+import skillsStringsEn from "@getsmartr/content/strings/en.json" with { type: "json" };
+import skillsStringsHu from "@getsmartr/content/strings/hu.json" with { type: "json" };
+import wordEn from "@getsmartr/content/wordproblems/en.json" with { type: "json" };
+import wordHu from "@getsmartr/content/wordproblems/hu.json" with { type: "json" };
 import { type Expr, type RenderWords, renderExpr } from "./expr.ts";
 import type { Rng } from "./prng.ts";
 import type { Locale, Question } from "./types.ts";

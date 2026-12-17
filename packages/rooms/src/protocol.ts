@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 
-/** Protocol v1. Every message travels sealed; these schemas run after unsealing, so a damaged or hostile frame stops here. */
-export const PROTOCOL_VERSION = 1;
+/** Protocol v2. Every message travels sealed; these schemas run after unsealing, so a damaged or hostile frame stops here. */
+export const PROTOCOL_VERSION = 2;
 export const MAX_PLAYERS = 40;
 /** The `to` of a frame every player receives. Slot 0 is the host, slots 1 to 40 are players. */
 export const BROADCAST = 255;
@@ -25,7 +25,35 @@ const answerValue = z.union([
 
 const levels = z.record(text(64), int(0, 99)).check(z.refine((r) => Object.keys(r).length <= 32));
 
-export const gameId = z.enum(["sprint", "race", "survival"]);
+export const LEGACY_GAME_IDS = ["sprint", "race", "survival"] as const;
+/** Games the host runs for the kids: it keeps the seed and the game state, and each kid receives only their own view. */
+export const HOSTED_GAME_IDS = [
+  "fortune",
+  "archipelago",
+  "detectives",
+  "conquest",
+  "tricks",
+] as const;
+export const gameId = z.enum([...LEGACY_GAME_IDS, ...HOSTED_GAME_IDS]);
+
+/** What a score counts, so a board that mixes games can say what each number is. */
+export const unit = z.enum(["points", "tokens", "squares", "missions", "cards"]);
+/** Breaks a tie between equal scores: `lower` or `higher` value wins. */
+export const tiebreak = z.nullable(
+  z.object({ value: z.number().check(z.gte(0), z.lte(1e9)), order: z.enum(["lower", "higher"]) }),
+);
+
+export const SEATING = ["random", "level"] as const;
+export const STANDINGS = ["scores", "placement"] as const;
+export const DEFAULT_TURN_MS = 60_000;
+/** A seat whose connection dropped keeps its place this long before the host passes for it. */
+export const SEAT_HOLD_MS = 2 * 60 * 1000;
+const settingValue = z.union([z.string().check(z.maxLength(16)), z.number(), z.boolean()]);
+/** Round settings are a small closed bag; the host validates the keys each game reads. */
+export const roundSettings = z
+  .record(text(24), settingValue)
+  .check(z.refine((r) => Object.keys(r).length <= 12));
+export type RoundSettings = z.infer<typeof roundSettings>;
 export const roomMode = z.enum(["own-level", "same-questions"]);
 
 // Player to host
@@ -47,6 +75,17 @@ export const answerMsg = z.object({
   /** Sent again after the host reloaded, so answers it never saved are caught up in order. */
   replay: z.optional(z.boolean()),
 });
+/**
+ * A move in a hosted game. The host checks `action` against the game's own schema; `seq` rises with every action a
+ * kid sends so a repeated or reordered frame is ignored, and `tableId` must be the table the kid sits at.
+ */
+export const actionMsg = z.object({
+  type: z.literal("action"),
+  roundId: int(1, 1e6),
+  tableId: text(8),
+  seq: int(1, 1e6),
+  action: z.record(text(16), z.unknown()),
+});
 export const reactMsg = z.object({ type: z.literal("react"), kind: z.enum(REACTIONS) });
 export const pingMsg = z.object({
   type: z.literal("ping"),
@@ -55,9 +94,19 @@ export const pingMsg = z.object({
   rttMs: z.optional(int(0, 60_000)),
 });
 
-export const playerMsg = z.discriminatedUnion("type", [helloMsg, answerMsg, reactMsg, pingMsg]);
+export const playerMsg = z.discriminatedUnion("type", [
+  helloMsg,
+  answerMsg,
+  actionMsg,
+  reactMsg,
+  pingMsg,
+]);
 
 // Host to player
+const table = z.object({
+  id: text(8),
+  seats: z.array(text(16)).check(z.minLength(1), z.maxLength(5)),
+});
 const lobbyPlayer = z.object({ id: text(16), nickname: text(40), avatar: text(8) });
 const boardRow = z.object({
   id: text(16),
@@ -66,6 +115,8 @@ const boardRow = z.object({
   rank: int(1, 1000),
   score: int(0, 1e7),
   streak: int(0, 10_000),
+  unit,
+  tiebreak,
 });
 const resultRow = z.object({
   id: text(16),
@@ -79,6 +130,13 @@ const resultRow = z.object({
   bestStreak: int(0, 10_000),
   fastestRightMs: z.nullable(ms),
   levels: z.optional(levels),
+  unit,
+  tiebreak,
+  /** Hosted games: the table the kid sat at and the rank among its seats. */
+  tableId: z.optional(text(8)),
+  tableRank: z.optional(int(1, 5)),
+  /** Points for this round's rank; the standings add them when the room counts placement. */
+  placement: z.optional(int(0, 1000)),
 });
 const award = z.nullable(z.object({ playerIds: z.array(text(16)), value: z.number() }));
 
@@ -111,7 +169,8 @@ export const roundStartMsg = z.object({
   gameId,
   skills: z.array(text(64)).check(z.minLength(1), z.maxLength(8)),
   mode: roomMode,
-  seed: text(64),
+  /** Absent for hosted games: the host keeps the seed until the round ends. */
+  seed: z.optional(text(64)),
   /** In the host's clock; a kid subtracts the offset measured at join. */
   startAt: z.number(),
   durationMs: int(1000, 30 * 60 * 1000),
@@ -121,6 +180,9 @@ export const roundStartMsg = z.object({
   playerLevels: z.optional(z.record(text(16), levels)),
   target: z.optional(int(1, 100)),
   lives: z.optional(int(1, 20)),
+  /** Hosted games: every table and who sits at it. A solo game seats each kid alone. */
+  tables: z.optional(z.array(table).check(z.maxLength(MAX_PLAYERS))),
+  settings: z.optional(roundSettings),
 });
 export const boardMsg = z.object({
   type: z.literal("board"),
@@ -132,6 +194,20 @@ export const roundEndMsg = z.object({
   roundId: int(1, 1e6),
   results: z.array(resultRow).check(z.maxLength(MAX_PLAYERS)),
   awards: z.object({ bestStreak: award, fastestRight: award, mostImproved: award }),
+  /** Hosted games: the seed, shown only now that nothing it decides can still be gained from. */
+  seed: z.optional(text(64)),
+});
+/**
+ * One kid's own view of their table, sealed under that kid's key alone. `rev` rises with every change at the table;
+ * `ack` is the last action of this kid the host has dealt with, so a kid can tell a refused move from a lost frame.
+ */
+export const viewMsg = z.object({
+  type: z.literal("view"),
+  roundId: int(1, 1e6),
+  tableId: text(8),
+  rev: int(0, 1e6),
+  ack: int(0, 1e6),
+  view: z.record(text(24), z.unknown()),
 });
 /** One second's reactions in a single frame, since every frame is sealed once per kid. */
 export const reactionsMsg = z.object({
@@ -157,6 +233,7 @@ export const hostMsg = z.discriminatedUnion("type", [
   roundStartMsg,
   boardMsg,
   roundEndMsg,
+  viewMsg,
   reactionsMsg,
   closedMsg,
   pongMsg,
@@ -170,6 +247,11 @@ export type WelcomeMsg = z.infer<typeof welcomeMsg>;
 export type RoundStartMsg = z.infer<typeof roundStartMsg>;
 export type BoardMsg = z.infer<typeof boardMsg>;
 export type BoardRow = z.infer<typeof boardRow>;
+export type ActionMsg = z.infer<typeof actionMsg>;
+export type ViewMsg = z.infer<typeof viewMsg>;
+export type Unit = z.infer<typeof unit>;
+export type Tiebreak = z.infer<typeof tiebreak>;
+export type TableSeats = z.infer<typeof table>;
 export type RoundEndMsg = z.infer<typeof roundEndMsg>;
 export type ResultRow = z.infer<typeof resultRow>;
 export type LobbyPlayer = z.infer<typeof lobbyPlayer>;

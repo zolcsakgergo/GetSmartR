@@ -5,7 +5,7 @@ Kids compete in a room that one browser hosts. The relay passes sealed messages 
 ## Joining
 
 - The host opens a room and gets a 6-symbol code (28 symbols, no look-alikes) and a link of the form `/#/join/CODE/KEY`. The key sits after `#`, which browsers never send to any server. A QR code carries this link.
-- A kid can instead type the code. The kid's browser and the host's agree on a key with ECDH (P-256) over the relay, and the host hands over the room key under it only after the host lets that kid in.
+- Every join, by link or by typed code, exchanges an ECDH (P-256) key between that kid's browser and the host's, so each kid has a key of their own. The host hands a typed-code kid the room key under it only after the host lets that kid in. Views of a hosted game travel under the kid's own key and never under the room key.
 - Each kid gets a generated name such as "Brave Otter" (English or Hungarian) and an avatar, with a reroll before joining. The host refuses any nickname that is not a generated one, so no typed name reaches the board.
 - The host admits each kid (or turns on auto-admit), can lock the room, and holds at most 40 kids.
 
@@ -20,12 +20,23 @@ Every browser builds questions from the round's seed. The host rebuilds each kid
 
 A kid who reloads their tab mid-round takes their seat back with their token and keeps their points, but sits out the rest of that round; the host keeps its own record of what they had answered.
 
-## Protocol v1
+## Brain Arenas games on tables
+
+Five games run on the host rather than in each kid's browser: Maths Fortune, Archipelago, Maths Detectives, Conquest and Maths Tricks. The host keeps each table's game state and the round's seed (dice, card draws and maps come from it) until the round ends, and shows the seed in the results only.
+
+- Seating: the host splits the arena into tables of 2 to 5 (`settings.tableSize`, default 5), at random from the seed or by level (`settings.seating`). Fortune, Archipelago and Detectives are solo, so each kid sits at a table of one.
+- A kid's move is `action{roundId, tableId, seq, action}`. The host checks the action against that game's Zod schema, judges it, and answers with `view{roundId, tableId, rev, ack, view}` sealed under that kid's key alone. A view holds the kid's own hand and the public table, never an answer or another kid's hand. `seq` counts a kid's moves; `ack` is the last one the host applied, so a lost move is sent again.
+- The host times every move itself. A seat the table waits on is passed by the host when its turn timer ends (`settings.turnMs`, 60 seconds by default). A seat whose connection dropped is held for 2 minutes, then passed.
+- `roundStart` carries `tables` and `settings`. Board rows carry `unit` (points, tokens, squares, missions or cards) and `tiebreak`, and a result row carries `tableId`, `tableRank` and `placement`. A table ranks its own seats by score, then tiebreak. Across a room's rounds the host adds either each game's scores (`scores`) or placement points, one per seat beaten plus one (`placement`).
+- A host that reloads rebuilds each table from the seed, the seating and the log of accepted moves.
+- Each game is its own code chunk, loaded when the first round of it starts; `pnpm size` fails if a game has no chunk of its own or if the built page is over 50 KB gzipped.
+
+## Protocol v2
 
 Every message is sealed (AES-GCM, fresh 96-bit IV, routing fields as associated data, per-sender counter against replays) and checked with Zod after unsealing. See `packages/rooms/src/protocol.ts`.
 
-- Player to host: `hello`, `answer`, `react`, `ping`.
-- Host to players: `welcome`, `denied`, `lobby`, `roundStart`, `board`, `roundEnd`, `reactions` (one frame a second listing that second's claps), `closed`, `pong`.
+- Player to host: `hello`, `answer`, `action`, `react`, `ping`.
+- Host to players: `welcome`, `denied`, `lobby`, `roundStart`, `view`, `board`, `roundEnd`, `reactions` (one frame a second listing that second's claps), `closed`, `pong`.
 
 The host sends room messages only to admitted seats. Round messages include only the receiving child's skill levels; classmates receive public standings without those levels. A room link contains the room key, so it must be shared carefully.
 
@@ -44,7 +55,7 @@ While a room is open, the relay passes sealed messages between the devices in it
 ## Tests
 
 - `pnpm test`: unit and property tests for sealing, protocol, reducers, hub, transports and sessions (Vitest, fast-check), plus the relay's tests in workerd.
-- `pnpm e2e`: Playwright with one host and three kids through the local Worker (pages and relay): join by link and by code, two rounds in both modes, identical boards, host reload, room close, and the privacy check that records every request and WebSocket frame and fails on any plain-text name, answer or key, any request to another origin, or anything left in cookies, `localStorage`, IndexedDB or caches. First run: `pnpm exec playwright install chromium`.
+- `pnpm e2e`: Playwright with one host and three kids through the local Worker (pages and relay): join by link and by code, two rounds in both modes, identical boards, host reload, room close, five kids at two Maths Tricks tables, and the privacy check that records every request and WebSocket frame and fails on any plain-text name, answer or key, any request to another origin, any hand or table field in plain text, any ciphertext shared between two kids' connections, or anything left in cookies, `localStorage`, IndexedDB or caches. First run: `pnpm exec playwright install chromium`.
 
 ## Rules the host enforces
 

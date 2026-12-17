@@ -46,3 +46,33 @@ export async function stopAutoplay(d: Device): Promise<void> {
     w.__auto = 0;
   });
 }
+
+/**
+ * Stands in for kids who know every answer in a hosted game: it reads the answers from the host's tables, which only a
+ * test can see, and sends each move through the kid's own page and the real relay.
+ */
+export async function playTable(
+  host: Device,
+  kids: Device[],
+  game: string,
+  nextAction: (game: string, state: unknown, seat: string) => Record<string, unknown> | null,
+  until: () => Promise<boolean>,
+): Promise<void> {
+  const end = Date.now() + 50_000;
+  while (!(await until())) {
+    if (Date.now() > end) throw new Error("The hosted round did not finish");
+    const tables = await host.page.evaluate(
+      () => window.gsrRooms.hostState()?.round?.hosted?.tables ?? [],
+    );
+    for (const kid of kids) {
+      const me = await playerState(kid);
+      const seat = me?.id as string | null;
+      const h = me?.round?.hosted;
+      if (!seat || !h?.view || h.ack < h.seq) continue;
+      const table = tables.find((t: { id: string }) => t.id === h.tableId);
+      const action = table && nextAction(game, table.state, seat);
+      if (action) await kid.page.evaluate((a) => window.gsrRooms.act(a), action);
+    }
+    await host.page.waitForTimeout(90);
+  }
+}

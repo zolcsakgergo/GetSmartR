@@ -157,7 +157,7 @@ describe("sealed relay traffic", () => {
     await host.endRoom();
   });
 
-  it("does not let in a kid whose link carries a different room key", async () => {
+  it("treats a link with a wrong room key like a typed code: the host's admission decides and the key opens nothing", async () => {
     const net = new MemoryNetwork();
     const connector = net.connector();
     const host = await HostSession.create({ connector, tickMs: 20 });
@@ -168,9 +168,14 @@ describe("sealed relay traffic", () => {
       code: host.code,
       roomKey: host.roomKeyText,
     });
-    await until(() => Object.keys(host.current.players).length === 1);
-    expect(Object.values(host.current.players)[0]?.nickname).toBe(real.current.nickname);
-    expect(intruder.current.phase).toBe("knocking");
+    await until(() => Object.keys(host.current.players).length === 2);
+    const admitted = Object.values(host.current.players).find(
+      (p) => p.nickname === real.current.nickname,
+    );
+    host.admit((admitted as { id: string }).id);
+    await until(() => real.current.phase === "lobby");
+    expect(intruder.current.phase).toBe("waiting");
+    expect(Object.values(host.current.players).filter((p) => p.admitted)).toHaveLength(1);
     await host.endRoom();
   });
 

@@ -29,6 +29,8 @@ describe("leaderboard", () => {
       avatar: "x",
       score,
       streak: 0,
+      unit: "points" as const,
+      tiebreak: null,
     });
     const board = buildBoard([
       row("Swift Panda", 300),

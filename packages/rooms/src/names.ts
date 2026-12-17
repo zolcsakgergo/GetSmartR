@@ -1,4 +1,4 @@
-import namesJson from "@getsmartr/content/names.json";
+import namesJson from "@getsmartr/content/names.json" with { type: "json" };
 import type { Locale } from "@getsmartr/core";
 import { randomBelow } from "./codes.ts";
 
