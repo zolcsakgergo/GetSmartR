@@ -1,9 +1,12 @@
 /**
  * The response headers of the deployed pages, written to `dist/_headers` at build time (Cloudflare reads that
  * file for static assets). One source: the page's own Content-Security-Policy meta tag uses the same policy.
- * The page and the relay share one origin, so `'self'` is the only address the page may talk to.
+ * The page and the relay share one origin, so `'self'` is the only address the page may talk to. Inline styles are
+ * allowed because the screens set a bar's width and a sticker's colour at run time; scripts stay limited to the
+ * page's own files.
  */
-export const CSP = "default-src 'self'; connect-src 'self'; frame-ancestors 'none'";
+export const CSP =
+  "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'";
 
 /** Browsers ignore `frame-ancestors` in a meta tag and log a warning, so the tag carries the rest. */
 export const META_CSP = CSP.replace("; frame-ancestors 'none'", "");

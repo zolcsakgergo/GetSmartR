@@ -3,7 +3,7 @@ import { isLive, META_CSP, renderHeaders } from "../headers.ts";
 
 // What every page must send, typed here and not derived from renderHeaders, before and after go-live.
 const ALWAYS = [
-  "Content-Security-Policy: default-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+  "Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
   "Referrer-Policy: no-referrer",
   "X-Content-Type-Options: nosniff",
   "Permissions-Policy: camera=(), microphone=(), geolocation=()",
@@ -31,6 +31,8 @@ describe("renderHeaders", () => {
   });
 
   it("gives the page's meta tag the same policy minus frame-ancestors, which meta tags ignore", () => {
-    expect(META_CSP).toBe("default-src 'self'; connect-src 'self'");
+    expect(META_CSP).toBe(
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'",
+    );
   });
 });

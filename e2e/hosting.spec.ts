@@ -11,7 +11,8 @@ test("the Worker serves the pages with the security headers, and noindex until g
   expect(res.status()).toBe(200);
   const headers = res.headers();
   expect(headers).toMatchObject({
-    "content-security-policy": "default-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+    "content-security-policy":
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
     "referrer-policy": "no-referrer",
     "x-content-type-options": "nosniff",
     "permissions-policy": "camera=(), microphone=(), geolocation=()",

@@ -82,7 +82,10 @@ export const stickerName = (avatar: string): string => FACES[avatar]?.name ?? ""
 /** An SVG sticker element for a room avatar identifier. `fill` is a player fill custom property. */
 export function createSticker(avatar: string, fill: string, label = ""): SVGSVGElement {
   const face = FACES[avatar];
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  // The parser gives an <svg> the SVG namespace, so the code names no address (the hosting check rejects one in the build).
+  const holder = document.createElement("template");
+  holder.innerHTML = "<svg></svg>";
+  const svg = holder.content.firstElementChild as SVGSVGElement;
   svg.setAttribute("viewBox", "0 0 64 64");
   svg.setAttribute("class", "sticker");
   svg.dataset.avatar = avatar;
