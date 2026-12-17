@@ -43,3 +43,15 @@ While a room is open, the relay passes sealed messages between the devices in it
 
 - `pnpm test`: unit and property tests for sealing, protocol, reducers, hub, transports and sessions (Vitest, fast-check), plus the relay's tests in workerd.
 - `pnpm e2e`: Playwright with one host and three kids through a local relay: join by link and by code, two rounds in both modes, identical boards, host reload, room close, and the privacy check that records every request and WebSocket frame and fails on any plain-text name, answer or key, any request to another origin, or anything left in cookies, `localStorage`, IndexedDB or caches. First run: `pnpm exec playwright install chromium`.
+
+## Rules the host enforces
+
+- Race to N is won by whoever reaches the target first, judged by when the host received that answer; everyone else is ranked by points beneath them.
+- The host ignores a new answer that arrives after the round's deadline plus a short in-flight grace.
+- Players round an answer's time up to the host's 300 ms minimum, so both sides rate the same elapsed time.
+- The host saves its room after every accepted answer (at most every 300 ms). After a reload, a returning kid resends its round's answers marked as replays and the host applies the ones it missed, in order.
+- The host paces its own frames to 80 per second, so admitting a class of 40 stays inside the relay's per-socket allowance.
+
+## Relay and hibernation
+
+The relay keeps a room's seats, host token and timers only in memory and never writes storage. A Durable Object that hibernated would lose them, so the object stays resident while a room is open and the sockets use the ordinary WebSocket API rather than the hibernation handlers.
