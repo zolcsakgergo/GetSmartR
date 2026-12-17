@@ -33,3 +33,10 @@ Maths Conquest takes 2–5 distinct seat IDs, a host-held seed and a pack of at 
 ## Privacy rules
 
 No cookies, no `localStorage`, no network calls and no third-party requests from the engine. The only thing kept on a device is in `sessionStorage`, which the browser clears when the tab closes.
+
+## Visual kit examples
+
+Start `pnpm dev` and open `/kit.html` to inspect the development-only visual kit.
+The page illustrates controls and game actions; it does not play games or connect to a room.
+Animal stickers are keyed by the room avatar identifiers (imported, not copied). Shared styles and control bindings live in `apps/web/src/kit`. The local font files in
+`apps/web/public/fonts` include their SIL Open Font Licenses.
