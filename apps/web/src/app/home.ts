@@ -1,0 +1,56 @@
+import { announce, dieIcon, esc, render, stickerHtml } from "./dom.ts";
+import { hostScreen } from "./host.ts";
+import { ui } from "./i18n.ts";
+import { avatarSeat } from "./identity.ts";
+import { joinScreen } from "./join.ts";
+import { practiceScreen } from "./practice.ts";
+import type { Ctx, Screen } from "./screen.ts";
+
+/** Identity card shared by Home and Join: sticker, generated name and the reroll die. */
+export function meCard(ctx: Ctx, tag = "section"): string {
+  const me = ctx.me();
+  return `<${tag} class="panel me" data-me><span class="me-art">${stickerHtml(me.avatar, avatarSeat(me.avatar), me.nickname)}</span><div class="grow"><small>${esc(ui("youAre"))}</small><strong class="name">${esc(me.nickname)}</strong></div><button class="btn die" type="button" data-act="reroll" data-fid="die" aria-label="${esc(ui("reroll"))}">${dieIcon}</button></${tag}>`;
+}
+
+/** Rerolls the name and redraws only the card, so focus stays on the die. */
+export function rerollInto(ctx: Ctx, root: HTMLElement): void {
+  const me = ctx.rerollMe();
+  const card = root.querySelector<HTMLElement>("[data-me]");
+  if (card) {
+    const holder = document.createElement("div");
+    holder.innerHTML = meCard(ctx, card.tagName.toLowerCase());
+    const fresh = holder.firstElementChild as HTMLElement;
+    card.replaceWith(fresh);
+    fresh.querySelector<HTMLElement>("[data-fid=die]")?.focus();
+  }
+  announce(ui("rerolled", { name: me.nickname }));
+}
+
+export function homeScreen(ctx: Ctx): Screen {
+  const draw = () =>
+    render(
+      ctx.root,
+      `<div class="home"><section class="panel hero tilt"><h1>${esc(ui("tagline"))}</h1><p>${esc(ui("heroSub"))}</p><span class="sym s1" aria-hidden="true">×</span><span class="sym s2" aria-hidden="true">+</span><span class="sym s3" aria-hidden="true">÷</span></section>
+<section class="actions stack" aria-label="${esc(ui("app.name"))}">${meCard(ctx)}
+<button class="btn primary big" type="button" data-act="join">${esc(ui("join"))}</button>
+<button class="btn big" type="button" data-act="practise">${esc(ui("practise"))}</button>
+<button class="btn brand big" type="button" data-act="host">${esc(ui("host"))}</button>
+<p class="note">${esc(ui("privacy"))} <button class="link" type="button" data-act="forget">${esc(ui("forget"))}</button></p></section></div>`,
+    );
+  return {
+    render: draw,
+    act(name) {
+      if (name === "reroll") rerollInto(ctx, ctx.root);
+      else if (name === "join") ctx.go((c) => joinScreen(c));
+      else if (name === "practise") ctx.go(practiceScreen);
+      else if (name === "host") ctx.go(hostScreen);
+      else if (name === "forget") {
+        ctx.memory.forgetMe();
+        ctx.rerollMe();
+        draw();
+        announce(ui("forgot"));
+      }
+    },
+    destroy() {},
+  };
+}

@@ -8,17 +8,17 @@ A maths game for children, built so that nothing about a child is stored on a se
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/core`   | Seeded PRNG (sfc32), skill catalog loader, question generators, answer parsing, minigame reducers (Sprint, Race to 10, Survival, Maths Fortune, Archipelago Adventure and Maths Detectives), per-skill Elo rating, points and awards. Pure TypeScript, no DOM, no network. |
 | `packages/memory` | `BrowserMemory`: tab-only `sessionStorage` under `gsr:v1:*`, with `forgetMe()`.                                                                                                                                                                                            |
-| `packages/rooms`  | Study rooms: protocol v1 (Zod), WebCrypto sealing, host and player state machines as pure reducers, leaderboard, relay / in-memory / BroadcastChannel transports. See [docs/rooms.md](docs/rooms.md).           |
-| `services/relay`  | Cloudflare Worker plus one Durable Object per room, EU jurisdiction, no storage, no logs.                                                                                                                       |
+| `packages/rooms`  | Study rooms: protocol v1 (Zod), WebCrypto sealing, host and player state machines as pure reducers, leaderboard, relay / in-memory / BroadcastChannel transports. See [docs/rooms.md](docs/rooms.md).                                                                      |
+| `services/relay`  | Cloudflare Worker plus one Durable Object per room, EU jurisdiction, no storage, no logs.                                                                                                                                                                                  |
 | `content/`        | Data only: `skills.json` (the skill catalog), string catalogs and word-problem templates in English and Hungarian.                                                                                                                                                         |
-| `apps/web`        | Vite shell with a dev harness (`window.gsr`) and no screens.                                                                                                                                                                                                               |
+| `apps/web`        | Vite app: home, solo practice (warm-up, Sprint, Race to 10, Survival), and the Brain Arena join, host lobby, play and board screens in English and Hungarian, plus the dev harness (`window.gsr`).                                                                         |
 
 ## Commands
 
 ```sh
 pnpm install
 pnpm check   # biome + tsc (strict) + vitest with fast-check + relay tests in workerd + bundle size
-pnpm e2e     # Playwright: host and kids through a local relay, plus the privacy check
+pnpm e2e     # Playwright: solo practice, host and kids through a local relay, plus the privacy check
 pnpm dev     # dev harness
 ```
 

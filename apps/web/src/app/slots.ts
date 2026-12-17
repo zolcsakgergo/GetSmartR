@@ -1,0 +1,36 @@
+import type { BoardRow } from "@getsmartr/rooms";
+
+/**
+ * Places the layout keeps for game-specific parts that other game work supplies later: an action row under the
+ * answer area, a shared table beside the live board, and team standings. Nothing is drawn until a game registers
+ * a renderer, and the board and teams slots only ever receive public standings, so a private hand cannot reach a
+ * shared screen through them.
+ */
+export type SlotName = "actions" | "table" | "teams";
+
+export interface SlotContext {
+  gameId: string;
+  /** Public standings only. */
+  rows: readonly BoardRow[];
+}
+
+type Renderer = (ctx: SlotContext) => string;
+const renderers = new Map<string, Renderer>();
+
+export function registerSlot(gameId: string, slot: SlotName, render: Renderer): void {
+  renderers.set(`${gameId}:${slot}`, render);
+}
+
+/** A slot's markup; empty slots collapse so the layout shows no gap. */
+export function slotHtml(slot: SlotName, ctx: SlotContext): string {
+  const inner = renderers.get(`${ctx.gameId}:${slot}`)?.(ctx) ?? "";
+  return `<div class="slot" data-slot="${slot}">${inner}</div>`;
+}
+
+/** The unit a game's score is counted in; the engine's games count points. */
+export const SCORE_UNITS: Record<string, string> = {
+  sprint: "unit.points",
+  race: "unit.points",
+  survival: "unit.points",
+};
+export const scoreUnitKey = (gameId: string): string => SCORE_UNITS[gameId] ?? "unit.points";

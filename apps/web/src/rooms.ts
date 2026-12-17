@@ -1,29 +1,18 @@
 import { defaultCatalog } from "@getsmartr/core";
 import { createBrowserMemory } from "@getsmartr/memory";
 import {
-  BroadcastConnector,
   HostSession,
   PlayerSession,
   parseJoinFragment,
-  RelayConnector,
-  type RoomConnector,
   type RoundConfig,
   rollIdentity,
 } from "@getsmartr/rooms";
+import { connector } from "./app/connector.ts";
 
 /**
- * Dev and test harness for study rooms ("Brain Arenas"). No screens: the console and the end-to-end tests drive
- * rooms through `window.gsrRooms`. The relay is reached over WebSocket at VITE_RELAY_URL; `?transport=broadcast`
- * swaps in the BroadcastChannel transport so several tabs on one computer need no relay.
+ * Dev and test harness for study rooms ("Brain Arenas"): the console and the end-to-end tests drive rooms through
+ * `window.gsrRooms` without clicking, beside the screens in `app/`, which use the same connector.
  */
-const relayUrl: string = import.meta.env.VITE_RELAY_URL ?? "ws://localhost:8787";
-
-function connector(): RoomConnector {
-  return new URLSearchParams(location.search).get("transport") === "broadcast"
-    ? new BroadcastConnector()
-    : new RelayConnector(relayUrl);
-}
-
 let host: HostSession | null = null;
 let player: PlayerSession | null = null;
 const memory = createBrowserMemory();

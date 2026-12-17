@@ -1,0 +1,296 @@
+import {
+  ConnectError,
+  normalizeRoomCode,
+  PlayerSession,
+  type PlayerState,
+  type RoundEndMsg,
+} from "@getsmartr/rooms";
+import { connector } from "./connector.ts";
+import { esc, render, stickerHtml } from "./dom.ts";
+import { homeScreen, meCard, rerollInto } from "./home.ts";
+import { lang, ui } from "./i18n.ts";
+import { type PlaySnap, PlayView } from "./play.ts";
+import { awardsHtml, boardHtml, resultsHtml } from "./results.ts";
+import type { Ctx, Screen } from "./screen.ts";
+import { slotHtml } from "./slots.ts";
+import { seatFill } from "./view.ts";
+
+const CODE_CHARS = 6;
+
+/** The kid's side: code or QR link, knock, wait, play, results, and every way a room can end. */
+export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): Screen {
+  let code = link?.code ?? "";
+  let roomKey: string | undefined = link?.roomKey;
+  let session: PlayerSession | null = null;
+  let ps: PlayerState | null = null;
+  let error: string | null = null;
+  let connecting = false;
+  let showAll = false;
+  let lastGame = "sprint";
+  let drawn = "";
+  let view: PlayView | null = null;
+  let unsubscribe: (() => void) | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  const fromLink = link !== undefined;
+
+  const stopTimer = () => {
+    if (timer) clearInterval(timer);
+    timer = null;
+  };
+
+  function snapshot(s: PlayerState): PlaySnap {
+    const r = s.round;
+    if (!r) throw new Error("No round to show");
+    const g = r.game;
+    const last = g?.answers.at(-1);
+    const row = r.board.find((b) => b.id === s.id);
+    const rank = row
+      ? {
+          rank: row.rank,
+          total: r.board.length,
+          tied: r.board.some((b) => b.id !== row.id && b.rank === row.rank),
+        }
+      : null;
+    const id = r.start.gameId;
+    const over = !r.question;
+    return {
+      gameId: id,
+      name: s.nickname,
+      avatar: s.identity.avatar,
+      seat: s.id ?? "p1",
+      stage: !r.started ? "countdown" : over ? "wait" : "play",
+      startsAt: r.startsAtLocal,
+      endsAt: r.startsAtLocal + r.start.durationMs,
+      durationMs: r.start.durationMs,
+      question: r.started ? r.question : null,
+      answered: g?.answers.length ?? 0,
+      lastRight: last?.right ?? null,
+      lastPoints: last?.points ?? 0,
+      score: g?.score ?? 0,
+      streak: g?.streak ?? 0,
+      right: g?.right ?? 0,
+      target: r.start.target ?? 10,
+      lives: id === "survival" ? (g?.lives ?? 0) : null,
+      livesMax: r.start.lives ?? 3,
+      pausedUntil: r.pausedUntil,
+      rank,
+      waitKey: !g
+        ? "watching"
+        : id === "survival" && g.lives <= 0
+          ? "outOfLives"
+          : id === "race" && g.right >= (r.start.target ?? 10)
+            ? "finished"
+            : "roundOver",
+      warmup: null,
+    };
+  }
+
+  async function knock(): Promise<void> {
+    const normal = normalizeRoomCode(code);
+    if (!normal || connecting) return;
+    error = null;
+    connecting = true;
+    draw();
+    try {
+      const joined = await PlayerSession.join({
+        connector: connector(),
+        memory: ctx.memory,
+        code: normal,
+        locale: lang(),
+        identity: ctx.me(),
+        ...(roomKey ? { roomKey } : {}),
+      });
+      session = joined;
+      connecting = false;
+      unsubscribe = joined.subscribe(onState);
+      timer = setInterval(() => view?.tick(), 200);
+      onState(joined.current);
+    } catch (e) {
+      connecting = false;
+      error = e instanceof ConnectError ? e.reason : "unreachable";
+      draw();
+    }
+  }
+
+  function leave(): void {
+    session?.leave();
+    cleanup();
+    ctx.go(homeScreen);
+  }
+
+  function cleanup(): void {
+    stopTimer();
+    unsubscribe?.();
+    unsubscribe = null;
+  }
+
+  function key(s: PlayerState): string {
+    return [
+      s.phase,
+      s.denied,
+      s.endedReason,
+      s.hostAway,
+      s.locked,
+      s.lobby.map((p) => p.id).join(","),
+      s.results?.roundId,
+      s.phase === "playing" ? (s.round?.started ? "go" : "count") : "",
+      s.phase === "results" ? s.results?.results.map((r) => `${r.id}${r.rank}`).join(",") : "",
+    ].join("|");
+  }
+
+  function onState(s: PlayerState): void {
+    ps = s;
+    if (s.round) lastGame = s.round.start.gameId;
+    const k = `${lang()}|${key(s)}`;
+    if (k !== drawn) {
+      drawn = k;
+      draw();
+      announceChange(s);
+    } else if (s.phase === "playing" && s.round && view) view.sync(snapshot(s));
+  }
+
+  function announceChange(s: PlayerState): void {
+    if (s.phase === "lobby") ctx.announce(ui("admitted"));
+    else if (s.phase === "results") ctx.announce(ui("results"));
+  }
+
+  function endedText(s: PlayerState): string {
+    if (s.denied) return ui(`denied.${s.denied}`);
+    return ui(`ended.${s.endedReason ?? "host-gone"}`);
+  }
+
+  function draw(): void {
+    const s = ps;
+    view = null;
+    if (!session || !s) {
+      const tiles = Array.from(
+        { length: CODE_CHARS },
+        (_, i) => `<span>${esc(code[i] ?? " ")}</span>`,
+      ).join("");
+      render(
+        ctx.root,
+        `<div class="narrow stack"><div class="row"><button class="btn back" type="button" data-act="home" aria-label="${esc(ui("back"))}">←</button><h1 class="h2">${esc(ui("joinTitle"))}</h1></div>
+<label class="codefield"><span class="lbl">${esc(ui("codeLabel"))}</span><span class="codewrap"><span class="code" aria-hidden="true" data-tiles>${tiles}</span><input class="codein" data-code value="${esc(code)}" maxlength="${CODE_CHARS}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="${esc(ui("codeField"))}" data-fid="code"></span></label>
+${fromLink ? `<p class="note ok">${esc(ui("linkFound"))}</p>` : `<p class="note">${esc(ui("qrHint"))}</p>`}
+${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${meCard(ctx)}
+<button class="btn primary big" type="button" data-act="knock" data-fid="knock"${normalizeRoomCode(code) && !connecting ? "" : " disabled"}>${esc(connecting ? ui("loading") : ui("knock"))}</button></div>`,
+      );
+      return;
+    }
+    const banner =
+      s.phase === "connecting"
+        ? `<p class="alert" role="status">${esc(ui("reconnecting"))}</p>`
+        : s.hostAway
+          ? `<p class="alert" role="status">${esc(ui("hostAway"))}</p>`
+          : "";
+    const me = `<div class="who">${stickerHtml(s.identity.avatar, s.id ?? "p1")}<strong class="name">${esc(s.nickname)}</strong></div>`;
+    switch (s.phase) {
+      case "connecting":
+      case "knocking":
+      case "waiting":
+        render(
+          ctx.root,
+          `<div class="narrow stack center">${banner}<div class="panel center wait"><div class="pop">${stickerHtml(s.identity.avatar, s.id ?? "p1")}</div><strong class="name">${esc(s.nickname)}</strong><h1 class="h2">${esc(s.phase === "connecting" ? ui("loading") : ui("waiting"))}</h1><p>${esc(ui("waitingSub"))}</p></div><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
+        );
+        break;
+      case "lobby":
+        render(
+          ctx.root,
+          `<div class="narrow stack">${banner}<div class="panel center"><h1 class="h2">${esc(ui("admitted"))}</h1><p>${esc(ui("admittedSub"))}</p>${me}</div>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}<section class="panel"><h2>${esc(ui("roster", { n: s.lobby.length }))}</h2><ul class="crowd">${s.lobby.map((p) => `<li class="${p.id === s.id ? "own" : ""}">${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.id === s.id ? ` <small>(${esc(ui("you"))})</small>` : ""}</span></li>`).join("")}</ul></section><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
+        );
+        break;
+      case "playing": {
+        render(ctx.root, `${banner}<div data-play></div>`);
+        view = new PlayView(ctx.root.querySelector("[data-play]") as HTMLElement, {
+          answer: (v) => session?.answer(v),
+          announce: ctx.announce,
+        });
+        if (s.round) view.sync(snapshot(s));
+        break;
+      }
+      case "results":
+        render(ctx.root, `${banner}${resultsScreen(s)}`);
+        break;
+      case "ended":
+        render(
+          ctx.root,
+          `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(endedText(s))}</h1></div><button class="btn primary big" type="button" data-act="${s.denied || s.endedReason === "left" ? "again" : "home"}" data-fid="end">${esc(s.denied ? ui("retry") : ui("home"))}</button>${s.denied ? `<button class="btn" type="button" data-act="home">${esc(ui("home"))}</button>` : ""}</div>`,
+        );
+        break;
+    }
+  }
+
+  function resultsScreen(s: PlayerState): string {
+    const res = s.results as RoundEndMsg;
+    const mine = res.results.find((r) => r.id === s.id);
+    const gameId = lastGame;
+    const rows = res.results;
+    const tied = mine ? rows.some((r) => r.id !== mine.id && r.rank === mine.rank) : false;
+    return `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${
+      mine
+        ? resultsHtml({
+            name: mine.nickname,
+            avatar: mine.avatar,
+            seat: seatFill(mine.id),
+            score: mine.score,
+            right: mine.right,
+            wrong: mine.wrong,
+            bestStreak: mine.bestStreak,
+            fastestRightMs: mine.fastestRightMs,
+            rank: { rank: mine.rank, tied, total: rows.length },
+          })
+        : ""
+    }<section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: s.id, gameId, showAll })}${rows.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}</section><section class="stack"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, rows)}</section>${slotHtml("table", { gameId, rows: [] })}<p class="note">${esc(ui("waitHost"))}</p><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`;
+  }
+
+  return {
+    get keepsIdentity() {
+      return session !== null;
+    },
+    render() {
+      drawn = "";
+      if (ps) onState(ps);
+      else draw();
+    },
+    act(name, el) {
+      if (view?.act(name, el)) return;
+      if (name === "knock") void knock();
+      else if (name === "home") {
+        cleanup();
+        ctx.go(homeScreen);
+      } else if (name === "leave") leave();
+      else if (name === "again") {
+        cleanup();
+        ctx.go((c) => joinScreen(c));
+      } else if (name === "reroll") rerollInto(ctx, ctx.root);
+      else if (name === "showall") {
+        showAll = !showAll;
+        draw();
+      }
+    },
+    input(ev) {
+      const el = ev.target as HTMLInputElement;
+      if (!el.matches("[data-code]")) return;
+      const next = el.value
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "")
+        .slice(0, CODE_CHARS);
+      el.value = next;
+      if (next !== code && link && next !== link.code) roomKey = undefined;
+      code = next;
+      ctx.root.querySelectorAll<HTMLElement>("[data-tiles] span").forEach((t, i) => {
+        t.textContent = code[i] ?? " ";
+      });
+      const button = ctx.root.querySelector<HTMLButtonElement>("[data-act=knock]");
+      if (button) button.disabled = !normalizeRoomCode(code);
+    },
+    keydown(ev) {
+      if (view) view.key(ev);
+      else if (ev.key === "Enter" && (ev.target as HTMLElement).matches?.("[data-code]"))
+        void knock();
+    },
+    destroy() {
+      cleanup();
+    },
+  };
+}

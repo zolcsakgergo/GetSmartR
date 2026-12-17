@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   COUNTDOWN_MS,
   clampElapsed,
+  currentAwards,
+  currentBoard,
   type HelloMsg,
   type HostEffect,
   type HostEvent,
@@ -758,5 +760,35 @@ describe("host: reload", () => {
       ctx,
     );
     expect(rejoin.state.players.p1).toMatchObject({ slot: 4, admitted: true });
+  });
+});
+
+describe("host: the big screen's own board", () => {
+  it("shows what the next board message would show: tied kids share a rank and the awards follow the live figures", () => {
+    const r = new Run();
+    r.lobby();
+    r.start();
+    expect(currentBoard(r.state).map((row) => [row.id, row.rank, row.score])).toEqual([
+      ["p1", 1, 0],
+      ["p2", 1, 0],
+    ]);
+    r.play(1, "p1", true, 500);
+    r.play(1, "p1", true, 500);
+    r.play(2, "p2", false, 500);
+    const rows = currentBoard(r.state);
+    expect(rows.map((row) => [row.id, row.rank])).toEqual([
+      ["p1", 1],
+      ["p2", 2],
+    ]);
+    expect(rows[0]?.score).toBe(r.state.round?.games.p1?.score);
+    const awards = currentAwards(r.state);
+    expect(awards.bestStreak).toEqual({ playerIds: ["p1"], value: 2 });
+    expect(awards.fastestRight?.playerIds).toEqual(["p1"]);
+    expect(currentBoard(newHostState("ABC234"))).toEqual([]);
+    expect(currentAwards(newHostState("ABC234"))).toEqual({
+      bestStreak: null,
+      fastestRight: null,
+      mostImproved: null,
+    });
   });
 });

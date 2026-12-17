@@ -17,6 +17,8 @@ export interface StorageLike {
 export interface MemoryShape {
   name: string;
   avatar: string;
+  /** The page language the kid picked; the same tab keeps it across reloads. */
+  lang: "en" | "hu";
   /** Per-skill ratings and warm-up state, as produced by the core learner. */
   learner: unknown;
   /** Highest unlocked Detective mission for each colour in this tab. */

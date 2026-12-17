@@ -23,6 +23,7 @@ import {
 import { isAvatar, isGeneratedName, uniqueName } from "./names.ts";
 import {
   type AnswerMsg,
+  type BoardRow,
   type HelloMsg,
   HOST_SLOT,
   type HostMsg,
@@ -450,6 +451,30 @@ function boardMsg(s: HostState, round: RoundRun): HostMsg {
     .map((r) => ({ ...r, rank: ranks.get(r.id) as number }))
     .sort((a, b) => a.rank - b.rank);
   return { type: "board", roundId: round.roundId, rows: ranked };
+}
+
+/** What the next board message would carry: the host's own big screen reads the same ranks the kids do. */
+export function currentBoard(s: HostState): BoardRow[] {
+  const msg = s.round ? boardMsg(s, s.round) : null;
+  return msg?.type === "board" ? msg.rows : [];
+}
+
+/** The awards a round would hand out if it ended now, from the same figures the final results use. */
+export function currentAwards(s: HostState): Extract<HostMsg, { type: "roundEnd" }>["awards"] {
+  const round = s.round;
+  const stats: PlayerRoundStats[] = (round?.participants ?? []).map((id) => {
+    const r = minigames[(round as RoundRun).config.gameId].result(
+      (round as RoundRun).games[id] as GameState,
+    );
+    return {
+      playerId: id,
+      score: r.score,
+      bestStreak: r.bestStreak,
+      fastestRightMs: r.fastestRightMs,
+      previousScore: (s.players[id] as HostPlayer).previousScore,
+    };
+  });
+  return roundAwards(stats);
 }
 
 /** Race to N is won by whoever reaches the target first; everyone else is ranked by points beneath them. */
