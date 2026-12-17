@@ -19,6 +19,10 @@ export interface MemoryShape {
   avatar: string;
   /** Per-skill ratings and warm-up state, as produced by the core learner. */
   learner: unknown;
+  /** Highest unlocked Detective mission for each colour in this tab. */
+  detectiveProgress: Partial<
+    Record<"red" | "blue" | "gold" | "orange" | "green" | "silver", number>
+  >;
   /** Token a player uses to rejoin a room from this tab. */
   rejoinToken: string;
   /** Host's room snapshot, kept so a reload can reclaim the room. */

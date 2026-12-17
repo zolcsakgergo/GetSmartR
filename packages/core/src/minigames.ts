@@ -1,16 +1,18 @@
 import { checkAnswer } from "./answers.ts";
 import { getSkill } from "./catalog.ts";
+import type { gameRegistry } from "./game-registry.ts";
 import { generateQuestion } from "./generators.ts";
 import { DEFAULT_POINTS, type PointsConfig, type PointsResult, scoreAnswer } from "./points.ts";
 import { applyAnswer, type Learner, pickLevel, ratingOf } from "./rating.ts";
 import type { AnswerValue, Catalog, Question } from "./types.ts";
 
-export type GameId = "sprint" | "race" | "survival";
+export type LegacyGameId = "sprint" | "race" | "survival";
+export type GameId = keyof typeof gameRegistry;
 /** own-level: each kid gets questions at their own level. same-questions: everyone gets the host's levels. */
 export type RoomMode = "own-level" | "same-questions";
 
 export interface GameConfig {
-  gameId: GameId;
+  gameId: LegacyGameId;
   catalog: Catalog;
   seed: string;
   playerId: string;
@@ -64,7 +66,7 @@ export interface Outcome {
 }
 
 export interface GameResult {
-  gameId: GameId;
+  gameId: LegacyGameId;
   playerId: string;
   score: number;
   right: number;
@@ -80,7 +82,7 @@ export interface GameResult {
 
 /** The minigame contract: a pure reducer, so a host can replay any kid's answers and agree with them. */
 export interface Minigame {
-  id: GameId;
+  id: LegacyGameId;
   init(config: GameConfig): GameState;
   next(state: GameState): Next;
   /** Returns the next state and the outcome; a late or mismatched answer changes nothing (outcome null). */
@@ -134,7 +136,7 @@ function isOver(state: GameState): boolean {
   }
 }
 
-function make(id: GameId): Minigame {
+function make(id: LegacyGameId): Minigame {
   const game: Minigame = {
     id,
     init(config) {
@@ -246,4 +248,4 @@ function make(id: GameId): Minigame {
 export const sprint: Minigame = make("sprint");
 export const race: Minigame = make("race");
 export const survival: Minigame = make("survival");
-export const minigames: Record<GameId, Minigame> = { sprint, race, survival };
+export const minigames: Record<LegacyGameId, Minigame> = { sprint, race, survival };
