@@ -279,3 +279,41 @@ input:focus-visible {
 .panel > .row + label {
   margin-top: 16px;
 }
+
+.sticker {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  transform: rotate(-4deg);
+}
+.sticker .die-cut {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.sticker .body {
+  fill: var(--sticker);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.sticker .ink {
+  fill: var(--ink);
+}
+.sticker .ink-stroke {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.sticker .ring {
+  stroke-width: 3;
+}
+.scores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.score .sticker {
+  width: 48px;
+  height: 48px;
+}

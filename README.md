@@ -34,5 +34,5 @@ No cookies, no `localStorage`, no network calls and no third-party requests from
 
 Start `pnpm dev` and open `/kit.html` to inspect the development-only visual kit.
 The page illustrates controls and game actions; it does not play games or connect to a room.
-Shared styles and control bindings live in `apps/web/src/kit`. The local font files in
+Animal stickers are keyed by the room avatar identifiers (imported, not copied). Shared styles and control bindings live in `apps/web/src/kit`. The local font files in
 `apps/web/public/fonts` include their SIL Open Font Licenses.

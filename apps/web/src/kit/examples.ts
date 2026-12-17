@@ -1,3 +1,4 @@
+import { generateName, rollIdentity, uniqueName } from "@getsmartr/rooms";
 import "./kit.css";
 import {
   bindCodeTiles,
@@ -6,6 +7,7 @@ import {
   createNameDie,
   showChoiceResult,
 } from "./controls";
+import { createSticker } from "./stickers";
 
 const copy = {
   en: {
@@ -75,6 +77,19 @@ const copy = {
 };
 type Language = keyof typeof copy;
 let language: Language = "en";
+let me = rollIdentity(language);
+/** Eight example players; two share a rolled name so the host's unique suffix is on show. */
+function crew(lang: Language) {
+  const taken = new Set<string>();
+  const first = generateName(lang);
+  return Array.from({ length: 8 }, (_, i) => {
+    const id = rollIdentity(lang);
+    const name = uniqueName(i === 1 ? first : i === 0 ? first : id.nickname, taken);
+    taken.add(name);
+    return { name, avatar: id.avatar, points: 1240 - i * 130 };
+  });
+}
+let players = crew(language);
 const root = document.querySelector<HTMLElement>("#kit");
 if (!root) throw new Error("Missing kit root");
 const mount = root;
@@ -83,12 +98,14 @@ function render() {
   document.documentElement.lang = language;
   mount.className = "kit";
   mount.innerHTML = `<header class="row space"><div class="wordmark">GetSmart<b>R</b></div><div class="row" role="group" aria-label="${t.language}"><button class="btn" data-lang="en" aria-pressed="${language === "en"}">EN</button><button class="btn" data-lang="hu" aria-pressed="${language === "hu"}">HU</button></div></header>
-  <div class="grid"><section class="panel hero"><h1>${t.title}</h1><p>${t.intro}</p><div class="symbols" aria-hidden="true">× + ÷ =</div></section><section class="panel"><h2>${t.controls}</h2><div class="row"><span data-die></span><span aria-live="polite" data-die-status></span></div><div class="row" role="group" aria-label="${t.mode}"><button class="btn" data-segment aria-pressed="true">${t.first}</button><button class="btn" data-segment aria-pressed="false">${t.second}</button></div><label><span>${t.code}</span><input maxlength="6" data-code autocomplete="off"></label><div class="code" aria-hidden="true">${"<span> </span>".repeat(6)}</div></section></div>
-  <div class="grid"><section class="panel"><h2>${t.answer}</h2><div class="timer" role="progressbar" aria-label="${t.timer}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64"><span></span></div><h3>7 × 8 = ?</h3><div class="feedback" aria-live="polite"></div><div class="tiles">${[54, 56, 48, 63].map((n) => `<button class="btn choice" data-answer="${n}">${n}</button>`).join("")}</div></section><section class="panel"><h2>${t.number}</h2><input data-number inputmode="decimal" aria-label="${t.number}"><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, language === "hu" ? "," : "."].map((n) => `<button class="btn" data-digit="${n}">${n}</button>`).join("")}<button class="btn" data-clear>${t.clear}</button></div></section><section class="panel"><h2>${t.board}</h2><div class="score"><span class="badge">1</span><strong>Example player</strong><b>1240</b></div><div class="score"><span class="badge">2</span><strong>Example player 2</strong><b>980</b></div><h3>★ ${t.award}</h3><p>7</p><div class="swatches">${Array.from({ length: 8 }, (_, i) => `<span style="background:var(--player-${i + 1})"></span>`).join("")}</div></section></div>
+  <div class="grid"><section class="panel hero"><h1>${t.title}</h1><p>${t.intro}</p><div class="symbols" aria-hidden="true">× + ÷ =</div></section><section class="panel"><h2>${t.controls}</h2><div class="row"><span data-sticker></span><strong data-name>${me.nickname}</strong><span data-die></span><span aria-live="polite" data-die-status></span></div><div class="row" role="group" aria-label="${t.mode}"><button class="btn" data-segment aria-pressed="true">${t.first}</button><button class="btn" data-segment aria-pressed="false">${t.second}</button></div><label><span>${t.code}</span><input maxlength="6" data-code autocomplete="off"></label><div class="code" aria-hidden="true">${"<span> </span>".repeat(6)}</div></section></div>
+  <div class="grid"><section class="panel"><h2>${t.answer}</h2><div class="timer" role="progressbar" aria-label="${t.timer}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64"><span></span></div><h3>7 × 8 = ?</h3><div class="feedback" aria-live="polite"></div><div class="tiles">${[54, 56, 48, 63].map((n) => `<button class="btn choice" data-answer="${n}">${n}</button>`).join("")}</div></section><section class="panel"><h2>${t.number}</h2><input data-number inputmode="decimal" aria-label="${t.number}"><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, language === "hu" ? "," : "."].map((n) => `<button class="btn" data-digit="${n}">${n}</button>`).join("")}<button class="btn" data-clear>${t.clear}</button></div></section><section class="panel"><h2>${t.board}</h2><ol class="scores">${players.map((p, i) => `<li class="score"><span class="badge">${i + 1}</span><span data-score-sticker="${i}"></span><strong>${p.name}</strong><b>${p.points}</b></li>`).join("")}</ol><h3>★ ${t.award}</h3><p>7</p><div class="swatches">${Array.from({ length: 8 }, (_, i) => `<span style="background:var(--player-${i + 1})"></span>`).join("")}</div></section></div>
   <section class="panel"><h2>${t.games}</h2><div class="grid">${["Maths Fortune", "Archipelago", "Detectives", "Conquest", "Maths Tricks"].map((name, i) => `<div class="game-example"><h3>${name}</h3><p>${t.gameDetails[i]}</p><div class="game-art" aria-hidden="true">${["● ● ●", "⚄", "4 2 _ _ _ _", "⬡ ⬡ ⬡", "▤ ▤ ▤"][i]}</div><button class="btn primary" type="button" disabled>${t.actions[i]}</button></div>`).join("")}</div></section>`;
   mount.querySelectorAll<HTMLButtonElement>("[data-lang]").forEach((button) => {
     button.addEventListener("click", () => {
       language = button.dataset.lang as Language;
+      me = rollIdentity(language);
+      players = crew(language);
       render();
       mount.querySelector<HTMLButtonElement>(`[data-lang="${language}"]`)?.focus();
     });
@@ -98,9 +115,18 @@ function render() {
   if (!dieStatus || !dieHolder) throw new Error("Missing die example");
   dieHolder.append(
     createNameDie(t.reroll, () => {
-      dieStatus.textContent = t.requested;
+      me = rollIdentity(language);
+      render();
+      mount.querySelector<HTMLButtonElement>(".die")?.focus();
+      const status = mount.querySelector<HTMLElement>("[data-die-status]");
+      if (status) status.textContent = `${t.requested}: ${me.nickname}`;
     }),
   );
+  mount.querySelector("[data-sticker]")?.append(createSticker(me.avatar, "var(--player-4)"));
+  mount.querySelectorAll<HTMLElement>("[data-score-sticker]").forEach((slot) => {
+    const i = Number(slot.dataset.scoreSticker);
+    slot.append(createSticker(players[i]?.avatar ?? "", `var(--player-${i + 1})`));
+  });
   bindSegments(mount.querySelectorAll<HTMLButtonElement>("[data-segment]"));
   const code = mount.querySelector<HTMLInputElement>("[data-code]");
   const number = mount.querySelector<HTMLInputElement>("[data-number]");
