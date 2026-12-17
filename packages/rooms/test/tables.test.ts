@@ -1,6 +1,8 @@
+import { type TricksAction, type TricksState, tricks } from "@getsmartr/core";
 import { createBrowserMemory, type StorageLike } from "@getsmartr/memory";
 import { describe, expect, it } from "vitest";
 import {
+  type Frame,
   HostSession,
   importKey,
   MemoryNetwork,
@@ -61,6 +63,7 @@ describe("the host keeps the secrets of a hosted round", () => {
     await host.startRound(round("tricks"), 50);
     await until(() => players.every((p) => p.current.round?.hosted?.view));
     const [a, b] = players as [PlayerSession, PlayerSession];
+    const slotOf = (p: PlayerSession) => (p as unknown as { link: { slot: number } }).link.slot;
     const keyOf = (p: PlayerSession) => (p as unknown as { pairKey: CryptoKey }).pairKey;
     const mine = wire.tap.received.get(1)?.filter((f) => f.k === "p") ?? [];
     expect(mine.length).toBeGreaterThan(0);
@@ -247,4 +250,152 @@ describe("what a kid is shown and what the host accepts", () => {
     expect(((tableOf(host)?.state ?? {}) as { risk?: string | null }).risk).toBeNull();
     await host.endRoom();
   });
+});
+
+describe("no hand reaches a kid who does not hold it", () => {
+  const keyOf = (p: PlayerSession) => (p as unknown as { pairKey: CryptoKey }).pairKey;
+  const slotOf = (p: PlayerSession) => (p as unknown as { link: { slot: number } }).link.slot;
+  type Seen = { type?: string; view?: { hand?: unknown[]; powers?: unknown[] }; rev?: number };
+
+  /** Everything the relay delivered to a seat that opens under `key`, in order. */
+  async function readable(frames: readonly Frame[] | undefined, key: CryptoKey): Promise<Seen[]> {
+    const out: Seen[] = [];
+    for (const f of frames ?? []) {
+      const opened = await open(key, { to: f.to, from: f.from, k: f.k }, f.ct);
+      if (opened) out.push(opened.m as Seen);
+    }
+    return out;
+  }
+  const cardsOf = (views: Seen[]) =>
+    new Set(views.flatMap((v) => (v.view?.hand ?? []).map((c) => JSON.stringify(c))));
+
+  it("shows each kid exactly their own hand and powers, whichever way they joined", async () => {
+    const wire = tap(new MemoryNetwork().connector());
+    const host = await HostSession.create({ connector: wire.connector, tickMs: 10 });
+    const byLink = await PlayerSession.join({
+      connector: wire.connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    const byCode = await PlayerSession.join({ connector: wire.connector, code: host.code });
+    await until(() => Object.keys(host.current.players).length === 2);
+    host.admitAll();
+    await until(() => [byLink, byCode].every((p) => p.current.phase === "lobby"));
+    await host.startRound(round("tricks"), 50);
+    await until(() => [byLink, byCode].every((p) => p.current.round?.hosted?.view));
+    const kids = [byLink, byCode];
+    const first = tableOf(host)?.state as TricksState;
+    const dealt = Object.fromEntries(
+      kids.map((k) => [
+        k.current.id as string,
+        new Set(
+          tricks.view(first, k.current.id as string).hand.map((c: unknown) => JSON.stringify(c)),
+        ),
+      ]),
+    );
+    expect(dealt[byLink.current.id as string]?.size).toBeGreaterThan(0);
+
+    const stop = { v: false };
+    const bot = (async () => {
+      while (!stop.v) {
+        for (const p of kids) {
+          const h = p.current.round?.hosted;
+          const t = tableOf(host);
+          const seat = p.current.id;
+          if (!seat || !h?.view || !t || h.ack < h.seq || t.log.length >= 8) continue;
+          const a = nextAction("tricks", t.state, seat);
+          if (a) p.act(a);
+        }
+        await new Promise((r) => setTimeout(r, 90));
+      }
+    })();
+    await until(() => (tableOf(host)?.log.length ?? 0) >= 8, 30_000);
+    stop.v = true;
+    await bot;
+    await new Promise((r) => setTimeout(r, 200));
+
+    // Replay the host's own log, so every view a kid decoded is compared with what that kid should have seen then.
+    const log = tableOf(host)?.log ?? [];
+    const states: TricksState[] = [first];
+    for (const a of log)
+      states.push(
+        tricks.act(states.at(-1) as TricksState, a.seat, a.action as TricksAction) as TricksState,
+      );
+    const [idA, idB] = [byLink.current.id as string, byCode.current.id as string];
+    const decoded = async (k: PlayerSession) =>
+      (await readable(wire.tap.received.get(slotOf(k)), keyOf(k))).filter((m) => m.type === "view");
+    const [viewsA, viewsB] = [await decoded(byLink), await decoded(byCode)];
+    expect(viewsA.length).toBeGreaterThan(3);
+    expect(viewsB.length).toBeGreaterThan(3);
+    const exact = (m: Seen, seat: string) =>
+      JSON.stringify(m.view) ===
+      JSON.stringify(tricks.view(states[m.rev as number] as TricksState, seat));
+    for (const m of viewsA) expect(exact(m, idA)).toBe(true);
+    for (const m of viewsB) expect(exact(m, idB)).toBe(true);
+    // The check can fail: one kid's views do not match the other's seat.
+    expect(viewsB.some((m) => exact(m, idA))).toBe(false);
+    expect(viewsA.some((m) => exact(m, idB))).toBe(false);
+
+    // Neither kid's key, nor the room key every link carries, opens what was sealed for the other.
+    const roomKey = (await importKey(host.roomKeyText)) as CryptoKey;
+    for (const [i, frames] of kids.map((k) => wire.tap.received.get(slotOf(k))).entries()) {
+      const other = keyOf(kids[1 - i] as PlayerSession);
+      for (const f of (frames ?? []).filter((x) => x.k === "p")) {
+        expect(await open(other, { to: f.to, from: f.from, k: f.k }, f.ct)).toBeNull();
+        expect(await open(roomKey, { to: f.to, from: f.from, k: f.k }, f.ct)).toBeNull();
+      }
+    }
+
+    const wireText = JSON.stringify([...wire.tap.sent, ...[...wire.tap.received.values()].flat()]);
+    for (const c of Object.values(dealt).flatMap((set) => [...set]))
+      expect(wireText).not.toContain(c);
+    for (const p of Object.values(host.current.players)) expect(wireText).not.toContain(p.nickname);
+    await host.endRoom();
+  }, 90_000);
+
+  it("gives a kid who takes over a seat a key of their own that opens nothing sealed for the one before", async () => {
+    const { host, players, wire } = await arena(2);
+    await host.startRound(round("tricks"), 50);
+    await until(() => players.every((p) => p.current.round?.hosted?.view));
+    const gone = players[1] as PlayerSession;
+    const goneSlot = slotOf(gone);
+    const sealedBefore = (wire.tap.received.get(goneSlot) ?? []).filter((f) => f.k === "p");
+    expect(sealedBefore.length).toBeGreaterThan(0);
+    gone.leave();
+    const joiner = await PlayerSession.join({ connector: wire.connector, code: host.code });
+    await until(() => joiner.current.phase === "waiting" || joiner.current.phase === "knocking");
+    for (const f of sealedBefore)
+      expect(await open(keyOf(joiner), { to: f.to, from: f.from, k: f.k }, f.ct)).toBeNull();
+    await host.endRoom();
+  }, 30_000);
+
+  it("never seals a message queued for one connection under the key of whoever holds the slot now", async () => {
+    const { host, players, wire } = await arena(2);
+    const kid = players[0] as PlayerSession;
+    const slot = slotOf(kid);
+    const inner = host as unknown as {
+      pairwise: Map<number, { key: CryptoKey; pub: string }>;
+      sendTo(to: number, msg: unknown, bound: unknown): Promise<void>;
+    };
+    const sealedTo = () => wire.tap.sent.filter((f) => f.from === 0 && f.to === slot).length;
+    const msg = { type: "lobby", players: [], locked: false };
+    const before = sealedTo();
+    await inner.sendTo(slot, msg, { key: inner.pairwise.get(slot)?.key, pub: "another kid" });
+    expect(sealedTo()).toBe(before);
+    await inner.sendTo(slot, msg, inner.pairwise.get(slot));
+    expect(sealedTo()).toBe(before + 1);
+    await host.endRoom();
+  }, 30_000);
+});
+
+describe("starting a round while a game's code is still loading", () => {
+  it("starts the game asked for last, and keeps every driver that finished loading", async () => {
+    const { host, players } = await arena(2);
+    const first = host.startRound(round("tricks"), 50);
+    const second = host.startRound(round("conquest"), 50);
+    await Promise.all([first, second]);
+    await until(() => players.every((p) => p.current.phase === "playing"));
+    expect(host.current.round?.config.gameId).toBe("conquest");
+    await host.endRoom();
+  }, 30_000);
 });

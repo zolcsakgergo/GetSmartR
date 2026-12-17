@@ -45,6 +45,8 @@ const SYMBOL = { add: "+", sub: "−", mul: "×", div: "÷" } as const;
 export function questionText(q: Question, locale: Locale): string {
   const n = (v: number) => formatNumber(v, locale);
   switch (q.op) {
+    case "printed":
+      return q.text[locale];
     case "expr":
       return `${exprText(q.expr, locale)} = ?`;
     case "equation":
@@ -66,7 +68,13 @@ export function questionText(q: Question, locale: Locale): string {
 
 /** A word problem for an arithmetic or measure question, or null for ops without templates. */
 export function wordProblem(q: Question, locale: Locale, rng: Rng): string | null {
-  if (q.op === "compare" || q.op === "missing" || q.op === "expr" || q.op === "equation") {
+  if (
+    q.op === "printed" ||
+    q.op === "compare" ||
+    q.op === "missing" ||
+    q.op === "expr" ||
+    q.op === "equation"
+  ) {
     return null;
   }
   const key = q.op === "measure" ? `measure.${q.kind}` : q.op;

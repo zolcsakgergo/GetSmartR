@@ -65,6 +65,8 @@ export const helloMsg = z.object({
   levels,
   /** Random value kept in the kid's tab; it lets the same kid take their seat back after a reload. */
   token: text(64),
+  /** A link join seals a fixed word under the room key, so the host can tell a kid who holds the key from one who guessed it. */
+  proof: z.optional(text(400)),
 });
 export const answerMsg = z.object({
   type: z.literal("answer"),
@@ -144,7 +146,7 @@ export const welcomeMsg = z.object({
   type: z.literal("welcome"),
   protocol: z.int(),
   id: text(16),
-  /** Only on the typed-code join: the room key, travelling under the key from the exchange. */
+  /** The room key, sealed under the kid's own key and sent only once the host admits the kid. */
   roomKey: z.optional(text(64)),
   /** The name the host settled on; it can differ from the asked name by a number. */
   nickname: text(40),

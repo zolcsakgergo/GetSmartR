@@ -121,7 +121,7 @@ describe("host: removing a player", () => {
     r.play(2, "p2", true, 500);
     r.send({ type: "tick", now: r.now });
     expect(r.state.round?.games.p2?.score).toBeGreaterThan(0);
-    expect(restoreHost(snapshotHost(r.state), ctx).round?.participants).toEqual(["p2"]);
+    expect(restoreHost(snapshotHost(r.state), ctx, 0).round?.participants).toEqual(["p2"]);
     r.send({ type: "tick", now: r.now + 20_000 });
     expect(r.state.lastResults?.results.map((p) => p.id)).toEqual(["p2"]);
   });
@@ -581,7 +581,7 @@ describe("host: a round", () => {
     const hostSide = r.state.round?.games.p1;
     expect(hostSide?.learner).toEqual(kidSide.learner);
     expect((hostSide?.score ?? 0) > kidSide.score).toBe(true);
-    const restored = restoreHost(snapshotHost(r.state), ctx);
+    const restored = restoreHost(snapshotHost(r.state), ctx, 0);
     expect(restored.round?.games.p1?.learner).toEqual(kidSide.learner);
   });
 
@@ -754,7 +754,7 @@ describe("host: reload", () => {
     r.play(1, "p1", false, 700);
     r.play(2, "p2", true, 900);
     const stored = JSON.parse(JSON.stringify(snapshotHost(r.state)));
-    const back = restoreHost(stored, ctx);
+    const back = restoreHost(stored, ctx, 0);
     expect(back.phase).toBe("round");
     expect(back.round?.games.p1?.score).toBe(r.state.round?.games.p1?.score);
     expect(back.round?.games.p1?.streak).toBe(0);

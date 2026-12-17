@@ -13,7 +13,7 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const subtle = (): SubtleCrypto => crypto.subtle;
 
-/** "r" frames use the room key; "p" frames use a pairwise key from the typed-code key exchange. */
+/** "r" frames use the room key; "p" frames use the pairwise key each kid agrees with the host when they join. */
 export type KeyKind = "r" | "p";
 
 export interface Route {
@@ -160,7 +160,7 @@ export async function restoreKx(privJwk: JsonWebKey): Promise<KxKeyPair | null> 
 }
 
 /**
- * Pairwise key for the typed-code join: ECDH, then HKDF with both public points as salt.
+ * Pairwise key of one kid, made on every join: ECDH, then HKDF with both public points as salt.
  * A relay that only listens cannot derive it; one that swaps public keys could, which is accepted because
  * we run the relay.
  */

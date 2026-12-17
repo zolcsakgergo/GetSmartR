@@ -1,4 +1,4 @@
-import type { AnswerSpec, Question } from "@getsmartr/core";
+import { type AnswerSpec, type Question, withoutHiddenOperand } from "@getsmartr/core";
 import * as z from "zod/mini";
 
 const int = (min: number, max: number) => z.int().check(z.gte(min), z.lte(max));
@@ -18,28 +18,20 @@ export const tileIndex = int(0, 48);
 export function hideQuestion(q: Question): Record<string, unknown> {
   const { answer, ...rest } = q;
   return {
-    ...rest,
+    ...withoutHiddenOperand(rest),
     answerKind: answer.kind,
     ...(answer.kind === "choice" ? { choices: answer.options } : {}),
   };
 }
 
-/** An answer the engine will certainly mark wrong, for the host to play when a seat runs out of time. */
-export function wrongAnswer(
-  spec: AnswerSpec,
-): number | boolean | string | { n: number; d: number } | number[] {
-  switch (spec.kind) {
-    case "number":
-      return spec.value + 1;
-    case "choice":
-      return (spec.correct + 1) % spec.options.length;
-    case "truefalse":
-      return !spec.value;
-    case "fraction":
-      return { n: spec.n + 1, d: spec.d };
-    case "ordering":
-      return [-1];
-    case "code":
-      return "x";
-  }
+/** Whether the host chose the printed cards of a game instead of generated ones. */
+export const wantsPrinted = (settings: Record<string, string | number | boolean>): boolean =>
+  settings.source === "printed";
+
+/** The cards of a printed deck whose id starts with `prefix`, in printed order. */
+export function cardsWith<T extends { id: string }>(deck: unknown, prefix: string): T[] {
+  if (!Array.isArray(deck)) throw new RangeError("The printed deck is missing");
+  const cards = (deck as T[]).filter((c) => c.id.startsWith(prefix));
+  if (cards.length === 0) throw new RangeError(`No printed cards for ${prefix}`);
+  return cards;
 }

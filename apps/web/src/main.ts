@@ -32,7 +32,10 @@ function demoSprint(seed = "demo") {
   return core.sprint.result(state);
 }
 
-Object.assign(window, { gsr: { ...core, memory, demoSprint } });
+// Only what the harness uses: spreading the whole engine here would keep every game's code in the first load.
+Object.assign(window, {
+  gsr: { sprint: core.sprint, newLearner: core.newLearner, memory, demoSprint },
+});
 console.info("GetSmartR harness ready: gsr.demoSprint()");
 
 const app = document.getElementById("app");

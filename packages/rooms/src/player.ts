@@ -67,6 +67,8 @@ export interface HostedSeat {
   view: Record<string, unknown> | null;
   /** The number of this kid's last action; each new action is one higher. */
   seq: number;
+  /** Set when the host repeated the round to a returning kid: the next view is taken whatever its numbers, and drops any move still in flight. */
+  resync?: boolean;
 }
 
 export interface PlayerState {
@@ -376,19 +378,24 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
       if (s.phase === "knocking" || s.phase === "waiting" || s.id === null) return same(s);
       // The host repeats a hosted round's description to a kid who comes back; the seat and view they hold stay.
       if (s.round?.start.roundId === msg.roundId && s.round.hosted)
-        return same({ ...s, phase: "playing" });
+        return same({
+          ...s,
+          phase: "playing",
+          round: { ...s.round, hosted: { ...s.round.hosted, resync: true } },
+        });
       return beginRound(s, ctx, msg);
     case "view": {
       const r = s.round;
       const h = r?.hosted;
       if (!r || !h || msg.roundId !== r.start.roundId || msg.tableId !== h.tableId) return same(s);
-      if (msg.rev < h.rev || (msg.rev === h.rev && msg.ack <= h.ack)) return same(s);
+      if (!h.resync && (msg.rev < h.rev || (msg.rev === h.rev && msg.ack <= h.ack))) return same(s);
+      const { resync: _done, ...held } = h;
       const seat: HostedSeat = {
-        ...h,
+        ...held,
         rev: msg.rev,
         ack: msg.ack,
         view: msg.view,
-        seq: Math.max(h.seq, msg.ack),
+        seq: h.resync ? msg.ack : Math.max(h.seq, msg.ack),
       };
       return same({ ...s, round: { ...r, hosted: seat } });
     }

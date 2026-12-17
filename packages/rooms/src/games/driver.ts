@@ -24,6 +24,8 @@ export interface HostedInit {
   /** The levels every seat plays in same-questions mode. */
   levels: Levels;
   settings: RoundSettings;
+  /** The printed deck of this game, loaded when the host chose printed play; absent for generated play. */
+  deck?: unknown;
 }
 
 export interface SeatResult {
@@ -44,6 +46,12 @@ export interface GameDriver {
   seats: { min: number; max: number };
   /** Checks an action's shape before the game's own rules judge it. */
   actionSchema: z.ZodMiniType;
+  /** The printed packs a host may choose, when the game has more than one. */
+  packs?: readonly string[];
+  /** A move only the host may make for a seat (such as an HQ check); a kid's own action is never this. */
+  /** The skills this game rates when they differ from the round's chosen ones. */
+  rated?: readonly string[];
+  hostAction?: Record<string, unknown>;
   init(input: HostedInit): unknown;
   /** Returns the same state object when the action is not legal, so the host can tell a refusal from a move. */
   act(state: unknown, seat: string, action: Record<string, unknown>, elapsedMs: number): unknown;
@@ -53,6 +61,7 @@ export interface GameDriver {
   waiting?(state: unknown): string[];
   /** Table games: the action the host plays for a seat that ran out of time, or null when there is nothing to pass. */
   pass?(state: unknown, seat: string): Record<string, unknown> | null;
-  result(state: unknown, seat: string): SeatResult;
+  /** `observed` is what the host itself saw, which no kid's own clock may overrule. */
+  result(state: unknown, seat: string, observed?: { finishMs: number | null }): SeatResult;
   finished(state: unknown): boolean;
 }

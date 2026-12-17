@@ -18,6 +18,7 @@ import {
   driverOf,
   type HostedRun,
   hostedAction,
+  hostedHostAction,
   hostedTimers,
   initTable,
   noteAway,
@@ -162,6 +163,7 @@ export type HostEvent =
   | { type: "start"; config: RoundConfig; seed: string; now: number; countdownMs?: number }
   | { type: "answer"; slot: number; msg: AnswerMsg; now: number }
   | { type: "action"; slot: number; msg: ActionMsg; now: number }
+  | { type: "hostAction"; id: string; now: number }
   | { type: "setStandings"; standings: (typeof STANDINGS)[number] }
   | { type: "react"; slot: number; kind: Reaction; now: number }
   | { type: "ping"; slot: number; id: number; rttMs: number | undefined; now: number }
@@ -180,6 +182,8 @@ export interface HostContext {
   catalog: Catalog;
   /** Hosted games already loaded; a round of one cannot start before its game is here. */
   games?: Partial<Record<HostedGameId, GameDriver>>;
+  /** Printed decks for rounds the host set to printed play. */
+  decks?: Partial<Record<HostedGameId, unknown>>;
 }
 
 export interface Step {
@@ -264,10 +268,14 @@ function rejoin(s: HostState, ctx: HostContext, p: HostPlayer, now: number): Ste
   const round = s.round;
   if (!round?.hosted || p.slot === null || !round.participants.includes(p.id))
     return { state: s, effects: [] };
-  const back = noteBack(ctx, round, p.id, now);
-  const state = { ...s, round: back };
+  // A hold that ran out while the kid was away is settled before they return, not renewed by it.
+  const late = s.phase === "round" ? hostedTimers(ctx, s, round, now) : null;
+  const settled = late?.state.round ?? round;
+  const back = noteBack(ctx, settled, p.id, now);
+  const state = { ...(late?.state ?? s), round: back };
   const table = tableOf(back, p.id);
   const effects: HostEffect[] = [
+    ...(late?.effects ?? []),
     { type: "send", to: p.slot, msg: roundStartFor(state, back, p.id) },
   ];
   if (table && s.phase === "round") effects.push(...viewEffects(ctx, state, back, table, p.id));
@@ -384,6 +392,26 @@ function startHosted(
   const settings = validSettings(config.settings);
   if (!settings) throw new RangeError("Invalid round settings");
   const driver = driverOf(ctx, config.gameId);
+  if (
+    settings.source !== undefined &&
+    settings.source !== "generated" &&
+    settings.source !== "printed"
+  )
+    throw new RangeError("Unknown question source");
+  if (settings.source === "printed") {
+    if (driver.packs && !driver.packs.includes(String(settings.pack)))
+      throw new RangeError("Unknown printed pack");
+    if (!ctx.decks?.[config.gameId as HostedGameId])
+      throw new RangeError("The printed deck is not loaded");
+  }
+  if (
+    settings.mission !== undefined &&
+    (typeof settings.mission !== "number" ||
+      !Number.isInteger(settings.mission) ||
+      settings.mission < 1 ||
+      settings.mission > 10)
+  )
+    throw new RangeError("Unknown mission");
   const levels: Levels = {
     ...medianLevels(
       ctx.catalog,
@@ -396,7 +424,7 @@ function startHosted(
   const seating = seatRound(ctx.catalog, config, seed, participants, levels, driver);
   if (!seating) return same(s);
   const run = { ...config, settings };
-  const hosted = buildHosted(ctx.catalog, run, seed, levels, s.players, driver, seating);
+  const hosted = buildHosted(ctx, run, seed, levels, s.players, driver, seating);
   const startAt = now + countdownMs;
   const roundId = s.nextRound;
   const round: RoundRun = {
@@ -571,7 +599,7 @@ function hostedStandings(ctx: HostContext, s: HostState, round: RoundRun) {
     t.seats
       .filter((id) => s.players[id] && round.participants.includes(id))
       .map((id) => {
-        const r = driver.result(t.state, id);
+        const r = driver.result(t.state, id, { finishMs: t.finishMs ?? null });
         return { id, score: r.score, tiebreak: r.tiebreak, unit: r.unit, tableId: t.id, result: r };
       }),
   );
@@ -765,11 +793,18 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
   for (const r of standings) {
     const p = s.players[r.id] as HostPlayer;
     const placement = placementPoints(r.rank, standings.length);
+    const driver = driverOf(ctx, round.config.gameId);
     const levels = r.result.learner
-      ? levelsFromLearner(ctx.catalog, r.result.learner, round.config.skills, p.levels)
+      ? levelsFromLearner(
+          ctx.catalog,
+          r.result.learner,
+          driver.rated ? [...driver.rated] : round.config.skills,
+          p.levels,
+        )
       : p.levels;
     const total = p.total + (s.standings === "placement" ? placement : r.score);
-    players[r.id] = { ...p, levels, total, previousScore: r.score };
+    // previousScore stays: a hosted score is in the game's own unit, which a points-based improvement award cannot compare.
+    players[r.id] = { ...p, levels, total };
     rows.push({
       id: r.id,
       nickname: p.nickname,
@@ -868,6 +903,17 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
         return same(s);
       if (e.now >= round.endsAt || !round.participants.includes(p.id)) return same(s);
       return hostedAction(ctx, s, round, p, e.msg, e.now);
+    }
+    case "hostAction": {
+      const round = s.round;
+      if (
+        s.phase !== "round" ||
+        !round?.hosted ||
+        !round.participants.includes(e.id) ||
+        e.now >= round.endsAt
+      )
+        return same(s);
+      return hostedHostAction(ctx, s, round, e.id, e.now);
     }
     case "answer": {
       const round = s.round;
@@ -1001,7 +1047,7 @@ export function snapshotHost(s: HostState): HostSnapshot {
 }
 
 /** Rebuilds the referee after a reload: every kid is disconnected until they knock again with their token. */
-export function restoreHost(snap: HostSnapshot, ctx: HostContext): HostState {
+export function restoreHost(snap: HostSnapshot, ctx: HostContext, now: number): HostState {
   const { round, ...saved } = snap.state;
   const rest = { ...saved, standings: saved.standings ?? "scores" };
   if (!round) return { ...rest, round: null };
@@ -1011,7 +1057,7 @@ export function restoreHost(snap: HostSnapshot, ctx: HostContext): HostState {
     const { hosted } = round;
     const tables = hosted.tables.map((t) => {
       let state = initTable(
-        ctx.catalog,
+        ctx,
         round.config,
         round.seed,
         round.levels,
@@ -1023,7 +1069,10 @@ export function restoreHost(snap: HostSnapshot, ctx: HostContext): HostState {
       for (const a of t.log) state = driver.act(state, a.seat, a.action, a.elapsedMs);
       return { ...t, state };
     });
-    return { ...rest, round: { ...round, games: {}, hosted: { ...hosted, tables } } };
+    // Every kid is absent after a reload, so each seat's hold starts now; a kid back inside it keeps the seat.
+    const away = { ...hosted.away };
+    for (const id of round.participants) away[id] ??= now;
+    return { ...rest, round: { ...round, games: {}, hosted: { ...hosted, tables, away } } };
   }
   const games: Record<string, GameState> = {};
   const game = legacyGame(round.config.gameId);

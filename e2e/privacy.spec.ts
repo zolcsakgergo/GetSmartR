@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test";
+import { type TricksState, tricks } from "../packages/core/src/index.ts";
 import { nextAction } from "../packages/rooms/test/arena-support.ts";
 import { type Capture, findLeaks, leftovers, record, type Secrets } from "./support/privacy.ts";
-import { autoplay, device, hostState, playerState, playTable } from "./support/room.ts";
+import {
+  autoplay,
+  type Device,
+  device,
+  hostState,
+  playerState,
+  playTable,
+} from "./support/room.ts";
 
 const PORT = process.env.GSR_E2E_PORT ?? "8787";
 const WEB = `http://localhost:${PORT}`;
@@ -90,12 +98,14 @@ test("a hosted round of Maths Tricks puts no hand, answer or name in plain text 
   const capture = emptyCapture();
   const perKid: Capture[] = [emptyCapture(), emptyCapture()];
   const host = await device(browser, "/", (p) => record(p, capture));
-  const { code } = await host.page.evaluate(() => window.gsrRooms.host());
+  const { code, link } = await host.page.evaluate(() => window.gsrRooms.host());
+  // One kid joins by the link and one by the typed code, so both key paths carry views.
   const kids = [
-    await device(browser, "/", (p) => (record(p, capture), record(p, perKid[0] as Capture))),
+    await device(browser, link, (p) => (record(p, capture), record(p, perKid[0] as Capture))),
     await device(browser, "/", (p) => (record(p, capture), record(p, perKid[1] as Capture))),
   ];
-  for (const k of kids) await k.page.evaluate((c) => window.gsrRooms.join({ code: c }), code);
+  await (kids[0] as Device).page.evaluate(() => window.gsrRooms.joinFromFragment());
+  await (kids[1] as Device).page.evaluate((c) => window.gsrRooms.join({ code: c }), code);
   await expect
     .poll(() =>
       host.page.evaluate(() => Object.keys(window.gsrRooms.hostState()?.players ?? {}).length),
@@ -126,9 +136,27 @@ test("a hosted round of Maths Tricks puts no hand, answer or name in plain text 
   const secrets: Secrets = { words: names.filter(Boolean), origins: OWN_ORIGINS };
   expect(secrets.words).toHaveLength(2);
 
-  await playTable(host, kids, "tricks", nextAction, async () =>
-    (await Promise.all(kids.map(playerState))).every((s) => s?.phase === "results"),
-  );
+  // Throughout play, each kid's decoded view is exactly their own seat's view of the host's table and not the other's.
+  let exact = 0;
+  let foreign = 0;
+  await playTable(host, kids, "tricks", nextAction, async () => {
+    const states = await Promise.all(kids.map(playerState));
+    const live = (await hostState(host))?.round?.hosted?.tables[0] as
+      | { rev: number; state: TricksState }
+      | undefined;
+    if (live)
+      for (const me of states) {
+        const h = me?.round?.hosted;
+        if (!me?.id || !h?.view || h.rev !== live.rev) continue;
+        const own = JSON.stringify(tricks.view(live.state, me.id));
+        const other = states.find((o) => o?.id && o.id !== me.id)?.id as string;
+        if (JSON.stringify(h.view) === own) exact++;
+        if (JSON.stringify(h.view) === JSON.stringify(tricks.view(live.state, other))) foreign++;
+      }
+    return states.every((s) => s?.phase === "results");
+  });
+  expect(exact).toBeGreaterThan(5);
+  expect(foreign).toBe(0);
 
   const frames = capture.sockets.flatMap((s) => s.frames);
   expect(frames.length).toBeGreaterThan(100);

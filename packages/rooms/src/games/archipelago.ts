@@ -1,12 +1,15 @@
 import {
   type ArchipelagoAction,
+  type ArchipelagoCard,
   type ArchipelagoState,
   actArchipelago,
+  type FixedRiskCard,
   initArchipelago,
   nextArchipelago,
+  rngFromString,
 } from "@getsmartr/core";
 import * as z from "zod/mini";
-import { answerValue, hideQuestion } from "./common.ts";
+import { answerValue, hideQuestion, wantsPrinted } from "./common.ts";
 import type { GameDriver } from "./driver.ts";
 
 const schema = z.discriminatedUnion("kind", [
@@ -16,12 +19,30 @@ const schema = z.discriminatedUnion("kind", [
 
 export const FINISH_SQUARE = 60;
 
+/**
+ * Every printed ordinary and challenge card, in an order the seed fixes: each kid's own in their own level mode, one
+ * shared order when everyone plays the same questions. The risk cards keep their printed order.
+ */
+function printedDeck(deck: unknown, seat: string, seed: string, mode: string) {
+  const all =
+    (deck as { cards: (ArchipelagoCard & { id: string })[]; riskCards: FixedRiskCard[] }) ?? {};
+  if (!Array.isArray(all.cards) || !Array.isArray(all.riskCards))
+    throw new RangeError("The printed deck is missing");
+  const rng = rngFromString(`${seed}|printed|${mode === "same-questions" ? "" : seat}`);
+  const challenge = (c: { id: string }) => /^[A-Z]C\d+$/.test(c.id);
+  return {
+    ordinary: rng.shuffle(all.cards.filter((c) => !challenge(c))),
+    challenge: rng.shuffle(all.cards.filter(challenge)),
+    riskCards: all.riskCards,
+  };
+}
+
 export const driver: GameDriver = {
   id: "archipelago",
   kind: "solo",
   seats: { min: 1, max: 1 },
   actionSchema: schema,
-  init: ({ seats, seed, catalog, skills, mode, levels }) => {
+  init: ({ seats, seed, catalog, skills, mode, levels, settings, deck }) => {
     const seat = seats[0];
     if (!seat) throw new RangeError("Archipelago needs one seat");
     return initArchipelago({
@@ -33,6 +54,7 @@ export const driver: GameDriver = {
       skillIds: skills,
       levels,
       learner: seat.learner,
+      ...(wantsPrinted(settings) ? { fixedDeck: printedDeck(deck, seat.id, seed, mode) } : {}),
     });
   },
   act: (state, _seat, action, elapsedMs) =>
@@ -65,13 +87,17 @@ export const driver: GameDriver = {
           : step,
     };
   },
-  result(state) {
+  result(state, _seat, observed) {
     const s = state as ArchipelagoState;
     const done = s.square >= FINISH_SQUARE;
+    // The host's own clock decides who arrived first; the sum of each move's time cannot, as every move rounds up to 300 ms.
     return {
       score: s.square,
       unit: "squares",
-      tiebreak: done ? { value: Math.round(s.elapsedMs), order: "lower" } : null,
+      tiebreak:
+        done && observed?.finishMs != null
+          ? { value: Math.round(observed.finishMs), order: "lower" }
+          : null,
       right: s.right,
       wrong: s.wrong,
       finished: done,

@@ -410,3 +410,35 @@ describe("player: a round", () => {
     expect(k.state.round?.question).toBeNull();
   });
 });
+
+describe("player: coming back to a hosted round", () => {
+  const hostedStart = start({
+    gameId: "tricks",
+    tables: [{ id: "T1", seats: ["p1", "p2"] }],
+    startAt: 0,
+  });
+  const view = (rev: number, ack: number, n: number): HostMsg => ({
+    type: "view",
+    roundId: 1,
+    tableId: "T1",
+    rev,
+    ack,
+    view: { n },
+  });
+
+  it("takes the next view whatever its numbers and forgets a move that never arrived", () => {
+    const k = inLobby();
+    k.host(hostedStart, 0);
+    k.send({ type: "tick", now: 1 });
+    k.host(view(5, 0, 1));
+    k.send({ type: "act", action: { type: "pass" }, now: 2 });
+    expect(k.state.round?.hosted?.seq).toBe(1);
+    // The host reloaded and lost that move, so its next numbers are lower.
+    k.host(hostedStart, 2);
+    k.host(view(3, 0, 2));
+    expect(k.state.round?.hosted?.view).toEqual({ n: 2 });
+    expect(k.state.round?.hosted?.seq).toBe(0);
+    k.host(view(2, 0, 3));
+    expect(k.state.round?.hosted?.view).toEqual({ n: 2 });
+  });
+});

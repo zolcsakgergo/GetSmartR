@@ -16,9 +16,9 @@ The host picks, per round, a minigame, the skills, and the mode:
 - `own-level`: every kid gets questions at their own level (the seed is mixed with the kid's id).
 - `same-questions`: everyone gets the same questions at levels the host chooses.
 
-Every browser builds questions from the round's seed. The host rebuilds each kid's game from their answers, clamps the reported time to between 300 ms and the time since the host last heard from that kid plus their round trip (at most 2 s of credit), and alone awards points. The board goes out at most once a second; the final results go to everyone at the end. Ties share a rank.
+In the older minigames every browser builds questions from the round's seed. The host rebuilds each kid's game from their answers, clamps the reported time to between 300 ms and the time since the host last heard from that kid plus their round trip (at most 2 s of credit), and alone awards points. The board goes out at most once a second; the final results go to everyone at the end. Ties share a rank.
 
-A kid who reloads their tab mid-round takes their seat back with their token and keeps their points, but sits out the rest of that round; the host keeps its own record of what they had answered.
+In the older minigames a kid who reloads their tab mid-round takes their seat back with their token and keeps their points, but sits out the rest of that round. In a table game the seat is held for 2 minutes and the kid picks up the table's current view.
 
 ## Brain Arenas games on tables
 
@@ -28,8 +28,10 @@ Five games run on the host rather than in each kid's browser: Maths Fortune, Arc
 - A kid's move is `action{roundId, tableId, seq, action}`. The host checks the action against that game's Zod schema, judges it, and answers with `view{roundId, tableId, rev, ack, view}` sealed under that kid's key alone. A view holds the kid's own hand and the public table, never an answer or another kid's hand. `seq` counts a kid's moves; `ack` is the last one the host applied, so a lost move is sent again.
 - The host times every move itself. A seat the table waits on is passed by the host when its turn timer ends (`settings.turnMs`, 60 seconds by default). A seat whose connection dropped is held for 2 minutes, then passed.
 - `roundStart` carries `tables` and `settings`. Board rows carry `unit` (points, tokens, squares, missions or cards) and `tiebreak`, and a result row carries `tableId`, `tableRank` and `placement`. A table ranks its own seats by score, then tiebreak. Across a room's rounds the host adds either each game's scores (`scores`) or placement points, one per seat beaten plus one (`placement`).
+- Question source is the host's choice per round: generated questions by default, or a printed pack (`settings.source: "printed"`, `settings.pack`; Detectives also takes `settings.mission` and `settings.hostCheck`). Printed decks are fetched only when chosen. In Detectives with `hostCheck` on, a solved mission waits for the host's approval, which no kid can send.
+- An expired turn is passed before any later move is read. A kid who is back inside the hold gets a fresh turn clock; one who was never away, or whose hold ran out, keeps theirs. After a host reload every seat is held for 2 minutes.
 - A host that reloads rebuilds each table from the seed, the seating and the log of accepted moves.
-- Each game is its own code chunk, loaded when the first round of it starts; `pnpm size` fails if a game has no chunk of its own or if the built page is over 50 KB gzipped.
+- Each game is its own code chunk, loaded when the first round of it starts; `pnpm size` fails if a game has no chunk of its own, if a game's code is part of the first page load, or if the built code (printed decks, which are content, counted apart) is over 50 KB gzipped.
 
 ## Protocol v2
 

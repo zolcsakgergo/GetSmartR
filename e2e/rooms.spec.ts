@@ -225,14 +225,15 @@ test("kids can reroll a generated name in either language, and a typed name or a
   );
   expect(typedPhase).toBe("ended");
 
-  // A link with the wrong key counts as a typed code: every kid has a key of their own, so the host's admission
-  // decides, and until it does the kid sees nothing of the room.
+  // A link with the wrong key opens nothing: the host never sees a knock from it, whatever it admits.
   const wrongKey = link.replace(/\/[^/]+$/, "/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
   const intruder = await device(browser, wrongKey);
   await intruder.page.evaluate(() => window.gsrRooms.joinFromFragment().catch(() => null));
   await intruder.page.waitForTimeout(1500);
-  await expect.poll(async () => (await playerState(intruder))?.phase).toBe("waiting");
-  expect((await playerState(intruder))?.lobby).toEqual([]);
+  await host.page.evaluate(() => window.gsrRooms.admitAll());
+  await intruder.page.waitForTimeout(500);
+  expect(Object.keys((await hostState(host))?.players ?? {})).toHaveLength(2);
+  expect((await playerState(intruder))?.phase).not.toBe("lobby");
 
   // An unknown room code is refused outright.
   const nowhere = await device(browser);

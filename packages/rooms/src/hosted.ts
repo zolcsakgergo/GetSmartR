@@ -41,6 +41,8 @@ export interface TableRun {
   shownAt: Record<string, number>;
   log: HostedAction[];
   done: boolean;
+  /** The host's own offset from the round's start to the move that finished the table, or null while it plays. */
+  finishMs: number | null;
 }
 
 export interface HostedRun {
@@ -58,6 +60,8 @@ export const TABLE_IDS = (i: number): string => `t${i + 1}`;
 
 export interface Games {
   games?: Partial<Record<HostedGameId, GameDriver>>;
+  /** Printed decks fetched for rounds that use them. */
+  decks?: Partial<Record<HostedGameId, unknown>>;
 }
 
 export const driverOf = (ctx: Games, id: string): GameDriver => {
@@ -124,7 +128,7 @@ function seatInfo(catalog: Catalog, id: string, levels: Levels) {
 }
 
 export function initTable(
-  catalog: Catalog,
+  ctx: Games & { catalog: Catalog },
   config: RoundConfig,
   seed: string,
   levels: Levels,
@@ -133,19 +137,23 @@ export function initTable(
   id: string,
   seats: string[],
 ): unknown {
+  const settings = config.settings ?? {};
   return driver.init({
-    seats: seats.map((s) => seatInfo(catalog, s, seatLevels[s] ?? {})),
+    seats: seats.map((s) => seatInfo(ctx.catalog, s, seatLevels[s] ?? {})),
     seed: driver.kind === "solo" ? seed : `${seed}|${id}`,
-    catalog,
+    catalog: ctx.catalog,
     skills: config.skills,
     mode: config.mode,
     levels,
-    settings: config.settings ?? {},
+    settings,
+    ...(settings.source === "printed" && isHosted(config.gameId)
+      ? { deck: ctx.decks?.[config.gameId] }
+      : {}),
   });
 }
 
 export function buildHosted(
-  catalog: Catalog,
+  ctx: Games & { catalog: Catalog },
   config: RoundConfig,
   seed: string,
   levels: Levels,
@@ -163,12 +171,13 @@ export function buildHosted(
       return {
         id,
         seats,
-        state: initTable(catalog, config, seed, levels, seatLevels, driver, id, seats),
+        state: initTable(ctx, config, seed, levels, seatLevels, driver, id, seats),
         rev: 0,
         deadlines: {},
         shownAt: {},
         log: [],
         done: false,
+        finishMs: null,
       };
     }),
     turnMs: resolveSettings(config.settings).turnMs,
@@ -268,6 +277,8 @@ function applyToTable(
       shownAt: Object.fromEntries(table.seats.map((id) => [id, now])),
       log: [...table.log, { seat, action, elapsedMs: elapsed }],
       done: driver.finished(after),
+      finishMs:
+        table.finishMs ?? (driver.finished(after) ? Math.max(0, now - round.startAt) : null),
     },
   };
 }
@@ -283,6 +294,22 @@ function withTable(round: RoundRun, table: TableRun): RoundRun {
 
 /** A kid's move: refused unless the table, the numbering and the action's shape are right, then judged by the game. */
 export function hostedAction(
+  ctx: Games,
+  entry: HostState,
+  entryRound: RoundRun,
+  p: HostPlayer,
+  msg: ActionMsg,
+  now: number,
+): Step {
+  // A turn that has already run out is passed first, so a late move never beats the timer that expired before it.
+  const late = hostedTimers(ctx, entry, entryRound, now);
+  const s = late?.state ?? entry;
+  const round = s.round as RoundRun;
+  const step = acceptAction(ctx, s, round, p, msg, now);
+  return late ? { state: step.state, effects: [...late.effects, ...step.effects] } : step;
+}
+
+function acceptAction(
   ctx: Games,
   s: HostState,
   round: RoundRun,
@@ -305,6 +332,25 @@ export function hostedAction(
     return { state, effects: viewEffects(ctx, state, base, table, p.id) };
   }
   const next = withTable(base, result.table);
+  const state = { ...s, round: next };
+  return { state, effects: [...viewEffects(ctx, state, next, result.table), { type: "persist" }] };
+}
+
+/** The host's own move for a seat, such as approving a Detectives mission; no kid can send it. */
+export function hostedHostAction(
+  ctx: Games,
+  s: HostState,
+  round: RoundRun,
+  id: string,
+  now: number,
+): Step {
+  const driver = driverOf(ctx, round.config.gameId);
+  const hosted = round.hosted as HostedRun;
+  const table = hosted.tables.find((t) => t.seats.includes(id));
+  if (!driver.hostAction || !table || table.done) return { state: s, effects: [] };
+  const result = applyToTable(ctx, round, table, id, driver.hostAction, now);
+  if (!result.changed) return { state: s, effects: [] };
+  const next = withTable(round, result.table);
   const state = { ...s, round: next };
   return { state, effects: [...viewEffects(ctx, state, next, result.table), { type: "persist" }] };
 }
@@ -350,12 +396,16 @@ export function noteAway(round: RoundRun, id: string, now: number): RoundRun {
   return { ...round, hosted: { ...hosted, away: { ...hosted.away, [id]: now } } };
 }
 
-/** A kid is back inside the hold: their turn clock starts again. */
+/** A kid is back inside the hold: their turn clock starts again. A kid who was never away, or whose hold ran out, keeps the clock they have. */
 export function noteBack(ctx: Games, round: RoundRun, id: string, now: number): RoundRun {
   const hosted = round.hosted as HostedRun;
   const driver = driverOf(ctx, round.config.gameId);
+  const since = hosted.away[id];
+  if (since === undefined) return round;
+  const inHold = now < since + SEAT_HOLD_MS;
   const { [id]: _was, ...away } = hosted.away;
   const tables = hosted.tables.map((t) =>
+    inHold &&
     driver.kind === "table" &&
     driver.waiting &&
     t.seats.includes(id) &&
