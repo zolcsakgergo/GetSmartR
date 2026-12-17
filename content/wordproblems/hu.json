@@ -1,0 +1,18 @@
+{
+  "add": [
+    "Misinek {a} almája van. Szed még {b} almát. Hány almája van most?",
+    "{a} madár ül a fán, és még {b} odarepül. Hány madár van a fán?"
+  ],
+  "sub": [
+    "Bencének {a} matricája van. Elajándékoz belőle {b} darabot. Hány matricája marad?",
+    "{a} keksz van a tányéron. A gyerekek megesznek {b} darabot. Hány marad?"
+  ],
+  "mul": [
+    "{a} dobozban van ceruza, mindegyikben {b} darab. Hány ceruza van összesen?",
+    "Minden asztalnál {a} szék áll. Hány szék van {b} asztalnál?"
+  ],
+  "div": [
+    "{a} cukorkát egyenlően elosztunk {b} gyerek között. Hány cukorka jut egy gyereknek?",
+    "{a} tojást dobozokba csomagolunk, dobozonként {b} darabot. Hány doboz telik meg?"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "add": [
+    "Mia has {a} apples. She picks {b} more. How many apples does she have now?",
+    "There are {a} birds on a tree and {b} more fly in. How many birds are there?"
+  ],
+  "sub": [
+    "Ben has {a} stickers and gives {b} away. How many stickers are left?",
+    "There are {a} cookies on a plate. The children eat {b}. How many are left?"
+  ],
+  "mul": [
+    "There are {a} boxes with {b} pencils in each. How many pencils are there?",
+    "Each table has {a} chairs. How many chairs are at {b} tables?"
+  ],
+  "div": [
+    "{a} sweets are shared equally between {b} children. How many does each child get?",
+    "{a} eggs are packed into boxes of {b}. How many boxes are filled?"
+  ]
+}

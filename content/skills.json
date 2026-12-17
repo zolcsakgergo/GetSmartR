@@ -1,0 +1,480 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "id": "compare.to1000",
+      "gen": "compare",
+      "grades": [1, 2],
+      "prerequisites": [],
+      "levels": [
+        {
+          "beta": -2.5,
+          "limitMs": 10000,
+          "params": {
+            "max": 20,
+            "allowEqual": false
+          }
+        },
+        {
+          "beta": -1.5,
+          "limitMs": 10000,
+          "params": {
+            "max": 100,
+            "allowEqual": true
+          }
+        },
+        {
+          "beta": -0.5,
+          "limitMs": 12000,
+          "params": {
+            "max": 1000,
+            "allowEqual": true,
+            "closeBy": 50
+          }
+        },
+        {
+          "beta": 0.5,
+          "limitMs": 12000,
+          "params": {
+            "max": 1000,
+            "allowEqual": true,
+            "closeBy": 10
+          }
+        }
+      ],
+      "warmup": true
+    },
+    {
+      "id": "add.within10",
+      "gen": "add",
+      "grades": [1],
+      "prerequisites": [],
+      "levels": [
+        {
+          "beta": -3,
+          "limitMs": 10000,
+          "params": {
+            "sumMax": 6,
+            "carry": "any"
+          }
+        },
+        {
+          "beta": -2.2,
+          "limitMs": 10000,
+          "params": {
+            "sumMax": 10,
+            "carry": "any"
+          }
+        }
+      ],
+      "warmup": true
+    },
+    {
+      "id": "sub.within10",
+      "gen": "sub",
+      "grades": [1],
+      "prerequisites": [],
+      "levels": [
+        {
+          "beta": -3,
+          "limitMs": 10000,
+          "params": {
+            "max": 6,
+            "borrow": "any"
+          }
+        },
+        {
+          "beta": -2.2,
+          "limitMs": 10000,
+          "params": {
+            "max": 10,
+            "borrow": "any"
+          }
+        }
+      ],
+      "warmup": true
+    },
+    {
+      "id": "add.within20.nocarry",
+      "gen": "add",
+      "grades": [1],
+      "prerequisites": ["add.within10"],
+      "levels": [
+        {
+          "beta": -1.5,
+          "limitMs": 12000,
+          "params": {
+            "sumMax": 15,
+            "carry": "forbidden"
+          }
+        },
+        {
+          "beta": -0.7,
+          "limitMs": 12000,
+          "params": {
+            "sumMax": 20,
+            "carry": "forbidden"
+          }
+        }
+      ]
+    },
+    {
+      "id": "add.within20.carry",
+      "gen": "add",
+      "grades": [1, 2],
+      "prerequisites": ["add.within20.nocarry"],
+      "levels": [
+        {
+          "beta": 0.0,
+          "limitMs": 15000,
+          "params": {
+            "sumMax": 14,
+            "carry": "required"
+          }
+        },
+        {
+          "beta": 0.8,
+          "limitMs": 15000,
+          "params": {
+            "sumMax": 18,
+            "carry": "required"
+          }
+        },
+        {
+          "beta": 1.5,
+          "limitMs": 15000,
+          "params": {
+            "sumMax": 20,
+            "carry": "required"
+          }
+        }
+      ]
+    },
+    {
+      "id": "add.within100.nocarry",
+      "gen": "add",
+      "grades": [2],
+      "prerequisites": ["add.within20.carry"],
+      "levels": [
+        {
+          "beta": 0.2,
+          "limitMs": 15000,
+          "params": {
+            "sumMax": 50,
+            "carry": "forbidden"
+          }
+        },
+        {
+          "beta": 1.0,
+          "limitMs": 15000,
+          "params": {
+            "sumMax": 100,
+            "carry": "forbidden"
+          }
+        },
+        {
+          "beta": 1.8,
+          "limitMs": 15000,
+          "params": {
+            "sumMax": 100,
+            "carry": "forbidden",
+            "minOperand": 11
+          }
+        }
+      ]
+    },
+    {
+      "id": "add.within100.carry",
+      "gen": "add",
+      "grades": [2, 3],
+      "prerequisites": ["add.within100.nocarry"],
+      "levels": [
+        {
+          "beta": 1.2,
+          "limitMs": 20000,
+          "params": {
+            "sumMax": 60,
+            "carry": "required"
+          }
+        },
+        {
+          "beta": 2.0,
+          "limitMs": 20000,
+          "params": {
+            "sumMax": 100,
+            "carry": "required"
+          }
+        },
+        {
+          "beta": 2.8,
+          "limitMs": 20000,
+          "params": {
+            "sumMax": 100,
+            "carry": "required",
+            "minOperand": 11
+          }
+        }
+      ]
+    },
+    {
+      "id": "sub.within20.noborrow",
+      "gen": "sub",
+      "grades": [1],
+      "prerequisites": ["sub.within10"],
+      "levels": [
+        {
+          "beta": -1.5,
+          "limitMs": 12000,
+          "params": {
+            "max": 15,
+            "borrow": "forbidden"
+          }
+        },
+        {
+          "beta": -0.7,
+          "limitMs": 12000,
+          "params": {
+            "max": 20,
+            "borrow": "forbidden"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sub.within20.borrow",
+      "gen": "sub",
+      "grades": [1, 2],
+      "prerequisites": ["sub.within20.noborrow"],
+      "levels": [
+        {
+          "beta": 0.0,
+          "limitMs": 15000,
+          "params": {
+            "max": 14,
+            "borrow": "required"
+          }
+        },
+        {
+          "beta": 0.8,
+          "limitMs": 15000,
+          "params": {
+            "max": 18,
+            "borrow": "required"
+          }
+        },
+        {
+          "beta": 1.5,
+          "limitMs": 15000,
+          "params": {
+            "max": 20,
+            "borrow": "required"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sub.within100.noborrow",
+      "gen": "sub",
+      "grades": [2],
+      "prerequisites": ["sub.within20.borrow"],
+      "levels": [
+        {
+          "beta": 0.2,
+          "limitMs": 15000,
+          "params": {
+            "max": 50,
+            "borrow": "forbidden"
+          }
+        },
+        {
+          "beta": 1.0,
+          "limitMs": 15000,
+          "params": {
+            "max": 100,
+            "borrow": "forbidden"
+          }
+        },
+        {
+          "beta": 1.8,
+          "limitMs": 15000,
+          "params": {
+            "max": 100,
+            "borrow": "forbidden",
+            "minOperand": 11
+          }
+        }
+      ]
+    },
+    {
+      "id": "sub.within100.borrow",
+      "gen": "sub",
+      "grades": [2, 3],
+      "prerequisites": ["sub.within100.noborrow"],
+      "levels": [
+        {
+          "beta": 1.2,
+          "limitMs": 20000,
+          "params": {
+            "max": 60,
+            "borrow": "required"
+          }
+        },
+        {
+          "beta": 2.0,
+          "limitMs": 20000,
+          "params": {
+            "max": 100,
+            "borrow": "required"
+          }
+        },
+        {
+          "beta": 2.8,
+          "limitMs": 20000,
+          "params": {
+            "max": 100,
+            "borrow": "required",
+            "minOperand": 11
+          }
+        }
+      ]
+    },
+    {
+      "id": "times.tables2510",
+      "gen": "mul",
+      "grades": [2],
+      "prerequisites": ["add.within20.carry"],
+      "levels": [
+        {
+          "beta": -0.5,
+          "limitMs": 10000,
+          "params": {
+            "tables": [10],
+            "maxMultiplier": 10
+          }
+        },
+        {
+          "beta": 0.3,
+          "limitMs": 10000,
+          "params": {
+            "tables": [2, 10],
+            "maxMultiplier": 10
+          }
+        },
+        {
+          "beta": 1.0,
+          "limitMs": 10000,
+          "params": {
+            "tables": [2, 5, 10],
+            "maxMultiplier": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "times.allto10",
+      "gen": "mul",
+      "grades": [2, 3],
+      "prerequisites": ["times.tables2510"],
+      "levels": [
+        {
+          "beta": 1.5,
+          "limitMs": 12000,
+          "params": {
+            "tables": [3, 4],
+            "maxMultiplier": 10
+          }
+        },
+        {
+          "beta": 2.2,
+          "limitMs": 12000,
+          "params": {
+            "tables": [3, 4, 6, 7],
+            "maxMultiplier": 10
+          }
+        },
+        {
+          "beta": 3.0,
+          "limitMs": 12000,
+          "params": {
+            "tables": [2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "maxMultiplier": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "div.facts",
+      "gen": "div",
+      "grades": [3],
+      "prerequisites": ["times.allto10"],
+      "levels": [
+        {
+          "beta": 1.8,
+          "limitMs": 12000,
+          "params": {
+            "divisors": [2, 5, 10],
+            "maxQuotient": 10
+          }
+        },
+        {
+          "beta": 2.6,
+          "limitMs": 12000,
+          "params": {
+            "divisors": [2, 3, 4, 5, 10],
+            "maxQuotient": 10
+          }
+        },
+        {
+          "beta": 3.4,
+          "limitMs": 12000,
+          "params": {
+            "divisors": [2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "maxQuotient": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "missing.number",
+      "gen": "missing",
+      "grades": [1, 2],
+      "prerequisites": ["add.within10", "sub.within10"],
+      "levels": [
+        {
+          "beta": -2.0,
+          "limitMs": 12000,
+          "params": {
+            "max": 10,
+            "signs": ["+"]
+          }
+        },
+        {
+          "beta": -1.0,
+          "limitMs": 12000,
+          "params": {
+            "max": 20,
+            "signs": ["+", "-"]
+          }
+        },
+        {
+          "beta": 0.0,
+          "limitMs": 15000,
+          "params": {
+            "max": 20,
+            "signs": ["+", "-"],
+            "holes": ["left", "right"]
+          }
+        },
+        {
+          "beta": 1.0,
+          "limitMs": 15000,
+          "params": {
+            "max": 100,
+            "signs": ["+", "-"],
+            "holes": ["left", "right"]
+          }
+        }
+      ]
+    }
+  ]
+}
