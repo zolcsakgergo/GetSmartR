@@ -17,7 +17,7 @@ A maths game for children, built so that nothing about a child is stored on a se
 
 ```sh
 pnpm install
-pnpm check   # biome + tsc (strict) + vitest with fast-check + relay tests in workerd + bundle size + no foreign addresses in the build
+pnpm check   # biome + tsc (strict) + vitest with fast-check + relay tests in workerd + bundle size + no unapproved addresses in the build
 pnpm e2e     # Playwright: host and kids through the local Worker (pages + relay), plus the headers and privacy checks
 pnpm dev     # dev harness
 ```

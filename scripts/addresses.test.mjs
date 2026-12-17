@@ -44,6 +44,8 @@ describe("foreignAddresses", () => {
         "assets/app.js":
           'fetch("https://analytics.example.com/c"); new WebSocket("ws://localhost:8787/room"); fetch("HTTPS://CDN.EXAMPLE/a")',
         "assets/other.js": "import(`//cdn.example.net/m.js`); const r = '//localhost:8787/arena';",
+        "assets/spaced.html":
+          '<img src= //cdn.example.org/s.png><img srcset="/small 1x, //cdn.example.org/large 2x"><style>a{background:url( //fonts.example.net/p.png )}</style>',
         "assets/app.css": "a{background:url(//fonts.example.net/f.woff2)}",
       }),
     ).toEqual([
@@ -53,8 +55,18 @@ describe("foreignAddresses", () => {
       "assets/app.js ws://localhost:8787/room",
       "assets/other.js //cdn.example.net/m.js",
       "assets/other.js //localhost:8787/arena",
+      "assets/spaced.html //cdn.example.org/large",
+      "assets/spaced.html //cdn.example.org/s.png",
+      "assets/spaced.html //fonts.example.net/p.png",
       "index.html //cdn.example.org/a.png",
       "index.html //cdn.example.org/b.js",
+    ]);
+  });
+
+  it("reports forward-slash file names, subfolders included", () => {
+    expect(found({ "fonts/andika-OFL.txt": "http://scripts.sil.org/OFL" })).toEqual([]);
+    expect(found({ "sub/deep/a.js": 'f("https://x.example/")' })).toEqual([
+      "sub/deep/a.js https://x.example/",
     ]);
   });
 

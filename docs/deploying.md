@@ -12,18 +12,18 @@ Nothing in this repository deploys by itself. Connecting a Cloudflare account to
 - **Logs.** `observability` is disabled, at the top level and for Previews.
 - **Origins.** A socket opens from the page's own origin, plus any origin `ALLOWED_ORIGINS` lists (the local relay script lists the Vite dev server). `LOCAL_DEV` only skips jurisdiction pinning on a developer's machine; it never relaxes origins.
 - **Headers.** `pnpm build` writes `apps/web/dist/_headers` from `apps/web/headers.ts`: the Content Security Policy above, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, a `Permissions-Policy` denying camera, microphone and geolocation, and `X-Robots-Tag: noindex`. Header rules apply to static assets only, not to the Worker's own `/arena` responses, which are JSON or a WebSocket.
-- **Nothing foreign in the build.** `pnpm check` ends with `pnpm addresses`, which fails if any built file names an absolute address (`https://`, `wss://`, a protocol-relative `//host`).
+- **Nothing foreign in the build.** `pnpm check` ends with `pnpm addresses`, which fails if any built file names an absolute address (`https://`, `wss://`, a protocol-relative `//host`). The only exceptions, listed in `scripts/addresses.mjs`, are the reference links already inside the two font licence texts.
 
 ## Local check
 
-Two ways, which use the same port (8787) and so cannot run together:
+Two ways, which use the same port, 8787 by default, and so cannot run together:
 
 ```sh
 # By hand: build first, because Wrangler needs apps/web/dist to exist. Pages and relay together on http://localhost:8787.
 pnpm build
 pnpm --filter @getsmartr/relay dev
 
-# Automatic: builds, starts that same Worker itself (port 8787 must be free) and runs the browsers against it.
+# Automatic: builds, starts that same Worker itself (port 8787 must be free, or set `GSR_E2E_PORT` to another port) and runs the browsers against it.
 pnpm e2e
 ```
 
@@ -47,4 +47,4 @@ The first deploy applies migration `v1`. Never rename `RoomDO` or edit a migrati
 
 ## Go-live
 
-Until go-live every page says `noindex`. Going live is one build setting: set `GETSMARTR_GO_LIVE=1` for the production build only. It removes `X-Robots-Tag`; nothing else changes. Before flipping it, also decide the live address, review and publish a privacy notice. The text in `docs/rooms.md` is a draft, not publishable copy: it says nothing is left on any server, while Cloudflare records Durable Object IDs outside the EU, so its wording needs a decision before launch and check the Preview of the same commit.
+Until go-live every page says `noindex`. Going live is one build setting: set `GETSMARTR_GO_LIVE=1` for the production build only. It removes `X-Robots-Tag`; nothing else changes. Before flipping it, also decide the live address, review and publish a privacy notice, and check the Preview of the same commit. The text in `docs/rooms.md` is a draft, not publishable copy: it says nothing is left on any server, while Cloudflare records Durable Object IDs outside the EU, so its wording needs a decision before launch.

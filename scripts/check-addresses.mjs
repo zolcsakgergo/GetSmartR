@@ -9,8 +9,8 @@ if (!existsSync(dir)) {
 }
 const found = foreignAddresses(dir);
 if (found.length > 0) {
-  console.error("Built files name an address other than their own:");
+  console.error("Built files name an address that is not approved:");
   for (const { file, address } of found) console.error(`  ${file}: ${address}`);
   process.exit(1);
 }
-console.log("built files name no address but their own");
+console.log("built files name no unapproved address");
