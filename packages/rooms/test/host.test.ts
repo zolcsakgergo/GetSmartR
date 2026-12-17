@@ -511,6 +511,48 @@ describe("host: a round", () => {
     expect(r.state.round?.log.p1?.map((a) => a.elapsedMs)).toEqual([2000, 2000]);
   });
 
+  it("shows a Race's first finisher on top of the live board even with fewer points", () => {
+    const r = new Run();
+    r.lobby();
+    r.start({
+      gameId: "race",
+      skills: ["add.within10"],
+      mode: "own-level",
+      durationMs: 120_000,
+      target: 5,
+    });
+    const play = (slot: number, id: string, ms: number) => {
+      const g = r.state.round?.games[id] as never;
+      const step = minigames.race.next(g);
+      if (step.done) throw new Error("finished");
+      r.now += ms;
+      r.send({
+        type: "answer",
+        slot,
+        msg: {
+          type: "answer",
+          roundId: 1,
+          index: step.question.index,
+          value: correct(step.question.answer),
+          elapsedMs: ms,
+        },
+        now: r.now,
+      });
+    };
+    for (let i = 0; i < 5; i++) play(2, "p2", 8000);
+    for (let i = 0; i < 4; i++) play(1, "p1", 400);
+    const scores = r.state.round?.games;
+    expect((scores?.p1?.score ?? 0) > (scores?.p2?.score ?? 0)).toBe(true);
+    r.sent();
+    r.send({ type: "tick", now: r.now + 1000 });
+    const board = r.sent().find((e) => e.type === "send" && e.msg.type === "board");
+    if (board?.type !== "send" || board.msg.type !== "board") throw new Error("no board");
+    expect(board.msg.rows.map((x) => [x.id, x.rank])).toEqual([
+      ["p2", 1],
+      ["p1", 2],
+    ]);
+  });
+
   it("ignores a first answer that reaches the host after the round's deadline", () => {
     const r = new Run();
     r.lobby();

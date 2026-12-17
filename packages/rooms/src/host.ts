@@ -403,17 +403,24 @@ function applyAnswer(
 }
 
 function boardMsg(s: HostState, round: RoundRun): HostMsg {
-  return {
-    type: "board",
-    roundId: round.roundId,
-    rows: buildBoard(
-      round.participants.map((id) => {
-        const p = s.players[id] as HostPlayer;
-        const g = round.games[id] as GameState;
-        return { id, nickname: p.nickname, avatar: p.avatar, score: g.score, streak: g.streak };
-      }),
-    ),
-  };
+  const rows = buildBoard(
+    round.participants.map((id) => {
+      const p = s.players[id] as HostPlayer;
+      const g = round.games[id] as GameState;
+      return { id, nickname: p.nickname, avatar: p.avatar, score: g.score, streak: g.streak };
+    }),
+  );
+  // The live board and the results are one leaderboard, so a Race shows its finishers in finishing order too.
+  const ranks = new Map(
+    rankResults(
+      round,
+      rows.map((r) => ({ id: r.id, result: { score: r.score } })),
+    ).map((r) => [r.id, r.rank]),
+  );
+  const ranked = rows
+    .map((r) => ({ ...r, rank: ranks.get(r.id) as number }))
+    .sort((a, b) => a.rank - b.rank);
+  return { type: "board", roundId: round.roundId, rows: ranked };
 }
 
 /** Race to N is won by whoever reaches the target first; everyone else is ranked by points beneath them. */
