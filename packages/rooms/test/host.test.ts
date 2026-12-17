@@ -576,6 +576,51 @@ describe("host: a round", () => {
     expect(restored.round?.games.p1?.learner).toEqual(kidSide.learner);
   });
 
+  it("does not let a Race finisher who skipped the wrong-answer pause beat an honest one", () => {
+    const r = new Run();
+    r.lobby();
+    r.start({
+      gameId: "race",
+      skills: ["add.within10"],
+      mode: "own-level",
+      durationMs: 120_000,
+      target: 2,
+    });
+    const play = (slot: number, id: string, right: boolean, ms: number) => {
+      const step = minigames.race.next(r.state.round?.games[id] as never);
+      if (step.done) throw new Error("finished");
+      const v = correct(step.question.answer);
+      r.now += ms;
+      r.send({
+        type: "answer",
+        slot,
+        msg: {
+          type: "answer",
+          roundId: 1,
+          index: step.question.index,
+          value: right ? v : typeof v === "number" ? v + 1 : false,
+          elapsedMs: ms,
+        },
+        now: r.now,
+      });
+    };
+    // p1 guesses wrong and answers again at once, as a browser that ignores the 1.5 s pause would.
+    play(1, "p1", false, 400);
+    play(1, "p1", true, 400);
+    play(1, "p1", true, 400);
+    // p2 is honest and slower in real time, but has no pause to serve.
+    play(2, "p2", true, 400);
+    play(2, "p2", true, 400);
+    r.sent();
+    r.send({ type: "tick", now: r.now });
+    const end = r.sent().find((e) => e.type === "send" && e.msg.type === "roundEnd");
+    if (end?.type !== "send" || end.msg.type !== "roundEnd") throw new Error("no results");
+    expect(end.msg.results.map((x) => [x.id, x.rank])).toEqual([
+      ["p2", 1],
+      ["p1", 2],
+    ]);
+  });
+
   it("ignores a first answer that reaches the host after the round's deadline", () => {
     const r = new Run();
     r.lobby();

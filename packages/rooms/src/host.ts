@@ -89,7 +89,10 @@ export interface RoundRun {
   /** Every accepted answer, so a reload can replay them. */
   log: Record<string, LoggedAnswer[]>;
   lastAnswerAt: Record<string, number>;
-  /** When the host received the answer that reached a Race target; the earliest wins regardless of points. */
+  /**
+   * When a kid reached a Race target: the later of the answer's arrival and the round start plus the kid's game clock,
+   * which counts every wrong-answer pause, so skipping a pause in a modified browser gains no place. The earliest wins.
+   */
   finishedAt: Record<string, number>;
   dirty: boolean;
   lastBoardAt: number | null;
@@ -412,7 +415,9 @@ function applyAnswer(
     game.result(out.state).finished;
   return {
     ...round,
-    finishedAt: reachedTarget ? { ...round.finishedAt, [playerId]: arrivedAt } : round.finishedAt,
+    finishedAt: reachedTarget
+      ? { ...round.finishedAt, [playerId]: Math.max(arrivedAt, round.startAt + out.state.clockMs) }
+      : round.finishedAt,
     games: { ...round.games, [playerId]: out.state },
     log: {
       ...round.log,
