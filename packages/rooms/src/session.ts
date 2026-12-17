@@ -2,6 +2,7 @@ import { type Catalog, defaultCatalog, type Locale, newLearner } from "@getsmart
 import type { BrowserMemory } from "@getsmartr/memory";
 import { generateRoomCode, normalizeRoomCode, randomToken } from "./codes.ts";
 import {
+  currentLobby,
   type HostContext,
   type HostEffect,
   type HostEvent,
@@ -74,6 +75,8 @@ export interface HostOptions {
 }
 
 const PERSIST_GAP_MS = 300;
+/** Roster changes within this window go out as one roster, since every roster is sealed once per kid. */
+const LOBBY_COALESCE_MS = 150;
 
 export class HostSession {
   private state: HostState;
@@ -86,6 +89,8 @@ export class HostSession {
   private queue: Promise<void> = Promise.resolve();
   private readonly sentAt: number[] = [];
   private persistedAt = 0;
+  private lobbyTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastReactionAt = 0;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private closedLocally = false;
@@ -258,6 +263,8 @@ export class HostSession {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     if (this.persistTimer) this.persistNow();
+    if (this.lobbyTimer) clearTimeout(this.lobbyTimer);
+    this.lobbyTimer = null;
   }
 
   private enqueue(job: () => Promise<void>): Promise<void> {
@@ -311,33 +318,48 @@ export class HostSession {
         if (saved?.code === this.state.code && saved.hostToken === this.hostToken)
           this.opts.memory?.remove("hostSnapshot");
       });
-    } else if (effect.to === "all") {
-      const recipients = Object.values(this.state.players).filter(
-        (p) => p.admitted && p.slot !== null,
-      );
-      for (const recipient of recipients) {
-        const slot = recipient.slot as number;
-        let msg = effect.msg;
-        if (msg.type === "roundStart") {
-          const own = msg.playerLevels?.[recipient.id];
-          msg = { ...msg, playerLevels: own ? { [recipient.id]: own } : {} };
-        } else if (msg.type === "roundEnd") {
-          msg = {
-            ...msg,
-            results: msg.results.map((row) => {
-              if (row.id === recipient.id) return row;
-              const { levels: _private, ...publicRow } = row;
-              return publicRow;
-            }),
-          };
-        }
-        void this.enqueue(async () => {
-          const current = this.state.players[recipient.id];
-          if (current?.admitted && current.slot === slot) await this.sendTo(slot, msg);
-        });
+    } else if (effect.to === "all" && effect.msg.type === "lobby") {
+      this.lobbyTimer ??= setTimeout(() => {
+        this.lobbyTimer = null;
+        if (this.state.phase !== "closed") this.fanOut(currentLobby(this.state));
+      }, LOBBY_COALESCE_MS);
+    } else if (effect.to === "all" && effect.msg.type === "reaction") {
+      const now = Date.now();
+      if (now - this.lastReactionAt >= 1000) {
+        this.lastReactionAt = now;
+        this.fanOut(effect.msg);
       }
+    } else if (effect.to === "all") {
+      this.fanOut(effect.msg);
     } else {
       void this.enqueue(() => this.sendTo(effect.to as number, effect.msg));
+    }
+  }
+
+  private fanOut(message: HostMsg): void {
+    const recipients = Object.values(this.state.players).filter(
+      (p) => p.admitted && p.slot !== null,
+    );
+    for (const recipient of recipients) {
+      const slot = recipient.slot as number;
+      let msg = message;
+      if (msg.type === "roundStart") {
+        const own = msg.playerLevels?.[recipient.id];
+        msg = { ...msg, playerLevels: own ? { [recipient.id]: own } : {} };
+      } else if (msg.type === "roundEnd") {
+        msg = {
+          ...msg,
+          results: msg.results.map((row) => {
+            if (row.id === recipient.id) return row;
+            const { levels: _private, ...publicRow } = row;
+            return publicRow;
+          }),
+        };
+      }
+      void this.enqueue(async () => {
+        const current = this.state.players[recipient.id];
+        if (current?.admitted && current.slot === slot) await this.sendTo(slot, msg);
+      });
     }
   }
 

@@ -437,6 +437,7 @@ describe("a full class of forty", () => {
       ),
     );
     await until(() => Object.keys(host.current.players).length === 40, 15_000);
+    const admittedAt = Date.now();
     host.admitAll();
     await until(() => kids.every((k) => k.current.phase === "lobby"), 30_000);
     expect(kids.some((k) => k.current.phase === "ended")).toBe(false);
@@ -444,6 +445,17 @@ describe("a full class of forty", () => {
       ...hostFrames.map((t) => hostFrames.filter((u) => u >= t && u < t + 1000).length),
     );
     expect(busiest).toBeLessThanOrEqual(100);
+    expect(Date.now() - admittedAt).toBeLessThan(6000);
+
+    await new Promise((r) => setTimeout(r, 1200));
+    const quietFrom = hostFrames.length;
+    await new Promise((r) => setTimeout(r, 1500));
+    const quiet = hostFrames.length - quietFrom;
+    const before = hostFrames.length;
+    for (const k of kids) k.react("clap");
+    await new Promise((r) => setTimeout(r, 1500));
+    // Forty kids clapping at once reach everyone as one reaction, not forty.
+    expect(hostFrames.length - before - quiet).toBeLessThanOrEqual(45);
     await host.endRoom();
   }, 60_000);
 });

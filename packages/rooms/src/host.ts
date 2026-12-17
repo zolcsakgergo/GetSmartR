@@ -160,7 +160,7 @@ const same = (state: HostState): Step => ({ state, effects: [] });
 export const admittedPlayers = (s: HostState): HostPlayer[] =>
   Object.values(s.players).filter((p) => p.admitted);
 
-function lobbyMsg(s: HostState): HostMsg {
+export function currentLobby(s: HostState): HostMsg {
   return {
     type: "lobby",
     players: admittedPlayers(s).map(({ id, nickname, avatar }) => ({ id, nickname, avatar })),
@@ -207,7 +207,7 @@ function admit(s: HostState, id: string, now: number): Step {
   const next = withPlayer(s, { ...p, admitted: true });
   const effects: HostEffect[] = [];
   if (p.slot !== null) effects.push(welcome(p, now));
-  effects.push({ type: "send", to: "all", msg: lobbyMsg(next) }, { type: "persist" });
+  effects.push({ type: "send", to: "all", msg: currentLobby(next) }, { type: "persist" });
   return { state: next, effects };
 }
 
@@ -232,7 +232,7 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
     const back = { ...known, slot };
     const next = withPlayer(s, back);
     const effects: HostEffect[] = back.admitted
-      ? [welcome(back, now), { type: "send", to: "all", msg: lobbyMsg(next) }]
+      ? [welcome(back, now), { type: "send", to: "all", msg: currentLobby(next) }]
       : [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }];
     return { state: next, effects };
   }
@@ -525,7 +525,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       const effects: HostEffect[] = [];
       if (p.slot !== null)
         effects.push({ type: "send", to: p.slot, msg: { type: "denied", reason: "declined" } });
-      if (p.admitted) effects.push({ type: "send", to: "all", msg: lobbyMsg(next) });
+      if (p.admitted) effects.push({ type: "send", to: "all", msg: currentLobby(next) });
       effects.push({ type: "persist" });
       return { state: next, effects };
     }
@@ -533,7 +533,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       const next = { ...s, locked: e.locked };
       return {
         state: next,
-        effects: [{ type: "send", to: "all", msg: lobbyMsg(next) }, { type: "persist" }],
+        effects: [{ type: "send", to: "all", msg: currentLobby(next) }, { type: "persist" }],
       };
     }
     case "setAutoAdmit":
@@ -588,7 +588,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       const next = withPlayer(s, { ...p, slot: null });
       return {
         state: next,
-        effects: [{ type: "send", to: "all", msg: lobbyMsg(next) }, { type: "persist" }],
+        effects: [{ type: "send", to: "all", msg: currentLobby(next) }, { type: "persist" }],
       };
     }
     case "tick": {
@@ -615,7 +615,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       if (s.phase !== "results") return same(s);
       return {
         state: { ...s, phase: "lobby" },
-        effects: [{ type: "send", to: "all", msg: lobbyMsg(s) }, { type: "persist" }],
+        effects: [{ type: "send", to: "all", msg: currentLobby(s) }, { type: "persist" }],
       };
     case "close":
       return {
