@@ -15,9 +15,6 @@ import {
 } from "../src/index.ts";
 import { correct } from "./helpers.ts";
 
-// Intent: GETS-2 spec "Host state machine as a pure reducer: lobby, countdown, round, round results, back to lobby,
-// closed", "host-authoritative scoring", "clamps it between 300 ms and its own observed gap plus round trip",
-// "leaderboard at most once a second; ties share a rank", and the captain's "host picks the dynamic for each round".
 const ctx = { catalog: defaultCatalog };
 const hello = (nickname: string, token: string, extra: Partial<HelloMsg> = {}): HelloMsg => ({
   type: "hello",
@@ -88,6 +85,24 @@ class Run {
     });
   }
 }
+
+describe("host: removing a player", () => {
+  it("keeps the remaining player in a round after another is removed", () => {
+    const r = new Run();
+    r.lobby();
+    r.start();
+    r.send({ type: "decline", id: "p1" });
+    expect(r.state.round?.participants).toEqual(["p2"]);
+    expect(r.state.round?.games.p1).toBeUndefined();
+    expect(r.state.round?.log.p1).toBeUndefined();
+    r.play(2, "p2", true, 500);
+    r.send({ type: "tick", now: r.now });
+    expect(r.state.round?.games.p2?.score).toBeGreaterThan(0);
+    expect(restoreHost(snapshotHost(r.state), ctx).round?.participants).toEqual(["p2"]);
+    r.send({ type: "tick", now: r.now + 20_000 });
+    expect(r.state.lastResults?.results.map((p) => p.id)).toEqual(["p2"]);
+  });
+});
 
 describe("host: joining", () => {
   it("lets a generated name knock, keeps it out of the lobby until admitted, then welcomes it", () => {

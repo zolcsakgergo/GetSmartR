@@ -2,9 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Port } from "../src/hub.ts";
 import { RoomHub } from "../src/hub.ts";
 
-// Intent: GETS-2 spec "Relay: ... routes opaque frames by connection slot, allows 41 sockets, 20 frames a second per
-// socket, closes the room 2 minutes after the host leaves and after 3 hours in any case". The Durable Object runs
-// this class; services/relay tests run it again inside workerd.
 class FakePort implements Port {
   got: Record<string, unknown>[] = [];
   closedWith: { code: number; reason: string } | null = null;

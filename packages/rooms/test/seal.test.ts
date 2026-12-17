@@ -14,8 +14,6 @@ import {
   seal,
 } from "../src/index.ts";
 
-// Intent: GETS-2 spec "Sealing round trips; tampered frames rejected" and "fresh 96-bit IV, routing fields as
-// associated data, per-sender counter against replays".
 const route = { to: 0, from: 3, k: "r" } as const;
 
 describe("sealing", () => {

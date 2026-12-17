@@ -2,7 +2,6 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { PROTOCOL_VERSION, parseHostMsg, parsePlayerMsg } from "../src/index.ts";
 
-// Intent: GETS-2 spec "Protocol v1, checked with Zod after unsealing" and its message lists.
 const hello = {
   type: "hello",
   protocol: PROTOCOL_VERSION,

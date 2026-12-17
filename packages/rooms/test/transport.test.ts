@@ -10,7 +10,6 @@ import {
 } from "../src/index.ts";
 import { until } from "./helpers.ts";
 
-// Intent: GETS-2 spec "One transport interface with three implementations: relay, in-memory, BroadcastChannel".
 async function exchange(connector: ReturnType<MemoryNetwork["connector"]>, code: string) {
   const host = await connector.claim(code, "token-token-token-1", "pub");
   const kid = await connector.join(code);

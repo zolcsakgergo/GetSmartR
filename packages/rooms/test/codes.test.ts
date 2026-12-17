@@ -9,7 +9,6 @@ import {
   randomBelow,
 } from "../src/index.ts";
 
-// Intent: GETS-2 spec "Room codes: 6 characters without look-alikes (no 0, O, 1, I, L), about 480 million codes".
 describe("room codes", () => {
   it("has 28 symbols, none of them a look-alike, so six of them make about 480 million codes", () => {
     expect(CODE_ALPHABET).toHaveLength(28);

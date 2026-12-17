@@ -464,7 +464,21 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       const p = s.players[e.id];
       if (!p) return same(s);
       const { [e.id]: _gone, ...rest } = s.players;
-      const next = { ...s, players: rest };
+      let round = s.round;
+      if (round) {
+        const { [e.id]: _game, ...games } = round.games;
+        const { [e.id]: _log, ...log } = round.log;
+        const { [e.id]: _last, ...lastAnswerAt } = round.lastAnswerAt;
+        round = {
+          ...round,
+          participants: round.participants.filter((id) => id !== e.id),
+          games,
+          log,
+          lastAnswerAt,
+          dirty: true,
+        };
+      }
+      const next = { ...s, players: rest, round };
       const effects: HostEffect[] = [];
       if (p.slot !== null)
         effects.push({ type: "send", to: p.slot, msg: { type: "denied", reason: "declined" } });

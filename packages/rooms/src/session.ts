@@ -379,6 +379,8 @@ export class PlayerSession {
     if (!code) throw new ConnectError("no-room");
     const memory = opts.memory;
     const locale = opts.locale ?? "en";
+    const savedToken = memory?.get("rejoinToken");
+    const [savedCode, token] = typeof savedToken === "string" ? savedToken.split(".") : [];
     const identity = {
       nickname:
         opts.identity?.nickname ??
@@ -386,7 +388,7 @@ export class PlayerSession {
         generateName(locale),
       avatar:
         opts.identity?.avatar ?? (memory?.get("avatar") as string | undefined) ?? generateAvatar(),
-      token: (memory?.get("rejoinToken") as string | undefined)?.split(".")[1] ?? randomToken(16),
+      token: savedCode === code && token ? token : randomToken(16),
       levels: opts.levels ?? {},
     };
     const session = new PlayerSession(opts, code, newPlayerState(identity));

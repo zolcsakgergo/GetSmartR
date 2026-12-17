@@ -11,8 +11,6 @@ import {
 } from "../src/index.ts";
 import { correct } from "./helpers.ts";
 
-// Intent: GETS-2 spec "Player: connecting, knocking, waiting, lobby, playing, results, ended", "Five ping samples at
-// join give the host clock offset", and the captain's "each kid gets assigned a name".
 const ctx = { catalog: defaultCatalog };
 const identity = {
   nickname: "Brave Otter",
@@ -148,6 +146,23 @@ describe("player: getting in", () => {
 });
 
 describe("player: a round", () => {
+  it("uses the welcome clock and corrects an unstarted countdown when a ping arrives", () => {
+    const k = new Kid();
+    k.send({ type: "linkUp", now: 1000 });
+    k.host(
+      { type: "welcome", protocol: 1, id: "p1", nickname: "Brave Otter", hostNow: 1500 },
+      1000,
+    );
+    k.host(start({ startAt: 10_000 }));
+    expect(k.state.round?.startsAtLocal).toBe(9500);
+    k.host({ type: "pong", id: 1, hostNow: 1620 }, 1040);
+    expect(k.state.round?.startsAtLocal).toBe(9400);
+    k.send({ type: "tick", now: 9399 });
+    expect(k.state.round?.started).toBe(false);
+    k.send({ type: "tick", now: 9400 });
+    expect(k.state.round?.started).toBe(true);
+  });
+
   it("counts down on the host's clock turned into its own, then shows the first question", () => {
     const k = inLobby();
     k.state = { ...k.state, offsetMs: 500 };

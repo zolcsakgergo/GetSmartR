@@ -62,9 +62,6 @@ describe("a room on the in-memory relay", () => {
   });
 });
 
-// Intent: the captain's "I want the multiplayer ability without actually storing personal data" and GETS-2's
-// "relay forwards only sealed frames", "host reload within 2 minutes", "typed-code joins receive the key through ECDH".
-
 function tapped(inner: RoomConnector, seen: Frame[], sentRaw: string[] = []): RoomConnector {
   const wrap = async (p: Promise<Awaited<ReturnType<RoomConnector["join"]>>>) => {
     const link = await p;
@@ -235,6 +232,17 @@ describe("tab memory", () => {
       "gsr:v1:rejoinToken",
     ]);
     expect([...store.values()].join()).not.toContain(other.current.nickname);
+    const firstToken = kid.current.identity.token;
+    const secondHost = await HostSession.create({ connector, tickMs: 20 });
+    const secondKid = await PlayerSession.join({
+      connector,
+      code: secondHost.code,
+      roomKey: secondHost.roomKeyText,
+      memory,
+    });
+    expect(secondKid.current.identity.token).not.toBe(firstToken);
+    secondKid.leave();
+    await secondHost.endRoom();
     memory.forgetMe();
     expect(store.size).toBe(0);
     await host.endRoom();

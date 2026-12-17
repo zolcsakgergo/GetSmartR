@@ -14,8 +14,6 @@ import {
   uniqueName,
 } from "../src/index.ts";
 
-// Intent: GETS-2 spec "Leaderboard: at most once a second, ties share a rank", "Five ping samples ... clock offset",
-// and the captain's "each kid gets assigned a name ... (swift panda, smart fox)", English and Hungarian.
 describe("leaderboard", () => {
   it("is due once a second and only when something changed", () => {
     expect(BOARD_INTERVAL_MS).toBe(1000);

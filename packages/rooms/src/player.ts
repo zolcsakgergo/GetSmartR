@@ -251,6 +251,7 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         id: msg.id,
         nickname: msg.nickname,
         denied: null,
+        offsetMs: msg.hostNow - now,
         phase: s.phase === "knocking" || s.phase === "waiting" ? "lobby" : s.phase,
       };
       const step = pingOut({ ...next, samples: [], pending: {} }, now);
@@ -275,6 +276,10 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         samples,
         offsetMs: est?.offsetMs ?? s.offsetMs,
         rttMs: est?.rttMs ?? s.rttMs,
+        round:
+          s.round && !s.round.started && est
+            ? { ...s.round, startsAtLocal: s.round.start.startAt - est.offsetMs }
+            : s.round,
       };
       return samples.length < PING_SAMPLES ? pingOut(next, now) : same(next);
     }
