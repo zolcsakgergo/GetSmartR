@@ -8,6 +8,7 @@
     "./strings/*.json": "./strings/*.json",
     "./wordproblems/*.json": "./wordproblems/*.json",
     "./packs.json": "./packs.json",
-    "./decks/*.json": "./decks/*.json"
+    "./decks/*.json": "./decks/*.json",
+    "./names.json": "./names.json"
   }
 }

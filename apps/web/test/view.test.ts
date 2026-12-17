@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import {
+  boardView,
+  formatClock,
+  inputFor,
+  keypadKeys,
+  pressKey,
+  seatFill,
+} from "../src/app/view.ts";
+
+const row = (id: string, rank: number) => ({ id, rank });
+
+describe("board view", () => {
+  it("lists the top eight, counts the rest and keeps a kid's own place reachable", () => {
+    // Intent: GETS-6 "top eight plus remainder, private own rank".
+    const rows = Array.from({ length: 13 }, (_, i) => row(`p${i + 1}`, i + 1));
+    const view = boardView(rows, "p11");
+    expect(view.top.map((r) => r.id)).toEqual(["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"]);
+    expect(view.rest).toBe(5);
+    expect(view.own).toEqual({ row: row("p11", 11), shown: false });
+    expect(boardView(rows, "p3").own?.shown).toBe(true);
+    expect(boardView(rows, null).own).toBeNull();
+  });
+
+  it("marks every row that shares a rank, including ties across the eighth place", () => {
+    const rows = [
+      row("p1", 1),
+      row("p2", 1),
+      row("p3", 3),
+      ...[4, 5, 6, 7, 8].map((i) => row(`p${i}`, 4)),
+      row("p9", 4),
+    ];
+    const view = boardView(rows, "p9");
+    expect([...view.tiedIds].sort()).toEqual(["p1", "p2", "p4", "p5", "p6", "p7", "p8", "p9"]);
+    expect(view.top).toHaveLength(8);
+    expect(view.rest).toBe(1);
+    expect(view.own?.row.rank).toBe(4);
+  });
+});
+
+describe("clock", () => {
+  it("counts down in whole seconds from the real time left and never goes negative", () => {
+    expect(formatClock(60_000)).toBe("1:00");
+    expect(formatClock(38_100)).toBe("0:39");
+    expect(formatClock(-500)).toBe("0:00");
+  });
+});
+
+describe("seat colours", () => {
+  it("cycle through eight fills by seat number so 40 kids share them", () => {
+    expect([seatFill("p1"), seatFill("p8"), seatFill("p9"), seatFill("p40")]).toEqual([0, 7, 0, 7]);
+  });
+});
+
+describe("answer input", () => {
+  it("gives tiles to choice questions and a keypad to typed numbers", () => {
+    expect(inputFor({ kind: "choice", options: ["<", "=", ">"], correct: 0 })).toBe("choice");
+    expect(inputFor({ kind: "truefalse", value: true })).toBe("choice");
+    expect(inputFor({ kind: "number", value: 4 })).toBe("keypad");
+  });
+
+  it("localises the decimal key: a comma for Hungarian, a point for English", () => {
+    expect(keypadKeys("number", "hu")).toContain(",");
+    expect(keypadKeys("number", "hu")).not.toContain(".");
+    expect(keypadKeys("number", "en")).toContain(".");
+  });
+
+  it("builds typed text key by key, refuses a second decimal mark and edits", () => {
+    let text = "";
+    for (const key of ["1", "2", ",", "5", ","]) text = pressKey(text, { key }, "number");
+    expect(text).toBe("12,5");
+    expect(pressKey(text, { op: "delete" }, "number")).toBe("12,");
+    expect(pressKey(text, { op: "clear" }, "number")).toBe("");
+    expect(pressKey("", { key: "x" }, "number")).toBe("");
+    expect(pressKey("3/", { key: "/" }, "fraction")).toBe("3/");
+  });
+});

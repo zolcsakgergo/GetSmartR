@@ -1,0 +1,93 @@
+import { createBrowserMemory } from "@getsmartr/memory";
+import { parseJoinFragment } from "@getsmartr/rooms";
+import { announce, esc, wordmark } from "./dom.ts";
+import { homeScreen } from "./home.ts";
+import { browserLang, lang, setLang, ui } from "./i18n.ts";
+import { loadIdentity, type Me, reroll } from "./identity.ts";
+import { joinScreen } from "./join.ts";
+import type { Ctx, Screen, ScreenFactory } from "./screen.ts";
+
+/** The page shell: header with the wordmark and language switch, one screen at a time, one live region. */
+export function startApp(host: HTMLElement): void {
+  const memory = createBrowserMemory();
+  const saved = memory.get("lang");
+  setLang(saved === "hu" || saved === "en" ? saved : browserLang());
+  let me: Me = loadIdentity(memory);
+  let screen: Screen | null = null;
+
+  host.innerHTML = `<a class="skip" href="#view" data-act-skip></a><header class="top"></header><main id="view" tabindex="-1"></main><div id="status" class="sr" role="status" aria-live="polite"></div>`;
+  const header = host.querySelector<HTMLElement>(".top") as HTMLElement;
+  const root = host.querySelector<HTMLElement>("#view") as HTMLElement;
+  const skip = host.querySelector<HTMLElement>(".skip") as HTMLElement;
+
+  const ctx: Ctx = {
+    memory,
+    root,
+    go,
+    announce,
+    me: () => me,
+    rerollMe: () => {
+      me = reroll(memory);
+      return me;
+    },
+    lang,
+  };
+
+  function drawHeader(): void {
+    skip.textContent = ui("skipLink");
+    header.innerHTML = `<button class="wordmark" type="button" data-top="home" aria-label="${esc(ui("app.name"))} · ${esc(ui("home"))}">${wordmark}</button><div class="row" role="group" aria-label="${esc(ui("language"))}">${(
+      ["en", "hu"] as const
+    )
+      .map(
+        (l) =>
+          `<button class="btn" type="button" data-lang="${l}" lang="${l}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`,
+      )
+      .join("")}</div>`;
+  }
+
+  function go(next: ScreenFactory): void {
+    screen?.destroy();
+    screen = next(ctx);
+    screen.render();
+    document.title = ui("app.name");
+    root.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+
+  header.addEventListener("click", (e) => {
+    const target = e.target as Element;
+    const code = target.closest<HTMLElement>("[data-lang]")?.dataset.lang;
+    if (code === "en" || code === "hu") {
+      if (code === lang()) return;
+      setLang(code);
+      memory.set("lang", code);
+      // Generated names belong to one language; the kid gets a fresh one in the new language.
+      if (!screen?.keepsIdentity) me = reroll(memory);
+      drawHeader();
+      screen?.render();
+      header.querySelector<HTMLElement>(`[data-lang="${code}"]`)?.focus();
+      return;
+    }
+    if (target.closest("[data-top]")) go(homeScreen);
+  });
+  root.addEventListener("click", (e) => {
+    const el = (e.target as Element).closest<HTMLElement>("[data-act]");
+    if (el && !(el as HTMLButtonElement).disabled) screen?.act?.(el.dataset.act as string, el, e);
+  });
+  root.addEventListener("input", (e) => screen?.input?.(e));
+  document.addEventListener("keydown", (e) => screen?.keydown?.(e));
+  skip.addEventListener("click", (e) => {
+    e.preventDefault();
+    root.focus();
+  });
+
+  drawHeader();
+  const openLink = (): boolean => {
+    const link = parseJoinFragment(location.hash);
+    if (link) go((c) => joinScreen(c, link));
+    return link !== null;
+  };
+  // A link opened in a tab that is already running the page replaces the screen only when it is a join link.
+  window.addEventListener("hashchange", openLink);
+  if (!openLink()) go(homeScreen);
+}

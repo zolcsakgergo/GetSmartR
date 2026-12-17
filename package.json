@@ -9,15 +9,19 @@
   "scripts": {
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run",
-    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @getsmartr/relay typecheck",
+    "test": "vitest run && pnpm --filter @getsmartr/relay test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm size",
     "dev": "pnpm --filter @getsmartr/web dev",
-    "build": "pnpm --filter @getsmartr/web build"
+    "build": "pnpm --filter @getsmartr/web build",
+    "e2e": "playwright test",
+    "size": "node scripts/size.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.0",
     "fast-check": "^4.11.0",
+    "jsqr": "^1.4.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

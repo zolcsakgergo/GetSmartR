@@ -1,7 +1,11 @@
+import "./kit/kit.css";
+import "./app/app.css";
+import { startApp } from "./app/app.ts";
+import "./rooms.ts";
 import * as core from "@getsmartr/core";
 import { createBrowserMemory } from "@getsmartr/memory";
 
-/** Dev harness: exposes the engine on `window.gsr` and plays a scripted Sprint to prove the wiring. */
+/** The screens start here. The engine also stays on `window.gsr` for the dev harness, which plays a scripted Sprint. */
 const memory = createBrowserMemory();
 const learner = (memory.get("learner") as core.Learner | undefined) ?? core.newLearner();
 
@@ -30,3 +34,6 @@ function demoSprint(seed = "demo") {
 
 Object.assign(window, { gsr: { ...core, memory, demoSprint } });
 console.info("GetSmartR harness ready: gsr.demoSprint()");
+
+const app = document.getElementById("app");
+if (app) startApp(app);

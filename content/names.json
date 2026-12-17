@@ -1,0 +1,78 @@
+{
+  "en": {
+    "adjectives": [
+      "Brave",
+      "Swift",
+      "Clever",
+      "Happy",
+      "Bright",
+      "Kind",
+      "Bold",
+      "Calm",
+      "Quick",
+      "Wise",
+      "Jolly",
+      "Lucky",
+      "Merry",
+      "Sunny",
+      "Gentle",
+      "Mighty"
+    ],
+    "animals": [
+      "Otter",
+      "Panda",
+      "Fox",
+      "Owl",
+      "Dolphin",
+      "Penguin",
+      "Koala",
+      "Tiger",
+      "Rabbit",
+      "Turtle",
+      "Eagle",
+      "Wolf",
+      "Hedgehog",
+      "Whale",
+      "Falcon",
+      "Lynx"
+    ]
+  },
+  "hu": {
+    "adjectives": [
+      "Bátor",
+      "Fürge",
+      "Okos",
+      "Vidám",
+      "Fényes",
+      "Kedves",
+      "Merész",
+      "Nyugodt",
+      "Gyors",
+      "Bölcs",
+      "Mókás",
+      "Szerencsés",
+      "Napsugaras",
+      "Szelíd",
+      "Erős",
+      "Ügyes"
+    ],
+    "animals": [
+      "Vidra",
+      "Panda",
+      "Róka",
+      "Bagoly",
+      "Delfin",
+      "Pingvin",
+      "Koala",
+      "Tigris",
+      "Nyuszi",
+      "Teknős",
+      "Sas",
+      "Farkas",
+      "Sün",
+      "Bálna",
+      "Sólyom",
+      "Hiúz"
+    ]
+  }
+}

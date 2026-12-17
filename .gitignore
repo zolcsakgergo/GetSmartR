@@ -3,3 +3,6 @@ dist
 coverage
 *.tsbuildinfo
 .DS_Store
+.wrangler
+test-results
+playwright-report

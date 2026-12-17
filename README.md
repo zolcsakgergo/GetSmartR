@@ -1,6 +1,6 @@
 # GetSmartR
 
-A maths game for children, built so that nothing about a child is stored on a server. This repository holds the browser-only engine; screens and study rooms come later.
+A maths game for children, built so that nothing about a child is stored on a server. This repository holds the browser-only engine and study rooms ("Brain Arenas"); screens come later.
 
 ## Layout
 
@@ -8,14 +8,17 @@ A maths game for children, built so that nothing about a child is stored on a se
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/core`   | Seeded PRNG (sfc32), skill catalog loader, question generators, answer parsing, minigame reducers (Sprint, Race to 10, Survival, Maths Fortune, Archipelago Adventure and Maths Detectives), per-skill Elo rating, points and awards. Pure TypeScript, no DOM, no network. |
 | `packages/memory` | `BrowserMemory`: tab-only `sessionStorage` under `gsr:v1:*`, with `forgetMe()`.                                                                                                                                                                                            |
+| `packages/rooms`  | Study rooms: protocol v1 (Zod), WebCrypto sealing, host and player state machines as pure reducers, leaderboard, relay / in-memory / BroadcastChannel transports. See [docs/rooms.md](docs/rooms.md).                                                                      |
+| `services/relay`  | Cloudflare Worker plus one Durable Object per room, EU jurisdiction, no storage, no logs.                                                                                                                                                                                  |
 | `content/`        | Data only: `skills.json` (the skill catalog), string catalogs and word-problem templates in English and Hungarian.                                                                                                                                                         |
-| `apps/web`        | Vite shell with a dev harness (`window.gsr`) and no screens.                                                                                                                                                                                                               |
+| `apps/web`        | Vite app: home, solo practice (warm-up, Sprint, Race to 10, Survival), and the Brain Arena join, host lobby, play and board screens in English and Hungarian, plus the dev harness (`window.gsr`).                                                                         |
 
 ## Commands
 
 ```sh
 pnpm install
-pnpm check   # biome + tsc (strict) + vitest with fast-check
+pnpm check   # biome + tsc (strict) + vitest with fast-check + relay tests in workerd + bundle size
+pnpm e2e     # Playwright: solo practice, host and kids through a local relay, plus the privacy check
 pnpm dev     # dev harness
 ```
 
@@ -30,3 +33,10 @@ Maths Conquest takes 2–5 distinct seat IDs, a host-held seed and a pack of at 
 ## Privacy rules
 
 No cookies, no `localStorage`, no network calls and no third-party requests from the engine. The only thing kept on a device is in `sessionStorage`, which the browser clears when the tab closes.
+
+## Visual kit examples
+
+Start `pnpm dev` and open `/kit.html` to inspect the development-only visual kit.
+The page illustrates controls and game actions; it does not play games or connect to a room.
+Animal stickers are keyed by the room avatar identifiers (imported, not copied). Shared styles and control bindings live in `apps/web/src/kit`. The local font files in
+`apps/web/public/fonts` include their SIL Open Font Licenses.

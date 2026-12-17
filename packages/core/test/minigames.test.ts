@@ -91,7 +91,7 @@ describe("Survival", () => {
     expect(survival.result(state)).toMatchObject({ livesLeft: 0, finished: true, right: 3 });
   });
 
-  it("raises the level every 3 right answers, up to the top", () => {
+  it("raises the level every 3 questions in shared Survival, up to the top", () => {
     const config = base({
       gameId: "survival",
       skillIds: ["add.within20.carry"],
@@ -107,6 +107,31 @@ describe("Survival", () => {
       state = survival.answer(state, step.question, correct(step.question), 1000).state;
     }
     expect(levels).toEqual([0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2]);
+  });
+
+  it("keeps shared Survival questions identical when only one child answers correctly", () => {
+    const config = base({
+      gameId: "survival",
+      skillIds: ["add.within20.carry"],
+      mode: "same-questions",
+      levels: { "add.within20.carry": 0 },
+    });
+    let a = survival.init(config);
+    let b = survival.init({ ...config, playerId: "panda" });
+    for (let i = 0; i < 4; i++) {
+      const qa = survival.next(a);
+      const qb = survival.next(b);
+      if (qa.done || qb.done) throw new Error("expected a question");
+      expect(qb.question).toEqual(qa.question);
+      expect(qa.question.level).toBe(i < 3 ? 0 : 1);
+      a = survival.answer(a, qa.question, correct(qa.question), 1000).state;
+      b = survival.answer(
+        b,
+        qb.question,
+        i === 1 ? wrong(qb.question) : correct(qb.question),
+        1000,
+      ).state;
+    }
   });
 });
 

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@getsmartr/core": "workspace:*",
-    "@getsmartr/memory": "workspace:*"
+    "@getsmartr/memory": "workspace:*",
+    "@getsmartr/rooms": "workspace:*"
   }
 }
