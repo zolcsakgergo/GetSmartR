@@ -25,7 +25,7 @@ A kid who reloads their tab mid-round takes their seat back with their token and
 Every message is sealed (AES-GCM, fresh 96-bit IV, routing fields as associated data, per-sender counter against replays) and checked with Zod after unsealing. See `packages/rooms/src/protocol.ts`.
 
 - Player to host: `hello`, `answer`, `react`, `ping`.
-- Host to players: `welcome`, `denied`, `lobby`, `roundStart`, `board`, `roundEnd`, `reaction`, `closed`, `pong`.
+- Host to players: `welcome`, `denied`, `lobby`, `roundStart`, `board`, `roundEnd`, `reactions` (one frame a second listing that second's claps), `closed`, `pong`.
 
 The host sends room messages only to admitted seats. Round messages include only the receiving child's skill levels; classmates receive public standings without those levels. A room link contains the room key, so it must be shared carefully.
 

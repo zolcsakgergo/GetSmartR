@@ -133,11 +133,6 @@ export const roundEndMsg = z.object({
   results: z.array(resultRow).check(z.maxLength(MAX_PLAYERS)),
   awards: z.object({ bestStreak: award, fastestRight: award, mostImproved: award }),
 });
-export const reactionMsg = z.object({
-  type: z.literal("reaction"),
-  id: text(16),
-  kind: z.enum(REACTIONS),
-});
 /** One second's reactions in a single frame, since every frame is sealed once per kid. */
 export const reactionsMsg = z.object({
   type: z.literal("reactions"),
@@ -162,7 +157,6 @@ export const hostMsg = z.discriminatedUnion("type", [
   roundStartMsg,
   boardMsg,
   roundEndMsg,
-  reactionMsg,
   reactionsMsg,
   closedMsg,
   pongMsg,

@@ -317,6 +317,11 @@ export class HostSession {
   private run(effect: HostEffect): void {
     if (effect.type === "persist") {
       this.persistSoon();
+    } else if (effect.type === "reaction") {
+      this.reactions.push({ id: effect.id, kind: effect.kind });
+      const wait = REACTION_GAP_MS - (Date.now() - this.reactionsSentAt);
+      if (wait <= 0) this.flushReactions();
+      else this.reactionTimer ??= setTimeout(() => this.flushReactions(), wait);
     } else if (effect.type === "endRoom") {
       if (this.persistTimer) clearTimeout(this.persistTimer);
       this.persistTimer = null;
@@ -332,11 +337,6 @@ export class HostSession {
         this.lobbyTimer = null;
         if (this.state.phase !== "closed") this.fanOut(currentLobby(this.state));
       }, LOBBY_COALESCE_MS);
-    } else if (effect.to === "all" && effect.msg.type === "reaction") {
-      this.reactions.push({ id: effect.msg.id, kind: effect.msg.kind });
-      const wait = REACTION_GAP_MS - (Date.now() - this.reactionsSentAt);
-      if (wait <= 0) this.flushReactions();
-      else this.reactionTimer ??= setTimeout(() => this.flushReactions(), wait);
     } else if (effect.to === "all") {
       this.fanOut(effect.msg);
     } else {

@@ -452,11 +452,13 @@ describe("a full class of forty", () => {
     await new Promise((r) => setTimeout(r, 1500));
     const quiet = hostFrames.length - quietFrom;
     const before = hostFrames.length;
-    for (const k of kids) k.react("clap");
+    const clappers = kids.slice(0, 12);
+    for (const k of clappers) k.react("clap");
     await new Promise((r) => setTimeout(r, 1500));
-    // Forty claps go out in at most two frames per kid (the first at once, the rest a second later), and none is dropped.
+    // Twelve claps go out in at most two frames per kid (the first at once, the rest a second later), and none is dropped.
     expect(hostFrames.length - before - quiet).toBeLessThanOrEqual(85);
-    expect(kids[0]?.current.reactions.length).toBe(20);
+    const heard = kids[39]?.current.reactions.map((x) => x.id).sort();
+    expect(heard).toEqual(clappers.map((k) => k.current.id as string).sort());
     await host.endRoom();
   }, 60_000);
 });

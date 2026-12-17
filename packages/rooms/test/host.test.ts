@@ -700,7 +700,7 @@ describe("host: a round", () => {
     r.send({ type: "react", slot: 1, kind: "clap", now: 5000 });
     r.send({ type: "react", slot: 1, kind: "star", now: 5500 });
     r.send({ type: "react", slot: 1, kind: "star", now: 6000 });
-    const reactions = r.sent().filter((e) => e.type === "send" && e.msg.type === "reaction");
+    const reactions = r.sent().filter((e) => e.type === "reaction");
     expect(reactions).toHaveLength(2);
   });
 

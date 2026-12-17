@@ -137,7 +137,10 @@ export type HostEvent =
   | { type: "close"; reason: "host-ended" | "time-limit" };
 
 export type HostEffect =
-  { type: "send"; to: number | "all"; msg: HostMsg } | { type: "persist" } | { type: "endRoom" };
+  | { type: "send"; to: number | "all"; msg: HostMsg }
+  | { type: "reaction"; id: string; kind: Reaction }
+  | { type: "persist" }
+  | { type: "endRoom" };
 
 export interface HostContext {
   catalog: Catalog;
@@ -601,7 +604,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       if (!p?.admitted || e.now - p.lastReactAt < 1000) return same(s);
       return {
         state: withPlayer(s, { ...p, lastReactAt: e.now }),
-        effects: [{ type: "send", to: "all", msg: { type: "reaction", id: p.id, kind: e.kind } }],
+        effects: [{ type: "reaction", id: p.id, kind: e.kind }],
       };
     }
     case "ping": {

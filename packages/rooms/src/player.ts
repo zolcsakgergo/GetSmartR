@@ -356,8 +356,6 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         ...s,
         reactions: [...s.reactions, ...msg.items.map(({ id, kind }) => ({ id, kind }))].slice(-20),
       });
-    case "reaction":
-      return same({ ...s, reactions: [...s.reactions.slice(-19), { id: msg.id, kind: msg.kind }] });
     case "closed":
       return ended(s, msg.reason);
   }
