@@ -98,7 +98,8 @@ test("the leak check can fail: a nickname sent in plain text, and a request to a
     });
   }, RELAY);
   const leaks = findLeaks(capture, { words: ["Brave Otter"], origins: OWN_ORIGINS });
-  expect(leaks.some((l) => l.includes("Brave Otter"))).toBe(true);
+  // The word itself must be caught in the frame, not only reported inside the field-name message.
+  expect(leaks.some((l) => l.startsWith('"Brave Otter" appears in plain text'))).toBe(true);
   expect(leaks.some((l) => l.includes('"nickname"'))).toBe(true);
 
   const posted: Capture = {
