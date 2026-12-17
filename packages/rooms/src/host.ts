@@ -26,6 +26,7 @@ import {
   type HostMsg,
   MAX_PLAYERS,
   PROTOCOL_VERSION,
+  parseHostMsg,
   type Reaction,
   type ResultRow,
 } from "./protocol.ts";
@@ -290,8 +291,9 @@ function start(
 ): Step {
   if (s.phase !== "lobby" && s.phase !== "results") return same(s);
   const participants = admittedPlayers(s).filter((p) => p.slot !== null);
-  if (participants.length === 0 || config.skills.length === 0) return same(s);
-  if (!config.skills.every((id) => ctx.catalog.byId.has(id))) return same(s);
+  if (participants.length === 0) return same(s);
+  if (!config.skills.every((id) => ctx.catalog.byId.has(id)))
+    throw new RangeError("Unknown round skill");
   const levels: Levels = {
     ...medianLevels(
       ctx.catalog,
@@ -302,6 +304,22 @@ function start(
   };
   const startAt = now + countdownMs;
   const roundId = s.nextRound;
+  const message = parseHostMsg({
+    type: "roundStart",
+    roundId,
+    gameId: config.gameId,
+    skills: config.skills,
+    mode: config.mode,
+    seed,
+    startAt,
+    durationMs: config.durationMs,
+    levels,
+    playerLevels: Object.fromEntries(participants.map((p) => [p.id, p.levels])),
+    ...(config.target === undefined ? {} : { target: config.target }),
+    ...(config.lives === undefined ? {} : { lives: config.lives }),
+  });
+  if (!message || message.type !== "roundStart")
+    throw new RangeError("Invalid round configuration");
   const games: Record<string, GameState> = {};
   for (const p of participants) games[p.id] = initGame(ctx, config, seed, p, levels);
   const round: RoundRun = {
@@ -324,22 +342,7 @@ function start(
       {
         type: "send",
         to: "all",
-        msg: {
-          type: "roundStart",
-          roundId,
-          gameId: config.gameId,
-          skills: config.skills,
-          mode: config.mode,
-          seed,
-          startAt,
-          durationMs: config.durationMs,
-          levels,
-          // Each kid's own levels travel to everyone in one frame; the relay's per-socket rate limit makes
-          // 40 separate frames a poor fit, and levels are not personal data.
-          playerLevels: Object.fromEntries(participants.map((p) => [p.id, p.levels])),
-          ...(config.target === undefined ? {} : { target: config.target }),
-          ...(config.lives === undefined ? {} : { lives: config.lives }),
-        },
+        msg: message,
       },
       { type: "persist" },
     ],

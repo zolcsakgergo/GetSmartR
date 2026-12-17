@@ -86,6 +86,26 @@ class Run {
   }
 }
 
+describe("host: round configuration", () => {
+  it("rejects configurations that the receiving protocol cannot accept", () => {
+    const r = new Run();
+    r.lobby();
+    expect(() =>
+      r.send({ type: "start", config: { ...SPRINT, durationMs: 800 }, seed: "s", now: r.now }),
+    ).toThrow(RangeError);
+    expect(() =>
+      r.send({
+        type: "start",
+        config: { ...SPRINT, skills: Array(9).fill("add.within10") },
+        seed: "s",
+        now: r.now,
+      }),
+    ).toThrow(RangeError);
+    expect(r.state.phase).toBe("lobby");
+    expect(r.state.round).toBeNull();
+  });
+});
+
 describe("host: removing a player", () => {
   it("keeps the remaining player in a round after another is removed", () => {
     const r = new Run();

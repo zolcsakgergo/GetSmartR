@@ -91,9 +91,13 @@ describe("sealed relay traffic", () => {
     await until(() => Object.keys(host.current.players).length === 2);
     host.admitAll();
     await until(() => a.current.phase === "lobby" && b.current.phase === "lobby");
-    host.startRound({ ...SPRINT, durationMs: 800 }, 100);
-    autoplay(a);
+    host.startRound(SPRINT, 100);
+    const stop = autoplay(a);
     await until(() => a.current.phase === "results", 8000);
+    stop();
+    expect(
+      host.current.lastResults?.results.find((r) => r.id === a.current.id)?.right,
+    ).toBeGreaterThan(0);
     expect(seen.length).toBeGreaterThan(10);
     const everything = JSON.stringify(seen).toLowerCase();
     for (const word of [
