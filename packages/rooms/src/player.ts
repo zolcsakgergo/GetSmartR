@@ -280,7 +280,7 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         ...s,
         lobby: msg.players,
         locked: msg.locked,
-        phase: s.phase === "results" ? "lobby" : s.phase,
+        phase: s.phase === "results" && msg.restart === true ? "lobby" : s.phase,
       });
     case "welcome": {
       const resumed = s.resuming && s.round?.start.roundId === msg.round?.roundId;
@@ -351,6 +351,11 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         effects: [{ type: "persist" }],
       };
     }
+    case "reactions":
+      return same({
+        ...s,
+        reactions: [...s.reactions, ...msg.items.map(({ id, kind }) => ({ id, kind }))].slice(-20),
+      });
     case "reaction":
       return same({ ...s, reactions: [...s.reactions.slice(-19), { id: msg.id, kind: msg.kind }] });
     case "closed":

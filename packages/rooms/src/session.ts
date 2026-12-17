@@ -28,9 +28,11 @@ import {
   HOST_SEND_BUDGET,
   HOST_SLOT,
   type HostMsg,
+  MAX_PLAYERS,
   type PlayerMsg,
   parseHostMsg,
   parsePlayerMsg,
+  type Reaction,
 } from "./protocol.ts";
 import {
   Counter,
@@ -76,6 +78,8 @@ export interface HostOptions {
 
 const PERSIST_GAP_MS = 300;
 const REPLAY_GAP_MS = 60;
+/** Reactions go out as one frame per second, however many kids clapped. */
+const REACTION_GAP_MS = 1000;
 /** Roster changes within this window go out as one roster, since every roster is sealed once per kid. */
 const LOBBY_COALESCE_MS = 150;
 
@@ -91,7 +95,9 @@ export class HostSession {
   private readonly sentAt: number[] = [];
   private persistedAt = 0;
   private lobbyTimer: ReturnType<typeof setTimeout> | null = null;
-  private lastReactionAt = 0;
+  private reactions: { id: string; kind: Reaction }[] = [];
+  private reactionsSentAt = 0;
+  private reactionTimer: ReturnType<typeof setTimeout> | null = null;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private closedLocally = false;
@@ -266,6 +272,8 @@ export class HostSession {
     if (this.persistTimer) this.persistNow();
     if (this.lobbyTimer) clearTimeout(this.lobbyTimer);
     this.lobbyTimer = null;
+    if (this.reactionTimer) clearTimeout(this.reactionTimer);
+    this.reactionTimer = null;
   }
 
   private enqueue(job: () => Promise<void>): Promise<void> {
@@ -319,17 +327,16 @@ export class HostSession {
         if (saved?.code === this.state.code && saved.hostToken === this.hostToken)
           this.opts.memory?.remove("hostSnapshot");
       });
-    } else if (effect.to === "all" && effect.msg.type === "lobby") {
+    } else if (effect.to === "all" && effect.msg.type === "lobby" && !effect.msg.restart) {
       this.lobbyTimer ??= setTimeout(() => {
         this.lobbyTimer = null;
         if (this.state.phase !== "closed") this.fanOut(currentLobby(this.state));
       }, LOBBY_COALESCE_MS);
     } else if (effect.to === "all" && effect.msg.type === "reaction") {
-      const now = Date.now();
-      if (now - this.lastReactionAt >= 1000) {
-        this.lastReactionAt = now;
-        this.fanOut(effect.msg);
-      }
+      this.reactions.push({ id: effect.msg.id, kind: effect.msg.kind });
+      const wait = REACTION_GAP_MS - (Date.now() - this.reactionsSentAt);
+      if (wait <= 0) this.flushReactions();
+      else this.reactionTimer ??= setTimeout(() => this.flushReactions(), wait);
     } else if (effect.to === "all") {
       this.fanOut(effect.msg);
     } else {
@@ -337,7 +344,22 @@ export class HostSession {
     }
   }
 
+  private flushReactions(): void {
+    if (this.reactionTimer) clearTimeout(this.reactionTimer);
+    this.reactionTimer = null;
+    this.reactionsSentAt = Date.now();
+    const items = this.reactions.splice(0, MAX_PLAYERS);
+    if (items.length > 0 && this.state.phase !== "closed")
+      this.fanOut({ type: "reactions", items });
+  }
+
   private fanOut(message: HostMsg): void {
+    // A roster still waiting out its delay would otherwise arrive after a message that was caused later.
+    if (this.lobbyTimer && message.type !== "lobby") {
+      clearTimeout(this.lobbyTimer);
+      this.lobbyTimer = null;
+      this.fanOut(currentLobby(this.state));
+    }
     const recipients = Object.values(this.state.players).filter(
       (p) => p.admitted && p.slot !== null,
     );

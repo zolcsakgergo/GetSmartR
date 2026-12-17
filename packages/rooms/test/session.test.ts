@@ -454,8 +454,9 @@ describe("a full class of forty", () => {
     const before = hostFrames.length;
     for (const k of kids) k.react("clap");
     await new Promise((r) => setTimeout(r, 1500));
-    // Forty kids clapping at once reach everyone as one reaction, not forty.
-    expect(hostFrames.length - before - quiet).toBeLessThanOrEqual(45);
+    // Forty claps go out in at most two frames per kid (the first at once, the rest a second later), and none is dropped.
+    expect(hostFrames.length - before - quiet).toBeLessThanOrEqual(85);
+    expect(kids[0]?.current.reactions.length).toBe(20);
     await host.endRoom();
   }, 60_000);
 });

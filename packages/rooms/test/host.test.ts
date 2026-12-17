@@ -599,6 +599,22 @@ describe("host: a round", () => {
     expect(r.state.round?.games.p1?.index).toBe(0);
   });
 
+  it("marks only the host's step back to the lobby as the roster that ends the results", () => {
+    const r = new Run();
+    r.lobby();
+    r.start();
+    r.send({ type: "tick", now: r.state.round?.endsAt as number });
+    r.sent();
+    r.send({ type: "peer", slot: 2, up: false, now: r.now });
+    const dropped = r.sent().find((e) => e.type === "send" && e.msg.type === "lobby");
+    expect(
+      dropped?.type === "send" && dropped.msg.type === "lobby" && dropped.msg.restart,
+    ).toBeFalsy();
+    r.send({ type: "toLobby", now: r.now });
+    const back = r.sent().find((e) => e.type === "send" && e.msg.type === "lobby");
+    expect(back?.type === "send" && back.msg.type === "lobby" && back.msg.restart).toBe(true);
+  });
+
   it("goes back to the lobby after results and lets a new round start", () => {
     const r = new Run();
     r.lobby();

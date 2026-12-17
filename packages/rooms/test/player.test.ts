@@ -361,6 +361,8 @@ describe("player: a round", () => {
     expect(k.state.round).toBeNull();
     expect(k.state.identity.levels).toEqual({ "add.within10": 1 });
     k.host({ type: "lobby", players: [], locked: false });
+    expect(k.state.phase).toBe("results");
+    k.host({ type: "lobby", players: [], locked: false, restart: true });
     expect(k.state.phase).toBe("lobby");
   });
 

@@ -102,6 +102,8 @@ export const lobbyMsg = z.object({
   type: z.literal("lobby"),
   players: z.array(lobbyPlayer).check(z.maxLength(MAX_PLAYERS)),
   locked: z.boolean(),
+  /** Set when the host takes the room from the results back to the lobby; no other roster ends the results. */
+  restart: z.optional(z.boolean()),
 });
 export const roundStartMsg = z.object({
   type: z.literal("roundStart"),
@@ -136,6 +138,13 @@ export const reactionMsg = z.object({
   id: text(16),
   kind: z.enum(REACTIONS),
 });
+/** One second's reactions in a single frame, since every frame is sealed once per kid. */
+export const reactionsMsg = z.object({
+  type: z.literal("reactions"),
+  items: z
+    .array(z.object({ id: text(16), kind: z.enum(REACTIONS) }))
+    .check(z.maxLength(MAX_PLAYERS)),
+});
 export const closedMsg = z.object({
   type: z.literal("closed"),
   reason: z.enum(["host-ended", "host-gone", "time-limit"]),
@@ -154,6 +163,7 @@ export const hostMsg = z.discriminatedUnion("type", [
   boardMsg,
   roundEndMsg,
   reactionMsg,
+  reactionsMsg,
   closedMsg,
   pongMsg,
 ]);

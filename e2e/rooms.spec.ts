@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { RoundConfig, RoundEndMsg } from "../packages/rooms/src/index.ts";
-import { autoplay, device, hostState, playerState } from "./support/room.ts";
+import { autoplay, device, hostState, playerState, stopAutoplay } from "./support/room.ts";
 
 const publicResult = (result: RoundEndMsg | null | undefined) =>
   result && {
@@ -95,27 +95,33 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
   for (const k of kids) await expect.poll(async () => (await playerState(k))?.phase).toBe("lobby");
   await host.page.evaluate(
     (cfg) => window.gsrRooms.startRound(cfg, 1000),
-    sprint("same-questions", 8000),
+    sprint("same-questions", 16_000),
   );
   await autoplay(ana);
   await autoplay(ben);
   await autoplay(cy);
   await expect.poll(async () => (await playerState(ana))?.round?.started).toBe(true);
   const anaId = (await playerState(ana))?.id as string;
-  const scoreOf = async (k: typeof ana) =>
-    (await k.page.evaluate(() => window.gsrRooms.seen().boards))
-      .filter((b) => b.roundId === 2)
-      .at(-1)
-      ?.rows.find((r) => r.id === anaId)?.score ?? 0;
-  await expect.poll(() => scoreOf(ana)).toBeGreaterThan(0);
-  const beforeReload = await scoreOf(ana);
+  const hostScoreOf = async (h: typeof host) =>
+    (await hostState(h))?.round?.games?.[anaId]?.score ?? -1;
+  // Ana stops answering across the reload, so the score after it can only grow from answers given after it.
+  await expect.poll(() => hostScoreOf(host)).toBeGreaterThan(0);
+  await stopAutoplay(ana);
+  await ana.page.waitForTimeout(1500);
+  const sentBefore = (await playerState(ana))?.round?.sent?.length ?? 0;
   await host.page.reload();
   await host.page.waitForFunction(() => "gsrRooms" in window);
   const resumed = await host.page.evaluate(() => window.gsrRooms.resume());
   expect(resumed?.code).toBe(code);
-  // Answers given after the reload still count on top of what was saved before it.
-  await expect.poll(() => scoreOf(ben), { timeout: 20_000 }).toBeGreaterThan(0);
-  await expect.poll(() => scoreOf(ana), { timeout: 20_000 }).toBeGreaterThan(beforeReload);
+  await expect
+    .poll(async () => (await hostState(host))?.round?.log?.[anaId]?.length ?? 0, {
+      timeout: 20_000,
+    })
+    .toBe(sentBefore);
+  const restored = await hostScoreOf(host);
+  expect(restored).toBeGreaterThan(0);
+  await autoplay(ana);
+  await expect.poll(() => hostScoreOf(host), { timeout: 20_000 }).toBeGreaterThan(restored);
   for (const k of kids)
     await expect
       .poll(async () => (await playerState(k))?.phase, { timeout: 20_000 })

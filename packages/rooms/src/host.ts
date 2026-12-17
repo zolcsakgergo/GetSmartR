@@ -164,7 +164,7 @@ const same = (state: HostState): Step => ({ state, effects: [] });
 export const admittedPlayers = (s: HostState): HostPlayer[] =>
   Object.values(s.players).filter((p) => p.admitted);
 
-export function currentLobby(s: HostState): HostMsg {
+export function currentLobby(s: HostState): Extract<HostMsg, { type: "lobby" }> {
   return {
     type: "lobby",
     players: admittedPlayers(s).map(({ id, nickname, avatar }) => ({ id, nickname, avatar })),
@@ -645,7 +645,10 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       if (s.phase !== "results") return same(s);
       return {
         state: { ...s, phase: "lobby" },
-        effects: [{ type: "send", to: "all", msg: currentLobby(s) }, { type: "persist" }],
+        effects: [
+          { type: "send", to: "all", msg: { ...currentLobby(s), restart: true } },
+          { type: "persist" },
+        ],
       };
     case "close":
       return {

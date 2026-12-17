@@ -38,3 +38,11 @@ export async function autoplay(d: Device, right = true): Promise<void> {
     w.__auto = window.setInterval(() => window.gsrRooms.answerCurrent(r), 450);
   }, right);
 }
+
+export async function stopAutoplay(d: Device): Promise<void> {
+  await d.page.evaluate(() => {
+    const w = window as unknown as { __auto?: number };
+    if (w.__auto) clearInterval(w.__auto);
+    w.__auto = 0;
+  });
+}
