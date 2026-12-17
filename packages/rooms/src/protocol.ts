@@ -6,6 +6,9 @@ export const MAX_PLAYERS = 40;
 /** The `to` of a frame every player receives. Slot 0 is the host, slots 1 to 40 are players. */
 export const BROADCAST = 255;
 export const HOST_SLOT = 0;
+/** Longest sealed text a frame may carry. A full round's results for 40 kids is about 14,000 characters sealed; a kid's own frames stay far below the smaller limit. */
+export const MAX_HOST_CT = 32_768;
+export const MAX_PLAYER_CT = 4096;
 
 const text = (max: number) => z.string().check(z.minLength(1), z.maxLength(max));
 const int = (min: number, max: number) => z.int().check(z.gte(min), z.lte(max));
@@ -124,7 +127,11 @@ export const roundEndMsg = z.object({
   results: z.array(resultRow).check(z.maxLength(MAX_PLAYERS)),
   awards: z.object({ bestStreak: award, fastestRight: award, mostImproved: award }),
 });
-export const reactionMsg = z.object({ type: z.literal("reaction"), id: text(16), kind: z.enum(REACTIONS) });
+export const reactionMsg = z.object({
+  type: z.literal("reaction"),
+  id: text(16),
+  kind: z.enum(REACTIONS),
+});
 export const closedMsg = z.object({
   type: z.literal("closed"),
   reason: z.enum(["host-ended", "host-gone", "time-limit"]),
@@ -175,6 +182,6 @@ export const clientFrame = z.object({
   to: int(0, BROADCAST),
   k: z.enum(["r", "p"]),
   pub: z.optional(text(128)),
-  ct: text(8192),
+  ct: text(MAX_HOST_CT),
 });
 export type ClientFrame = z.infer<typeof clientFrame>;

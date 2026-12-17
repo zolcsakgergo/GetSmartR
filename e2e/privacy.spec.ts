@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { autoplay, device, playerState } from "./support/room.ts";
 import { type Capture, findLeaks, leftovers, record, type Secrets } from "./support/privacy.ts";
+import { autoplay, device, playerState } from "./support/room.ts";
 
 const WEB = "http://localhost:5199";
 const RELAY = "ws://localhost:8787";
@@ -21,23 +21,38 @@ test("a whole session puts no name, answer or key in plain text, calls nobody el
   const byCode = await device(browser, "/", (p) => record(p, capture));
   await byCode.page.evaluate((c) => window.gsrRooms.join({ code: c }), code);
 
-  await expect.poll(() => host.page.evaluate(() => Object.keys(window.gsrRooms.hostState()?.players ?? {}).length)).toBe(2);
+  await expect
+    .poll(() =>
+      host.page.evaluate(() => Object.keys(window.gsrRooms.hostState()?.players ?? {}).length),
+    )
+    .toBe(2);
   await host.page.evaluate(() => window.gsrRooms.admitAll());
   await expect.poll(async () => (await playerState(byCode))?.phase).toBe("lobby");
   await host.page.evaluate(() =>
-    window.gsrRooms.startRound({ gameId: "sprint", skills: ["add.within10"], mode: "own-level", durationMs: 4000 }, 1000),
+    window.gsrRooms.startRound(
+      { gameId: "sprint", skills: ["add.within10"], mode: "own-level", durationMs: 4000 },
+      1000,
+    ),
   );
   await autoplay(byLink);
   await autoplay(byCode);
-  await expect.poll(async () => (await playerState(byCode))?.phase, { timeout: 15_000 }).toBe("results");
+  await expect
+    .poll(async () => (await playerState(byCode))?.phase, { timeout: 15_000 })
+    .toBe("results");
   await byLink.page.evaluate(() => window.gsrRooms.react("clap"));
 
   const names = [byLink, byCode].map(async (d) => (await playerState(d))?.nickname as string);
   const avatars = await Promise.all(
-    [byLink, byCode].map(async (d) => (await d.page.evaluate(() => sessionStorage.getItem("gsr:v1:avatar"))) ?? ""),
+    [byLink, byCode].map(
+      async (d) => (await d.page.evaluate(() => sessionStorage.getItem("gsr:v1:avatar"))) ?? "",
+    ),
   );
   const secrets: Secrets = {
-    words: [...(await Promise.all(names)), ...avatars.map((a) => JSON.parse(a || '""') as string), roomKey].filter(Boolean),
+    words: [
+      ...(await Promise.all(names)),
+      ...avatars.map((a) => JSON.parse(a || '""') as string),
+      roomKey,
+    ].filter(Boolean),
     origins: OWN_ORIGINS,
   };
   expect(secrets.words.length).toBeGreaterThanOrEqual(5);
@@ -77,6 +92,8 @@ test("the leak check can fail: a nickname sent in plain text, and a request to a
   expect(leaks.some((l) => l.includes('"nickname"'))).toBe(true);
 
   const elsewhere: Capture = { requestUrls: ["https://analytics.example/collect"], sockets: [] };
-  expect(findLeaks(elsewhere, { words: [], origins: OWN_ORIGINS })).toEqual(["request left our origins: https://analytics.example"]);
+  expect(findLeaks(elsewhere, { words: [], origins: OWN_ORIGINS })).toEqual([
+    "request left our origins: https://analytics.example",
+  ]);
   await d.context.close();
 });

@@ -19,7 +19,8 @@ describe("room codes", () => {
   });
 
   it("generates six symbols from the alphabet", () => {
-    for (let i = 0; i < 200; i++) expect(generateRoomCode()).toMatch(/^[A-HJ-KM-NP-RT-TW-Z2-9]{6}$/);
+    for (let i = 0; i < 200; i++)
+      expect(generateRoomCode()).toMatch(/^[A-HJ-KM-NP-RT-TW-Z2-9]{6}$/);
   });
 
   it("draws every symbol about equally often", () => {

@@ -1,6 +1,6 @@
+import { DurableObject } from "cloudflare:workers";
 import { CODE_ALPHABET, CODE_LENGTH } from "@getsmartr/rooms/codes";
 import { type HubOptions, type Port, type Refusal, RoomHub } from "@getsmartr/rooms/hub";
-import { DurableObject } from "cloudflare:workers";
 
 /**
  * The relay: one Durable Object per room code, created in the EU jurisdiction, holding only the live sockets
@@ -21,7 +21,9 @@ export interface Env {
 const CODE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 
 /** Every room lives in the EU jurisdiction unless LOCAL_DEV says this is a developer's machine. */
-export function roomNamespace(env: Pick<Env, "ROOMS" | "LOCAL_DEV">): DurableObjectNamespace<RoomDO> {
+export function roomNamespace(
+  env: Pick<Env, "ROOMS" | "LOCAL_DEV">,
+): DurableObjectNamespace<RoomDO> {
   return env.LOCAL_DEV === "1" ? env.ROOMS : env.ROOMS.jurisdiction("eu");
 }
 
@@ -31,8 +33,12 @@ export default {
     if (url.pathname === "/health") return new Response("ok");
     const match = /^\/room\/([A-Z0-9]+)$/.exec(url.pathname);
     if (!match || !CODE.test(match[1] as string)) return new Response("Not found", { status: 404 });
-    if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
-    const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean);
+    if (request.headers.get("Upgrade") !== "websocket")
+      return new Response("Expected a WebSocket", { status: 426 });
+    const allowed = (env.ALLOWED_ORIGINS ?? "")
+      .split(",")
+      .map((o) => o.trim())
+      .filter(Boolean);
     if (allowed.length > 0 && !allowed.includes(request.headers.get("Origin") ?? "")) {
       return new Response("Forbidden", { status: 403 });
     }
@@ -41,7 +47,8 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
-const num = (v: string | undefined): number | undefined => (v === undefined || v === "" ? undefined : Number(v));
+const num = (v: string | undefined): number | undefined =>
+  v === undefined || v === "" ? undefined : Number(v);
 
 export class RoomDO extends DurableObject<Env> {
   private hub: RoomHub | null = null;
@@ -85,7 +92,13 @@ export class RoomDO extends DurableObject<Env> {
     const token = url.searchParams.get("token") ?? "";
     const pub = url.searchParams.get("pub") ?? "";
     let slot = -1;
-    if (role === "host" && token.length >= 16 && token.length <= 128 && pub.length > 0 && pub.length <= 128) {
+    if (
+      role === "host" &&
+      token.length >= 16 &&
+      token.length <= 128 &&
+      pub.length > 0 &&
+      pub.length <= 128
+    ) {
       const r = hub.claimHost(token, pub, port, url.searchParams.get("resume") === "1");
       if ("refused" in r) refuse(r.refused);
       else slot = r.slot;

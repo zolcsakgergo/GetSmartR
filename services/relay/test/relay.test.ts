@@ -13,7 +13,9 @@ interface Sock {
 }
 
 async function connect(code: string, query: string): Promise<Sock> {
-  const res = await SELF.fetch(`https://relay.test/room/${code}?${query}`, { headers: { Upgrade: "websocket" } });
+  const res = await SELF.fetch(`https://relay.test/room/${code}?${query}`, {
+    headers: { Upgrade: "websocket" },
+  });
   const ws = res.webSocket as WebSocket;
   ws.accept();
   const sock: Sock = {
@@ -30,7 +32,8 @@ async function connect(code: string, query: string): Promise<Sock> {
   });
   return sock;
 }
-const host = (code: string, extra = "") => connect(code, `role=host&token=${TOKEN}&pub=${PUB}${extra}`);
+const host = (code: string, extra = "") =>
+  connect(code, `role=host&token=${TOKEN}&pub=${PUB}${extra}`);
 const player = (code: string) => connect(code, "role=player");
 
 const until = async (cond: () => boolean, ms = 3000) => {
@@ -40,7 +43,12 @@ const until = async (cond: () => boolean, ms = 3000) => {
     await new Promise((r) => setTimeout(r, 5));
   }
 };
-const frame = (to: number, ct = "c2VhbGVkLWJ5dGVzLXNlYWxlZC1ieXRlcw") => ({ t: "frame", to, k: "r", ct });
+const frame = (to: number, ct = "c2VhbGVkLWJ5dGVzLXNlYWxlZC1ieXRlcw") => ({
+  t: "frame",
+  to,
+  k: "r",
+  ct,
+});
 
 describe("relay routing", () => {
   it("hands out seats, forwards frames with the sender stamped, and broadcasts only from the host", async () => {
@@ -53,7 +61,11 @@ describe("relay routing", () => {
 
     p.send(frame(0));
     await until(() => h.got.some((m) => m.t === "frame"));
-    expect(h.got.find((m) => m.t === "frame")).toMatchObject({ from: 1, to: 0, ct: "c2VhbGVkLWJ5dGVzLXNlYWxlZC1ieXRlcw" });
+    expect(h.got.find((m) => m.t === "frame")).toMatchObject({
+      from: 1,
+      to: 0,
+      ct: "c2VhbGVkLWJ5dGVzLXNlYWxlZC1ieXRlcw",
+    });
 
     h.send(frame(255));
     await until(() => p.got.some((m) => m.t === "frame"));
@@ -115,7 +127,7 @@ describe("relay routing", () => {
     await host(code);
     const p = await player(code);
     await until(() => p.got.length > 0);
-    p.send(frame(0, "A".repeat(9000)));
+    p.send(frame(0, "A".repeat(5000)));
     await until(() => p.closed !== null);
     expect(p.closed?.code).toBe(1009);
   });
@@ -123,7 +135,12 @@ describe("relay routing", () => {
   it("refuses a socket from an origin that is not allowed, and a bad room code", async () => {
     const allowed = { ...env, ALLOWED_ORIGINS: "https://getsmartr.example" };
     const req = (path: string, origin: string) =>
-      worker.fetch(new Request(`https://relay.test${path}`, { headers: { Upgrade: "websocket", Origin: origin } }), allowed);
+      worker.fetch(
+        new Request(`https://relay.test${path}`, {
+          headers: { Upgrade: "websocket", Origin: origin },
+        }),
+        allowed,
+      );
     expect((await req("/room/RTAAAA", "https://evil.example")).status).toBe(403);
     expect((await req("/room/short", "https://getsmartr.example")).status).toBe(404);
     expect((await req("/room/RTAAAA", "https://getsmartr.example")).status).toBe(101);
@@ -170,7 +187,15 @@ describe("relay keeps nothing", () => {
     const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
     const calls: string[] = [];
     await runInDurableObject(stub, async (_instance, state) => {
-      for (const name of ["put", "delete", "deleteAll", "setAlarm", "deleteAlarm", "transaction", "sync"] as const) {
+      for (const name of [
+        "put",
+        "delete",
+        "deleteAll",
+        "setAlarm",
+        "deleteAlarm",
+        "transaction",
+        "sync",
+      ] as const) {
         const store = state.storage as unknown as Record<string, (...a: unknown[]) => unknown>;
         const original = store[name];
         store[name] = (...a: unknown[]) => {

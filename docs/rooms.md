@@ -1,0 +1,45 @@
+# Study rooms ("Brain Arenas")
+
+Kids compete in a room that one browser hosts. The relay passes sealed messages between browsers and keeps nothing.
+
+## Joining
+
+- The host opens a room and gets a 6-symbol code (28 symbols, no look-alikes) and a link of the form `/#/join/CODE/KEY`. The key sits after `#`, which browsers never send to any server. A QR code carries this link.
+- A kid can instead type the code. The kid's browser and the host's agree on a key with ECDH (P-256) over the relay, and the host hands over the room key under it only after the host lets that kid in.
+- Each kid gets a generated name such as "Brave Otter" (English or Hungarian) and an avatar, with a reroll before joining. The host refuses any nickname that is not a generated one, so no typed name reaches the board.
+- The host admits each kid (or turns on auto-admit), can lock the room, and holds at most 40 kids.
+
+## Rounds
+
+The host picks, per round, a minigame, the skills, and the mode:
+
+- `own-level`: every kid gets questions at their own level (the seed is mixed with the kid's id).
+- `same-questions`: everyone gets the same questions at levels the host chooses.
+
+Every browser builds questions from the round's seed. The host rebuilds each kid's game from their answers, clamps the reported time to between 300 ms and the time since the host last heard from that kid plus their round trip (at most 2 s of credit), and alone awards points. The board goes out at most once a second; the final results go to everyone at the end. Ties share a rank.
+
+A kid who reloads their tab mid-round rejoins with their token and keeps their seat and points, but their screen restarts from the lobby; the host keeps scoring from its own record.
+
+## Protocol v1
+
+Every message is sealed (AES-GCM, fresh 96-bit IV, routing fields as associated data, per-sender counter against replays) and checked with Zod after unsealing. See `packages/rooms/src/protocol.ts`.
+
+- Player to host: `hello`, `answer`, `react`, `ping`.
+- Host to players: `welcome`, `denied`, `lobby`, `roundStart`, `board`, `roundEnd`, `reaction`, `closed`, `pong`.
+
+Host broadcasts (`lobby`, `roundStart`, `board`, `roundEnd`, `reaction`) are one frame to every seat, so the host sends one frame a second instead of one per kid. Anyone holding the room key can open them, which is why the key goes only to admitted kids and the link is the secret.
+
+## Relay
+
+`services/relay` is a Cloudflare Worker plus one Durable Object per room code, created in the EU jurisdiction. It calls no storage API, sets no alarm, logs nothing and has observability off. Seat numbers, forwarding, the 40-seat cap, 20 frames a second per kid, the 2-minute wait after the host leaves and the 3-hour limit all live in `packages/rooms/src/hub.ts`, which the Durable Object, the in-memory transport and the BroadcastChannel transport share.
+
+Local development: `pnpm --filter @getsmartr/relay dev` (the local runtime cannot pin a jurisdiction, so `LOCAL_DEV` turns pinning off there and nowhere else). The web app reads the relay address from `VITE_RELAY_URL` (default `ws://localhost:8787`) and puts it in its Content Security Policy.
+
+## Privacy notice (text for the privacy page)
+
+While a room is open, the relay passes sealed messages between the devices in it and, like any web server, sees their IP addresses. It cannot read names, answers or scores, and it stores nothing: when the room ends, nothing is left on any server. Names are generated, not typed. Each browser keeps a kid's own name, avatar, rating and rejoin token in tab storage that the browser clears when the tab closes; "Forget me" clears it sooner.
+
+## Tests
+
+- `pnpm test`: unit and property tests for sealing, protocol, reducers, hub, transports and sessions (Vitest, fast-check), plus the relay's tests in workerd.
+- `pnpm e2e`: Playwright with one host and three kids through a local relay: join by link and by code, two rounds in both modes, identical boards, host reload, room close, and the privacy check that records every request and WebSocket frame and fails on any plain-text name, answer or key, any request to another origin, or anything left in cookies, `localStorage`, IndexedDB or caches. First run: `pnpm exec playwright install chromium`.

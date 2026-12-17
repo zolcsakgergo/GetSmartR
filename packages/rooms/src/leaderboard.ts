@@ -18,6 +18,8 @@ export interface BoardInput {
 
 /** Ranks by score; ties share a rank (1, 1, 3) and are listed by name so every screen shows the same order. */
 export function buildBoard(rows: readonly BoardInput[]): BoardRow[] {
-  const byName = [...rows].sort((a, b) => a.nickname.localeCompare(b.nickname) || a.id.localeCompare(b.id));
+  const byName = [...rows].sort(
+    (a, b) => a.nickname.localeCompare(b.nickname) || a.id.localeCompare(b.id),
+  );
   return rankScores(byName);
 }

@@ -1,5 +1,17 @@
+import { createBrowserMemory, type StorageLike } from "@getsmartr/memory";
 import { describe, expect, it } from "vitest";
-import { HostSession, MemoryNetwork, PlayerSession, type RoundConfig } from "../src/index.ts";
+import {
+  exportKey,
+  type Frame,
+  generateRoomKey,
+  HostSession,
+  isGeneratedName,
+  MemoryNetwork,
+  PlayerSession,
+  type RoomConnector,
+  type RoundConfig,
+  rollIdentity,
+} from "../src/index.ts";
 import { autoplay, until } from "./helpers.ts";
 
 const SPRINT: RoundConfig = {
@@ -14,7 +26,11 @@ describe("a room on the in-memory relay", () => {
     const net = new MemoryNetwork();
     const connector = net.connector();
     const host = await HostSession.create({ connector, tickMs: 20 });
-    const byLink = await PlayerSession.join({ connector, code: host.code, roomKey: host.roomKeyText });
+    const byLink = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
     const byCode = await PlayerSession.join({ connector, code: host.code.toLowerCase() });
     await until(() => Object.keys(host.current.players).length === 2);
     expect(Object.values(host.current.players).every((p) => !p.admitted)).toBe(true);
@@ -24,8 +40,11 @@ describe("a room on the in-memory relay", () => {
 
     host.startRound({ ...SPRINT }, 100);
     const stops = [autoplay(byLink), autoplay(byCode, { wrong: true })];
-    await until(() => byLink.current.phase === "results" && byCode.current.phase === "results", 8000);
-    stops.forEach((s) => s());
+    await until(
+      () => byLink.current.phase === "results" && byCode.current.phase === "results",
+      8000,
+    );
+    for (const stop of stops) stop();
 
     const a = byLink.current.results;
     const b = byCode.current.results;
@@ -40,5 +59,213 @@ describe("a room on the in-memory relay", () => {
     await until(() => byLink.current.phase === "ended");
     expect(byLink.current.endedReason).toBe("host-ended");
     expect(net.hub(host.code)).toBeUndefined();
+  });
+});
+
+// Intent: the captain's "I want the multiplayer ability without actually storing personal data" and GETS-2's
+// "relay forwards only sealed frames", "host reload within 2 minutes", "typed-code joins receive the key through ECDH".
+
+function tapped(inner: RoomConnector, seen: Frame[], sentRaw: string[] = []): RoomConnector {
+  const wrap = async (p: Promise<Awaited<ReturnType<RoomConnector["join"]>>>) => {
+    const link = await p;
+    const send = link.send.bind(link);
+    link.send = (f) => {
+      seen.push({ ...f, from: link.slot });
+      sentRaw.push(JSON.stringify(f));
+      send(f);
+    };
+    return link;
+  };
+  return {
+    claim: (...a) => wrap(inner.claim(...a)),
+    join: (...a) => wrap(inner.join(...a)),
+  };
+}
+
+describe("sealed relay traffic", () => {
+  it("shows the relay no name, level or answer, only sealed text", async () => {
+    const net = new MemoryNetwork();
+    const seen: Frame[] = [];
+    const connector = tapped(net.connector(), seen);
+    const host = await HostSession.create({ connector, tickMs: 20 });
+    const a = await PlayerSession.join({ connector, code: host.code, roomKey: host.roomKeyText });
+    const b = await PlayerSession.join({ connector, code: host.code });
+    await until(() => Object.keys(host.current.players).length === 2);
+    host.admitAll();
+    await until(() => a.current.phase === "lobby" && b.current.phase === "lobby");
+    host.startRound({ ...SPRINT, durationMs: 800 }, 100);
+    autoplay(a);
+    await until(() => a.current.phase === "results", 8000);
+    expect(seen.length).toBeGreaterThan(10);
+    const everything = JSON.stringify(seen).toLowerCase();
+    for (const word of [
+      a.current.nickname,
+      b.current.nickname,
+      "nickname",
+      "elapsedms",
+      "welcome",
+      "roomkey",
+      host.roomKeyText,
+    ]) {
+      expect(everything).not.toContain(word.toLowerCase());
+    }
+    expect(seen.every((f) => /^[A-Za-z0-9_-]+$/.test(f.ct))).toBe(true);
+    await host.endRoom();
+  });
+
+  it("does not let in a kid whose link carries a different room key", async () => {
+    const net = new MemoryNetwork();
+    const connector = net.connector();
+    const host = await HostSession.create({ connector, tickMs: 20 });
+    const wrong = await exportKey(await generateRoomKey());
+    const intruder = await PlayerSession.join({ connector, code: host.code, roomKey: wrong });
+    const real = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => Object.keys(host.current.players).length === 1);
+    expect(Object.values(host.current.players)[0]?.nickname).toBe(real.current.nickname);
+    expect(intruder.current.phase).toBe("knocking");
+    await host.endRoom();
+  });
+
+  it("gives a typed-code kid the room key only once the host lets them in", async () => {
+    const net = new MemoryNetwork();
+    const connector = net.connector();
+    const host = await HostSession.create({ connector, tickMs: 20 });
+    const kid = await PlayerSession.join({ connector, code: host.code });
+    await until(() => kid.current.phase === "waiting");
+    expect(kid.current.roomKey).toBeNull();
+    host.admitAll();
+    await until(() => kid.current.phase === "lobby");
+    const other = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => Object.keys(host.current.players).length === 2);
+    host.admitAll();
+    await until(() => other.current.phase === "lobby");
+    // From here the kid hears broadcasts, which only the room key opens.
+    expect(kid.current.lobby).toHaveLength(2);
+    await host.endRoom();
+  });
+});
+
+describe("host reload", () => {
+  const tabStorage = (): StorageLike => {
+    const m = new Map<string, string>();
+    return {
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => void m.set(k, v),
+      removeItem: (k) => void m.delete(k),
+      get length() {
+        return m.size;
+      },
+      key: (i) => [...m.keys()][i] ?? null,
+    };
+  };
+
+  it("takes the same room back from the tab's snapshot, and the kids knock again by themselves", async () => {
+    const net = new MemoryNetwork();
+    const connector = net.connector();
+    const memory = createBrowserMemory(tabStorage());
+    const host = await HostSession.create({ connector, memory, tickMs: 20 });
+    const kid = await PlayerSession.join({ connector, code: host.code, roomKey: host.roomKeyText });
+    const typed = await PlayerSession.join({ connector, code: host.code });
+    await until(() => Object.keys(host.current.players).length === 2);
+    host.admitAll();
+    await until(() => kid.current.phase === "lobby" && typed.current.phase === "lobby");
+    const before = host.current.players;
+    host.detach();
+
+    const again = await HostSession.resume({ connector, memory, tickMs: 20 });
+    expect(again?.code).toBe(host.code);
+    expect(again?.roomKeyText).toBe(host.roomKeyText);
+    await until(() => Object.values(again?.current.players ?? {}).every((p) => p.slot !== null));
+    expect(Object.keys(again?.current.players ?? {})).toEqual(Object.keys(before));
+    expect(Object.values(again?.current.players ?? {}).every((p) => p.admitted)).toBe(true);
+    expect(kid.current.hostAway).toBe(false);
+    await again?.endRoom();
+    expect(memory.get("hostSnapshot")).toBeUndefined();
+  });
+
+  it("finds nothing to take back once the room is gone", async () => {
+    const net = new MemoryNetwork();
+    const memory = createBrowserMemory(tabStorage());
+    const host = await HostSession.create({ connector: net.connector(), memory, tickMs: 20 });
+    net.hub(host.code)?.end("host-gone");
+    expect(await HostSession.resume({ connector: net.connector(), memory })).toBeNull();
+    expect(memory.get("hostSnapshot")).toBeUndefined();
+  });
+});
+
+describe("tab memory", () => {
+  it("keeps only the kid's own name, avatar and rejoin token, never anyone else's", async () => {
+    const net = new MemoryNetwork();
+    const connector = net.connector();
+    const store = new Map<string, string>();
+    const memory = createBrowserMemory({
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => void store.set(k, v),
+      removeItem: (k) => void store.delete(k),
+      get length() {
+        return store.size;
+      },
+      key: (i) => [...store.keys()][i] ?? null,
+    });
+    const host = await HostSession.create({ connector, tickMs: 20 });
+    host.setAutoAdmit(true);
+    const kid = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+      memory,
+    });
+    const other = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => kid.current.lobby.length === 2);
+    expect([...store.keys()].sort()).toEqual([
+      "gsr:v1:avatar",
+      "gsr:v1:name",
+      "gsr:v1:rejoinToken",
+    ]);
+    expect([...store.values()].join()).not.toContain(other.current.nickname);
+    memory.forgetMe();
+    expect(store.size).toBe(0);
+    await host.endRoom();
+  });
+});
+
+describe("names", () => {
+  it("knocks with the name the kid rerolled to, in Hungarian or English, and the host keeps it", async () => {
+    const net = new MemoryNetwork();
+    const connector = net.connector();
+    const host = await HostSession.create({ connector, tickMs: 20 });
+    host.setAutoAdmit(true);
+    const hu = rollIdentity("hu");
+    const en = rollIdentity("en");
+    const a = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+      identity: hu,
+    });
+    const b = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+      identity: en,
+    });
+    await until(() => a.current.lobby.length === 2);
+    const names = a.current.lobby.map((p) => p.nickname).sort();
+    expect(names).toEqual([hu.nickname, en.nickname].sort());
+    expect(isGeneratedName(hu.nickname)).toBe(true);
+    expect(b.current.nickname).toBe(en.nickname);
+    await host.endRoom();
   });
 });

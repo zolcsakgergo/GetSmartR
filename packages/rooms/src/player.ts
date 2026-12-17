@@ -6,7 +6,7 @@ import {
   type Question,
 } from "@getsmartr/core";
 import { estimateClock, PING_SAMPLES, type PingSample } from "./clock.ts";
-import { learnerFromLevels, type Levels } from "./levels.ts";
+import { type Levels, learnerFromLevels } from "./levels.ts";
 import {
   type BoardRow,
   type HostMsg,
@@ -20,7 +20,8 @@ import {
 
 /** A kid's side of a room, as a pure reducer like the host's. */
 
-export type PlayerPhase = "connecting" | "knocking" | "waiting" | "lobby" | "playing" | "results" | "ended";
+export type PlayerPhase =
+  "connecting" | "knocking" | "waiting" | "lobby" | "playing" | "results" | "ended";
 
 export interface Identity {
   nickname: string;
@@ -114,14 +115,26 @@ export function newPlayerState(identity: Identity): PlayerState {
 const same = (state: PlayerState): PlayerStep => ({ state, effects: [] });
 
 function hello(id: Identity): PlayerMsg {
-  return { type: "hello", protocol: PROTOCOL_VERSION, nickname: id.nickname, avatar: id.avatar, levels: id.levels, token: id.token };
+  return {
+    type: "hello",
+    protocol: PROTOCOL_VERSION,
+    nickname: id.nickname,
+    avatar: id.avatar,
+    levels: id.levels,
+    token: id.token,
+  };
 }
 
 function pingOut(s: PlayerState, now: number): PlayerStep {
   const id = s.pingSeq + 1;
   return {
     state: { ...s, pingSeq: id, pending: { ...s.pending, [id]: now } },
-    effects: [{ type: "send", msg: { type: "ping", id, ...(s.rttMs === null ? {} : { rttMs: Math.round(s.rttMs) }) } }],
+    effects: [
+      {
+        type: "send",
+        msg: { type: "ping", id, ...(s.rttMs === null ? {} : { rttMs: Math.round(s.rttMs) }) },
+      },
+    ],
   };
 }
 
@@ -196,7 +209,8 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
     }
     case "answer": {
       const r = s.round;
-      if (s.phase !== "playing" || !r?.started || !r.game || !r.question || e.now < r.pausedUntil) return same(s);
+      if (s.phase !== "playing" || !r?.started || !r.game || !r.question || e.now < r.pausedUntil)
+        return same(s);
       const game = minigames[r.start.gameId];
       const elapsed = Math.max(0, Math.round(e.now - r.shownAt));
       const out = game.answer(r.game, r.question, e.value, elapsed);
@@ -209,7 +223,10 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
         elapsedMs: elapsed,
       };
       const pausedUntil = e.now + out.outcome.points.pauseMs;
-      const updated = show({ ...r, game: out.state, pausedUntil, lastRight: out.outcome.right }, pausedUntil);
+      const updated = show(
+        { ...r, game: out.state, pausedUntil, lastRight: out.outcome.right },
+        pausedUntil,
+      );
       return { state: { ...s, round: updated }, effects: [{ type: "send", msg }] };
     }
     case "host":
@@ -220,8 +237,14 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
 function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): PlayerStep {
   switch (msg.type) {
     case "lobby":
-      if (s.phase === "knocking") return same({ ...s, phase: "waiting", lobby: msg.players, locked: msg.locked });
-      return same({ ...s, lobby: msg.players, locked: msg.locked, phase: s.phase === "results" ? "lobby" : s.phase });
+      if (s.phase === "knocking")
+        return same({ ...s, phase: "waiting", lobby: msg.players, locked: msg.locked });
+      return same({
+        ...s,
+        lobby: msg.players,
+        locked: msg.locked,
+        phase: s.phase === "results" ? "lobby" : s.phase,
+      });
     case "welcome": {
       const next: PlayerState = {
         ...s,
@@ -234,7 +257,12 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
       return { state: step.state, effects: [...step.effects, { type: "persist" }] };
     }
     case "denied":
-      return same({ ...s, phase: "ended", denied: msg.reason, endedReason: `denied:${msg.reason}` });
+      return same({
+        ...s,
+        phase: "ended",
+        denied: msg.reason,
+        endedReason: `denied:${msg.reason}`,
+      });
     case "pong": {
       const sentAt = s.pending[msg.id];
       if (sentAt === undefined) return same(s);

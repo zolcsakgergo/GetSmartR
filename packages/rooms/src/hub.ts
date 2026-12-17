@@ -1,5 +1,12 @@
-import { BROADCAST, clientFrame, HOST_SLOT, MAX_PLAYERS } from "./protocol.ts";
 import * as z from "zod/mini";
+import {
+  BROADCAST,
+  clientFrame,
+  HOST_SLOT,
+  MAX_HOST_CT,
+  MAX_PLAYER_CT,
+  MAX_PLAYERS,
+} from "./protocol.ts";
 
 /**
  * The relay's whole job, with no network in it: seat numbers, forwarding, caps and timers. The Cloudflare
@@ -19,7 +26,8 @@ export interface HubOptions {
   hostFramesPerSecond: number;
   hostGraceMs: number;
   maxLifeMs: number;
-  maxFrameChars: number;
+  hostMaxFrameChars: number;
+  playerMaxFrameChars: number;
   now: () => number;
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
@@ -31,7 +39,8 @@ export const DEFAULT_HUB_OPTIONS: HubOptions = {
   hostFramesPerSecond: 100,
   hostGraceMs: 2 * 60 * 1000,
   maxLifeMs: 3 * 60 * 60 * 1000,
-  maxFrameChars: 8192 + 256,
+  hostMaxFrameChars: MAX_HOST_CT + 256,
+  playerMaxFrameChars: MAX_PLAYER_CT + 256,
   now: () => Date.now(),
   setTimer: (fn, ms) => setTimeout(fn, ms),
   clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
@@ -67,7 +76,12 @@ export class RoomHub {
     return this.seats.size;
   }
 
-  claimHost(token: string, hostPub: string, port: Port, resume = false): { slot: number } | { refused: Refusal } {
+  claimHost(
+    token: string,
+    hostPub: string,
+    port: Port,
+    resume = false,
+  ): { slot: number } | { refused: Refusal } {
     if (this.done) return { refused: "closed" };
     // A reload may only take back a room that still exists; it can never create one after the grace ran out.
     if (resume && this.hostToken === null) return { refused: "no-room" };
@@ -86,7 +100,8 @@ export class RoomHub {
     const peers = [...this.seats.keys()].filter((s) => s !== HOST_SLOT);
     this.seats.set(HOST_SLOT, { port, recent: [] });
     port.send(JSON.stringify({ t: "hello", slot: HOST_SLOT, hostPub, peers }));
-    for (const slot of peers) this.seats.get(slot)?.port.send(JSON.stringify({ t: "peer", slot: HOST_SLOT, up: true }));
+    for (const slot of peers)
+      this.seats.get(slot)?.port.send(JSON.stringify({ t: "peer", slot: HOST_SLOT, up: true }));
     return { slot: HOST_SLOT };
   }
 
@@ -102,7 +117,14 @@ export class RoomHub {
     }
     if (slot === 0) return { refused: "full" };
     this.seats.set(slot, { port, recent: [] });
-    port.send(JSON.stringify({ t: "hello", slot, hostPub: this.hostPub, peers: this.seats.has(HOST_SLOT) ? [HOST_SLOT] : [] }));
+    port.send(
+      JSON.stringify({
+        t: "hello",
+        slot,
+        hostPub: this.hostPub,
+        peers: this.seats.has(HOST_SLOT) ? [HOST_SLOT] : [],
+      }),
+    );
     this.seats.get(HOST_SLOT)?.port.send(JSON.stringify({ t: "peer", slot, up: true }));
     return { slot };
   }
@@ -113,23 +135,35 @@ export class RoomHub {
     if (!seat || seat.port !== port || this.done) return;
     const now = this.opts.now();
     seat.recent = seat.recent.filter((t) => now - t < 1000);
-    const limit = slot === HOST_SLOT ? this.opts.hostFramesPerSecond : this.opts.playerFramesPerSecond;
+    const limit =
+      slot === HOST_SLOT ? this.opts.hostFramesPerSecond : this.opts.playerFramesPerSecond;
     if (seat.recent.length >= limit) return void this.drop(slot, 1008, "rate");
     seat.recent.push(now);
-    if (text.length > this.opts.maxFrameChars) return void this.drop(slot, 1009, "size");
+    const maxChars =
+      slot === HOST_SLOT ? this.opts.hostMaxFrameChars : this.opts.playerMaxFrameChars;
+    if (text.length > maxChars) return void this.drop(slot, 1009, "size");
     let parsed: unknown;
     try {
       parsed = JSON.parse(text);
     } catch {
       return void this.drop(slot, 1003, "format");
     }
-    if (slot === HOST_SLOT && (parsed as { t?: unknown } | null)?.t === "end") return void this.end("host-ended");
+    if (slot === HOST_SLOT && (parsed as { t?: unknown } | null)?.t === "end")
+      return void this.end("host-ended");
     const frame = z.safeParse(clientFrame, parsed);
     if (!frame.success) return void this.drop(slot, 1003, "format");
     const { to, k, pub, ct } = frame.data;
     if (slot !== HOST_SLOT && to !== HOST_SLOT) return void this.drop(slot, 1008, "route");
-    if (to === BROADCAST && (slot !== HOST_SLOT || k !== "r")) return void this.drop(slot, 1008, "route");
-    const out = JSON.stringify({ t: "frame", from: slot, to, k, ...(pub === undefined ? {} : { pub }), ct });
+    if (to === BROADCAST && (slot !== HOST_SLOT || k !== "r"))
+      return void this.drop(slot, 1008, "route");
+    const out = JSON.stringify({
+      t: "frame",
+      from: slot,
+      to,
+      k,
+      ...(pub === undefined ? {} : { pub }),
+      ct,
+    });
     if (to === BROADCAST) {
       for (const [s, seat2] of this.seats) if (s !== HOST_SLOT) seat2.port.send(out);
     } else {
@@ -174,7 +208,8 @@ export class RoomHub {
   private afterLeave(slot: number): void {
     if (this.done) return;
     if (slot === HOST_SLOT) {
-      for (const [, s] of this.seats) s.port.send(JSON.stringify({ t: "peer", slot: HOST_SLOT, up: false }));
+      for (const [, s] of this.seats)
+        s.port.send(JSON.stringify({ t: "peer", slot: HOST_SLOT, up: false }));
       this.cancelGrace();
       this.graceTimer = this.opts.setTimer(() => this.end("host-gone"), this.opts.hostGraceMs);
     } else {

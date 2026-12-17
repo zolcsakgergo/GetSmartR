@@ -16,19 +16,19 @@ import {
 import type { Levels } from "./levels.ts";
 import { generateAvatar, generateName } from "./names.ts";
 import {
+  newPlayerState,
   type PlayerEffect,
   type PlayerEvent,
   type PlayerState,
-  newPlayerState,
   playerReduce,
 } from "./player.ts";
 import {
   BROADCAST,
   HOST_SLOT,
   type HostMsg,
+  type PlayerMsg,
   parseHostMsg,
   parsePlayerMsg,
-  type PlayerMsg,
 } from "./protocol.ts";
 import {
   Counter,
@@ -96,7 +96,10 @@ export class HostSession {
     this.state = state;
     this.ctx = { catalog: opts.catalog ?? defaultCatalog };
     this.attach(link);
-    this.timer = setInterval(() => this.dispatch({ type: "tick", now: this.now() }), opts.tickMs ?? 250);
+    this.timer = setInterval(
+      () => this.dispatch({ type: "tick", now: this.now() }),
+      opts.tickMs ?? 250,
+    );
   }
 
   /** Opens a new room under a fresh random code. */
@@ -108,7 +111,15 @@ export class HostSession {
       const code = generateRoomCode();
       try {
         const link = await opts.connector.claim(code, hostToken, kx.pub);
-        return new HostSession(newHostState(code), link, roomKey, await exportKey(roomKey), kx, hostToken, opts);
+        return new HostSession(
+          newHostState(code),
+          link,
+          roomKey,
+          await exportKey(roomKey),
+          kx,
+          hostToken,
+          opts,
+        );
       } catch (e) {
         if (!(e instanceof ConnectError && e.reason === "taken") || attempt >= 5) throw e;
       }
@@ -118,14 +129,22 @@ export class HostSession {
   /** Takes back the room saved in this tab. Returns null when there is nothing to resume or the room is gone. */
   static async resume(opts: HostOptions): Promise<HostSession | null> {
     const saved = opts.memory?.get("hostSnapshot") as StoredHostRoom | undefined;
-    if (!saved || saved.v !== 1) return null;
+    if (saved?.v !== 1) return null;
     const roomKey = await importKey(saved.roomKey);
     const kx = await restoreKx(saved.kxPriv);
     if (!roomKey || !kx) return null;
     try {
       const link = await opts.connector.claim(saved.code, saved.hostToken, kx.pub, true);
       const ctx = { catalog: opts.catalog ?? defaultCatalog };
-      return new HostSession(restoreHost(saved.snapshot, ctx), link, roomKey, saved.roomKey, kx, saved.hostToken, opts);
+      return new HostSession(
+        restoreHost(saved.snapshot, ctx),
+        link,
+        roomKey,
+        saved.roomKey,
+        kx,
+        saved.hostToken,
+        opts,
+      );
     } catch (e) {
       if (e instanceof ConnectError) {
         // The two minutes ran out (or the code is gone): nothing to come back to.
@@ -175,6 +194,12 @@ export class HostSession {
     await this.queue;
   }
 
+  /** The page is going away but the room is not over: let go of the relay and keep the tab's snapshot for a resume. */
+  detach(): void {
+    this.stop();
+    this.link.close();
+  }
+
   /** Resolves when everything queued so far has been sealed and sent. */
   async flush(): Promise<void> {
     await this.queue;
@@ -195,7 +220,10 @@ export class HostSession {
       closed: (reason) => {
         if (reason === "dropped" && !this.closedLocally) return void this.reconnect();
         this.stop();
-        this.dispatch({ type: "close", reason: reason === "dropped" ? "host-ended" : (reason as "time-limit" | "host-ended") });
+        this.dispatch({
+          type: "close",
+          reason: reason === "dropped" ? "host-ended" : (reason as "time-limit" | "host-ended"),
+        });
       },
     });
   }
@@ -204,7 +232,9 @@ export class HostSession {
     for (let attempt = 0; attempt < 20 && !this.closedLocally; attempt++) {
       await new Promise((r) => setTimeout(r, Math.min(500 * 2 ** attempt, 5000)));
       try {
-        this.attach(await this.opts.connector.claim(this.state.code, this.hostToken, this.kx.pub, true));
+        this.attach(
+          await this.opts.connector.claim(this.state.code, this.hostToken, this.kx.pub, true),
+        );
         return;
       } catch (e) {
         if (e instanceof ConnectError && e.reason !== "unreachable") break;
@@ -308,6 +338,8 @@ export interface JoinOptions {
   /** The key from the link's fragment. Without it the join uses the typed-code key exchange. */
   roomKey?: string;
   locale?: Locale;
+  /** The name and avatar to knock with, from the preview the kid rerolled. Without them: this tab's saved ones, else new ones. */
+  identity?: { nickname: string; avatar: string };
   catalog?: Catalog;
   memory?: BrowserMemory;
   clock?: Clock;
@@ -332,7 +364,11 @@ export class PlayerSession {
   private leaving = false;
   readonly code: string;
 
-  private constructor(private readonly opts: JoinOptions, code: string, state: PlayerState) {
+  private constructor(
+    private readonly opts: JoinOptions,
+    code: string,
+    state: PlayerState,
+  ) {
     this.state = state;
     this.code = code;
     this.ctx = { catalog: opts.catalog ?? defaultCatalog };
@@ -344,8 +380,12 @@ export class PlayerSession {
     const memory = opts.memory;
     const locale = opts.locale ?? "en";
     const identity = {
-      nickname: (memory?.get("name") as string | undefined) ?? generateName(locale),
-      avatar: (memory?.get("avatar") as string | undefined) ?? generateAvatar(),
+      nickname:
+        opts.identity?.nickname ??
+        (memory?.get("name") as string | undefined) ??
+        generateName(locale),
+      avatar:
+        opts.identity?.avatar ?? (memory?.get("avatar") as string | undefined) ?? generateAvatar(),
       token: (memory?.get("rejoinToken") as string | undefined)?.split(".")[1] ?? randomToken(16),
       levels: opts.levels ?? {},
     };
@@ -370,7 +410,13 @@ export class PlayerSession {
     return (this.opts.clock ?? systemClock).now();
   }
 
-  answer(value: Parameters<typeof playerReduce>[1] extends infer E ? (E extends { type: "answer"; value: infer V } ? V : never) : never): void {
+  answer(
+    value: Parameters<typeof playerReduce>[1] extends infer E
+      ? E extends { type: "answer"; value: infer V }
+        ? V
+        : never
+      : never,
+  ): void {
     this.dispatch({ type: "answer", value, now: this.now() });
   }
   react(kind: "clap" | "thumbsup" | "star" | "heart" | "laugh"): void {
@@ -403,7 +449,11 @@ export class PlayerSession {
       },
       closed: (reason) => {
         if (reason === "dropped" && !this.leaving) return void this.reconnect();
-        this.dispatch({ type: "host", msg: { type: "closed", reason: reason === "dropped" ? "host-gone" : reason }, now: this.now() });
+        this.dispatch({
+          type: "host",
+          msg: { type: "closed", reason: reason === "dropped" ? "host-gone" : reason },
+          now: this.now(),
+        });
       },
     });
     this.dispatch({ type: "linkUp", now: this.now() });
@@ -412,7 +462,9 @@ export class PlayerSession {
   private async reconnect(): Promise<void> {
     this.dispatch({ type: "linkDown" });
     for (let attempt = 0; attempt < 30 && !this.leaving; attempt++) {
-      await new Promise((r) => setTimeout(r, this.opts.retryMs ?? Math.min(500 * 2 ** attempt, 5000)));
+      await new Promise((r) =>
+        setTimeout(r, this.opts.retryMs ?? Math.min(500 * 2 ** attempt, 5000)),
+      );
       try {
         await this.connect();
         return;

@@ -25,7 +25,16 @@ export interface Secrets {
 }
 
 /** Words that give away a field of a message, and so betray plaintext JSON of our protocol. */
-const FIELD_NAMES = ["nickname", "avatar", "elapsedMs", "roundId", "roomKey", "score", "levels", "token"];
+const FIELD_NAMES = [
+  "nickname",
+  "avatar",
+  "elapsedMs",
+  "roundId",
+  "roomKey",
+  "score",
+  "levels",
+  "token",
+];
 
 /** Returns a description of everything wrong. An empty list means a clean capture. */
 export function findLeaks(c: Capture, s: Secrets): string[] {
@@ -43,13 +52,18 @@ export function findLeaks(c: Capture, s: Secrets): string[] {
     for (const text of haystacks) {
       const lower = text.toLowerCase();
       for (const w of s.words) {
-        if (lower.includes(w.toLowerCase()) || lower.includes(encodeURIComponent(w).toLowerCase())) {
+        if (
+          lower.includes(w.toLowerCase()) ||
+          lower.includes(encodeURIComponent(w).toLowerCase())
+        ) {
           leaks.push(`"${w}" appears in plain text: ${text.slice(0, 80)}`);
         }
       }
     }
     for (const frame of sock.frames) {
-      for (const f of FIELD_NAMES) if (frame.includes(`"${f}"`)) leaks.push(`plain protocol field "${f}" in: ${frame.slice(0, 80)}`);
+      for (const f of FIELD_NAMES)
+        if (frame.includes(`"${f}"`))
+          leaks.push(`plain protocol field "${f}" in: ${frame.slice(0, 80)}`);
     }
   }
   return leaks;

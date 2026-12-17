@@ -1,4 +1,12 @@
-import { type Catalog, getSkill, type Learner, pickLevel, ratingOf, TARGET_GAP, NEW_SKILL_ANSWERS } from "@getsmartr/core";
+import {
+  type Catalog,
+  getSkill,
+  type Learner,
+  NEW_SKILL_ANSWERS,
+  pickLevel,
+  ratingOf,
+  TARGET_GAP,
+} from "@getsmartr/core";
 
 export type Levels = Record<string, number>;
 
@@ -17,7 +25,12 @@ export function learnerFromLevels(catalog: Catalog, levels: Levels): Learner {
   return { ratings, answered: 0, warmupLeft: 0 };
 }
 
-export function levelsFromLearner(catalog: Catalog, learner: Learner, skillIds: readonly string[], fallback: Levels): Levels {
+export function levelsFromLearner(
+  catalog: Catalog,
+  learner: Learner,
+  skillIds: readonly string[],
+  fallback: Levels,
+): Levels {
   const out: Levels = { ...fallback };
   for (const id of skillIds) {
     if (ratingOf(learner, id).answers === 0) continue;
@@ -37,10 +50,17 @@ export function sanitizeLevels(catalog: Catalog, raw: Levels): Levels {
 }
 
 /** The middle level of each skill across kids; a sensible default for a same-questions round. */
-export function medianLevels(catalog: Catalog, skillIds: readonly string[], all: readonly Levels[]): Levels {
+export function medianLevels(
+  catalog: Catalog,
+  skillIds: readonly string[],
+  all: readonly Levels[],
+): Levels {
   const out: Levels = {};
   for (const id of skillIds) {
-    const xs = all.map((l) => l[id]).filter((v): v is number => v !== undefined).sort((a, b) => a - b);
+    const xs = all
+      .map((l) => l[id])
+      .filter((v): v is number => v !== undefined)
+      .sort((a, b) => a - b);
     out[id] = xs.length > 0 ? (xs[Math.floor((xs.length - 1) / 2)] as number) : 0;
     const top = (catalog.byId.get(id)?.levels.length ?? 1) - 1;
     out[id] = Math.min(top, out[id] as number);

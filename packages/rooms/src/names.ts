@@ -8,7 +8,24 @@ interface NameLists {
 }
 const LISTS = namesJson as Record<Locale, NameLists>;
 
-export const AVATARS = ["🦦", "🐼", "🦊", "🦉", "🐬", "🐧", "🐨", "🐯", "🐰", "🐢", "🦅", "🐺", "🦔", "🐳", "🦁", "🐸"];
+export const AVATARS = [
+  "🦦",
+  "🐼",
+  "🦊",
+  "🦉",
+  "🐬",
+  "🐧",
+  "🐨",
+  "🐯",
+  "🐰",
+  "🐢",
+  "🦅",
+  "🐺",
+  "🦔",
+  "🐳",
+  "🦁",
+  "🐸",
+];
 
 const pick = <T>(items: readonly T[]): T => items[randomBelow(items.length)] as T;
 
@@ -19,6 +36,12 @@ export function generateName(locale: Locale): string {
 }
 
 export const generateAvatar = (): string => pick(AVATARS);
+
+/** What the reroll button shows: a new name and a new avatar. */
+export const rollIdentity = (locale: Locale): { nickname: string; avatar: string } => ({
+  nickname: generateName(locale),
+  avatar: generateAvatar(),
+});
 
 /**
  * True for "Adjective Animal" from either language's lists, optionally followed by " 2".." 99" which the host
@@ -31,7 +54,8 @@ export function isGeneratedName(name: string): boolean {
   const [, adjective, animal] = m;
   return (["en", "hu"] as const).some(
     (l) =>
-      LISTS[l].adjectives.includes(adjective as string) && LISTS[l].animals.includes(animal as string),
+      LISTS[l].adjectives.includes(adjective as string) &&
+      LISTS[l].animals.includes(animal as string),
   );
 }
 

@@ -1,8 +1,8 @@
-import type { AnswerSpec, AnswerValue } from "@getsmartr/core";
+import type { AnswerSpec } from "@getsmartr/core";
 import type { PlayerSession } from "../src/index.ts";
 
 /** The right answer for a question, computed from its answer spec. */
-export function correct(spec: AnswerSpec): AnswerValue {
+export function correct(spec: AnswerSpec): number | boolean | { n: number; d: number } | number[] {
   switch (spec.kind) {
     case "number":
       return spec.value;
@@ -13,7 +13,7 @@ export function correct(spec: AnswerSpec): AnswerValue {
     case "fraction":
       return { n: spec.n, d: spec.d };
     case "ordering":
-      return spec.order;
+      return [...spec.order];
   }
 }
 

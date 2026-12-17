@@ -1,4 +1,4 @@
-import { RoomHub, type CloseReason, type HubOptions, type Port, type Refusal } from "./hub.ts";
+import { type CloseReason, type HubOptions, type Port, type Refusal, RoomHub } from "./hub.ts";
 import { HOST_SLOT } from "./protocol.ts";
 import type { KeyKind } from "./seal.ts";
 
@@ -122,7 +122,12 @@ export class RelayConnector implements RoomConnector {
   ) {}
 
   claim(code: string, hostToken: string, hostPub: string, resume = false): Promise<RoomLink> {
-    const q = new URLSearchParams({ role: "host", token: hostToken, pub: hostPub, ...(resume ? { resume: "1" } : {}) });
+    const q = new URLSearchParams({
+      role: "host",
+      token: hostToken,
+      pub: hostPub,
+      ...(resume ? { resume: "1" } : {}),
+    });
     return this.open(code, q);
   }
   join(code: string): Promise<RoomLink> {
@@ -151,7 +156,9 @@ export class RelayConnector implements RoomConnector {
       };
       ws.onclose = (e) => {
         if (opened) return link.carrierGone();
-        const reason = (["taken", "no-room", "full", "closed"] as const).find((r) => r === e.reason);
+        const reason = (["taken", "no-room", "full", "closed"] as const).find(
+          (r) => r === e.reason,
+        );
         reject(new ConnectError(reason ?? "unreachable"));
       };
       ws.onerror = () => {};

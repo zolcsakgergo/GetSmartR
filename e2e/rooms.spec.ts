@@ -1,5 +1,5 @@
-import type { RoundConfig } from "../packages/rooms/src/index.ts";
 import { expect, test } from "@playwright/test";
+import type { RoundConfig } from "../packages/rooms/src/index.ts";
 import { autoplay, device, hostState, playerState } from "./support/room.ts";
 
 const sprint = (mode: RoundConfig["mode"], durationMs = 4000): RoundConfig => ({
@@ -40,7 +40,10 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
   await autoplay(ana);
   await autoplay(ben);
   await autoplay(cy, false);
-  for (const k of kids) await expect.poll(async () => (await playerState(k))?.phase, { timeout: 15_000 }).toBe("results");
+  for (const k of kids)
+    await expect
+      .poll(async () => (await playerState(k))?.phase, { timeout: 15_000 })
+      .toBe("results");
   const results = await Promise.all(kids.map(async (k) => (await playerState(k))?.results));
   expect(results[1]).toEqual(results[0]);
   expect(results[2]).toEqual(results[0]);
@@ -55,13 +58,18 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
   const seen = await ana.page.evaluate(() => window.gsrRooms.seen());
   expect(seen.boardTimes.length).toBeGreaterThan(0);
   for (let i = 1; i < seen.boardTimes.length; i++) {
-    expect((seen.boardTimes[i] as number) - (seen.boardTimes[i - 1] as number)).toBeGreaterThanOrEqual(900);
+    expect(
+      (seen.boardTimes[i] as number) - (seen.boardTimes[i - 1] as number),
+    ).toBeGreaterThanOrEqual(900);
   }
 
   // Round 2: same questions for everyone. Reload the host in the middle of it.
   await host.page.evaluate(() => window.gsrRooms.backToLobby());
   for (const k of kids) await expect.poll(async () => (await playerState(k))?.phase).toBe("lobby");
-  await host.page.evaluate((cfg) => window.gsrRooms.startRound(cfg, 1000), sprint("same-questions", 8000));
+  await host.page.evaluate(
+    (cfg) => window.gsrRooms.startRound(cfg, 1000),
+    sprint("same-questions", 8000),
+  );
   await autoplay(ana);
   await autoplay(ben);
   await autoplay(cy);
@@ -71,16 +79,23 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
   await host.page.waitForFunction(() => "gsrRooms" in window);
   const resumed = await host.page.evaluate(() => window.gsrRooms.resume());
   expect(resumed?.code).toBe(code);
-  for (const k of kids) await expect.poll(async () => (await playerState(k))?.phase, { timeout: 20_000 }).toBe("results");
+  for (const k of kids)
+    await expect
+      .poll(async () => (await playerState(k))?.phase, { timeout: 20_000 })
+      .toBe("results");
   const second = await Promise.all(kids.map(async (k) => (await playerState(k))?.results));
   expect(second[1]).toEqual(second[0]);
   expect(second[2]).toEqual(second[0]);
   expect(second[0]?.results.every((r: { score: number }) => r.score > 0)).toBe(true);
   // Points carried over from round 1 and the reload lost nobody.
-  expect(second[0]?.results.some((r: { total: number; score: number }) => r.total > r.score)).toBe(true);
+  expect(second[0]?.results.some((r: { total: number; score: number }) => r.total > r.score)).toBe(
+    true,
+  );
 
   // Everyone saw the same questions in the same order.
-  const [qa, qb] = await Promise.all([ana, ben].map((k) => k.page.evaluate(() => window.gsrRooms.seen().questions)));
+  const [qa, qb] = await Promise.all(
+    [ana, ben].map((k) => k.page.evaluate(() => window.gsrRooms.seen().questions)),
+  );
   const n = Math.min(qa?.length ?? 0, qb?.length ?? 0);
   expect(n).toBeGreaterThan(3);
   expect((qa as string[]).slice(0, n)).toEqual((qb as string[]).slice(0, n));
@@ -92,12 +107,21 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
     expect((await playerState(k))?.endedReason).toBe("host-ended");
   }
   const late = await device(browser);
-  const refused = await late.page.evaluate((c) => window.gsrRooms.join({ code: c }).then(() => "joined", () => "refused"), code);
+  const refused = await late.page.evaluate(
+    (c) =>
+      window.gsrRooms.join({ code: c }).then(
+        () => "joined",
+        () => "refused",
+      ),
+    code,
+  );
   expect(refused).toBe("refused");
   for (const d of [host, ...kids, late]) await d.context.close();
 });
 
-test("a host who is away longer than the grace period finds the room closed, and the kids are told", async ({ browser }) => {
+test("a host who is away longer than the grace period finds the room closed, and the kids are told", async ({
+  browser,
+}) => {
   const host = await device(browser);
   const { code, roomKey } = await host.page.evaluate(async () => {
     const r = await window.gsrRooms.host();

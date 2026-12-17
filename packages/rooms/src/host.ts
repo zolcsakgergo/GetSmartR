@@ -12,8 +12,8 @@ import {
 } from "@getsmartr/core";
 import { BOARD_INTERVAL_MS, boardDue, buildBoard } from "./leaderboard.ts";
 import {
-  learnerFromLevels,
   type Levels,
+  learnerFromLevels,
   levelsFromLearner,
   medianLevels,
   sanitizeLevels,
@@ -21,8 +21,8 @@ import {
 import { isAvatar, isGeneratedName, uniqueName } from "./names.ts";
 import {
   type AnswerMsg,
-  HOST_SLOT,
   type HelloMsg,
+  HOST_SLOT,
   type HostMsg,
   MAX_PLAYERS,
   PROTOCOL_VERSION,
@@ -127,9 +127,7 @@ export type HostEvent =
   | { type: "close"; reason: "host-ended" | "time-limit" };
 
 export type HostEffect =
-  | { type: "send"; to: number | "all"; msg: HostMsg }
-  | { type: "persist" }
-  | { type: "endRoom" };
+  { type: "send"; to: number | "all"; msg: HostMsg } | { type: "persist" } | { type: "endRoom" };
 
 export interface HostContext {
   catalog: Catalog;
@@ -181,7 +179,13 @@ function welcome(p: HostPlayer, now: number): HostEffect {
   return {
     type: "send",
     to: p.slot as number,
-    msg: { type: "welcome", protocol: PROTOCOL_VERSION, id: p.id, nickname: p.nickname, hostNow: now },
+    msg: {
+      type: "welcome",
+      protocol: PROTOCOL_VERSION,
+      id: p.id,
+      nickname: p.nickname,
+      hostNow: now,
+    },
   };
 }
 
@@ -191,7 +195,10 @@ function admit(s: HostState, id: string, now: number): Step {
   if (admittedPlayers(s).length >= MAX_PLAYERS) {
     return {
       state: s,
-      effects: p.slot === null ? [] : [{ type: "send", to: p.slot, msg: { type: "denied", reason: "full" } }],
+      effects:
+        p.slot === null
+          ? []
+          : [{ type: "send", to: p.slot, msg: { type: "denied", reason: "full" } }],
     };
   }
   const next = withPlayer(s, { ...p, admitted: true });
@@ -243,7 +250,13 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
   return { state: step.state, effects: [...step.effects, { type: "persist" }] };
 }
 
-function initGame(ctx: HostContext, config: RoundConfig, seed: string, p: HostPlayer, levels: Levels): GameState {
+function initGame(
+  ctx: HostContext,
+  config: RoundConfig,
+  seed: string,
+  p: HostPlayer,
+  levels: Levels,
+): GameState {
   return minigames[config.gameId].init({
     gameId: config.gameId,
     catalog: ctx.catalog,
@@ -259,13 +272,24 @@ function initGame(ctx: HostContext, config: RoundConfig, seed: string, p: HostPl
   });
 }
 
-function start(s: HostState, ctx: HostContext, config: RoundConfig, seed: string, now: number, countdownMs: number): Step {
+function start(
+  s: HostState,
+  ctx: HostContext,
+  config: RoundConfig,
+  seed: string,
+  now: number,
+  countdownMs: number,
+): Step {
   if (s.phase !== "lobby" && s.phase !== "results") return same(s);
   const participants = admittedPlayers(s).filter((p) => p.slot !== null);
   if (participants.length === 0 || config.skills.length === 0) return same(s);
   if (!config.skills.every((id) => ctx.catalog.byId.has(id))) return same(s);
   const levels: Levels = {
-    ...medianLevels(ctx.catalog, config.skills, participants.map((p) => p.levels)),
+    ...medianLevels(
+      ctx.catalog,
+      config.skills,
+      participants.map((p) => p.levels),
+    ),
     ...sanitizeLevels(ctx.catalog, config.levels ?? {}),
   };
   const startAt = now + countdownMs;
@@ -323,7 +347,13 @@ export function clampElapsed(reported: number, sinceLastMs: number, rttMs: numbe
   return Math.round(Math.min(Math.max(reported, MIN_ELAPSED_MS), upper));
 }
 
-function applyAnswer(s: HostState, round: RoundRun, playerId: string, a: LoggedAnswer, arrivedAt: number): RoundRun | null {
+function applyAnswer(
+  s: HostState,
+  round: RoundRun,
+  playerId: string,
+  a: LoggedAnswer,
+  arrivedAt: number,
+): RoundRun | null {
   const game = minigames[round.config.gameId];
   const state = round.games[playerId];
   if (!state || state.index !== a.index) return null;
@@ -336,7 +366,10 @@ function applyAnswer(s: HostState, round: RoundRun, playerId: string, a: LoggedA
   return {
     ...round,
     games: { ...round.games, [playerId]: out.state },
-    log: { ...round.log, [playerId]: [...(round.log[playerId] ?? []), { ...a, elapsedMs: elapsed }] },
+    log: {
+      ...round.log,
+      [playerId]: [...(round.log[playerId] ?? []), { ...a, elapsedMs: elapsed }],
+    },
     lastAnswerAt: { ...round.lastAnswerAt, [playerId]: arrivedAt },
     dirty: true,
   };
@@ -376,7 +409,12 @@ function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
     const updated: Learner = r.result.learner;
     const levels = levelsFromLearner(ctx.catalog, updated, round.config.skills, r.player.levels);
     levelsById[r.id] = levels;
-    players[r.id] = { ...r.player, levels, total: r.player.total + r.result.score, previousScore: r.result.score };
+    players[r.id] = {
+      ...r.player,
+      levels,
+      total: r.player.total + r.result.score,
+      previousScore: r.result.score,
+    };
   }
   const ranked = rankScores(results.map((r) => ({ id: r.id, score: r.result.score })));
   const rankOf = new Map(ranked.map((r) => [r.id, r.rank]));
@@ -395,7 +433,12 @@ function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
       levels: levelsById[r.id] as Levels,
     }))
     .sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
-  const msg = { type: "roundEnd" as const, roundId: round.roundId, results: rows, awards: roundAwards(stats) };
+  const msg = {
+    type: "roundEnd" as const,
+    roundId: round.roundId,
+    results: rows,
+    awards: roundAwards(stats),
+  };
   return {
     state: { ...s, phase: "results", players, round: null, lastResults: msg },
     effects: [{ type: "send", to: "all", msg }, { type: "persist" }],
@@ -423,14 +466,18 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       const { [e.id]: _gone, ...rest } = s.players;
       const next = { ...s, players: rest };
       const effects: HostEffect[] = [];
-      if (p.slot !== null) effects.push({ type: "send", to: p.slot, msg: { type: "denied", reason: "declined" } });
+      if (p.slot !== null)
+        effects.push({ type: "send", to: p.slot, msg: { type: "denied", reason: "declined" } });
       if (p.admitted) effects.push({ type: "send", to: "all", msg: lobbyMsg(next) });
       effects.push({ type: "persist" });
       return { state: next, effects };
     }
     case "setLocked": {
       const next = { ...s, locked: e.locked };
-      return { state: next, effects: [{ type: "send", to: "all", msg: lobbyMsg(next) }, { type: "persist" }] };
+      return {
+        state: next,
+        effects: [{ type: "send", to: "all", msg: lobbyMsg(next) }, { type: "persist" }],
+      };
     }
     case "setAutoAdmit":
       return { state: { ...s, autoAdmit: e.on }, effects: [{ type: "persist" }] };
@@ -441,10 +488,18 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       const p = findBySlot(s, e.slot);
       // The kid's clock and the host's tick may disagree by a few hundred milliseconds about when the round began,
       // and dropping the first answer would leave that kid's whole round out of step with the host.
-      const begun = s.phase === "round" || (s.phase === "countdown" && round !== null && e.now >= round.startAt - START_SLACK_MS);
+      const begun =
+        s.phase === "round" ||
+        (s.phase === "countdown" && round !== null && e.now >= round.startAt - START_SLACK_MS);
       if (!begun || !round || !p || e.msg.roundId !== round.roundId) return same(s);
       const live = s.phase === "round" ? s : { ...s, phase: "round" as const };
-      const next = applyAnswer(live, round, p.id, { index: e.msg.index, value: e.msg.value as AnswerValue, elapsedMs: e.msg.elapsedMs }, e.now);
+      const next = applyAnswer(
+        live,
+        round,
+        p.id,
+        { index: e.msg.index, value: e.msg.value as AnswerValue, elapsedMs: e.msg.elapsedMs },
+        e.now,
+      );
       return next ? same({ ...live, round: next }) : same(s);
     }
     case "react": {
@@ -458,14 +513,20 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
     case "ping": {
       const p = findBySlot(s, e.slot);
       const next = p && e.rttMs !== undefined ? withPlayer(s, { ...p, rttMs: e.rttMs }) : s;
-      return { state: next, effects: [{ type: "send", to: e.slot, msg: { type: "pong", id: e.id, hostNow: e.now } }] };
+      return {
+        state: next,
+        effects: [{ type: "send", to: e.slot, msg: { type: "pong", id: e.id, hostNow: e.now } }],
+      };
     }
     case "peer": {
       if (e.up || e.slot === HOST_SLOT) return same(s);
       const p = findBySlot(s, e.slot);
       if (!p) return same(s);
       const next = withPlayer(s, { ...p, slot: null });
-      return { state: next, effects: p.admitted ? [{ type: "send", to: "all", msg: lobbyMsg(next) }] : [] };
+      return {
+        state: next,
+        effects: p.admitted ? [{ type: "send", to: "all", msg: lobbyMsg(next) }] : [],
+      };
     }
     case "tick": {
       const round = s.round;
@@ -474,8 +535,8 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
         return hostReduce({ ...s, phase: "round" }, e, ctx);
       }
       if (s.phase !== "round") return same(s);
-      const allDone = round.participants.every((id) =>
-        minigames[round.config.gameId].next(round.games[id] as GameState).done,
+      const allDone = round.participants.every(
+        (id) => minigames[round.config.gameId].next(round.games[id] as GameState).done,
       );
       if (allDone || e.now >= round.endsAt) return finish(s, ctx, round);
       if (boardDue(round.lastBoardAt, e.now, round.dirty)) {
@@ -489,11 +550,17 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
     }
     case "toLobby":
       if (s.phase !== "results") return same(s);
-      return { state: { ...s, phase: "lobby" }, effects: [{ type: "send", to: "all", msg: lobbyMsg(s) }, { type: "persist" }] };
+      return {
+        state: { ...s, phase: "lobby" },
+        effects: [{ type: "send", to: "all", msg: lobbyMsg(s) }, { type: "persist" }],
+      };
     case "close":
       return {
         state: { ...s, phase: "closed", round: null },
-        effects: [{ type: "send", to: "all", msg: { type: "closed", reason: e.reason } }, { type: "endRoom" }],
+        effects: [
+          { type: "send", to: "all", msg: { type: "closed", reason: e.reason } },
+          { type: "endRoom" },
+        ],
       };
   }
 }
@@ -509,7 +576,9 @@ export interface HostSnapshot {
 }
 
 export function snapshotHost(s: HostState): HostSnapshot {
-  const players = Object.fromEntries(Object.entries(s.players).map(([id, p]) => [id, { ...p, slot: null }]));
+  const players = Object.fromEntries(
+    Object.entries(s.players).map(([id, p]) => [id, { ...p, slot: null }]),
+  );
   const round = s.round ? (({ games: _g, ...rest }) => rest)(s.round) : null;
   return { state: { ...s, players, round } };
 }

@@ -88,7 +88,13 @@ export const gsrRooms = {
     if (!player || !q || !player.current.round?.started) return false;
     const a = q.answer;
     const value =
-      a.kind === "number" ? a.value : a.kind === "choice" ? a.correct : a.kind === "truefalse" ? a.value : 0;
+      a.kind === "number"
+        ? a.value
+        : a.kind === "choice"
+          ? a.correct
+          : a.kind === "truefalse"
+            ? a.value
+            : 0;
     player.answer(right ? value : typeof value === "number" ? value + 1 : false);
     return true;
   },
