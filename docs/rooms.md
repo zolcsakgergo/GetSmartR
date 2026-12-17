@@ -18,7 +18,7 @@ The host picks, per round, a minigame, the skills, and the mode:
 
 Every browser builds questions from the round's seed. The host rebuilds each kid's game from their answers, clamps the reported time to between 300 ms and the time since the host last heard from that kid plus their round trip (at most 2 s of credit), and alone awards points. The board goes out at most once a second; the final results go to everyone at the end. Ties share a rank.
 
-A kid who reloads their tab mid-round rejoins with their token and keeps their seat and points, but their screen restarts from the lobby; the host keeps scoring from its own record.
+A kid who reloads their tab mid-round takes their seat back with their token and keeps their points, but sits out the rest of that round; the host keeps its own record of what they had answered.
 
 ## Protocol v1
 

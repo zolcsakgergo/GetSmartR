@@ -10,6 +10,8 @@ A maths game for children, built so that nothing about a child is stored on a se
 | `packages/memory` | `BrowserMemory`: tab-only `sessionStorage` under `gsr:v1:*`, with `forgetMe()`.                                                                                                                                 |
 | `packages/rooms`  | Study rooms: protocol v1 (Zod), WebCrypto sealing, host and player state machines as pure reducers, leaderboard, relay / in-memory / BroadcastChannel transports. See [docs/rooms.md](docs/rooms.md).           |
 | `services/relay`  | Cloudflare Worker plus one Durable Object per room, EU jurisdiction, no storage, no logs.                                                                                                                       |
+| `packages/rooms`  | Study rooms ("Brain Arenas"): protocol v1 with Zod, WebCrypto sealing, host and player state machines as pure reducers, leaderboard, relay, in-memory and BroadcastChannel transports. See `docs/rooms.md`.     |
+| `services/relay`  | Cloudflare Worker plus one Durable Object per room, EU jurisdiction, no storage writes, no payload logs.                                                                                                        |
 | `content/`        | Data only: `skills.json` (the skill catalog), string catalogs and word-problem templates in English and Hungarian.                                                                                              |
 | `apps/web`        | Vite shell with a dev harness (`window.gsr`) and no screens.                                                                                                                                                    |
 
