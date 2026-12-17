@@ -165,6 +165,54 @@ describe("host reload", () => {
     };
   };
 
+  it("clears room-only state and rejoin tokens when the host closes the room", async () => {
+    const net = new MemoryNetwork();
+    const connector = net.connector();
+    const hostMemory = createBrowserMemory(tabStorage());
+    const kidMemory = createBrowserMemory(tabStorage());
+    const host = await HostSession.create({ connector, memory: hostMemory, tickMs: 20 });
+    host.setAutoAdmit(true);
+    const kid = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+      memory: kidMemory,
+    });
+    await until(() => kid.current.phase === "lobby");
+    expect(kidMemory.get("rejoinToken")).toBeDefined();
+    await host.endRoom();
+    await until(() => kid.current.phase === "ended");
+    expect(kidMemory.get("rejoinToken")).toBeUndefined();
+    expect(kidMemory.get("name")).toBeDefined();
+    expect(hostMemory.get("hostSnapshot")).toBeUndefined();
+    expect(kid.current).toMatchObject({ id: null, lobby: [], round: null, results: null });
+    expect(host.current.players).toEqual({});
+    expect(net.hub(host.code)).toBeUndefined();
+  });
+
+  it("releases a removed player's seat and clears only that room's rejoin token", async () => {
+    const net = new MemoryNetwork();
+    const connector = net.connector();
+    const memory = createBrowserMemory(tabStorage());
+    const host = await HostSession.create({ connector, tickMs: 20 });
+    host.setAutoAdmit(true);
+    const kid = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+      memory,
+    });
+    await until(() => kid.current.phase === "lobby");
+    expect(memory.get("rejoinToken")).toBeDefined();
+    host.decline(kid.current.id as string);
+    await until(() => kid.current.phase === "ended");
+    await until(() => net.hub(host.code)?.seatCount === 1);
+    expect(memory.get("rejoinToken")).toBeUndefined();
+    expect(memory.get("name")).toBeDefined();
+    expect(kid.current).toMatchObject({ denied: "declined", id: null, lobby: [], round: null });
+    await host.endRoom();
+  });
+
   it("keeps a newly opened room snapshot through a temporary relay outage", async () => {
     const net = new MemoryNetwork();
     const connector = net.connector();

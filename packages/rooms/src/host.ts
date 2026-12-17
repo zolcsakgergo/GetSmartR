@@ -582,7 +582,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       };
     case "close":
       return {
-        state: { ...s, phase: "closed", round: null },
+        state: { ...s, phase: "closed", players: {}, round: null, lastResults: null },
         effects: [
           { type: "send", to: "all", msg: { type: "closed", reason: e.reason } },
           { type: "endRoom" },

@@ -114,6 +114,26 @@ export function newPlayerState(identity: Identity): PlayerState {
 
 const same = (state: PlayerState): PlayerStep => ({ state, effects: [] });
 
+function ended(s: PlayerState, reason: string, denied: string | null = null): PlayerStep {
+  return same({
+    ...s,
+    phase: "ended",
+    identity: { ...s.identity, token: "" },
+    id: null,
+    roomKey: null,
+    lobby: [],
+    locked: false,
+    hostAway: false,
+    denied,
+    endedReason: reason,
+    samples: [],
+    pending: {},
+    round: null,
+    results: null,
+    reactions: [],
+  });
+}
+
 function hello(id: Identity): PlayerMsg {
   return {
     type: "hello",
@@ -189,7 +209,7 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
     case "linkDown":
       return same({ ...s, phase: "connecting" });
     case "leave":
-      return same({ ...s, phase: "ended", endedReason: "left" });
+      return ended(s, "left");
     case "peer": {
       if (e.slot !== 0) return same(s);
       // The host came back (after a reload): knock again with the same token to take the seat back.
@@ -258,12 +278,7 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
       return { state: step.state, effects: [...step.effects, { type: "persist" }] };
     }
     case "denied":
-      return same({
-        ...s,
-        phase: "ended",
-        denied: msg.reason,
-        endedReason: `denied:${msg.reason}`,
-      });
+      return ended(s, `denied:${msg.reason}`, msg.reason);
     case "pong": {
       const sentAt = s.pending[msg.id];
       if (sentAt === undefined) return same(s);
@@ -307,6 +322,6 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
     case "reaction":
       return same({ ...s, reactions: [...s.reactions.slice(-19), { id: msg.id, kind: msg.kind }] });
     case "closed":
-      return same({ ...s, phase: "ended", endedReason: msg.reason });
+      return ended(s, msg.reason);
   }
 }

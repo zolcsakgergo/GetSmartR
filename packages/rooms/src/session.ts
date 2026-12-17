@@ -280,7 +280,9 @@ export class HostSession {
       void this.enqueue(async () => {
         this.stop();
         this.link.endRoom();
-        this.opts.memory?.remove("hostSnapshot");
+        const saved = this.opts.memory?.get("hostSnapshot") as StoredHostRoom | undefined;
+        if (saved?.code === this.state.code && saved.hostToken === this.hostToken)
+          this.opts.memory?.remove("hostSnapshot");
       });
     } else {
       void this.enqueue(() => this.sendTo(effect.to === "all" ? BROADCAST : effect.to, effect.msg));
@@ -400,7 +402,11 @@ export class PlayerSession {
       if (!session.key) throw new ConnectError("no-room");
     }
     await session.connect();
-    session.timer = setInterval(() => session.dispatch({ type: "tick", now: session.now() }), 100);
+    if (session.state.phase !== "ended")
+      session.timer = setInterval(
+        () => session.dispatch({ type: "tick", now: session.now() }),
+        100,
+      );
     return session;
   }
 
@@ -431,10 +437,7 @@ export class PlayerSession {
     await this.queue;
   }
   leave(): void {
-    this.leaving = true;
-    if (this.timer) clearInterval(this.timer);
     this.dispatch({ type: "leave" });
-    this.link.close();
   }
 
   private async connect(): Promise<void> {
@@ -486,9 +489,21 @@ export class PlayerSession {
   }
 
   private dispatch(event: PlayerEvent): void {
+    const identityToken = this.state.identity.token;
     const step = playerReduce(this.state, event, this.ctx);
     const changed = step.state !== this.state;
     this.state = step.state;
+    if (this.state.phase === "ended" && !this.leaving) {
+      this.leaving = true;
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+      this.key = null;
+      this.pairKey = null;
+      this.kx = null;
+      const token = this.opts.memory?.get("rejoinToken");
+      if (token === `${this.code}.${identityToken}`) this.opts.memory?.remove("rejoinToken");
+      this.link.close();
+    }
     for (const effect of step.effects) this.run(effect);
     if (changed) for (const l of this.listeners) l(this.state);
   }
