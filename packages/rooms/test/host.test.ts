@@ -553,6 +553,29 @@ describe("host: a round", () => {
     ]);
   });
 
+  it("rates a kid's own answer with the time the kid reported, even when scoring clamps it, and keeps that after a reload", () => {
+    const r = new Run();
+    r.lobby();
+    r.start();
+    const before = r.state.round?.games.p1 as never;
+    const step = minigames.sprint.next(before);
+    if (step.done) throw new Error("no question");
+    const value = correct(step.question.answer);
+    r.now += 400;
+    r.send({
+      type: "answer",
+      slot: 1,
+      msg: { type: "answer", roundId: 1, index: 0, value, elapsedMs: 9000 },
+      now: r.now,
+    });
+    const kidSide = minigames.sprint.answer(before, step.question, value, 9000).state;
+    const hostSide = r.state.round?.games.p1;
+    expect(hostSide?.learner).toEqual(kidSide.learner);
+    expect((hostSide?.score ?? 0) > kidSide.score).toBe(true);
+    const restored = restoreHost(snapshotHost(r.state), ctx);
+    expect(restored.round?.games.p1?.learner).toEqual(kidSide.learner);
+  });
+
   it("ignores a first answer that reaches the host after the round's deadline", () => {
     const r = new Run();
     r.lobby();

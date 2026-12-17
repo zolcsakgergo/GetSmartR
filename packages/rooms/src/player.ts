@@ -55,7 +55,6 @@ export interface PlayerState {
   identity: Identity;
   id: string | null;
   nickname: string;
-  roomKey: string | null;
   lobby: LobbyPlayer[];
   locked: boolean;
   hostAway: boolean;
@@ -101,7 +100,6 @@ export function newPlayerState(identity: Identity): PlayerState {
     identity,
     id: null,
     nickname: identity.nickname,
-    roomKey: null,
     lobby: [],
     locked: false,
     hostAway: false,
@@ -127,7 +125,6 @@ function ended(s: PlayerState, reason: string, denied: string | null = null): Pl
     phase: "ended",
     identity: { ...s.identity, token: "" },
     id: null,
-    roomKey: null,
     lobby: [],
     locked: false,
     hostAway: false,

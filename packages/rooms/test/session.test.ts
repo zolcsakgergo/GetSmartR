@@ -180,7 +180,7 @@ describe("sealed relay traffic", () => {
     const host = await HostSession.create({ connector, tickMs: 20 });
     const kid = await PlayerSession.join({ connector, code: host.code });
     await until(() => kid.current.phase === "waiting");
-    expect(kid.current.roomKey).toBeNull();
+    expect(kid.current.lobby).toEqual([]);
     host.admitAll();
     await until(() => kid.current.phase === "lobby");
     const other = await PlayerSession.join({
@@ -191,7 +191,7 @@ describe("sealed relay traffic", () => {
     await until(() => Object.keys(host.current.players).length === 2);
     host.admitAll();
     await until(() => other.current.phase === "lobby");
-    // From here the kid hears broadcasts, which only the room key opens.
+    // The roster for two arrives sealed under the room key, which the host handed over with the welcome.
     await until(() => kid.current.lobby.length === 2);
     await host.endRoom();
   });

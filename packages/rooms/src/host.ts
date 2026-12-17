@@ -4,8 +4,10 @@ import {
   type GameId,
   type GameState,
   type Learner,
+  type Minigame,
   minigames,
   type PlayerRoundStats,
+  type Question,
   type RoomMode,
   rankScores,
   roundAwards,
@@ -94,6 +96,8 @@ export interface RoundRun {
 }
 
 export interface LoggedAnswer {
+  /** The time the kid reported, which rates its own level; elapsedMs is the believed time that scores it. */
+  ratedMs?: number;
   index: number;
   value: AnswerValue;
   elapsedMs: number;
@@ -366,6 +370,20 @@ export function clampElapsed(reported: number, sinceLastMs: number, rttMs: numbe
   return Math.round(Math.min(Math.max(reported, MIN_ELAPSED_MS), upper));
 }
 
+function gradeAnswer(
+  game: Minigame,
+  state: GameState,
+  question: Question,
+  value: AnswerValue,
+  scoredMs: number,
+  ratedMs: number,
+) {
+  const out = game.answer(state, question, value, scoredMs);
+  if (!out.outcome || ratedMs === scoredMs) return out;
+  const rated = game.answer(state, question, value, ratedMs);
+  return { ...out, state: { ...out.state, learner: rated.state.learner } };
+}
+
 function applyAnswer(
   s: HostState,
   round: RoundRun,
@@ -383,7 +401,10 @@ function applyAnswer(
   const elapsed = replay
     ? Math.max(MIN_ELAPSED_MS, a.elapsedMs)
     : clampElapsed(a.elapsedMs, since, s.players[playerId]?.rttMs ?? 0);
-  const out = game.answer(state, step.question, a.value, elapsed);
+  // Scoring uses the clamped time, but the kid rated its own answer with the time it reported, and the next
+  // own-level question depends on that rating; the host follows the kid's rating so both build the same question.
+  const ratedMs = Math.max(MIN_ELAPSED_MS, a.elapsedMs);
+  const out = gradeAnswer(game, state, step.question, a.value, elapsed, ratedMs);
   if (!out.outcome) return null;
   const reachedTarget =
     round.config.gameId === "race" &&
@@ -395,7 +416,7 @@ function applyAnswer(
     games: { ...round.games, [playerId]: out.state },
     log: {
       ...round.log,
-      [playerId]: [...(round.log[playerId] ?? []), { ...a, elapsedMs: elapsed }],
+      [playerId]: [...(round.log[playerId] ?? []), { ...a, elapsedMs: elapsed, ratedMs }],
     },
     lastAnswerAt: { ...round.lastAnswerAt, [playerId]: arrivedAt },
     dirty: true,
@@ -668,7 +689,7 @@ export function restoreHost(snap: HostSnapshot, ctx: HostContext): HostState {
     for (const a of round.log[id] ?? []) {
       const step = game.next(g);
       if (step.done) break;
-      g = game.answer(g, step.question, a.value, a.elapsedMs).state;
+      g = gradeAnswer(game, g, step.question, a.value, a.elapsedMs, a.ratedMs ?? a.elapsedMs).state;
     }
     games[id] = g;
   }
