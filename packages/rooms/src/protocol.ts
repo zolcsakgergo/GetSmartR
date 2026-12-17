@@ -44,6 +44,8 @@ export const answerMsg = z.object({
   index: int(0, 10_000),
   value: answerValue,
   elapsedMs: ms,
+  /** Sent again after the host reloaded, so answers it never saved are caught up in order. */
+  replay: z.optional(z.boolean()),
 });
 export const reactMsg = z.object({ type: z.literal("react"), kind: z.enum(REACTIONS) });
 export const pingMsg = z.object({

@@ -482,6 +482,35 @@ describe("host: a round", () => {
     expect((second?.score ?? 0) > (first?.score ?? 0)).toBe(true);
   });
 
+  it("catches up answers the host never saw when the kid replays them in order", () => {
+    const r = new Run();
+    r.lobby();
+    r.start();
+    const answer = (index: number, replay: boolean) => {
+      const g = r.state.round?.games.p1 as never;
+      const step = minigames.sprint.next(g);
+      if (step.done) throw new Error("done");
+      r.send({
+        type: "answer",
+        slot: 1,
+        msg: {
+          type: "answer",
+          roundId: 1,
+          index,
+          value: correct(step.question.answer),
+          elapsedMs: 2000,
+          ...(replay ? { replay: true } : {}),
+        },
+        now: r.now,
+      });
+    };
+    answer(0, true);
+    answer(1, true);
+    answer(0, true);
+    expect(r.state.round?.games.p1?.index).toBe(2);
+    expect(r.state.round?.log.p1?.map((a) => a.elapsedMs)).toEqual([2000, 2000]);
+  });
+
   it("ignores a first answer that reaches the host after the round's deadline", () => {
     const r = new Run();
     r.lobby();

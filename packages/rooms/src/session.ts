@@ -73,6 +73,8 @@ export interface HostOptions {
   tickMs?: number;
 }
 
+const PERSIST_GAP_MS = 300;
+
 export class HostSession {
   private state: HostState;
   private readonly listeners = new Set<Listener<HostState>>();
@@ -83,6 +85,8 @@ export class HostSession {
   private readonly pairwise = new Map<number, { key: CryptoKey; pub: string }>();
   private queue: Promise<void> = Promise.resolve();
   private readonly sentAt: number[] = [];
+  private persistedAt = 0;
+  private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private closedLocally = false;
 
@@ -253,6 +257,7 @@ export class HostSession {
     this.closedLocally = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    if (this.persistTimer) this.persistNow();
   }
 
   private enqueue(job: () => Promise<void>): Promise<void> {
@@ -268,17 +273,37 @@ export class HostSession {
     if (changed) for (const l of this.listeners) l(this.state);
   }
 
+  /**
+   * Every accepted answer asks for a save so a reload loses almost nothing, but writing the whole room forty
+   * times a second would be wasteful: save at once, then at most every PERSIST_GAP_MS with the latest state.
+   */
+  private persistSoon(): void {
+    const gap = PERSIST_GAP_MS - (Date.now() - this.persistedAt);
+    if (gap <= 0) this.persistNow();
+    else this.persistTimer ??= setTimeout(() => this.persistNow(), gap);
+  }
+
+  private persistNow(): void {
+    if (this.persistTimer) clearTimeout(this.persistTimer);
+    this.persistTimer = null;
+    this.persistedAt = Date.now();
+    if (this.state.phase === "closed") return;
+    this.opts.memory?.set("hostSnapshot", {
+      v: 1,
+      code: this.state.code,
+      hostToken: this.hostToken,
+      roomKey: this.roomKeyText,
+      kxPriv: this.kx.privJwk,
+      snapshot: snapshotHost(this.state),
+    } satisfies StoredHostRoom);
+  }
+
   private run(effect: HostEffect): void {
     if (effect.type === "persist") {
-      this.opts.memory?.set("hostSnapshot", {
-        v: 1,
-        code: this.state.code,
-        hostToken: this.hostToken,
-        roomKey: this.roomKeyText,
-        kxPriv: this.kx.privJwk,
-        snapshot: snapshotHost(this.state),
-      } satisfies StoredHostRoom);
+      this.persistSoon();
     } else if (effect.type === "endRoom") {
+      if (this.persistTimer) clearTimeout(this.persistTimer);
+      this.persistTimer = null;
       void this.enqueue(async () => {
         this.stop();
         this.link.endRoom();

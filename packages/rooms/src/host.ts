@@ -370,6 +370,7 @@ function applyAnswer(
   playerId: string,
   a: LoggedAnswer,
   arrivedAt: number,
+  replay = false,
 ): RoundRun | null {
   const game = minigames[round.config.gameId];
   const state = round.games[playerId];
@@ -377,7 +378,9 @@ function applyAnswer(
   const step = game.next(state);
   if (step.done) return null;
   const since = arrivedAt - (round.lastAnswerAt[playerId] ?? round.startAt);
-  const elapsed = clampElapsed(a.elapsedMs, since, s.players[playerId]?.rttMs ?? 0);
+  const elapsed = replay
+    ? Math.max(MIN_ELAPSED_MS, a.elapsedMs)
+    : clampElapsed(a.elapsedMs, since, s.players[playerId]?.rttMs ?? 0);
   const out = game.answer(state, step.question, a.value, elapsed);
   if (!out.outcome) return null;
   const reachedTarget =
@@ -554,8 +557,9 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
         p.id,
         { index: e.msg.index, value: e.msg.value as AnswerValue, elapsedMs: e.msg.elapsedMs },
         e.now,
+        e.msg.replay === true,
       );
-      return next ? same({ ...live, round: next }) : same(s);
+      return next ? { state: { ...live, round: next }, effects: [{ type: "persist" }] } : same(s);
     }
     case "react": {
       const p = findBySlot(s, e.slot);

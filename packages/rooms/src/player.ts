@@ -8,6 +8,7 @@ import {
 import { estimateClock, PING_SAMPLES, type PingSample } from "./clock.ts";
 import { type Levels, learnerFromLevels } from "./levels.ts";
 import {
+  type AnswerMsg,
   type BoardRow,
   type HostMsg,
   type LobbyPlayer,
@@ -45,6 +46,8 @@ export interface PlayerRound {
   board: BoardRow[];
   /** The last answer's outcome, for the screen to show. */
   lastRight: boolean | null;
+  /** This round's answers in order, kept so a host that reloaded can be caught up. */
+  sent: AnswerMsg[];
 }
 
 export interface PlayerState {
@@ -180,6 +183,7 @@ function beginRound(s: PlayerState, ctx: PlayerContext, start: RoundStartMsg): P
     pausedUntil: 0,
     board: [],
     lastRight: null,
+    sent: [],
   };
   if (playing) {
     round.game = minigames[start.gameId].init({
@@ -245,7 +249,13 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
       };
       const pausedUntil = e.now + out.outcome.points.pauseMs;
       const updated = show(
-        { ...r, game: out.state, pausedUntil, lastRight: out.outcome.right },
+        {
+          ...r,
+          game: out.state,
+          pausedUntil,
+          lastRight: out.outcome.right,
+          sent: [...r.sent, msg],
+        },
         pausedUntil,
       );
       return { state: { ...s, round: updated }, effects: [{ type: "send", msg }] };
@@ -276,7 +286,11 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         phase: s.phase === "knocking" || s.phase === "waiting" ? "lobby" : s.phase,
       };
       const step = pingOut({ ...next, samples: [], pending: {} }, now);
-      return { state: step.state, effects: [...step.effects, { type: "persist" }] };
+      const catchUp: PlayerEffect[] = (s.round?.sent ?? []).map((a) => ({
+        type: "send" as const,
+        msg: { ...a, replay: true },
+      }));
+      return { state: step.state, effects: [...step.effects, ...catchUp, { type: "persist" }] };
     }
     case "denied":
       return ended(s, `denied:${msg.reason}`, msg.reason);

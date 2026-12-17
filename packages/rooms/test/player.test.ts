@@ -225,6 +225,28 @@ describe("player: a round", () => {
     ]);
   });
 
+  it("sends its answers again, marked as replays, when a reloaded host welcomes it back", () => {
+    const k = inLobby();
+    k.host(start());
+    k.send({ type: "tick", now: 10_000 });
+    const q = k.state.round?.question;
+    if (!q) throw new Error("no question");
+    k.send({ type: "answer", value: correct(q.answer), now: 11_000 });
+    k.take();
+    k.host({ type: "welcome", protocol: 1, id: "p1", nickname: "Brave Otter", hostNow: 0 }, 12_000);
+    expect(k.take()).toContainEqual({
+      type: "send",
+      msg: {
+        type: "answer",
+        roundId: 1,
+        index: 0,
+        value: correct(q.answer),
+        elapsedMs: 1000,
+        replay: true,
+      },
+    });
+  });
+
   it("makes a kid wait 1.5 seconds after a wrong answer, and times the next question from the end of the wait", () => {
     const k = inLobby();
     k.host(start());
