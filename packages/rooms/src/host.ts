@@ -215,6 +215,14 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
     effects: [{ type: "send", to: slot, msg: { type: "denied", reason } }],
   });
   if (hello.protocol !== PROTOCOL_VERSION) return deny("protocol");
+  const occupant = findBySlot(s, slot);
+  if (occupant && occupant.token !== hello.token) {
+    if (occupant.admitted) s = withPlayer(s, { ...occupant, slot: null });
+    else {
+      const { [occupant.id]: _gone, ...players } = s.players;
+      s = { ...s, players };
+    }
+  }
   const known = findByToken(s, hello.token);
   if (known) {
     // Same kid back after a reload or a dropped connection: they keep their seat, name and points.
@@ -536,10 +544,14 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       if (e.up || e.slot === HOST_SLOT) return same(s);
       const p = findBySlot(s, e.slot);
       if (!p) return same(s);
+      if (!p.admitted) {
+        const { [p.id]: _gone, ...players } = s.players;
+        return { state: { ...s, players }, effects: [{ type: "persist" }] };
+      }
       const next = withPlayer(s, { ...p, slot: null });
       return {
         state: next,
-        effects: p.admitted ? [{ type: "send", to: "all", msg: lobbyMsg(next) }] : [],
+        effects: [{ type: "send", to: "all", msg: lobbyMsg(next) }, { type: "persist" }],
       };
     }
     case "tick": {

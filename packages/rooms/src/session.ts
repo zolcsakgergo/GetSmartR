@@ -211,12 +211,14 @@ export class HostSession {
     link.listen({
       frame: (f) => void this.enqueue(() => this.onFrame(f)),
       peer: (slot, up) => {
-        if (up) {
-          this.guard.forget(slot);
-        } else {
-          this.pairwise.delete(slot);
-        }
-        this.dispatch({ type: "peer", slot, up, now: this.now() });
+        void this.enqueue(async () => {
+          if (up) {
+            this.guard.forget(slot);
+          } else {
+            this.pairwise.delete(slot);
+          }
+          this.dispatch({ type: "peer", slot, up, now: this.now() });
+        });
       },
       closed: (reason) => {
         if (reason === "dropped" && !this.closedLocally) return void this.reconnect();

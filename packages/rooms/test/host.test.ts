@@ -105,6 +105,27 @@ describe("host: removing a player", () => {
 });
 
 describe("host: joining", () => {
+  it("does not assign a recycled relay seat to two children", () => {
+    const r = new Run();
+    r.lobby();
+    r.knock(1, "Swift Panda", "t2");
+    expect(r.state.players.p1?.slot).toBeNull();
+    expect(r.state.players.p2?.slot).toBe(1);
+    expect(Object.values(r.state.players).filter((p) => p.slot === 1)).toHaveLength(1);
+    r.send({ type: "peer", slot: 1, up: false, now: r.now });
+    expect(r.state.players.p2?.slot).toBeNull();
+  });
+
+  it("forgets a disconnected unadmitted knock before reusing its seat", () => {
+    const r = new Run();
+    r.knock(1, "Brave Otter", "t1");
+    r.send({ type: "peer", slot: 1, up: false, now: r.now });
+    expect(r.state.players.p1).toBeUndefined();
+    r.knock(1, "Swift Panda", "t2");
+    expect(Object.values(r.state.players)).toMatchObject([
+      { token: "t2", admitted: false, slot: 1 },
+    ]);
+  });
   it("lets a generated name knock, keeps it out of the lobby until admitted, then welcomes it", () => {
     const r = new Run();
     r.knock(1, "Brave Otter", "t1");
