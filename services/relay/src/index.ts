@@ -6,10 +6,16 @@ import { type HubOptions, type Port, type Refusal, RoomHub } from "@getsmartr/ro
  * The relay: one Durable Object per room code, created in the EU jurisdiction, holding only the live sockets
  * of that room in memory. It never calls the storage API (no alarm either, since alarms are stored: timers are
  * plain timers, and a room's sockets keep the object alive), logs nothing and sees only sealed frames.
+ *
+ * It shares one Worker, and so one origin, with the static pages: the Worker runs first only for `/arena/*`
+ * (see wrangler.jsonc) and every other path is served from the built assets without reaching this code.
+ * A deploy defers updating running rooms (code_update_strategy), so a room can outlive a deploy on the old
+ * code while new rooms start on the new one: keep relay frames compatible across one deploy.
  */
 
 export interface Env {
   ROOMS: DurableObjectNamespace<RoomDO>;
+  /** Comma-separated origins allowed to open a socket. Empty means the Worker's own origin only. */
   ALLOWED_ORIGINS?: string;
   /** "1" on a developer's machine only: the local runtime cannot pin a jurisdiction, so rooms are unpinned there. */
   LOCAL_DEV?: string;
@@ -17,6 +23,9 @@ export interface Env {
   HOST_GRACE_MS?: string;
   MAX_LIFE_MS?: string;
 }
+
+/** Room-name prefix of the one Durable Object that only reports where it lives. */
+const HEALTH_OBJECT = "health";
 
 const CODE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 
@@ -30,18 +39,26 @@ export function roomNamespace(
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/health") return new Response("ok");
-    const match = /^\/room\/([A-Z0-9]+)$/.exec(url.pathname);
+    if (url.pathname === "/arena/health") {
+      const ns = roomNamespace(env);
+      return ns.get(ns.idFromName(HEALTH_OBJECT)).fetch(request);
+    }
+    const match = /^\/arena\/room\/([A-Z0-9]+)$/.exec(url.pathname);
     if (!match || !CODE.test(match[1] as string)) return new Response("Not found", { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket")
       return new Response("Expected a WebSocket", { status: 426 });
-    const allowed = (env.ALLOWED_ORIGINS ?? "")
+    const configured = (env.ALLOWED_ORIGINS ?? "")
       .split(",")
       .map((o) => o.trim())
       .filter(Boolean);
-    if (allowed.length > 0 && !allowed.includes(request.headers.get("Origin") ?? "")) {
-      return new Response("Forbidden", { status: 403 });
-    }
+    // Preview addresses change with every pull request, so the default is "the page's own origin" rather
+    // than a list. A developer's machine serves the page from another port through a dev proxy.
+    const origin = request.headers.get("Origin") ?? "";
+    const permitted =
+      configured.length > 0
+        ? configured.includes(origin)
+        : env.LOCAL_DEV === "1" || origin === url.origin;
+    if (!permitted) return new Response("Forbidden", { status: 403 });
     const ns = roomNamespace(env);
     return ns.get(ns.idFromName(match[1] as string)).fetch(request);
   },
@@ -66,6 +83,10 @@ export class RoomDO extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/arena/health") {
+      // Only where this object lives: undefined (null in JSON) on a developer's machine, "eu" once deployed.
+      return Response.json({ jurisdiction: this.ctx.id.jurisdiction ?? null });
+    }
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { type Capture, findLeaks, leftovers, record, type Secrets } from "./support/privacy.ts";
 import { autoplay, device, playerState } from "./support/room.ts";
 
-const WEB = "http://localhost:5199";
+const WEB = "http://localhost:8787";
 const RELAY = "ws://localhost:8787";
 const OWN_ORIGINS = [WEB, RELAY];
 
@@ -59,7 +59,7 @@ test("a whole session puts no name, answer or key in plain text, calls nobody el
 
   // Something actually crossed the wire, so an empty capture cannot pass.
   expect(capture.sockets).toHaveLength(3);
-  expect(capture.sockets.every((s) => s.url.startsWith(`${RELAY}/room/${code}?`))).toBe(true);
+  expect(capture.sockets.every((s) => s.url.startsWith(`${RELAY}/arena/room/${code}?`))).toBe(true);
   expect(capture.sockets.flatMap((s) => s.frames).length).toBeGreaterThan(50);
   expect(findLeaks(capture, secrets)).toEqual([]);
 
@@ -88,7 +88,7 @@ test("the leak check can fail: a nickname sent in plain text, and a request to a
   const capture = emptyCapture();
   const d = await device(browser, "/", (p) => record(p, capture));
   await d.page.evaluate(async () => {
-    const ws = new WebSocket("ws://localhost:8787/room/ABCDEF?role=player");
+    const ws = new WebSocket("ws://localhost:8787/arena/room/ABCDEF?role=player");
     await new Promise((r) => {
       ws.onclose = r;
       ws.onopen = () => {
@@ -101,7 +101,7 @@ test("the leak check can fail: a nickname sent in plain text, and a request to a
   expect(leaks.some((l) => l.includes('"nickname"'))).toBe(true);
 
   const posted: Capture = {
-    requestUrls: ["http://localhost:5199/log?who=Brave%20Otter"],
+    requestUrls: ["http://localhost:8787/log?who=Brave%20Otter"],
     requestBodies: ["answer=42 Swift Panda"],
     sockets: [],
   };

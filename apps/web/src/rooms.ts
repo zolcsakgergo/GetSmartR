@@ -13,10 +13,10 @@ import {
 
 /**
  * Dev and test harness for study rooms ("Brain Arenas"). No screens: the console and the end-to-end tests drive
- * rooms through `window.gsrRooms`. The relay is reached over WebSocket at VITE_RELAY_URL; `?transport=broadcast`
+ * rooms through `window.gsrRooms`. The relay is reached over WebSocket on this page's own origin, under /arena; `?transport=broadcast`
  * swaps in the BroadcastChannel transport so several tabs on one computer need no relay.
  */
-const relayUrl: string = import.meta.env.VITE_RELAY_URL ?? "ws://localhost:8787";
+const relayUrl = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/arena`;
 
 function connector(): RoomConnector {
   return new URLSearchParams(location.search).get("transport") === "broadcast"

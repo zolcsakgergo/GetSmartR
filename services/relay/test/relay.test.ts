@@ -13,7 +13,7 @@ interface Sock {
 }
 
 async function connect(code: string, query: string): Promise<Sock> {
-  const res = await SELF.fetch(`https://relay.test/room/${code}?${query}`, {
+  const res = await SELF.fetch(`https://relay.test/arena/room/${code}?${query}`, {
     headers: { Upgrade: "websocket" },
   });
   const ws = res.webSocket as WebSocket;
@@ -141,9 +141,46 @@ describe("relay routing", () => {
         }),
         allowed,
       );
-    expect((await req("/room/RTAAAA", "https://evil.example")).status).toBe(403);
-    expect((await req("/room/short", "https://getsmartr.example")).status).toBe(404);
-    expect((await req("/room/RTAAAA", "https://getsmartr.example")).status).toBe(101);
+    expect((await req("/arena/room/RTAAAA", "https://evil.example")).status).toBe(403);
+    expect((await req("/arena/room/short", "https://getsmartr.example")).status).toBe(404);
+    expect((await req("/arena/room/RTAAAA", "https://getsmartr.example")).status).toBe(101);
+  });
+});
+
+describe("relay health and origin", () => {
+  it("reports where the room objects live and nothing else, and not under the old path", async () => {
+    const res = await SELF.fetch("https://relay.test/arena/health");
+    expect(res.status).toBe(200);
+    // The test runtime cannot pin a jurisdiction, so the object reports none; the deployed one reports "eu".
+    expect(await res.json()).toEqual({ jurisdiction: null });
+    expect((await SELF.fetch("https://relay.test/health")).status).toBe(404);
+  });
+
+  it("opens a socket from the page's own origin only when no origin list is set", async () => {
+    const reached: string[] = [];
+    const stub = { fetch: async () => new Response("reached") };
+    const ROOMS = {
+      jurisdiction: () => ({
+        idFromName: (n: string) => n,
+        get: (id: string) => {
+          reached.push(id);
+          return stub;
+        },
+      }),
+    } as unknown as typeof env.ROOMS;
+    const deployed = { ROOMS };
+    const req = (origin: string) =>
+      worker.fetch(
+        new Request("https://getsmartr.example/arena/room/RTDDDD", {
+          headers: { Upgrade: "websocket", Origin: origin },
+        }),
+        deployed,
+      );
+    expect((await req("https://evil.example")).status).toBe(403);
+    expect((await req("")).status).toBe(403);
+    expect(reached).toEqual([]);
+    expect(await (await req("https://getsmartr.example")).text()).toBe("reached");
+    expect(reached).toEqual(["RTDDDD"]);
   });
 });
 

@@ -6,6 +6,8 @@
     "packages/*/test",
     "apps/*/src",
     "apps/*/vite.config.ts",
+    "apps/*/headers.ts",
+    "apps/*/test",
     "content/*.ts",
     "vitest.config.ts",
     "playwright.config.ts",

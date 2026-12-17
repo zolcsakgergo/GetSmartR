@@ -31,9 +31,9 @@ The host sends room messages only to admitted seats. Round messages include only
 
 ## Relay
 
-`services/relay` is a Cloudflare Worker plus one Durable Object per room code, created in the EU jurisdiction. It calls no storage API, sets no alarm, logs nothing and has observability off. Seat numbers, forwarding, the 40-seat cap, 20 frames a second per kid, the 2-minute wait after the host leaves and the 3-hour limit all live in `packages/rooms/src/hub.ts`, which the Durable Object, the in-memory transport and the BroadcastChannel transport share.
+`services/relay` is the code of a Cloudflare Worker plus one Durable Object per room code, created in the EU jurisdiction. It runs in the same Worker as the pages (root `wrangler.jsonc`), under `/arena`; see [deploying.md](deploying.md). It calls no storage API, sets no alarm, logs nothing and has observability off. Seat numbers, forwarding, the 40-seat cap, 20 frames a second per kid, the 2-minute wait after the host leaves and the 3-hour limit all live in `packages/rooms/src/hub.ts`, which the Durable Object, the in-memory transport and the BroadcastChannel transport share.
 
-Local development: `pnpm --filter @getsmartr/relay dev` (the local runtime cannot pin a jurisdiction, so `LOCAL_DEV` turns pinning off there and nowhere else). The web app reads the relay address from `VITE_RELAY_URL` (default `ws://localhost:8787`) and puts it in its Content Security Policy.
+Local development: `pnpm --filter @getsmartr/relay dev` (the local runtime cannot pin a jurisdiction, so `LOCAL_DEV` turns pinning off there and nowhere else). The web app connects to `/arena` on its own origin, so `pnpm dev` proxies `/arena` to that local relay and the Content Security Policy needs no relay address.
 
 ## Privacy notice (text for the privacy page)
 
@@ -42,7 +42,7 @@ While a room is open, the relay passes sealed messages between the devices in it
 ## Tests
 
 - `pnpm test`: unit and property tests for sealing, protocol, reducers, hub, transports and sessions (Vitest, fast-check), plus the relay's tests in workerd.
-- `pnpm e2e`: Playwright with one host and three kids through a local relay: join by link and by code, two rounds in both modes, identical boards, host reload, room close, and the privacy check that records every request and WebSocket frame and fails on any plain-text name, answer or key, any request to another origin, or anything left in cookies, `localStorage`, IndexedDB or caches. First run: `pnpm exec playwright install chromium`.
+- `pnpm e2e`: Playwright with one host and three kids through the local Worker (pages and relay): join by link and by code, two rounds in both modes, identical boards, host reload, room close, and the privacy check that records every request and WebSocket frame and fails on any plain-text name, answer or key, any request to another origin, or anything left in cookies, `localStorage`, IndexedDB or caches. First run: `pnpm exec playwright install chromium`.
 
 ## Rules the host enforces
 
