@@ -36,7 +36,7 @@ describe("a room on the in-memory relay", () => {
     expect(Object.values(host.current.players).every((p) => !p.admitted)).toBe(true);
     host.admitAll();
     await until(() => byLink.current.phase === "lobby" && byCode.current.phase === "lobby");
-    expect(byCode.current.lobby).toHaveLength(2);
+    await until(() => byCode.current.lobby.length === 2);
 
     host.startRound({ ...SPRINT }, 100);
     const stops = [autoplay(byLink), autoplay(byCode, { wrong: true })];
