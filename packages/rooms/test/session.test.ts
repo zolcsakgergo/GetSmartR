@@ -408,3 +408,42 @@ describe("names", () => {
     await host.endRoom();
   });
 });
+
+describe("a full class of forty", () => {
+  it("admits every kid without the host exceeding the relay's per-second allowance", async () => {
+    const net = new MemoryNetwork();
+    const hostFrames: number[] = [];
+    const base = net.connector();
+    const connector: RoomConnector = {
+      join: base.join,
+      claim: async (...a) => {
+        const link = await base.claim(...a);
+        const send = link.send.bind(link);
+        link.send = (f) => {
+          hostFrames.push(Date.now());
+          send(f);
+        };
+        return link;
+      },
+    };
+    const host = await HostSession.create({ connector, tickMs: 20 });
+    const kids = await Promise.all(
+      Array.from({ length: 40 }, () =>
+        PlayerSession.join({
+          connector: net.connector(),
+          code: host.code,
+          roomKey: host.roomKeyText,
+        }),
+      ),
+    );
+    await until(() => Object.keys(host.current.players).length === 40, 15_000);
+    host.admitAll();
+    await until(() => kids.every((k) => k.current.phase === "lobby"), 30_000);
+    expect(kids.some((k) => k.current.phase === "ended")).toBe(false);
+    const busiest = Math.max(
+      ...hostFrames.map((t) => hostFrames.filter((u) => u >= t && u < t + 1000).length),
+    );
+    expect(busiest).toBeLessThanOrEqual(100);
+    await host.endRoom();
+  }, 60_000);
+});

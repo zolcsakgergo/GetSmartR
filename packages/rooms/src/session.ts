@@ -24,6 +24,7 @@ import {
 } from "./player.ts";
 import {
   BROADCAST,
+  HOST_SEND_BUDGET,
   HOST_SLOT,
   type HostMsg,
   type PlayerMsg,
@@ -81,6 +82,7 @@ export class HostSession {
   /** Seats that joined by typed code and still talk under their pairwise key. */
   private readonly pairwise = new Map<number, { key: CryptoKey; pub: string }>();
   private queue: Promise<void> = Promise.resolve();
+  private readonly sentAt: number[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   private closedLocally = false;
 
@@ -314,6 +316,23 @@ export class HostSession {
     }
   }
 
+  /**
+   * Admitting a whole class sends a welcome and a roster to every kid at once; spreading the frames keeps the host
+   * under the relay's per-socket allowance instead of being disconnected for exceeding it.
+   */
+  private async paceSend(): Promise<void> {
+    for (;;) {
+      const now = Date.now();
+      while (this.sentAt.length > 0 && now - (this.sentAt[0] as number) >= 1000)
+        this.sentAt.shift();
+      if (this.sentAt.length < HOST_SEND_BUDGET) break;
+      await new Promise((resolve) =>
+        setTimeout(resolve, 1000 - (now - (this.sentAt[0] as number))),
+      );
+    }
+    this.sentAt.push(Date.now());
+  }
+
   private async sendTo(to: number, msg: HostMsg): Promise<void> {
     let key = this.roomKey;
     let k: KeyKind = "r";
@@ -325,6 +344,7 @@ export class HostSession {
       if (msg.type === "welcome") out = { ...msg, roomKey: this.roomKeyText };
     }
     const ct = await seal(key, { to, from: HOST_SLOT, k }, this.counter.next(), out);
+    await this.paceSend();
     this.link.send({ to, k, ct });
     // The room key has been handed over, so from here the kid speaks under it like everyone else.
     if (pw && msg.type === "welcome") this.pairwise.delete(to);

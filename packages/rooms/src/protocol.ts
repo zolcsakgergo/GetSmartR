@@ -188,3 +188,6 @@ export type ClientFrame = z.infer<typeof clientFrame>;
 
 /** The host never believes an answer was given faster than this, so players round up to it too and both sides rate the same elapsed time. */
 export const MIN_ELAPSED_MS = 300;
+
+/** Frames the host sends per second at most, kept under the relay's 100 per second per-socket allowance. */
+export const HOST_SEND_BUDGET = 80;
