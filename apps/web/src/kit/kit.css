@@ -1,0 +1,281 @@
+@import url("/fonts/fonts.css");
+:root {
+  --ink: #17153b;
+  --paper: #f5f6ff;
+  --brand: #3f3df5;
+  --sun: #ffc933;
+  --yes: #2fd9a3;
+  --player-1: #ff7a5c;
+  --player-2: #ffa53a;
+  --player-3: #b5e655;
+  --player-4: #4fd2e8;
+  --player-5: #86a6ff;
+  --player-6: #b994ff;
+  --player-7: #ff8fcf;
+  --player-8: #d9a577;
+  color: var(--ink);
+  font:
+    18px / 1.45 Andika,
+    sans-serif;
+  background: var(--paper);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--ink) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ink) 8%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+h1,
+h2,
+h3,
+button,
+.wordmark {
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+  line-height: 1.15;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 4rem);
+  margin: 0;
+}
+h2 {
+  font-size: 1.6rem;
+}
+h3 {
+  font-size: 1.2rem;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+
+.kit {
+  max-width: 1200px;
+  margin: auto;
+  padding: 24px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.space {
+  justify-content: space-between;
+}
+.wordmark {
+  font-size: 28px;
+}
+.wordmark b {
+  display: inline-grid;
+  place-items: center;
+  background: var(--sun);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px var(--ink);
+  width: 1.3em;
+  height: 1.3em;
+  transform: rotate(-8deg);
+}
+.panel {
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 5px 5px var(--ink);
+  padding: 24px;
+  min-width: 0;
+}
+.hero {
+  background: var(--brand);
+  color: var(--paper);
+  border-radius: 28px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 24px;
+  margin: 24px 0;
+}
+.btn {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 4px 4px var(--ink);
+  font-size: 18px;
+}
+.btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+.btn.primary {
+  background: var(--sun);
+}
+.btn.brand,
+.btn[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--paper);
+}
+.btn.yes {
+  background: var(--yes);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.choice {
+  min-height: 104px;
+  font-size: 32px;
+}
+.choice.correct {
+  background: var(--yes);
+}
+.choice.miss {
+  border-style: dashed;
+  box-shadow: none;
+}
+.feedback {
+  min-height: 2em;
+  font-weight: 700;
+}
+.code {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 48px));
+  gap: 8px;
+  margin-top: 8px;
+}
+.code span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 64px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  font:
+    800 28px "Baloo 2",
+    sans-serif;
+}
+.timer {
+  height: 24px;
+  border: 3px solid var(--ink);
+  border-radius: 28px;
+  overflow: hidden;
+}
+.timer span {
+  display: block;
+  height: 100%;
+  width: 64%;
+  background: var(--brand);
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.score {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  border-bottom: 3px dashed var(--ink);
+  padding: 8px 0;
+}
+.score strong {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.badge {
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--ink);
+  background: var(--sun);
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+input {
+  width: 100%;
+  min-height: 48px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 8px;
+}
+.symbols {
+  font:
+    800 32px "Baloo 2",
+    sans-serif;
+  word-spacing: 16px;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swatches span {
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none;
+    transition: none;
+  }
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 4px solid var(--brand);
+  outline-offset: 4px;
+}
+.btn:disabled {
+  border-style: dashed;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.die {
+  width: 56px;
+  height: 56px;
+  padding: 8px;
+  background: var(--sun);
+}
+.die svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.game-example {
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  padding: 16px;
+}
+.game-art {
+  display: grid;
+  place-items: center;
+  min-height: 80px;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.panel > label {
+  display: block;
+}
+.panel > .row + .row,
+.panel > .row + label {
+  margin-top: 16px;
+}
