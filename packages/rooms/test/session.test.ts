@@ -145,7 +145,7 @@ describe("sealed relay traffic", () => {
     host.admitAll();
     await until(() => other.current.phase === "lobby");
     // From here the kid hears broadcasts, which only the room key opens.
-    expect(kid.current.lobby).toHaveLength(2);
+    await until(() => kid.current.lobby.length === 2);
     await host.endRoom();
   });
 });
