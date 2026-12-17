@@ -12,7 +12,8 @@ export function record(page: Page, into: Capture): void {
   page.on("request", (r) => {
     into.requestUrls.push(r.url());
     const body = r.postData();
-    if (body) (into.requestBodies ??= []).push(body);
+    if (!body) return;
+    into.requestBodies = [...(into.requestBodies ?? []), body];
   });
   page.on("websocket", (ws) => {
     const entry = { url: ws.url(), frames: [] as string[] };
