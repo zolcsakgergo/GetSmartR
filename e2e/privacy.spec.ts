@@ -66,6 +66,15 @@ test("a whole session puts no name, answer or key in plain text, calls nobody el
   // The key travelled in the link's fragment only: no request line or socket address carries it.
   expect(capture.requestUrls.some((u) => u.includes(roomKey))).toBe(false);
   for (const d of [host, byLink, byCode]) expect(await leftovers(d.context, d.page)).toEqual([]);
+  // When the host ends the room, every kid is told and no room record or rejoin token stays in any tab.
+  await host.page.evaluate(() => window.gsrRooms.endRoom());
+  await expect.poll(async () => (await playerState(byCode))?.phase).toBe("ended");
+  await expect.poll(async () => (await playerState(byLink))?.phase).toBe("ended");
+  for (const d of [host, byLink, byCode]) {
+    const left = await d.page.evaluate(() => Object.keys(sessionStorage));
+    expect(left.filter((k) => /room|token|snapshot|rejoin/i.test(k))).toEqual([]);
+  }
+  expect(findLeaks(capture, secrets)).toEqual([]);
   // What a tab does keep is under the one namespace Forget me clears.
   const keys = await byCode.page.evaluate(() => Object.keys(sessionStorage));
   expect(keys.length).toBeGreaterThan(0);
@@ -90,6 +99,17 @@ test("the leak check can fail: a nickname sent in plain text, and a request to a
   const leaks = findLeaks(capture, { words: ["Brave Otter"], origins: OWN_ORIGINS });
   expect(leaks.some((l) => l.includes("Brave Otter"))).toBe(true);
   expect(leaks.some((l) => l.includes('"nickname"'))).toBe(true);
+
+  const posted: Capture = {
+    requestUrls: ["http://localhost:5199/log?who=Brave%20Otter"],
+    requestBodies: ["answer=42 Swift Panda"],
+    sockets: [],
+  };
+  const fromRequests = findLeaks(posted, {
+    words: ["Brave Otter", "Swift Panda"],
+    origins: OWN_ORIGINS,
+  });
+  expect(fromRequests).toHaveLength(2);
 
   const elsewhere: Capture = { requestUrls: ["https://analytics.example/collect"], sockets: [] };
   expect(findLeaks(elsewhere, { words: [], origins: OWN_ORIGINS })).toEqual([

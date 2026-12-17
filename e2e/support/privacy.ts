@@ -3,11 +3,17 @@ import type { BrowserContext, Page } from "@playwright/test";
 /** Everything a page put on the wire, plus what it left in the browser. */
 export interface Capture {
   requestUrls: string[];
+  /** Bodies of requests that carry one, so a name posted to a server is seen as well as one in an address. */
+  requestBodies?: string[];
   sockets: { url: string; frames: string[] }[];
 }
 
 export function record(page: Page, into: Capture): void {
-  page.on("request", (r) => into.requestUrls.push(r.url()));
+  page.on("request", (r) => {
+    into.requestUrls.push(r.url());
+    const body = r.postData();
+    if (body) (into.requestBodies ??= []).push(body);
+  });
   page.on("websocket", (ws) => {
     const entry = { url: ws.url(), frames: [] as string[] };
     into.sockets.push(entry);
@@ -44,6 +50,13 @@ export function findLeaks(c: Capture, s: Secrets): string[] {
     const u = new URL(raw);
     if (u.protocol === "data:" || u.protocol === "blob:") continue;
     if (!allow.has(u.origin)) leaks.push(`request left our origins: ${u.origin}`);
+  }
+  for (const text of [...c.requestUrls, ...(c.requestBodies ?? [])]) {
+    const lower = decodeURIComponent(text).toLowerCase();
+    for (const w of s.words) {
+      if (lower.includes(w.toLowerCase()))
+        leaks.push(`"${w}" appears in a request: ${text.slice(0, 80)}`);
+    }
   }
   for (const sock of c.sockets) {
     const u = new URL(sock.url);
