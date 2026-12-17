@@ -129,6 +129,7 @@ test("a host who is away longer than the grace period finds the room closed, and
   });
   const kid = await device(browser);
   await kid.page.evaluate((a) => window.gsrRooms.join(a), { code, roomKey });
+  await expect.poll(async () => Object.keys((await hostState(host))?.players ?? {}).length).toBe(1);
   await host.page.evaluate(() => window.gsrRooms.admitAll());
   await expect.poll(async () => (await playerState(kid))?.phase).toBe("lobby");
 
