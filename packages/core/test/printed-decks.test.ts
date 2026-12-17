@@ -32,6 +32,19 @@ describe("printed game packs", () => {
     expect(indigo?.printedWorking).toBe("(14 − 32) = 112");
   });
 
+  it("provides numeric answer strings for solo-game consumers without losing printed units", () => {
+    const numeric = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\/\d+)?$/;
+    for (const card of [...fortune, ...archipelago.cards]) {
+      expect(card.printedAnswer).toMatch(numeric);
+    }
+    const square = archipelago.cards.find((card) => card.id === "PC7");
+    expect(square?.printedAnswer).toBe("36");
+    expect(square?.printedAnswerAsPrinted).toBe("36 cm");
+    const equation = archipelago.cards.find((card) => card.id === "GC9");
+    expect(equation?.printedAnswer).toBe("11");
+    expect(equation?.printedAnswerAsPrinted).toBe("x = 11");
+  });
+
   it("draws a complete printed Fortune risk pack in its printed order", () => {
     const cards = fortune.filter((card) => card.id.startsWith("CORAL • LOW •"));
     const pile = deck(cards, "printed", "classroom");

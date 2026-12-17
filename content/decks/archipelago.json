@@ -240,8 +240,9 @@
         "en": "Perimeter of a square with side 9 cm",
         "hu": "Mekkora a 9 cm oldalú négyzet kerülete?"
       },
-      "printedAnswer": "36 cm",
-      "answerHu": "36 cm"
+      "printedAnswer": "36",
+      "answerHu": "36 cm",
+      "printedAnswerAsPrinted": "36 cm"
     },
     {
       "id": "PC8",
@@ -546,8 +547,9 @@
         "en": "Rectangle 8 cm by 13 cm: perimeter",
         "hu": "Mekkora a 8 cm és 13 cm oldalú téglalap kerülete?"
       },
-      "printedAnswer": "42 cm",
-      "answerHu": "42 cm"
+      "printedAnswer": "42",
+      "answerHu": "42 cm",
+      "printedAnswerAsPrinted": "42 cm"
     },
     {
       "id": "BC10",
@@ -555,8 +557,9 @@
         "en": "2.4 m in cm",
         "hu": "Hány cm a 2,4 m?"
       },
-      "printedAnswer": "240 cm",
-      "answerHu": "240 cm"
+      "printedAnswer": "240",
+      "answerHu": "240 cm",
+      "printedAnswerAsPrinted": "240 cm"
     },
     {
       "id": "BC11",
@@ -834,8 +837,9 @@
         "en": "Solve: 3x + 7 = 40",
         "hu": "Oldd meg: 3x + 7 = 40!"
       },
-      "printedAnswer": "x = 11",
-      "answerHu": "x = 11"
+      "printedAnswer": "11",
+      "answerHu": "x = 11",
+      "printedAnswerAsPrinted": "x = 11"
     },
     {
       "id": "GC10",
@@ -843,8 +847,9 @@
         "en": "Triangle angles 52° and 61°: third angle",
         "hu": "Egy háromszög két szöge 52° és 61°. Mekkora a harmadik?"
       },
-      "printedAnswer": "67°",
-      "answerHu": "67°"
+      "printedAnswer": "67",
+      "answerHu": "67°",
+      "printedAnswerAsPrinted": "67°"
     },
     {
       "id": "GC11",
