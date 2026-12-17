@@ -25,6 +25,7 @@ import {
   HOST_SLOT,
   type HostMsg,
   MAX_PLAYERS,
+  MIN_ELAPSED_MS,
   PROTOCOL_VERSION,
   parseHostMsg,
   type Reaction,
@@ -40,7 +41,6 @@ import {
 export const COUNTDOWN_MS = 3000;
 /** After a round's nominal end, late answers are still welcome for this long. */
 export const END_GRACE_MS = 2000;
-export const MIN_ELAPSED_MS = 300;
 /** How early an answer may arrive, by the host's clock, and still count. */
 export const START_SLACK_MS = 500;
 /** Longest round-trip time the host will give a kid credit for when judging how long an answer took. */
@@ -88,7 +88,7 @@ export interface RoundRun {
   log: Record<string, LoggedAnswer[]>;
   lastAnswerAt: Record<string, number>;
   /** When the host received the answer that reached a Race target; the earliest wins regardless of points. */
-  finishedAt?: Record<string, number>;
+  finishedAt: Record<string, number>;
   dirty: boolean;
   lastBoardAt: number | null;
 }
@@ -338,6 +338,7 @@ function start(
     games,
     log: Object.fromEntries(participants.map((p) => [p.id, []])),
     lastAnswerAt: {},
+    finishedAt: {},
     dirty: true,
     lastBoardAt: null,
   };
@@ -381,7 +382,7 @@ function applyAnswer(
   if (!out.outcome) return null;
   const reachedTarget =
     round.config.gameId === "race" &&
-    round.finishedAt?.[playerId] === undefined &&
+    round.finishedAt[playerId] === undefined &&
     game.result(out.state).finished;
   return {
     ...round,
@@ -415,7 +416,7 @@ function rankResults(
   round: RoundRun,
   results: readonly { id: string; result: { score: number } }[],
 ): { id: string; rank: number }[] {
-  const at = round.finishedAt ?? {};
+  const at = round.finishedAt;
   const winners = results
     .filter((r) => at[r.id] !== undefined)
     .sort((a, b) => (at[a.id] as number) - (at[b.id] as number) || b.result.score - a.result.score)
@@ -506,7 +507,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
         const { [e.id]: _game, ...games } = round.games;
         const { [e.id]: _log, ...log } = round.log;
         const { [e.id]: _last, ...lastAnswerAt } = round.lastAnswerAt;
-        const { [e.id]: _fin, ...finishedAt } = round.finishedAt ?? {};
+        const { [e.id]: _fin, ...finishedAt } = round.finishedAt;
         round = {
           ...round,
           participants: round.participants.filter((id) => id !== e.id),
@@ -623,7 +624,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
   }
 }
 
-export { BOARD_INTERVAL_MS };
+export { BOARD_INTERVAL_MS, MIN_ELAPSED_MS };
 
 /** The parts of a round that cannot be rebuilt from other parts. Games are replayed from the answer log. */
 export interface HostSnapshot {

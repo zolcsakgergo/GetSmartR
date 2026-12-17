@@ -185,3 +185,6 @@ export const clientFrame = z.object({
   ct: text(MAX_HOST_CT),
 });
 export type ClientFrame = z.infer<typeof clientFrame>;
+
+/** The host never believes an answer was given faster than this, so players round up to it too and both sides rate the same elapsed time. */
+export const MIN_ELAPSED_MS = 300;

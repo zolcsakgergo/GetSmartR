@@ -212,6 +212,19 @@ describe("player: a round", () => {
     expect(k.state.round?.lastRight).toBe(true);
   });
 
+  it("rates an answer given within 100 ms as the 300 ms the host will also use", () => {
+    const k = inLobby();
+    k.host(start());
+    k.send({ type: "tick", now: 10_000 });
+    k.take();
+    const q = k.state.round?.question;
+    if (!q) throw new Error("no question");
+    k.send({ type: "answer", value: correct(q.answer), now: 10_100 });
+    expect(k.take()).toEqual([
+      expect.objectContaining({ msg: expect.objectContaining({ elapsedMs: 300 }) }),
+    ]);
+  });
+
   it("makes a kid wait 1.5 seconds after a wrong answer, and times the next question from the end of the wait", () => {
     const k = inLobby();
     k.host(start());

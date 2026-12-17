@@ -11,6 +11,7 @@ import {
   type BoardRow,
   type HostMsg,
   type LobbyPlayer,
+  MIN_ELAPSED_MS,
   type PlayerMsg,
   PROTOCOL_VERSION,
   type Reaction,
@@ -232,7 +233,7 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
       if (s.phase !== "playing" || !r?.started || !r.game || !r.question || e.now < r.pausedUntil)
         return same(s);
       const game = minigames[r.start.gameId];
-      const elapsed = Math.max(0, Math.round(e.now - r.shownAt));
+      const elapsed = Math.max(MIN_ELAPSED_MS, Math.round(e.now - r.shownAt));
       const out = game.answer(r.game, r.question, e.value, elapsed);
       if (!out.outcome) return same(s);
       const msg: PlayerMsg = {
