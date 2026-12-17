@@ -1,0 +1,11 @@
+{
+  "name": "@getsmartr/content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./skills.json": "./skills.json",
+    "./strings/*.json": "./strings/*.json",
+    "./wordproblems/*.json": "./wordproblems/*.json"
+  }
+}
