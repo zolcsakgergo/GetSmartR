@@ -1,0 +1,16 @@
+{
+  "name": "@getsmartr/rooms",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./hub": "./src/hub.ts"
+  },
+  "dependencies": {
+    "@getsmartr/content": "workspace:*",
+    "@getsmartr/core": "workspace:*",
+    "@getsmartr/memory": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,272 @@
+import {
+  type AnswerValue,
+  type Catalog,
+  type GameState,
+  minigames,
+  type Question,
+} from "@getsmartr/core";
+import { estimateClock, PING_SAMPLES, type PingSample } from "./clock.ts";
+import { learnerFromLevels, type Levels } from "./levels.ts";
+import {
+  type BoardRow,
+  type HostMsg,
+  type LobbyPlayer,
+  type PlayerMsg,
+  PROTOCOL_VERSION,
+  type Reaction,
+  type RoundEndMsg,
+  type RoundStartMsg,
+} from "./protocol.ts";
+
+/** A kid's side of a room, as a pure reducer like the host's. */
+
+export type PlayerPhase = "connecting" | "knocking" | "waiting" | "lobby" | "playing" | "results" | "ended";
+
+export interface Identity {
+  nickname: string;
+  avatar: string;
+  /** Random value from this tab; it lets the same kid take their seat back after a reload. */
+  token: string;
+  levels: Levels;
+}
+
+export interface PlayerRound {
+  start: RoundStartMsg;
+  /** In this kid's own clock. */
+  startsAtLocal: number;
+  started: boolean;
+  game: GameState | null;
+  question: Question | null;
+  shownAt: number;
+  /** The kid may not answer before this moment after a wrong answer. */
+  pausedUntil: number;
+  board: BoardRow[];
+  /** The last answer's outcome, for the screen to show. */
+  lastRight: boolean | null;
+}
+
+export interface PlayerState {
+  phase: PlayerPhase;
+  identity: Identity;
+  id: string | null;
+  nickname: string;
+  roomKey: string | null;
+  lobby: LobbyPlayer[];
+  locked: boolean;
+  hostAway: boolean;
+  denied: string | null;
+  endedReason: string | null;
+  samples: PingSample[];
+  pending: Record<number, number>;
+  pingSeq: number;
+  offsetMs: number;
+  rttMs: number | null;
+  round: PlayerRound | null;
+  results: RoundEndMsg | null;
+  /** The last few reactions, newest last. */
+  reactions: { id: string; kind: Reaction }[];
+}
+
+export type PlayerEvent =
+  | { type: "linkUp"; now: number }
+  | { type: "linkDown" }
+  | { type: "host"; msg: HostMsg; now: number }
+  | { type: "peer"; slot: number; up: boolean }
+  | { type: "tick"; now: number }
+  | { type: "answer"; value: AnswerValue; now: number }
+  | { type: "react"; kind: Reaction }
+  | { type: "leave" };
+
+export type PlayerEffect = { type: "send"; msg: PlayerMsg } | { type: "persist" };
+
+export interface PlayerContext {
+  catalog: Catalog;
+}
+
+export interface PlayerStep {
+  state: PlayerState;
+  effects: PlayerEffect[];
+}
+
+export function newPlayerState(identity: Identity): PlayerState {
+  return {
+    phase: "connecting",
+    identity,
+    id: null,
+    nickname: identity.nickname,
+    roomKey: null,
+    lobby: [],
+    locked: false,
+    hostAway: false,
+    denied: null,
+    endedReason: null,
+    samples: [],
+    pending: {},
+    pingSeq: 0,
+    offsetMs: 0,
+    rttMs: null,
+    round: null,
+    results: null,
+    reactions: [],
+  };
+}
+
+const same = (state: PlayerState): PlayerStep => ({ state, effects: [] });
+
+function hello(id: Identity): PlayerMsg {
+  return { type: "hello", protocol: PROTOCOL_VERSION, nickname: id.nickname, avatar: id.avatar, levels: id.levels, token: id.token };
+}
+
+function pingOut(s: PlayerState, now: number): PlayerStep {
+  const id = s.pingSeq + 1;
+  return {
+    state: { ...s, pingSeq: id, pending: { ...s.pending, [id]: now } },
+    effects: [{ type: "send", msg: { type: "ping", id, ...(s.rttMs === null ? {} : { rttMs: Math.round(s.rttMs) }) } }],
+  };
+}
+
+function show(round: PlayerRound, now: number): PlayerRound {
+  const game = round.game;
+  if (!game) return round;
+  const next = minigames[round.start.gameId].next(game);
+  return { ...round, question: next.done ? null : next.question, shownAt: now };
+}
+
+function beginRound(s: PlayerState, ctx: PlayerContext, start: RoundStartMsg): PlayerStep {
+  const own = s.id === null ? undefined : start.playerLevels?.[s.id];
+  // A kid who is not in the host's list for this round (joined late) watches the board.
+  const playing = own !== undefined;
+  const round: PlayerRound = {
+    start,
+    startsAtLocal: start.startAt - s.offsetMs,
+    started: false,
+    game: null,
+    question: null,
+    shownAt: 0,
+    pausedUntil: 0,
+    board: [],
+    lastRight: null,
+  };
+  if (playing) {
+    round.game = minigames[start.gameId].init({
+      gameId: start.gameId,
+      catalog: ctx.catalog,
+      seed: start.seed,
+      playerId: s.id as string,
+      mode: start.mode,
+      skillIds: start.skills,
+      levels: start.levels,
+      learner: learnerFromLevels(ctx.catalog, own),
+      durationMs: start.durationMs,
+      ...(start.target === undefined ? {} : { target: start.target }),
+      ...(start.lives === undefined ? {} : { lives: start.lives }),
+    });
+  }
+  return { state: { ...s, phase: "playing", round, results: null }, effects: [] };
+}
+
+export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext): PlayerStep {
+  if (s.phase === "ended") return same(s);
+  switch (e.type) {
+    case "linkUp":
+      return {
+        state: { ...s, phase: "knocking", hostAway: false },
+        effects: [{ type: "send", msg: hello(s.identity) }],
+      };
+    case "linkDown":
+      return same({ ...s, phase: "connecting" });
+    case "leave":
+      return same({ ...s, phase: "ended", endedReason: "left" });
+    case "peer":
+      return e.slot === 0 ? same({ ...s, hostAway: !e.up }) : same(s);
+    case "react":
+      return { state: s, effects: [{ type: "send", msg: { type: "react", kind: e.kind } }] };
+    case "tick": {
+      const r = s.round;
+      if (s.phase !== "playing" || !r || r.started || e.now < r.startsAtLocal) return same(s);
+      const started = show({ ...r, started: true }, e.now);
+      return same({ ...s, round: started });
+    }
+    case "answer": {
+      const r = s.round;
+      if (s.phase !== "playing" || !r?.started || !r.game || !r.question || e.now < r.pausedUntil) return same(s);
+      const game = minigames[r.start.gameId];
+      const elapsed = Math.max(0, Math.round(e.now - r.shownAt));
+      const out = game.answer(r.game, r.question, e.value, elapsed);
+      if (!out.outcome) return same(s);
+      const msg: PlayerMsg = {
+        type: "answer",
+        roundId: r.start.roundId,
+        index: r.question.index,
+        value: e.value as never,
+        elapsedMs: elapsed,
+      };
+      const pausedUntil = e.now + out.outcome.points.pauseMs;
+      const updated = show({ ...r, game: out.state, pausedUntil, lastRight: out.outcome.right }, pausedUntil);
+      return { state: { ...s, round: updated }, effects: [{ type: "send", msg }] };
+    }
+    case "host":
+      return onHost(s, e.msg, e.now, ctx);
+  }
+}
+
+function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): PlayerStep {
+  switch (msg.type) {
+    case "lobby":
+      if (s.phase === "knocking") return same({ ...s, phase: "waiting", lobby: msg.players, locked: msg.locked });
+      return same({ ...s, lobby: msg.players, locked: msg.locked, phase: s.phase === "results" ? "lobby" : s.phase });
+    case "welcome": {
+      const next: PlayerState = {
+        ...s,
+        id: msg.id,
+        nickname: msg.nickname,
+        denied: null,
+        phase: s.phase === "knocking" || s.phase === "waiting" ? "lobby" : s.phase,
+      };
+      const step = pingOut({ ...next, samples: [], pending: {} }, now);
+      return { state: step.state, effects: [...step.effects, { type: "persist" }] };
+    }
+    case "denied":
+      return same({ ...s, phase: "ended", denied: msg.reason, endedReason: `denied:${msg.reason}` });
+    case "pong": {
+      const sentAt = s.pending[msg.id];
+      if (sentAt === undefined) return same(s);
+      const { [msg.id]: _done, ...pending } = s.pending;
+      const samples = [...s.samples, { sentAt, receivedAt: now, hostNow: msg.hostNow }];
+      const est = estimateClock(samples);
+      const next: PlayerState = {
+        ...s,
+        pending,
+        samples,
+        offsetMs: est?.offsetMs ?? s.offsetMs,
+        rttMs: est?.rttMs ?? s.rttMs,
+      };
+      return samples.length < PING_SAMPLES ? pingOut(next, now) : same(next);
+    }
+    case "roundStart":
+      if (s.phase === "knocking" || s.phase === "waiting" || s.id === null) return same(s);
+      return beginRound(s, ctx, msg);
+    case "board": {
+      const r = s.round;
+      if (!r || r.start.roundId !== msg.roundId) return same(s);
+      return same({ ...s, round: { ...r, board: msg.rows } });
+    }
+    case "roundEnd": {
+      const mine = s.id === null ? undefined : msg.results.find((row) => row.id === s.id);
+      return {
+        state: {
+          ...s,
+          phase: "results",
+          results: msg,
+          round: null,
+          identity: mine ? { ...s.identity, levels: mine.levels } : s.identity,
+        },
+        effects: [{ type: "persist" }],
+      };
+    }
+    case "reaction":
+      return same({ ...s, reactions: [...s.reactions.slice(-19), { id: msg.id, kind: msg.kind }] });
+    case "closed":
+      return same({ ...s, phase: "ended", endedReason: msg.reason });
+  }
+}

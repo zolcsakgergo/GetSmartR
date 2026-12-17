@@ -1,0 +1,13 @@
+{
+  "name": "@getsmartr/relay",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@getsmartr/rooms": "workspace:*"
+  }
+}

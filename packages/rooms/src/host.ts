@@ -1,0 +1,529 @@
+import {
+  type AnswerValue,
+  type Catalog,
+  type GameId,
+  type GameState,
+  type Learner,
+  minigames,
+  type PlayerRoundStats,
+  type RoomMode,
+  rankScores,
+  roundAwards,
+} from "@getsmartr/core";
+import { BOARD_INTERVAL_MS, boardDue, buildBoard } from "./leaderboard.ts";
+import {
+  learnerFromLevels,
+  type Levels,
+  levelsFromLearner,
+  medianLevels,
+  sanitizeLevels,
+} from "./levels.ts";
+import { isAvatar, isGeneratedName, uniqueName } from "./names.ts";
+import {
+  type AnswerMsg,
+  HOST_SLOT,
+  type HelloMsg,
+  type HostMsg,
+  MAX_PLAYERS,
+  PROTOCOL_VERSION,
+  type Reaction,
+  type ResultRow,
+} from "./protocol.ts";
+
+/**
+ * The host's browser is the room's referee. This reducer holds everything the referee knows and is pure:
+ * events in (with the time they happened), new state and a list of effects out. The session code around it
+ * seals and sends the effects and owns the clock.
+ */
+
+export const COUNTDOWN_MS = 3000;
+/** After a round's nominal end, late answers are still welcome for this long. */
+export const END_GRACE_MS = 2000;
+export const MIN_ELAPSED_MS = 300;
+/** Longest round-trip time the host will give a kid credit for when judging how long an answer took. */
+export const MAX_RTT_CREDIT_MS = 2000;
+
+export interface RoundConfig {
+  gameId: GameId;
+  skills: string[];
+  mode: RoomMode;
+  durationMs: number;
+  /** Same-questions mode: the levels everyone plays. Missing skills default to the room's median level. */
+  levels?: Levels;
+  target?: number;
+  lives?: number;
+}
+
+export interface HostPlayer {
+  id: string;
+  token: string;
+  nickname: string;
+  avatar: string;
+  /** Seat on the relay, or null while the kid is disconnected. */
+  slot: number | null;
+  admitted: boolean;
+  levels: Levels;
+  /** Points over every round in this room. */
+  total: number;
+  previousScore: number | null;
+  rttMs: number;
+  lastReactAt: number;
+}
+
+export interface RoundRun {
+  roundId: number;
+  config: RoundConfig;
+  /** Levels used in same-questions mode, after defaults. */
+  levels: Levels;
+  seed: string;
+  startAt: number;
+  endsAt: number;
+  /** Who plays this round. Kids who join later watch. */
+  participants: string[];
+  games: Record<string, GameState>;
+  /** Every accepted answer, so a reload can replay them. */
+  log: Record<string, LoggedAnswer[]>;
+  lastAnswerAt: Record<string, number>;
+  dirty: boolean;
+  lastBoardAt: number | null;
+}
+
+export interface LoggedAnswer {
+  index: number;
+  value: AnswerValue;
+  elapsedMs: number;
+}
+
+export type HostPhase = "lobby" | "countdown" | "round" | "results" | "closed";
+
+export interface HostState {
+  phase: HostPhase;
+  code: string;
+  locked: boolean;
+  autoAdmit: boolean;
+  nextPlayer: number;
+  nextRound: number;
+  players: Record<string, HostPlayer>;
+  round: RoundRun | null;
+  lastResults: Extract<HostMsg, { type: "roundEnd" }> | null;
+}
+
+export type HostEvent =
+  | { type: "knock"; slot: number; hello: HelloMsg; now: number }
+  | { type: "admit"; id: string; now: number }
+  | { type: "decline"; id: string; now: number }
+  | { type: "admitAll"; now: number }
+  | { type: "setLocked"; locked: boolean }
+  | { type: "setAutoAdmit"; on: boolean }
+  | { type: "start"; config: RoundConfig; seed: string; now: number; countdownMs?: number }
+  | { type: "answer"; slot: number; msg: AnswerMsg; now: number }
+  | { type: "react"; slot: number; kind: Reaction; now: number }
+  | { type: "ping"; slot: number; id: number; rttMs: number | undefined; now: number }
+  | { type: "peer"; slot: number; up: boolean; now: number }
+  | { type: "tick"; now: number }
+  | { type: "toLobby"; now: number }
+  | { type: "close"; reason: "host-ended" | "time-limit" };
+
+export type HostEffect =
+  | { type: "send"; to: number | "all"; msg: HostMsg }
+  | { type: "persist" }
+  | { type: "endRoom" };
+
+export interface HostContext {
+  catalog: Catalog;
+}
+
+export interface Step {
+  state: HostState;
+  effects: HostEffect[];
+}
+
+export function newHostState(code: string): HostState {
+  return {
+    phase: "lobby",
+    code,
+    locked: false,
+    autoAdmit: false,
+    nextPlayer: 1,
+    nextRound: 1,
+    players: {},
+    round: null,
+    lastResults: null,
+  };
+}
+
+const same = (state: HostState): Step => ({ state, effects: [] });
+
+export const admittedPlayers = (s: HostState): HostPlayer[] =>
+  Object.values(s.players).filter((p) => p.admitted);
+
+function lobbyMsg(s: HostState): HostMsg {
+  return {
+    type: "lobby",
+    players: admittedPlayers(s).map(({ id, nickname, avatar }) => ({ id, nickname, avatar })),
+    locked: s.locked,
+  };
+}
+
+const findByToken = (s: HostState, token: string): HostPlayer | undefined =>
+  Object.values(s.players).find((p) => p.token === token);
+
+const findBySlot = (s: HostState, slot: number): HostPlayer | undefined =>
+  Object.values(s.players).find((p) => p.slot === slot);
+
+function withPlayer(s: HostState, p: HostPlayer): HostState {
+  return { ...s, players: { ...s.players, [p.id]: p } };
+}
+
+function welcome(p: HostPlayer, now: number): HostEffect {
+  return {
+    type: "send",
+    to: p.slot as number,
+    msg: { type: "welcome", protocol: PROTOCOL_VERSION, id: p.id, nickname: p.nickname, hostNow: now },
+  };
+}
+
+function admit(s: HostState, id: string, now: number): Step {
+  const p = s.players[id];
+  if (!p || p.admitted) return same(s);
+  if (admittedPlayers(s).length >= MAX_PLAYERS) {
+    return {
+      state: s,
+      effects: p.slot === null ? [] : [{ type: "send", to: p.slot, msg: { type: "denied", reason: "full" } }],
+    };
+  }
+  const next = withPlayer(s, { ...p, admitted: true });
+  const effects: HostEffect[] = [];
+  if (p.slot !== null) effects.push(welcome(p, now));
+  effects.push({ type: "send", to: "all", msg: lobbyMsg(next) }, { type: "persist" });
+  return { state: next, effects };
+}
+
+function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, now: number): Step {
+  if (s.phase === "closed") return same(s);
+  const deny = (reason: "protocol" | "name" | "locked" | "full"): Step => ({
+    state: s,
+    effects: [{ type: "send", to: slot, msg: { type: "denied", reason } }],
+  });
+  if (hello.protocol !== PROTOCOL_VERSION) return deny("protocol");
+  const known = findByToken(s, hello.token);
+  if (known) {
+    // Same kid back after a reload or a dropped connection: they keep their seat, name and points.
+    const back = { ...known, slot };
+    const next = withPlayer(s, back);
+    const effects: HostEffect[] = back.admitted
+      ? [welcome(back, now), { type: "send", to: "all", msg: lobbyMsg(next) }]
+      : [{ type: "send", to: slot, msg: lobbyMsg(next) }];
+    return { state: next, effects };
+  }
+  if (!isGeneratedName(hello.nickname)) return deny("name");
+  if (s.locked) return deny("locked");
+  if (Object.keys(s.players).length >= MAX_PLAYERS) return deny("full");
+  const taken = new Set(Object.values(s.players).map((p) => p.nickname));
+  const id = `p${s.nextPlayer}`;
+  const player: HostPlayer = {
+    id,
+    token: hello.token,
+    nickname: uniqueName(hello.nickname, taken),
+    avatar: isAvatar(hello.avatar) ? hello.avatar : "🦊",
+    slot,
+    admitted: false,
+    levels: sanitizeLevels(ctx.catalog, hello.levels),
+    total: 0,
+    previousScore: null,
+    rttMs: 0,
+    lastReactAt: 0,
+  };
+  const next = withPlayer({ ...s, nextPlayer: s.nextPlayer + 1 }, player);
+  const step: Step = s.autoAdmit
+    ? admit(next, id, now)
+    : { state: next, effects: [{ type: "send", to: slot, msg: lobbyMsg(next) }] };
+  return { state: step.state, effects: [...step.effects, { type: "persist" }] };
+}
+
+function initGame(ctx: HostContext, config: RoundConfig, seed: string, p: HostPlayer, levels: Levels): GameState {
+  return minigames[config.gameId].init({
+    gameId: config.gameId,
+    catalog: ctx.catalog,
+    seed,
+    playerId: p.id,
+    mode: config.mode,
+    skillIds: config.skills,
+    levels,
+    learner: learnerFromLevels(ctx.catalog, p.levels),
+    durationMs: config.durationMs,
+    ...(config.target === undefined ? {} : { target: config.target }),
+    ...(config.lives === undefined ? {} : { lives: config.lives }),
+  });
+}
+
+function start(s: HostState, ctx: HostContext, config: RoundConfig, seed: string, now: number, countdownMs: number): Step {
+  if (s.phase !== "lobby" && s.phase !== "results") return same(s);
+  const participants = admittedPlayers(s).filter((p) => p.slot !== null);
+  if (participants.length === 0 || config.skills.length === 0) return same(s);
+  if (!config.skills.every((id) => ctx.catalog.byId.has(id))) return same(s);
+  const levels: Levels = {
+    ...medianLevels(ctx.catalog, config.skills, participants.map((p) => p.levels)),
+    ...sanitizeLevels(ctx.catalog, config.levels ?? {}),
+  };
+  const startAt = now + countdownMs;
+  const roundId = s.nextRound;
+  const games: Record<string, GameState> = {};
+  for (const p of participants) games[p.id] = initGame(ctx, config, seed, p, levels);
+  const round: RoundRun = {
+    roundId,
+    config,
+    levels,
+    seed,
+    startAt,
+    endsAt: startAt + config.durationMs + END_GRACE_MS,
+    participants: participants.map((p) => p.id),
+    games,
+    log: Object.fromEntries(participants.map((p) => [p.id, []])),
+    lastAnswerAt: {},
+    dirty: true,
+    lastBoardAt: null,
+  };
+  return {
+    state: { ...s, phase: "countdown", nextRound: roundId + 1, round, lastResults: null },
+    effects: [
+      {
+        type: "send",
+        to: "all",
+        msg: {
+          type: "roundStart",
+          roundId,
+          gameId: config.gameId,
+          skills: config.skills,
+          mode: config.mode,
+          seed,
+          startAt,
+          durationMs: config.durationMs,
+          levels,
+          // Each kid's own levels travel to everyone in one frame; the relay's per-socket rate limit makes
+          // 40 separate frames a poor fit, and levels are not personal data.
+          playerLevels: Object.fromEntries(participants.map((p) => [p.id, p.levels])),
+          ...(config.target === undefined ? {} : { target: config.target }),
+          ...(config.lives === undefined ? {} : { lives: config.lives }),
+        },
+      },
+      { type: "persist" },
+    ],
+  };
+}
+
+/**
+ * A kid's reported time is believed only inside a window the host can verify: at least 300 ms, and no more
+ * than the time since the host last heard from that kid (or the round began) plus their round-trip time.
+ */
+export function clampElapsed(reported: number, sinceLastMs: number, rttMs: number): number {
+  const upper = Math.max(MIN_ELAPSED_MS, sinceLastMs + Math.min(rttMs, MAX_RTT_CREDIT_MS));
+  return Math.round(Math.min(Math.max(reported, MIN_ELAPSED_MS), upper));
+}
+
+function applyAnswer(s: HostState, round: RoundRun, playerId: string, a: LoggedAnswer, arrivedAt: number): RoundRun | null {
+  const game = minigames[round.config.gameId];
+  const state = round.games[playerId];
+  if (!state || state.index !== a.index) return null;
+  const step = game.next(state);
+  if (step.done) return null;
+  const since = arrivedAt - (round.lastAnswerAt[playerId] ?? round.startAt);
+  const elapsed = clampElapsed(a.elapsedMs, since, s.players[playerId]?.rttMs ?? 0);
+  const out = game.answer(state, step.question, a.value, elapsed);
+  if (!out.outcome) return null;
+  return {
+    ...round,
+    games: { ...round.games, [playerId]: out.state },
+    log: { ...round.log, [playerId]: [...(round.log[playerId] ?? []), { ...a, elapsedMs: elapsed }] },
+    lastAnswerAt: { ...round.lastAnswerAt, [playerId]: arrivedAt },
+    dirty: true,
+  };
+}
+
+function boardMsg(s: HostState, round: RoundRun): HostMsg {
+  return {
+    type: "board",
+    roundId: round.roundId,
+    rows: buildBoard(
+      round.participants.map((id) => {
+        const p = s.players[id] as HostPlayer;
+        const g = round.games[id] as GameState;
+        return { id, nickname: p.nickname, avatar: p.avatar, score: g.score, streak: g.streak };
+      }),
+    ),
+  };
+}
+
+function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
+  const game = minigames[round.config.gameId];
+  const results = round.participants.map((id) => ({
+    id,
+    result: game.result(round.games[id] as GameState),
+    player: s.players[id] as HostPlayer,
+  }));
+  const stats: PlayerRoundStats[] = results.map((r) => ({
+    playerId: r.id,
+    score: r.result.score,
+    bestStreak: r.result.bestStreak,
+    fastestRightMs: r.result.fastestRightMs,
+    previousScore: r.player.previousScore,
+  }));
+  const players = { ...s.players };
+  const levelsById: Record<string, Levels> = {};
+  for (const r of results) {
+    const updated: Learner = r.result.learner;
+    const levels = levelsFromLearner(ctx.catalog, updated, round.config.skills, r.player.levels);
+    levelsById[r.id] = levels;
+    players[r.id] = { ...r.player, levels, total: r.player.total + r.result.score, previousScore: r.result.score };
+  }
+  const ranked = rankScores(results.map((r) => ({ id: r.id, score: r.result.score })));
+  const rankOf = new Map(ranked.map((r) => [r.id, r.rank]));
+  const rows: ResultRow[] = results
+    .map((r) => ({
+      id: r.id,
+      nickname: r.player.nickname,
+      avatar: r.player.avatar,
+      rank: rankOf.get(r.id) as number,
+      score: r.result.score,
+      total: (players[r.id] as HostPlayer).total,
+      right: r.result.right,
+      wrong: r.result.wrong,
+      bestStreak: r.result.bestStreak,
+      fastestRightMs: r.result.fastestRightMs,
+      levels: levelsById[r.id] as Levels,
+    }))
+    .sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
+  const msg = { type: "roundEnd" as const, roundId: round.roundId, results: rows, awards: roundAwards(stats) };
+  return {
+    state: { ...s, phase: "results", players, round: null, lastResults: msg },
+    effects: [{ type: "send", to: "all", msg }, { type: "persist" }],
+  };
+}
+
+export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
+  if (s.phase === "closed") return same(s);
+  switch (e.type) {
+    case "knock":
+      return knock(s, ctx, e.slot, e.hello, e.now);
+    case "admit":
+      return admit(s, e.id, e.now);
+    case "admitAll": {
+      let step: Step = same(s);
+      for (const p of Object.values(s.players)) {
+        const next = admit(step.state, p.id, e.now);
+        step = { state: next.state, effects: [...step.effects, ...next.effects] };
+      }
+      return step;
+    }
+    case "decline": {
+      const p = s.players[e.id];
+      if (!p) return same(s);
+      const { [e.id]: _gone, ...rest } = s.players;
+      const next = { ...s, players: rest };
+      const effects: HostEffect[] = [];
+      if (p.slot !== null) effects.push({ type: "send", to: p.slot, msg: { type: "denied", reason: "declined" } });
+      if (p.admitted) effects.push({ type: "send", to: "all", msg: lobbyMsg(next) });
+      effects.push({ type: "persist" });
+      return { state: next, effects };
+    }
+    case "setLocked": {
+      const next = { ...s, locked: e.locked };
+      return { state: next, effects: [{ type: "send", to: "all", msg: lobbyMsg(next) }, { type: "persist" }] };
+    }
+    case "setAutoAdmit":
+      return { state: { ...s, autoAdmit: e.on }, effects: [{ type: "persist" }] };
+    case "start":
+      return start(s, ctx, e.config, e.seed, e.now, e.countdownMs ?? COUNTDOWN_MS);
+    case "answer": {
+      const round = s.round;
+      const p = findBySlot(s, e.slot);
+      if (s.phase !== "round" || !round || !p || e.msg.roundId !== round.roundId) return same(s);
+      const next = applyAnswer(s, round, p.id, { index: e.msg.index, value: e.msg.value as AnswerValue, elapsedMs: e.msg.elapsedMs }, e.now);
+      return next ? same({ ...s, round: next }) : same(s);
+    }
+    case "react": {
+      const p = findBySlot(s, e.slot);
+      if (!p?.admitted || e.now - p.lastReactAt < 1000) return same(s);
+      return {
+        state: withPlayer(s, { ...p, lastReactAt: e.now }),
+        effects: [{ type: "send", to: "all", msg: { type: "reaction", id: p.id, kind: e.kind } }],
+      };
+    }
+    case "ping": {
+      const p = findBySlot(s, e.slot);
+      const next = p && e.rttMs !== undefined ? withPlayer(s, { ...p, rttMs: e.rttMs }) : s;
+      return { state: next, effects: [{ type: "send", to: e.slot, msg: { type: "pong", id: e.id, hostNow: e.now } }] };
+    }
+    case "peer": {
+      if (e.up || e.slot === HOST_SLOT) return same(s);
+      const p = findBySlot(s, e.slot);
+      if (!p) return same(s);
+      const next = withPlayer(s, { ...p, slot: null });
+      return { state: next, effects: p.admitted ? [{ type: "send", to: "all", msg: lobbyMsg(next) }] : [] };
+    }
+    case "tick": {
+      const round = s.round;
+      if (!round) return same(s);
+      if (s.phase === "countdown" && e.now >= round.startAt) {
+        return hostReduce({ ...s, phase: "round" }, e, ctx);
+      }
+      if (s.phase !== "round") return same(s);
+      const allDone = round.participants.every((id) =>
+        minigames[round.config.gameId].next(round.games[id] as GameState).done,
+      );
+      if (allDone || e.now >= round.endsAt) return finish(s, ctx, round);
+      if (boardDue(round.lastBoardAt, e.now, round.dirty)) {
+        const next = { ...round, dirty: false, lastBoardAt: e.now };
+        return {
+          state: { ...s, round: next },
+          effects: [{ type: "send", to: "all", msg: boardMsg(s, round) }, { type: "persist" }],
+        };
+      }
+      return same(s);
+    }
+    case "toLobby":
+      if (s.phase !== "results") return same(s);
+      return { state: { ...s, phase: "lobby" }, effects: [{ type: "send", to: "all", msg: lobbyMsg(s) }, { type: "persist" }] };
+    case "close":
+      return {
+        state: { ...s, phase: "closed", round: null },
+        effects: [{ type: "send", to: "all", msg: { type: "closed", reason: e.reason } }, { type: "endRoom" }],
+      };
+  }
+}
+
+export { BOARD_INTERVAL_MS };
+
+/** The parts of a round that cannot be rebuilt from other parts. Games are replayed from the answer log. */
+export interface HostSnapshot {
+  state: Omit<HostState, "round" | "players"> & {
+    players: Record<string, HostPlayer>;
+    round: Omit<RoundRun, "games"> | null;
+  };
+}
+
+export function snapshotHost(s: HostState): HostSnapshot {
+  const players = Object.fromEntries(Object.entries(s.players).map(([id, p]) => [id, { ...p, slot: null }]));
+  const round = s.round ? (({ games: _g, ...rest }) => rest)(s.round) : null;
+  return { state: { ...s, players, round } };
+}
+
+/** Rebuilds the referee after a reload: every kid is disconnected until they knock again with their token. */
+export function restoreHost(snap: HostSnapshot, ctx: HostContext): HostState {
+  const { round, ...rest } = snap.state;
+  if (!round) return { ...rest, round: null };
+  const games: Record<string, GameState> = {};
+  const game = minigames[round.config.gameId];
+  for (const id of round.participants) {
+    const p = rest.players[id];
+    if (!p) continue;
+    let g = initGame(ctx, round.config, round.seed, p, round.levels);
+    for (const a of round.log[id] ?? []) {
+      const step = game.next(g);
+      if (step.done) break;
+      g = game.answer(g, step.question, a.value, a.elapsedMs).state;
+    }
+    games[id] = g;
+  }
+  return { ...rest, round: { ...round, games } };
+}
