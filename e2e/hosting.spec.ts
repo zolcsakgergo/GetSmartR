@@ -1,17 +1,23 @@
-// Intent: the hosting plan's proof (pages served by the local Worker, rooms joined through it) and its header list.
 import { expect, test } from "@playwright/test";
 import { device } from "./support/room.ts";
 
-test("the Worker serves the pages with the security headers and noindex", async ({ request }) => {
+// The build the server runs inherits this variable, so the same journey checks a pre-launch and a live build.
+const live = process.env.GETSMARTR_GO_LIVE === "1";
+
+test("the Worker serves the pages with the security headers, and noindex until go-live", async ({
+  request,
+}) => {
   const res = await request.get("/");
   expect(res.status()).toBe(200);
-  expect(res.headers()).toMatchObject({
+  const headers = res.headers();
+  expect(headers).toMatchObject({
     "content-security-policy": "default-src 'self'; connect-src 'self'; frame-ancestors 'none'",
     "referrer-policy": "no-referrer",
     "x-content-type-options": "nosniff",
     "permissions-policy": "camera=(), microphone=(), geolocation=()",
-    "x-robots-tag": "noindex",
   });
+  if (live) expect(headers["x-robots-tag"]).toBeUndefined();
+  else expect(headers["x-robots-tag"]).toBe("noindex");
 });
 
 test("/arena/health reports where the room objects live and nothing else", async ({ request }) => {

@@ -1,45 +1,69 @@
-// Intent: "a step in pnpm check that fails if built files name any address but our own" (hosting plan).
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { dirname, join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 import { foreignAddresses } from "./addresses.mjs";
+
+const made = [];
+afterEach(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 function built(files) {
   const dir = mkdtempSync(join(tmpdir(), "addresses-"));
+  made.push(dir);
   for (const [name, text] of Object.entries(files)) {
-    mkdirSync(join(dir, name, ".."), { recursive: true });
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
     writeFileSync(join(dir, name), text);
   }
   return dir;
 }
 
+const found = (files) =>
+  foreignAddresses(built(files))
+    .map((f) => `${f.file} ${f.address}`)
+    .sort();
+
 describe("foreignAddresses", () => {
   it("accepts a build whose files use only relative addresses", () => {
-    const dir = built({
-      "index.html": '<script type="module" src="/assets/index-abc.js"></script>',
-      "assets/index-abc.js":
-        "new WebSocket(location.origin.replace(/^http/, 'ws') + '/arena/room/X')",
-    });
-    expect(foreignAddresses(dir)).toEqual([]);
+    expect(
+      found({
+        "index.html": '<script type="module" src="/assets/index-abc.js"></script><a href="./x">',
+        "assets/index-abc.js":
+          "new WebSocket(location.origin.replace(/^http/, 'ws') + '/arena/room/X'); const a = x + '//' + y; // note",
+        "assets/app.css": "a{background:url(/img/a.png)}",
+      }),
+    ).toEqual([]);
   });
 
   it("names every absolute address, wherever it hides", () => {
-    const dir = built({
-      "index.html": '<img src="//cdn.example.org/a.png">',
-      "assets/app.js":
-        'fetch("https://analytics.example.com/c"); new WebSocket("ws://localhost:8787/room")',
-      "assets/app.css": "a{background:url(//fonts.example.net/f.woff2)}",
-    });
     expect(
-      foreignAddresses(dir)
-        .map((f) => `${f.file} ${f.address}`)
-        .sort(),
+      found({
+        "index.html":
+          '<img src="//cdn.example.org/a.png"><script src=//cdn.example.org/b.js></script>',
+        "assets/app.js":
+          'fetch("https://analytics.example.com/c"); new WebSocket("ws://localhost:8787/room"); fetch("HTTPS://CDN.EXAMPLE/a")',
+        "assets/other.js": "import(`//cdn.example.net/m.js`); const r = '//localhost:8787/arena';",
+        "assets/app.css": "a{background:url(//fonts.example.net/f.woff2)}",
+      }),
     ).toEqual([
       "assets/app.css //fonts.example.net/f.woff2",
+      "assets/app.js HTTPS://CDN.EXAMPLE/a",
       "assets/app.js https://analytics.example.com/c",
       "assets/app.js ws://localhost:8787/room",
+      "assets/other.js //cdn.example.net/m.js",
+      "assets/other.js //localhost:8787/arena",
       "index.html //cdn.example.org/a.png",
+      "index.html //cdn.example.org/b.js",
     ]);
+  });
+
+  it("lets the font licence texts keep their existing reference links and nothing else", () => {
+    const licence = "see http://scripts.sil.org/OFL and http://www.sil.org/";
+    expect(found({ "fonts/andika-OFL.txt": licence })).toEqual([]);
+    expect(found({ "fonts/andika-OFL.txt": `${licence} http://tracker.example/x` })).toEqual([
+      "fonts/andika-OFL.txt http://tracker.example/x",
+    ]);
+    expect(found({ "assets/app.js": licence })).toHaveLength(2);
   });
 });

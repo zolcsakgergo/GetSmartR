@@ -7,24 +7,27 @@ import { type HubOptions, type Port, type Refusal, RoomHub } from "@getsmartr/ro
  * of that room in memory. It never calls the storage API (no alarm either, since alarms are stored: timers are
  * plain timers, and a room's sockets keep the object alive), logs nothing and sees only sealed frames.
  *
- * It shares one Worker, and so one origin, with the static pages: the Worker runs first only for `/arena/*`
- * (see wrangler.jsonc) and every other path is served from the built assets without reaching this code.
- * A deploy defers updating running rooms (code_update_strategy), so a room can outlive a deploy on the old
- * code while new rooms start on the new one: keep relay frames compatible across one deploy.
+ * It shares one Worker, and so one origin, with the static pages: the Worker runs first for `/arena/*`
+ * (see wrangler.jsonc). Any other path is answered from the built assets when a file exists; a path with no
+ * file reaches this code and gets a 404.
+ *
+ * A deploy defers updating running rooms (code_update_strategy), which Cloudflare applies on a best-effort
+ * basis, so a room can outlive a deploy on the old code while new rooms start on the new one: keep relay
+ * frames compatible across one deploy.
  */
 
 export interface Env {
   ROOMS: DurableObjectNamespace<RoomDO>;
-  /** Comma-separated origins allowed to open a socket. Empty means the Worker's own origin only. */
+  /** Comma-separated origins allowed to open a socket besides the Worker's own origin. */
   ALLOWED_ORIGINS?: string;
-  /** "1" on a developer's machine only: the local runtime cannot pin a jurisdiction, so rooms are unpinned there. */
+  /** "1" on a developer's machine only: the local runtime cannot pin a jurisdiction, so rooms are unpinned there. Says nothing about origins. */
   LOCAL_DEV?: string;
   /** Test-only overrides of the room timers, in milliseconds. */
   HOST_GRACE_MS?: string;
   MAX_LIFE_MS?: string;
 }
 
-/** Room-name prefix of the one Durable Object that only reports where it lives. */
+/** Name of the one Durable Object that only reports where it lives. Room codes are six upper-case symbols, so it cannot collide with one. */
 const HEALTH_OBJECT = "health";
 
 const CODE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
@@ -51,14 +54,11 @@ export default {
       .split(",")
       .map((o) => o.trim())
       .filter(Boolean);
-    // Preview addresses change with every pull request, so the default is "the page's own origin" rather
-    // than a list. A developer's machine serves the page from another port through a dev proxy.
-    const origin = request.headers.get("Origin") ?? "";
-    const permitted =
-      configured.length > 0
-        ? configured.includes(origin)
-        : env.LOCAL_DEV === "1" || origin === url.origin;
-    if (!permitted) return new Response("Forbidden", { status: 403 });
+    // Preview addresses change with every pull request, so the page's own origin is always allowed rather
+    // than listed; ALLOWED_ORIGINS adds origins, such as the Vite dev server that proxies to a local relay.
+    if (![url.origin, ...configured].includes(request.headers.get("Origin") ?? "")) {
+      return new Response("Forbidden", { status: 403 });
+    }
     const ns = roomNamespace(env);
     return ns.get(ns.idFromName(match[1] as string)).fetch(request);
   },

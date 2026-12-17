@@ -1,15 +1,24 @@
 // The pages may talk to no address but their own, and "their own" is never written in the files: the page and
 // the relay share one origin, so every address is relative. Any absolute address left in a built file is
-// therefore a request to someone else (or a stray development address) and fails the check.
+// therefore someone else's (or a stray development address) and fails the check.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Exact addresses that may appear, each with the reason. Empty on purpose.
-const ALLOWED = new Set();
+// Addresses that may appear, by built file. These are the reference links inside the font licence texts,
+// which ship as the licences require; no page or script may name any address.
+const ALLOWED = {
+  "fonts/andika-OFL.txt": ["http://www.sil.org/", "http://scripts.sil.org/OFL"],
+  "fonts/baloo2-OFL.txt": ["https://github.com/EkType/Baloo2", "http://scripts.sil.org/OFL"],
+};
 
-const ABSOLUTE = /\b(?:https?|wss?|ftp):\/\/[^\s"'`<>)\\]+/g;
-// Protocol-relative addresses in quotes or url(), such as "//cdn.example/x.js".
-const PROTOCOL_RELATIVE = /(?<=["'(])\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+[^\s"'`<>)\\]*/gi;
+const ADDRESS_END = "[^\\s\"'`<>)\\\\]*";
+const ABSOLUTE = new RegExp(`\\b(?:https?|wss?|ftp)://${ADDRESS_END}`, "gi");
+// Protocol-relative: after a quote, backtick, "(" or "=" (so `a//b` and comments never match), a host with an
+// optional port, which may be a single label such as localhost.
+const PROTOCOL_RELATIVE = new RegExp(
+  `(?<=["'\`(=])//[a-z0-9-]+(?:\\.[a-z0-9-]+)*(?::\\d+)?(?=[/?#:"'\`)\\s>]|$)${ADDRESS_END}`,
+  "gi",
+);
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -26,8 +35,8 @@ export function foreignAddresses(dir) {
     const text = readFileSync(file, "utf8");
     for (const re of [ABSOLUTE, PROTOCOL_RELATIVE]) {
       for (const match of text.matchAll(re)) {
-        if (!ALLOWED.has(match[0]))
-          found.push({ file: file.slice(dir.length + 1), address: match[0] });
+        const name = file.slice(dir.length + 1);
+        if (!ALLOWED[name]?.includes(match[0])) found.push({ file: name, address: match[0] });
       }
     }
   }

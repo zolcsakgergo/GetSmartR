@@ -33,9 +33,11 @@ The host sends room messages only to admitted seats. Round messages include only
 
 `services/relay` is the code of a Cloudflare Worker plus one Durable Object per room code, created in the EU jurisdiction. It runs in the same Worker as the pages (root `wrangler.jsonc`), under `/arena`; see [deploying.md](deploying.md). It calls no storage API, sets no alarm, logs nothing and has observability off. Seat numbers, forwarding, the 40-seat cap, 20 frames a second per kid, the 2-minute wait after the host leaves and the 3-hour limit all live in `packages/rooms/src/hub.ts`, which the Durable Object, the in-memory transport and the BroadcastChannel transport share.
 
-Local development: `pnpm --filter @getsmartr/relay dev` (the local runtime cannot pin a jurisdiction, so `LOCAL_DEV` turns pinning off there and nowhere else). The web app connects to `/arena` on its own origin, so `pnpm dev` proxies `/arena` to that local relay and the Content Security Policy needs no relay address.
+Local development: run `pnpm build` once on a fresh checkout (Wrangler needs `apps/web/dist`), then `pnpm --filter @getsmartr/relay dev` (the local runtime cannot pin a jurisdiction, so `LOCAL_DEV` turns pinning off there and nowhere else). The web app connects to `/arena` on its own origin, so `pnpm dev` proxies `/arena` to that local relay and the Content Security Policy needs no relay address.
 
-## Privacy notice (text for the privacy page)
+## Privacy notice (draft: needs review before it is published)
+
+Not yet accurate for publication: Cloudflare records Durable Object IDs outside the EU, which the claim that nothing is left on any server does not allow for. See [deploying.md](deploying.md#go-live).
 
 While a room is open, the relay passes sealed messages between the devices in it and, like any web server, sees their IP addresses. It cannot read names, answers or scores, and it stores nothing: when the room ends, nothing is left on any server. Names are generated, not typed. Each browser keeps a kid's own name, avatar, rating and rejoin token in tab storage that the browser clears when the tab closes; "Forget me" clears it sooner.
 

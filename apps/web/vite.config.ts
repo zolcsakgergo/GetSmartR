@@ -4,8 +4,13 @@ import { isLive, META_CSP, renderHeaders } from "./headers.ts";
 export default defineConfig({
   build: { target: "es2022", modulePreload: { polyfill: false } },
   // In development the page is served by Vite and the relay by `pnpm --filter @getsmartr/relay dev`;
-  // the proxy makes them one origin, as they are once deployed.
-  server: { proxy: { "/arena": { target: "http://localhost:8787", ws: true } } },
+  // the proxy makes them one origin, as they are once deployed. The relay allows this port's origin (see
+  // its dev script), so keep the port fixed.
+  server: {
+    port: 5173,
+    strictPort: true,
+    proxy: { "/arena": { target: "http://localhost:8787", ws: true } },
+  },
   plugins: [
     {
       name: "security-headers",

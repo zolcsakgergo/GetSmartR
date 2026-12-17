@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 import { type Capture, findLeaks, leftovers, record, type Secrets } from "./support/privacy.ts";
 import { autoplay, device, playerState } from "./support/room.ts";
 
-const WEB = "http://localhost:8787";
-const RELAY = "ws://localhost:8787";
+const PORT = process.env.GSR_E2E_PORT ?? "8787";
+const WEB = `http://localhost:${PORT}`;
+const RELAY = `ws://localhost:${PORT}`;
 const OWN_ORIGINS = [WEB, RELAY];
 
 const emptyCapture = (): Capture => ({ requestUrls: [], sockets: [] });
@@ -87,21 +88,21 @@ test("the leak check can fail: a nickname sent in plain text, and a request to a
 }) => {
   const capture = emptyCapture();
   const d = await device(browser, "/", (p) => record(p, capture));
-  await d.page.evaluate(async () => {
-    const ws = new WebSocket("ws://localhost:8787/arena/room/ABCDEF?role=player");
+  await d.page.evaluate(async (relay) => {
+    const ws = new WebSocket(`${relay}/arena/room/ABCDEF?role=player`);
     await new Promise((r) => {
       ws.onclose = r;
       ws.onopen = () => {
         ws.send(JSON.stringify({ t: "frame", to: 0, nickname: "Brave Otter" }));
       };
     });
-  });
+  }, RELAY);
   const leaks = findLeaks(capture, { words: ["Brave Otter"], origins: OWN_ORIGINS });
   expect(leaks.some((l) => l.includes("Brave Otter"))).toBe(true);
   expect(leaks.some((l) => l.includes('"nickname"'))).toBe(true);
 
   const posted: Capture = {
-    requestUrls: ["http://localhost:8787/log?who=Brave%20Otter"],
+    requestUrls: [`${WEB}/log?who=Brave%20Otter`],
     requestBodies: ["answer=42 Swift Panda"],
     sockets: [],
   };

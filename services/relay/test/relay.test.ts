@@ -14,7 +14,7 @@ interface Sock {
 
 async function connect(code: string, query: string): Promise<Sock> {
   const res = await SELF.fetch(`https://relay.test/arena/room/${code}?${query}`, {
-    headers: { Upgrade: "websocket" },
+    headers: { Upgrade: "websocket", Origin: "https://relay.test" },
   });
   const ws = res.webSocket as WebSocket;
   ws.accept();
@@ -132,55 +132,38 @@ describe("relay routing", () => {
     expect(p.closed?.code).toBe(1009);
   });
 
-  it("refuses a socket from an origin that is not allowed, and a bad room code", async () => {
-    const allowed = { ...env, ALLOWED_ORIGINS: "https://getsmartr.example" };
-    const req = (path: string, origin: string) =>
+  it("refuses a bad room code, and a socket from any origin but the page's own or a listed one", async () => {
+    const req = (path: string, origin?: string, bindings = env) =>
       worker.fetch(
         new Request(`https://relay.test${path}`, {
-          headers: { Upgrade: "websocket", Origin: origin },
+          headers:
+            origin === undefined
+              ? { Upgrade: "websocket" }
+              : { Upgrade: "websocket", Origin: origin },
         }),
-        allowed,
+        bindings,
       );
+    // The test runtime sets LOCAL_DEV, which only skips jurisdiction pinning: origins are still checked.
+    expect((await req("/arena/room/short", "https://relay.test")).status).toBe(404);
+    expect((await req("/arena/room/RTAAAA", "https://relay.test")).status).toBe(101);
     expect((await req("/arena/room/RTAAAA", "https://evil.example")).status).toBe(403);
-    expect((await req("/arena/room/short", "https://getsmartr.example")).status).toBe(404);
-    expect((await req("/arena/room/RTAAAA", "https://getsmartr.example")).status).toBe(101);
+    expect((await req("/arena/room/RTAAAA", "http://relay.test")).status).toBe(403);
+    expect((await req("/arena/room/RTAAAA")).status).toBe(403);
+
+    const withDev = { ...env, ALLOWED_ORIGINS: "http://localhost:5173" };
+    expect((await req("/arena/room/RTAAAA", "http://localhost:5173", withDev)).status).toBe(101);
+    expect((await req("/arena/room/RTAAAA", "https://relay.test", withDev)).status).toBe(101);
+    expect((await req("/arena/room/RTAAAA", "https://evil.example", withDev)).status).toBe(403);
   });
 });
 
-describe("relay health and origin", () => {
+describe("relay health", () => {
   it("reports where the room objects live and nothing else, and not under the old path", async () => {
     const res = await SELF.fetch("https://relay.test/arena/health");
     expect(res.status).toBe(200);
     // The test runtime cannot pin a jurisdiction, so the object reports none; the deployed one reports "eu".
     expect(await res.json()).toEqual({ jurisdiction: null });
     expect((await SELF.fetch("https://relay.test/health")).status).toBe(404);
-  });
-
-  it("opens a socket from the page's own origin only when no origin list is set", async () => {
-    const reached: string[] = [];
-    const stub = { fetch: async () => new Response("reached") };
-    const ROOMS = {
-      jurisdiction: () => ({
-        idFromName: (n: string) => n,
-        get: (id: string) => {
-          reached.push(id);
-          return stub;
-        },
-      }),
-    } as unknown as typeof env.ROOMS;
-    const deployed = { ROOMS };
-    const req = (origin: string) =>
-      worker.fetch(
-        new Request("https://getsmartr.example/arena/room/RTDDDD", {
-          headers: { Upgrade: "websocket", Origin: origin },
-        }),
-        deployed,
-      );
-    expect((await req("https://evil.example")).status).toBe(403);
-    expect((await req("")).status).toBe(403);
-    expect(reached).toEqual([]);
-    expect(await (await req("https://getsmartr.example")).text()).toBe("reached");
-    expect(reached).toEqual(["RTDDDD"]);
   });
 });
 

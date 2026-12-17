@@ -2,7 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 // The page and the relay are one origin, as deployed: the built pages are served by the root Worker under
 // wrangler dev, which routes /arena/* to the relay Durable Object.
-const PORT = 8787;
+// Wrangler's own default port; GSR_E2E_PORT moves it when something else holds 8787.
+const PORT = Number(process.env.GSR_E2E_PORT ?? 8787);
 
 export default defineConfig({
   testDir: "e2e",
@@ -12,7 +13,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, browserName: "chromium", headless: true },
   webServer: {
-    command: `pnpm build && pnpm --filter @getsmartr/relay dev --var HOST_GRACE_MS:4000`,
+    command: `pnpm build && pnpm --filter @getsmartr/relay dev --port ${PORT} --var HOST_GRACE_MS:4000`,
     url: `http://localhost:${PORT}/arena/health`,
     env: { WRANGLER_SEND_METRICS: "false", CI: "1" },
     reuseExistingServer: false,
