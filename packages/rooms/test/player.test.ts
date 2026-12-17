@@ -233,7 +233,17 @@ describe("player: a round", () => {
     if (!q) throw new Error("no question");
     k.send({ type: "answer", value: correct(q.answer), now: 11_000 });
     k.take();
-    k.host({ type: "welcome", protocol: 1, id: "p1", nickname: "Brave Otter", hostNow: 0 }, 12_000);
+    k.host(
+      {
+        type: "welcome",
+        protocol: 1,
+        id: "p1",
+        nickname: "Brave Otter",
+        hostNow: 0,
+        round: { roundId: 1, held: 0 },
+      },
+      12_000,
+    );
     expect(k.take()).toContainEqual({
       type: "send",
       msg: {
@@ -245,6 +255,37 @@ describe("player: a round", () => {
         replay: true,
       },
     });
+  });
+
+  it("replays only the answers the host lacks, and stays in the round after its own link drops", () => {
+    const k = inLobby();
+    k.host(start());
+    k.send({ type: "tick", now: 10_000 });
+    for (let i = 0; i < 3; i++) {
+      const q = k.state.round?.question;
+      if (!q) throw new Error("no question");
+      k.send({ type: "answer", value: correct(q.answer), now: 11_000 + i * 1000 });
+    }
+    k.take();
+    k.send({ type: "linkDown" });
+    k.send({ type: "linkUp", now: 15_000 });
+    k.take();
+    k.host(
+      {
+        type: "welcome",
+        protocol: 1,
+        id: "p1",
+        nickname: "Brave Otter",
+        hostNow: 0,
+        round: { roundId: 1, held: 2 },
+      },
+      15_100,
+    );
+    expect(k.state.phase).toBe("playing");
+    const replays = k.take().filter((e) => e.type === "send" && e.msg.type === "answer");
+    expect(
+      replays.map((e) => (e.type === "send" && e.msg.type === "answer" ? e.msg.index : -1)),
+    ).toEqual([2]);
   });
 
   it("makes a kid wait 1.5 seconds after a wrong answer, and times the next question from the end of the wait", () => {

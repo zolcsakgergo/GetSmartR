@@ -178,7 +178,8 @@ function withPlayer(s: HostState, p: HostPlayer): HostState {
   return { ...s, players: { ...s.players, [p.id]: p } };
 }
 
-function welcome(p: HostPlayer, now: number): HostEffect {
+function welcome(s: HostState, p: HostPlayer, now: number): HostEffect {
+  const held = s.round?.participants.includes(p.id) ? (s.round.log[p.id]?.length ?? 0) : null;
   return {
     type: "send",
     to: p.slot as number,
@@ -188,6 +189,7 @@ function welcome(p: HostPlayer, now: number): HostEffect {
       id: p.id,
       nickname: p.nickname,
       hostNow: now,
+      ...(s.round && held !== null ? { round: { roundId: s.round.roundId, held } } : {}),
     },
   };
 }
@@ -206,7 +208,7 @@ function admit(s: HostState, id: string, now: number): Step {
   }
   const next = withPlayer(s, { ...p, admitted: true });
   const effects: HostEffect[] = [];
-  if (p.slot !== null) effects.push(welcome(p, now));
+  if (p.slot !== null) effects.push(welcome(next, p, now));
   effects.push({ type: "send", to: "all", msg: currentLobby(next) }, { type: "persist" });
   return { state: next, effects };
 }
@@ -232,7 +234,7 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
     const back = { ...known, slot };
     const next = withPlayer(s, back);
     const effects: HostEffect[] = back.admitted
-      ? [welcome(back, now), { type: "send", to: "all", msg: currentLobby(next) }]
+      ? [welcome(next, back, now), { type: "send", to: "all", msg: currentLobby(next) }]
       : [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }];
     return { state: next, effects };
   }

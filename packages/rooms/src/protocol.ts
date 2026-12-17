@@ -91,6 +91,8 @@ export const welcomeMsg = z.object({
   /** The name the host settled on; it can differ from the asked name by a number. */
   nickname: text(40),
   hostNow: z.number(),
+  /** Present while this kid is in a round: how many of its answers the host already holds, so only the rest are replayed. */
+  round: z.optional(z.object({ roundId: int(1, 1e6), held: int(0, 10_000) })),
 });
 export const deniedMsg = z.object({
   type: z.literal("denied"),

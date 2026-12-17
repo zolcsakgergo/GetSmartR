@@ -75,6 +75,7 @@ export interface HostOptions {
 }
 
 const PERSIST_GAP_MS = 300;
+const REPLAY_GAP_MS = 60;
 /** Roster changes within this window go out as one roster, since every roster is sealed once per kid. */
 const LOBBY_COALESCE_MS = 150;
 
@@ -609,7 +610,12 @@ export class PlayerSession {
       if (this.state.id) m.set("rejoinToken", `${this.code}.${this.state.identity.token}`);
       return;
     }
-    void this.enqueue(() => this.send(effect.msg));
+    const replay = effect.msg.type === "answer" && effect.msg.replay === true;
+    void this.enqueue(async () => {
+      // The relay drops a kid past 20 frames a second, and a long round's replay would otherwise go out at once.
+      if (replay) await new Promise((r) => setTimeout(r, REPLAY_GAP_MS));
+      await this.send(effect.msg);
+    });
   }
 
   private async send(msg: PlayerMsg): Promise<void> {

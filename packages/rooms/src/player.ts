@@ -59,6 +59,8 @@ export interface PlayerState {
   lobby: LobbyPlayer[];
   locked: boolean;
   hostAway: boolean;
+  /** The link dropped mid-round: the next welcome that names this round puts the kid back in it. */
+  resuming: boolean;
   denied: string | null;
   endedReason: string | null;
   samples: PingSample[];
@@ -103,6 +105,7 @@ export function newPlayerState(identity: Identity): PlayerState {
     lobby: [],
     locked: false,
     hostAway: false,
+    resuming: false,
     denied: null,
     endedReason: null,
     samples: [],
@@ -128,6 +131,7 @@ function ended(s: PlayerState, reason: string, denied: string | null = null): Pl
     lobby: [],
     locked: false,
     hostAway: false,
+    resuming: false,
     denied,
     endedReason: reason,
     samples: [],
@@ -208,11 +212,16 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
   switch (e.type) {
     case "linkUp":
       return {
-        state: { ...s, phase: "knocking", hostAway: false },
+        state: {
+          ...s,
+          phase: "knocking",
+          hostAway: false,
+          resuming: s.phase === "playing" || s.resuming,
+        },
         effects: [{ type: "send", msg: hello(s.identity) }],
       };
     case "linkDown":
-      return same({ ...s, phase: "connecting" });
+      return same({ ...s, phase: "connecting", resuming: s.phase === "playing" || s.resuming });
     case "leave":
       return ended(s, "left");
     case "peer": {
@@ -277,16 +286,26 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         phase: s.phase === "results" ? "lobby" : s.phase,
       });
     case "welcome": {
+      const resumed = s.resuming && s.round?.start.roundId === msg.round?.roundId;
       const next: PlayerState = {
         ...s,
         id: msg.id,
         nickname: msg.nickname,
         denied: null,
         offsetMs: msg.hostNow - now,
-        phase: s.phase === "knocking" || s.phase === "waiting" ? "lobby" : s.phase,
+        phase: resumed
+          ? "playing"
+          : s.phase === "knocking" || s.phase === "waiting"
+            ? "lobby"
+            : s.phase,
+        resuming: false,
       };
       const step = pingOut({ ...next, samples: [], pending: {} }, now);
-      const catchUp: PlayerEffect[] = (s.round?.sent ?? []).map((a) => ({
+      const missing =
+        resumed || msg.round?.roundId === s.round?.start.roundId
+          ? (s.round?.sent ?? []).slice(msg.round?.held ?? 0)
+          : [];
+      const catchUp: PlayerEffect[] = missing.map((a) => ({
         type: "send" as const,
         msg: { ...a, replay: true },
       }));
