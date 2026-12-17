@@ -284,8 +284,33 @@ export class HostSession {
         if (saved?.code === this.state.code && saved.hostToken === this.hostToken)
           this.opts.memory?.remove("hostSnapshot");
       });
+    } else if (effect.to === "all") {
+      const recipients = Object.values(this.state.players).filter(
+        (p) => p.admitted && p.slot !== null,
+      );
+      for (const recipient of recipients) {
+        const slot = recipient.slot as number;
+        let msg = effect.msg;
+        if (msg.type === "roundStart") {
+          const own = msg.playerLevels?.[recipient.id];
+          msg = { ...msg, playerLevels: own ? { [recipient.id]: own } : {} };
+        } else if (msg.type === "roundEnd") {
+          msg = {
+            ...msg,
+            results: msg.results.map((row) => {
+              if (row.id === recipient.id) return row;
+              const { levels: _private, ...publicRow } = row;
+              return publicRow;
+            }),
+          };
+        }
+        void this.enqueue(async () => {
+          const current = this.state.players[recipient.id];
+          if (current?.admitted && current.slot === slot) await this.sendTo(slot, msg);
+        });
+      }
     } else {
-      void this.enqueue(() => this.sendTo(effect.to === "all" ? BROADCAST : effect.to, effect.msg));
+      void this.enqueue(() => this.sendTo(effect.to as number, effect.msg));
     }
   }
 

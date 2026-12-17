@@ -1,6 +1,7 @@
 import { createBrowserMemory, type StorageLike } from "@getsmartr/memory";
 import { describe, expect, it } from "vitest";
 import {
+  BROADCAST,
   ConnectError,
   exportKey,
   type Frame,
@@ -49,7 +50,13 @@ describe("a room on the in-memory relay", () => {
 
     const a = byLink.current.results;
     const b = byCode.current.results;
-    expect(a).toEqual(b);
+    const publicRows = (result: typeof a) =>
+      result?.results.map(({ levels: _levels, ...row }) => row);
+    expect(publicRows(a)).toEqual(publicRows(b));
+    expect(a?.results.find((r) => r.id === byLink.current.id)?.levels).toBeDefined();
+    expect(a?.results.find((r) => r.id === byCode.current.id)?.levels).toBeUndefined();
+    expect(b?.results.find((r) => r.id === byCode.current.id)?.levels).toBeDefined();
+    expect(b?.results.find((r) => r.id === byLink.current.id)?.levels).toBeUndefined();
     expect(a?.results[0]?.rank).toBe(1);
     expect(a?.results[0]?.score).toBeGreaterThan(0);
     expect(a?.results[1]?.score).toBe(0);
@@ -81,6 +88,41 @@ function tapped(inner: RoomConnector, seen: Frame[], sentRaw: string[] = []): Ro
 }
 
 describe("sealed relay traffic", () => {
+  it("withholds the roster and round frames from a waiting link holder", async () => {
+    const net = new MemoryNetwork();
+    const seen: Frame[] = [];
+    const connector = tapped(net.connector(), seen);
+    const host = await HostSession.create({ connector, tickMs: 20 });
+    const admitted = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => Object.keys(host.current.players).length === 1);
+    host.admitAll();
+    await until(() => admitted.current.phase === "lobby");
+    const waiting = await PlayerSession.join({
+      connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => waiting.current.phase === "waiting");
+    const pending = Object.values(host.current.players).find((p) => !p.admitted);
+    expect(pending?.slot).not.toBeNull();
+    expect(waiting.current.lobby).toEqual([]);
+    seen.length = 0;
+    host.startRound(SPRINT, 100);
+    const stop = autoplay(admitted);
+    await until(() => admitted.current.phase === "results", 8000);
+    stop();
+    expect(waiting.current.phase).toBe("waiting");
+    expect(waiting.current.lobby).toEqual([]);
+    expect(
+      seen.filter((f) => f.from === 0 && (f.to === pending?.slot || f.to === BROADCAST)),
+    ).toEqual([]);
+    await host.endRoom();
+  });
+
   it("shows the relay no name, level or answer, only sealed text", async () => {
     const net = new MemoryNetwork();
     const seen: Frame[] = [];

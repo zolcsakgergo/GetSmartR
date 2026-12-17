@@ -76,7 +76,7 @@ const resultRow = z.object({
   wrong: int(0, 10_000),
   bestStreak: int(0, 10_000),
   fastestRightMs: z.nullable(ms),
-  levels,
+  levels: z.optional(levels),
 });
 const award = z.nullable(z.object({ playerIds: z.array(text(16)), value: z.number() }));
 
@@ -111,7 +111,7 @@ export const roundStartMsg = z.object({
   durationMs: int(1000, 30 * 60 * 1000),
   /** Same-questions mode: the levels everyone plays at. */
   levels,
-  /** Own-level mode: each kid's own levels, by player id. Sent once to everyone, so the host sends no per-kid frames. */
+  /** The receiving player's own levels, keyed by player id. */
   playerLevels: z.optional(z.record(text(16), levels)),
   target: z.optional(int(1, 100)),
   lives: z.optional(int(1, 20)),

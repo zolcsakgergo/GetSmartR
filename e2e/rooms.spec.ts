@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
-import type { RoundConfig } from "../packages/rooms/src/index.ts";
+import type { RoundConfig, RoundEndMsg } from "../packages/rooms/src/index.ts";
 import { autoplay, device, hostState, playerState } from "./support/room.ts";
+
+const publicResult = (result: RoundEndMsg | null | undefined) =>
+  result && {
+    ...result,
+    results: result.results.map(({ levels: _levels, ...row }) => row),
+  };
 
 const sprint = (mode: RoundConfig["mode"], durationMs = 4000): RoundConfig => ({
   gameId: "sprint",
@@ -45,9 +51,16 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
       .poll(async () => (await playerState(k))?.phase, { timeout: 15_000 })
       .toBe("results");
   const results = await Promise.all(kids.map(async (k) => (await playerState(k))?.results));
-  expect(results[1]).toEqual(results[0]);
-  expect(results[2]).toEqual(results[0]);
-  expect((await hostState(host))?.lastResults).toEqual(results[0]);
+  expect(publicResult(results[1])).toEqual(publicResult(results[0]));
+  expect(publicResult(results[2])).toEqual(publicResult(results[0]));
+  expect(publicResult((await hostState(host))?.lastResults)).toEqual(publicResult(results[0]));
+  for (let i = 0; i < kids.length; i++) {
+    const id = (await playerState(kids[i] as typeof ana))?.id;
+    for (const row of results[i]?.results ?? []) {
+      if (row.id === id) expect(row.levels).toBeDefined();
+      else expect(row.levels).toBeUndefined();
+    }
+  }
   const rows = results[0]?.results ?? [];
   expect(rows).toHaveLength(3);
   expect(rows.at(-1)?.score).toBe(0);
@@ -84,8 +97,8 @@ test("a teacher opens a room, kids join by link and by code, two rounds run, the
       .poll(async () => (await playerState(k))?.phase, { timeout: 20_000 })
       .toBe("results");
   const second = await Promise.all(kids.map(async (k) => (await playerState(k))?.results));
-  expect(second[1]).toEqual(second[0]);
-  expect(second[2]).toEqual(second[0]);
+  expect(publicResult(second[1])).toEqual(publicResult(second[0]));
+  expect(publicResult(second[2])).toEqual(publicResult(second[0]));
   expect(second[0]?.results.every((r: { score: number }) => r.score > 0)).toBe(true);
   // Points carried over from round 1 and the reload lost nobody.
   expect(second[0]?.results.some((r: { total: number; score: number }) => r.total > r.score)).toBe(

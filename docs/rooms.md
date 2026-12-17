@@ -27,7 +27,7 @@ Every message is sealed (AES-GCM, fresh 96-bit IV, routing fields as associated 
 - Player to host: `hello`, `answer`, `react`, `ping`.
 - Host to players: `welcome`, `denied`, `lobby`, `roundStart`, `board`, `roundEnd`, `reaction`, `closed`, `pong`.
 
-Host broadcasts (`lobby`, `roundStart`, `board`, `roundEnd`, `reaction`) are one frame to every seat, so the host sends one frame a second instead of one per kid. Anyone holding the room key can open them, which is why the key goes only to admitted kids and the link is the secret.
+The host sends room messages only to admitted seats. Round messages include only the receiving child's skill levels; classmates receive public standings without those levels. A room link contains the room key, so it must be shared carefully.
 
 ## Relay
 

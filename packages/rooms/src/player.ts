@@ -307,14 +307,15 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
       return same({ ...s, round: { ...r, board: msg.rows } });
     }
     case "roundEnd": {
-      const mine = s.id === null ? undefined : msg.results.find((row) => row.id === s.id);
+      if (s.id === null || s.phase === "knocking" || s.phase === "waiting") return same(s);
+      const mine = msg.results.find((row) => row.id === s.id);
       return {
         state: {
           ...s,
           phase: "results",
           results: msg,
           round: null,
-          identity: mine ? { ...s.identity, levels: mine.levels } : s.identity,
+          identity: mine?.levels ? { ...s.identity, levels: mine.levels } : s.identity,
         },
         effects: [{ type: "persist" }],
       };

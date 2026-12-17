@@ -231,7 +231,7 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
     const next = withPlayer(s, back);
     const effects: HostEffect[] = back.admitted
       ? [welcome(back, now), { type: "send", to: "all", msg: lobbyMsg(next) }]
-      : [{ type: "send", to: slot, msg: lobbyMsg(next) }];
+      : [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }];
     return { state: next, effects };
   }
   if (!isGeneratedName(hello.nickname)) return deny("name");
@@ -255,7 +255,10 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
   const next = withPlayer({ ...s, nextPlayer: s.nextPlayer + 1 }, player);
   const step: Step = s.autoAdmit
     ? admit(next, id, now)
-    : { state: next, effects: [{ type: "send", to: slot, msg: lobbyMsg(next) }] };
+    : {
+        state: next,
+        effects: [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }],
+      };
   return { state: step.state, effects: [...step.effects, { type: "persist" }] };
 }
 
