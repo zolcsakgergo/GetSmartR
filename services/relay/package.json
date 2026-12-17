@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --local --port 8787 --var LOCAL_DEV:1",
+    "dev": "wrangler dev --config ../../wrangler.jsonc --local --var LOCAL_DEV:1 --var ALLOWED_ORIGINS:http://localhost:5173",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
