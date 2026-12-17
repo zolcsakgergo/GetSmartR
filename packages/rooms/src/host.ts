@@ -1,9 +1,9 @@
 import {
   type AnswerValue,
   type Catalog,
-  type GameId,
   type GameState,
   type Learner,
+  type LegacyGameId,
   type Minigame,
   minigames,
   type PlayerRoundStats,
@@ -50,7 +50,7 @@ export const START_SLACK_MS = 500;
 export const MAX_RTT_CREDIT_MS = 2000;
 
 export interface RoundConfig {
-  gameId: GameId;
+  gameId: LegacyGameId;
   skills: string[];
   mode: RoomMode;
   durationMs: number;

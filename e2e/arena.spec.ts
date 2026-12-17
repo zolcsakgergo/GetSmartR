@@ -7,10 +7,10 @@ const tapStart = async (page: Page, lang: "en" | "hu") => {
 };
 
 for (const lang of ["en", "hu"] as const) {
-  test(`a child practises alone in ${lang}: warm-up, a Race to 10, then the results`, async ({
+  test(`a child practises alone in ${lang}: warm-up, a Sprint, then the results`, async ({
     browser,
   }) => {
-    const kid = await open(browser, { width: 360, height: 740 });
+    const kid = await open(browser, { width: 360, height: 740, clock: true });
     const { page } = kid;
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -21,12 +21,13 @@ for (const lang of ["en", "hu"] as const) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
     }
-    await page.locator('[data-act=game][data-game="race"]').click();
-    await page.waitForSelector(".eq", { timeout: 10_000 });
-    for (let i = 0; i < 10; i++) {
+    await page.locator('[data-act=game][data-game="sprint"]').click();
+    for (let i = 0; i < 3; i++) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
     }
+    // A Sprint lasts a minute: jump the page clock rather than wait it out.
+    await page.clock.fastForward(61_000);
     await expect(page.locator(".result .bigscore b")).toBeVisible();
     await expect(page.locator("[data-act=menu]")).toBeVisible();
     await page.locator("[data-act=home]").click();

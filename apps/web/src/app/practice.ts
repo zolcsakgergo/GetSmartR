@@ -1,9 +1,9 @@
 import {
   type AnswerValue,
   defaultCatalog,
-  type GameId,
   type GameState,
   type Learner,
+  type LegacyGameId,
   minigames,
   newLearner,
   unlockedSkills,
@@ -19,9 +19,13 @@ import { type PlaySnap, PlayView } from "./play.ts";
 import { resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
-const GAMES: GameId[] = ["sprint", "race", "survival"];
+const GAMES: LegacyGameId[] = ["sprint", "race", "survival"];
 /** Longest a solo Race or Survival may run, as in a room. */
-const SOLO_CAP_MS: Record<GameId, number> = { sprint: 60_000, race: 180_000, survival: 300_000 };
+const SOLO_CAP_MS: Record<LegacyGameId, number> = {
+  sprint: 60_000,
+  race: 180_000,
+  survival: 300_000,
+};
 /** The warm-up has no clock of its own: it ends after the engine's warm-up questions, so its game clock is set far out. */
 const WARMUP_CLOCK_MS = 3_600_000;
 /** A kid's answer time is never counted as faster than this, as in a room. */
@@ -33,7 +37,7 @@ type Stage = "intro" | "warmup" | "menu" | "play" | "done";
 export function practiceScreen(ctx: Ctx): Screen {
   let learner = (ctx.memory.get("learner") as Learner | undefined) ?? newLearner();
   let stage: Stage = learner.warmupLeft > 0 ? "intro" : "menu";
-  let gameId: GameId = "sprint";
+  let gameId: LegacyGameId = "sprint";
   let state: GameState | null = null;
   let shownAt = 0;
   let pausedUntil = 0;
@@ -81,7 +85,7 @@ export function practiceScreen(ctx: Ctx): Screen {
     };
   }
 
-  function begin(id: GameId, warm: boolean): void {
+  function begin(id: LegacyGameId, warm: boolean): void {
     gameId = warm ? "sprint" : id;
     const pool = warm
       ? warmupPool(defaultCatalog)
@@ -202,7 +206,7 @@ export function practiceScreen(ctx: Ctx): Screen {
     act(name, el) {
       if (view?.act(name, el)) return;
       if (name === "warmup") begin("sprint", true);
-      else if (name === "game") begin(el.dataset.game as GameId, false);
+      else if (name === "game") begin(el.dataset.game as LegacyGameId, false);
       else if (name === "menu") {
         stage = "menu";
         draw();

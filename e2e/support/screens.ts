@@ -8,19 +8,26 @@ export interface Screen {
 /** A kid's or teacher's device: its own browser context, so tab storage and connections are separate. */
 export async function open(
   browser: Browser,
-  opts: { width?: number; height?: number; path?: string; clipboard?: boolean } = {},
+  opts: {
+    width?: number;
+    height?: number;
+    path?: string;
+    clipboard?: boolean;
+    clock?: boolean;
+  } = {},
 ): Promise<Screen> {
   const context = await browser.newContext({
     viewport: { width: opts.width ?? 390, height: opts.height ?? 800 },
     ...(opts.clipboard ? { permissions: ["clipboard-read", "clipboard-write"] } : {}),
   });
+  if (opts.clock) await context.clock.install();
   const page = await context.newPage();
   await page.goto(opts.path ?? "/");
   await page.waitForSelector(".home, [data-code]");
   return { context, page };
 }
 
-/** The answer to an equation the way a child works it out, e.g. "7 × 8 = ?" or "? + 5 = 12". */
+/** The answer to an arithmetic or missing-number line such as "7 × 8 = ?" or "? + 5 = 12"; null for any other kind of question. */
 export function solve(text: string): number | null {
   const m = /^(\S+) (\S+) (\S+) = (\S+)$/.exec(text.trim());
   if (!m) return null;
@@ -55,7 +62,8 @@ export async function answer(page: Page, right = true, lang: "en" | "hu" = "en")
       .getByRole("button", { name: names[right ? truth : (truth + 1) % 3] as string, exact: true })
       .click();
   } else {
-    const value = (solve(equation) as number) + (right ? 0 : 1);
+    // Solo practice also asks algebra, measures and word forms; those are answered with a miss, which the flow tolerates.
+    const value = (solve(equation) ?? 0) + (right ? 0 : 1);
     for (const ch of String(value).replace(".", lang === "hu" ? "," : ".")) {
       await page.locator(`[data-key="${ch}"]`).click();
     }

@@ -14,6 +14,8 @@ export function correct(spec: AnswerSpec): number | boolean | { n: number; d: nu
       return { n: spec.n, d: spec.d };
     case "ordering":
       return [...spec.order];
+    case "code":
+      throw new Error("Room games never ask for a code answer");
   }
 }
 

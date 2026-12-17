@@ -1,4 +1,4 @@
-import { defaultCatalog, type GameId, type RoomMode, warmupPool } from "@getsmartr/core";
+import { defaultCatalog, type LegacyGameId, type RoomMode, warmupPool } from "@getsmartr/core";
 import {
   admittedPlayers,
   COUNTDOWN_MS,
@@ -19,9 +19,9 @@ import type { Ctx, Screen } from "./screen.ts";
 import { slotHtml } from "./slots.ts";
 import { formatClock } from "./view.ts";
 
-const GAMES: GameId[] = ["sprint", "race", "survival"];
+const GAMES: LegacyGameId[] = ["sprint", "race", "survival"];
 const MAX_SKILLS = 8;
-const CONFIG: Record<GameId, Pick<RoundConfig, "durationMs" | "target" | "lives">> = {
+const CONFIG: Record<LegacyGameId, Pick<RoundConfig, "durationMs" | "target" | "lives">> = {
   sprint: { durationMs: 60_000 },
   race: { durationMs: 180_000, target: 10 },
   survival: { durationMs: 300_000, lives: 3 },
@@ -32,7 +32,7 @@ export function hostScreen(ctx: Ctx): Screen {
   let host: HostSession | null = null;
   let hs: HostState | null = null;
   let failed = false;
-  let game: GameId = "sprint";
+  let game: LegacyGameId = "sprint";
   let mode: RoomMode | null = null;
   let skills = new Set(warmupPool(defaultCatalog));
   let level = "";
@@ -43,7 +43,7 @@ export function hostScreen(ctx: Ctx): Screen {
   let timer: ReturnType<typeof setInterval> | null = null;
   let unsubscribe: (() => void) | null = null;
   let stopped = false;
-  let lastGame: GameId = "sprint";
+  let lastGame: LegacyGameId = "sprint";
 
   async function open(): Promise<void> {
     failed = false;
@@ -216,7 +216,7 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
     act(name, el) {
       const id = el.dataset.id as string;
       if (name === "game") {
-        game = el.dataset.v as GameId;
+        game = el.dataset.v as LegacyGameId;
         lastGame = game;
         draw();
       } else if (name === "mode") {

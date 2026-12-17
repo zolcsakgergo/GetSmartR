@@ -1,7 +1,7 @@
 import {
   type AnswerValue,
   formatNumber,
-  type GameId,
+  type LegacyGameId,
   parseAnswer,
   type Question,
   questionText,
@@ -12,7 +12,7 @@ import { slotHtml } from "./slots.ts";
 import { formatClock, inputFor, keypadKeys, pressKey } from "./view.ts";
 
 export interface PlaySnap {
-  gameId: GameId;
+  gameId: LegacyGameId;
   name: string;
   avatar: string;
   seat: number | string;
@@ -59,6 +59,8 @@ const answerText = (q: Question): string => {
       return `${a.n}/${a.d}`;
     case "ordering":
       return a.order.join(" ");
+    case "code":
+      return a.digits;
   }
 };
 const optionLabel = (o: string): string =>
