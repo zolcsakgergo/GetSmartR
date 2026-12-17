@@ -2,6 +2,7 @@ import skillsStringsEn from "@getsmartr/content/strings/en.json";
 import skillsStringsHu from "@getsmartr/content/strings/hu.json";
 import wordEn from "@getsmartr/content/wordproblems/en.json";
 import wordHu from "@getsmartr/content/wordproblems/hu.json";
+import { type Expr, type RenderWords, renderExpr } from "./expr.ts";
 import type { Rng } from "./prng.ts";
 import type { Locale, Question } from "./types.ts";
 
@@ -25,12 +26,31 @@ export function t(locale: Locale, key: string): string {
 export const formatNumber = (value: number, locale: Locale): string =>
   locale === "hu" ? String(value).replace(".", ",") : String(value);
 
+const fill = (template: string, values: Record<string, string>): string =>
+  template.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);
+
+const wordsFor = (locale: Locale): RenderWords => ({
+  half: (x) => fill(t(locale, "expr.half"), { x }),
+  double: (x) => fill(t(locale, "expr.double"), { x }),
+  fracOf: (n, d, x) => fill(t(locale, "expr.fracOf"), { n: String(n), d: String(d), x }),
+});
+
+/** An expression in the printed-card style of the language: × ÷ − in English, · : − in Hungarian. */
+export const exprText = (e: Expr, locale: Locale): string =>
+  renderExpr(e, locale, wordsFor(locale));
+
 const SYMBOL = { add: "+", sub: "−", mul: "×", div: "÷" } as const;
 
 /** The question as a plain equation, e.g. "7 + ? = 12". Wording around it comes from the UI. */
 export function questionText(q: Question, locale: Locale): string {
   const n = (v: number) => formatNumber(v, locale);
   switch (q.op) {
+    case "expr":
+      return `${exprText(q.expr, locale)} = ?`;
+    case "equation":
+      return `${exprText(q.left, locale)} = ${exprText(q.right, locale)}`;
+    case "measure":
+      return fill(t(locale, `measure.${q.kind}`), { a: n(q.a), b: n(q.b ?? 0) });
     case "compare":
       return `${n(q.a)} ? ${n(q.b)}`;
     case "missing": {
@@ -44,13 +64,14 @@ export function questionText(q: Question, locale: Locale): string {
   }
 }
 
-/** A word problem for an arithmetic question, or null for ops without templates (compare, missing). */
+/** A word problem for an arithmetic or measure question, or null for ops without templates. */
 export function wordProblem(q: Question, locale: Locale, rng: Rng): string | null {
-  if (q.op === "compare" || q.op === "missing") return null;
-  const templates = wordProblemTemplates[locale][q.op];
+  if (q.op === "compare" || q.op === "missing" || q.op === "expr" || q.op === "equation") {
+    return null;
+  }
+  const key = q.op === "measure" ? `measure.${q.kind}` : q.op;
+  const templates = wordProblemTemplates[locale][key];
   if (!templates || templates.length === 0) return null;
-  return rng
-    .pick(templates)
-    .replace("{a}", formatNumber(q.a, locale))
-    .replace("{b}", formatNumber(q.b, locale));
+  const b = q.op === "measure" ? (q.b ?? 0) : q.b;
+  return fill(rng.pick(templates), { a: formatNumber(q.a, locale), b: formatNumber(b, locale) });
 }

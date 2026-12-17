@@ -1,3 +1,5 @@
+import type { Expr } from "./expr.ts";
+
 export type Locale = "en" | "hu";
 
 export type AnswerSpec =
@@ -5,10 +7,12 @@ export type AnswerSpec =
   | { kind: "choice"; options: string[]; correct: number }
   | { kind: "truefalse"; value: boolean }
   | { kind: "fraction"; n: number; d: number }
-  | { kind: "ordering"; order: number[] };
+  | { kind: "ordering"; order: number[] }
+  /** Digits kept as text so 059093 keeps its leading zero. */
+  | { kind: "code"; digits: string };
 
 /** What a player submits. Choice answers are the chosen option's index. */
-export type AnswerValue = number | boolean | { n: number; d: number } | readonly number[];
+export type AnswerValue = number | boolean | string | { n: number; d: number } | readonly number[];
 
 export type QuestionBody =
   | { op: "compare"; a: number; b: number }
@@ -16,6 +20,12 @@ export type QuestionBody =
   | { op: "sub"; a: number; b: number }
   | { op: "mul"; a: number; b: number }
   | { op: "div"; a: number; b: number }
+  /** Any number expression: negatives, brackets, powers, half of, double, a/b of N. */
+  | { op: "expr"; expr: Expr }
+  /** A linear equation in x; the answer is x. */
+  | { op: "equation"; left: Expr; right: Expr }
+  /** A measure problem. Square and rectangle give a perimeter, the angle kinds an angle. */
+  | { op: "measure"; kind: MeasureKind; a: number; b?: number }
   /** left sign right = total, with one of left/right hidden. */
   | {
       op: "missing";
@@ -26,12 +36,19 @@ export type QuestionBody =
       hole: "left" | "right";
     };
 
+export type MeasureKind =
+  "squarePerimeter" | "rectanglePerimeter" | "triangleAngle" | "straightAngle" | "metresToCm";
+
 export type Question = QuestionBody & {
   skillId: string;
   level: number;
   index: number;
   timeLimitMs: number;
   answer: AnswerSpec;
+  /** A future answer box displays the unit separately, so children type only the number. */
+  unit?: string;
+  /** A future answer box displays this prefix separately, such as "x =". */
+  prefix?: string;
 };
 
 export interface LevelSpec {

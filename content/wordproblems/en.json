@@ -14,5 +14,10 @@
   "div": [
     "{a} sweets are shared equally between {b} children. How many does each child get?",
     "{a} eggs are packed into boxes of {b}. How many boxes are filled?"
-  ]
+  ],
+  "measure.squarePerimeter": ["A square has side {a} cm. What is its perimeter?"],
+  "measure.rectanglePerimeter": ["A rectangle is {a} cm by {b} cm. What is its perimeter?"],
+  "measure.triangleAngle": ["Two angles of a triangle are {a}° and {b}°. What is the third angle?"],
+  "measure.straightAngle": ["One angle on a straight line is {a}°. What is the other angle?"],
+  "measure.metresToCm": ["How many centimetres are in {a} metres?"]
 }

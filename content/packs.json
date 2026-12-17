@@ -1,0 +1,636 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "game": "fortune",
+      "name": "Coral",
+      "stars": 1,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 0
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Lime",
+      "stars": 1,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 0
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Sky",
+      "stars": 1,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 0
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Orange",
+      "stars": 2,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Teal",
+      "stars": 2,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Pink",
+      "stars": 2,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Gold",
+      "stars": 3,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Blue",
+      "stars": 3,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Mint",
+      "stars": 3,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Violet",
+      "stars": 4,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Crimson",
+      "stars": 4,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Slate",
+      "stars": 4,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Turquoise",
+      "stars": 5,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Magenta",
+      "stars": 5,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "game": "fortune",
+      "name": "Indigo",
+      "stars": 5,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Orange",
+      "stars": 1,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 0
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Teal",
+      "stars": 1,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 0
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Pink",
+      "stars": 1,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 0
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Lime",
+      "stars": 1,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 0
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Gold",
+      "stars": 2,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Blue",
+      "stars": 2,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Mint",
+      "stars": 2,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Coral",
+      "stars": 2,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Violet",
+      "stars": 3,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Crimson",
+      "stars": 3,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Indigo",
+      "stars": 3,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Amber",
+      "stars": 3,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Turquoise",
+      "stars": 4,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Magenta",
+      "stars": 4,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Slate",
+      "stars": 4,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Emerald",
+      "stars": 4,
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Plum",
+      "stars": 5,
+      "presets": [
+        {
+          "skill": "equation.linear",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Copper",
+      "stars": 5,
+      "presets": [
+        {
+          "skill": "equation.linear",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Azure",
+      "stars": 5,
+      "presets": [
+        {
+          "skill": "equation.linear",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "game": "conquest",
+      "name": "Olive",
+      "stars": 5,
+      "presets": [
+        {
+          "skill": "equation.linear",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "game": "detectives",
+      "name": "Red",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "detectives",
+      "name": "Orange",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "detectives",
+      "name": "Blue",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "detectives",
+      "name": "Green",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "detectives",
+      "name": "Silver",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "detectives",
+      "name": "Gold",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Mint",
+      "deck": "WT",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Coral",
+      "deck": "WT",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Sky",
+      "deck": "WT",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Lime",
+      "deck": "WT",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Rose",
+      "deck": "WA",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Ocean",
+      "deck": "WA",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Violet",
+      "deck": "WA",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Teal",
+      "deck": "WA",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Amber",
+      "deck": "EE",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Emerald",
+      "deck": "EE",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Indigo",
+      "deck": "EE",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "tricks",
+      "name": "Crimson",
+      "deck": "EE",
+      "presets": [
+        {
+          "skill": "expr.target",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "game": "archipelago",
+      "name": "Purple",
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 1
+        },
+        {
+          "skill": "fraction.of",
+          "level": 1
+        },
+        {
+          "skill": "measure",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "game": "archipelago",
+      "name": "Blue",
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 2
+        },
+        {
+          "skill": "fraction.of",
+          "level": 2
+        },
+        {
+          "skill": "measure",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "game": "archipelago",
+      "name": "Green",
+      "presets": [
+        {
+          "skill": "expr.steps",
+          "level": 3
+        },
+        {
+          "skill": "fraction.of",
+          "level": 3
+        },
+        {
+          "skill": "measure",
+          "level": 3
+        }
+      ]
+    }
+  ]
+}
