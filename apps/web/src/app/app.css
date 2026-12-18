@@ -1157,3 +1157,7 @@ button.hex:disabled {
 .tcard h3 {
   margin: 0;
 }
+
+[data-act="stopTable"] {
+  margin-top: 1rem;
+}
