@@ -58,11 +58,9 @@ interface HostedSetup {
   mission: string;
   hostCheck: boolean;
 }
-const MAX_SKILLS = 8;
-const CONFIG: Record<
-  LegacyGameId | "pinit" | "balance" | "pyramid" | "product4",
-  Pick<RoundConfig, "durationMs" | "target" | "lives">
-> = {
+export const MAX_SKILLS = 8;
+/** Each game's round in an arena; the help screen quotes these. */
+export const CONFIG = {
   sprint: { durationMs: 60_000 },
   race: { durationMs: 180_000, target: 10 },
   survival: { durationMs: 300_000, lives: 3 },
@@ -70,7 +68,10 @@ const CONFIG: Record<
   balance: { durationMs: 600_000 },
   pyramid: { durationMs: 240_000 },
   product4: { durationMs: 600_000 },
-};
+} satisfies Record<
+  LegacyGameId | "pinit" | "balance" | "pyramid" | "product4",
+  Pick<RoundConfig, "durationMs" | "target" | "lives">
+>;
 
 /** The games a host can seat teams at, and how many teams each takes. */
 const TEAM_GAMES: Partial<Record<GameKey, number>> = { conquest: 5, tricks: 4, detectives: 5 };

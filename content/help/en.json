@@ -1,0 +1,184 @@
+{
+  "title": "How to play",
+  "lead": "Every GetSmartR game is a few minutes of quick maths. Here is how each one works, what it asks of you, and where you can play it.",
+  "contents": "On this page",
+  "tags": {
+    "solo": "Alone",
+    "arena": "Brain Arena",
+    "soon": "Coming soon"
+  },
+  "labels": {
+    "howTo": "How to play",
+    "time": "Time",
+    "players": "Players",
+    "ends": "Ends when",
+    "maths": "Maths",
+    "tip": "Tip"
+  },
+  "basics": {
+    "nav": "Basics",
+    "title": "How every game works",
+    "lead": "All the games share one screen. You answer one question at a time, as quickly and as carefully as you can.",
+    "mock": "The play screen in the middle of a Sprint.",
+    "parts": [
+      "Your sticker and your name. There is no sign-up: the name is made up for you, and the die on the home screen rolls a new one.",
+      "Your streak (the flame) and your points.",
+      "The time bar in Sprint, your right answers in Race to 10, or your hearts in Survival, with the clock beside it.",
+      "The question.",
+      "The answer area: type on the keypad and press Answer, or tap a tile when there are choices."
+    ],
+    "answerTitle": "Answering",
+    "answer": [
+      "Type numbers on the keypad or your keyboard, then press Answer or Enter. ⌫ removes the last digit.",
+      "Decimals take a point in English and a comma in Hungarian.",
+      "Fractions have a / key, as in 3/4.",
+      "Comparisons and true-or-false questions show big tiles: tap the right one."
+    ],
+    "feedbackTitle": "Right or wrong",
+    "right": "Right: you score points at once and your streak grows.",
+    "wrong": "Wrong: you see the right answer, your streak starts again from zero, and the answer buttons rest for {pause} seconds."
+  },
+  "games": {
+    "warmup": {
+      "goal": "Answer {n} quick questions so the games can find your level.",
+      "steps": [
+        "Choose Practise on my own on the home screen.",
+        "The first time, the warm-up comes first. Press Play.",
+        "Answer the {n} questions. There is no clock, so take the time you need.",
+        "Then choose a game. The warm-up runs once in each browser tab."
+      ],
+      "time": "No clock",
+      "players": "Just you",
+      "ends": "After {n} questions",
+      "tip": "Answer carefully rather than quickly. The games use what the warm-up learns to pick questions that are just right for you.",
+      "art": "{n} numbered question dots fill up, then an arrow points to your level."
+    },
+    "sprint": {
+      "goal": "Answer as many questions as you can before the time runs out.",
+      "steps": [
+        "The time bar starts full and empties over {time} seconds.",
+        "Answer each question as it comes. A right answer scores points; a wrong one shows the answer and pauses you for {pause} seconds.",
+        "Keep a streak going for bonus points.",
+        "When the bar is empty, the game ends and you see your results."
+      ],
+      "time": "{time} seconds",
+      "ends": "The time runs out",
+      "tip": "A wrong answer costs time as well as your streak. A careful answer beats a quick guess.",
+      "art": "A time bar half empty. Three right answers score points, then a wrong answer brings a short pause."
+    },
+    "race": {
+      "goal": "Get {target} answers right as fast as you can.",
+      "steps": [
+        "The counter shows how many you have right, out of {target}.",
+        "Only right answers move you forward. A wrong answer takes nothing away, but it pauses you for {pause} seconds.",
+        "Alone, you race the clock. In a Brain Arena, the first player to reach {target} wins, and everyone else is ranked by points below them.",
+        "The round ends after {minutes} minutes even if you have not reached {target}."
+      ],
+      "time": "Up to {minutes} minutes",
+      "ends": "You get {target} right",
+      "tip": "Speed matters, but every wrong answer's pause slows you down. Steady and right wins the race.",
+      "art": "A track of {target} steps. Seven are done, and a flag waits at the last step."
+    },
+    "survival": {
+      "goal": "Keep your {lives} hearts for as long as you can while the questions get harder.",
+      "steps": [
+        "You start with {lives} hearts.",
+        "Every wrong answer costs one heart. Right answers score points as usual.",
+        "After every {every} right answers, your questions move up a level.",
+        "The game ends when your last heart is gone, or after {minutes} minutes."
+      ],
+      "time": "Up to {minutes} minutes",
+      "ends": "Your last heart is gone",
+      "tip": "Survival rewards care more than speed: you keep scoring for as long as you keep your hearts.",
+      "art": "{lives} hearts with one lost, beside steps that climb a level after every {every} right answers."
+    }
+  },
+  "where": {
+    "both": "Alone, or up to {players} in a Brain Arena",
+    "maths": "The maths you have opened, or what the host picks"
+  },
+  "points": {
+    "nav": "Points",
+    "title": "How points work",
+    "lead": "Every right answer is worth {base} points, plus two bonuses. A wrong answer scores nothing.",
+    "base": "Right answer",
+    "speed": "Speed bonus",
+    "streak": "Streak bonus",
+    "bar": "One answer can score up to {max} points: {base} for being right, up to {speed} for speed and up to {maxStreak} for a streak.",
+    "speedText": "The quicker you answer, the bigger the speed bonus, up to {speed}. Each question has a time limit of {minLimit} to {maxLimit} seconds, depending on the maths. The bonus shrinks to zero by then, but the question never runs out.",
+    "streakText": "From your third right answer in a row you earn a streak bonus: {step} for the third, then {step} more for each one after it, up to {maxStreak}. A wrong answer starts the streak again.",
+    "streakChart": "Streak bonus by right answers in a row",
+    "inARow": "In a row",
+    "results": "At the end you see your points, how many you got right and wrong, your best streak and your fastest right answer."
+  },
+  "maths": {
+    "nav": "Maths",
+    "title": "Which maths you practise",
+    "lead": "GetSmartR has {count} kinds of maths for school grades {minGrade} to {maxGrade}, each with {minLevels} to {maxLevels} levels. The games pick the level for you.",
+    "how": [
+      "Practising alone, the games mix every kind you have opened, each at your own level.",
+      "A new kind opens when you master the one before it, by answering enough of its top level right.",
+      "In a Brain Arena, the host picks up to {maxSkills} kinds for each round."
+    ],
+    "paths": "Paths that open one after another",
+    "start": "Ready from the start",
+    "after": "Opens after {skill}",
+    "afterBoth": "Opens after {a} and {b}",
+    "levels": "{n} levels",
+    "grade": "Grade {n}",
+    "grades": "Grades {from}–{to}",
+    "warmup": "In the warm-up"
+  },
+  "arena": {
+    "nav": "Brain Arenas",
+    "title": "Brain Arenas: play together",
+    "lead": "A Brain Arena is a live game for a whole class. The host, usually the teacher, shows the arena on a big screen, and everyone plays on their own device.",
+    "steps": [
+      "The host chooses Host a Brain Arena. A {codeLength}-character code and a QR code appear on the big screen.",
+      "Players choose Join a Brain Arena and type the code, or scan the QR code with a camera.",
+      "Each player knocks. The host lets players in one by one or all at once, and can lock the arena when everyone is in.",
+      "The host picks a game, how the questions work and the maths, then starts the round. After a {countdown}-second countdown, everyone plays at once.",
+      "The big screen shows a live board of the top eight. At the end come the results and the awards."
+    ],
+    "arts": [
+      "A big screen showing the arena's code and a QR code.",
+      "A phone with the code typed in.",
+      "A player's sticker at the door, with a Let in button.",
+      "A countdown, then three phones playing.",
+      "A board with the top three players and a star."
+    ],
+    "modesTitle": "Two ways to ask questions",
+    "ownLevel": "Each player gets questions at their own level, so everyone is challenged and anyone can win.",
+    "same": "Everyone gets the same questions at one level, chosen by the host or set to the middle of the class. In Survival, everyone moves up a level together every {every} questions.",
+    "awardsTitle": "Awards after each round",
+    "bestStreak": "The longest run of right answers.",
+    "fastest": "The quickest right answer.",
+    "improved": "The biggest rise in points since the player's last round.",
+    "rulesTitle": "Good to know",
+    "rules": [
+      "An arena holds up to {players} players.",
+      "A player who joins after a round has started watches the board and plays from the next round.",
+      "Names are made up, and every message in the arena is sealed, so only the devices in the arena can read it.",
+      "An arena closes when the host closes it, or after {hours} hours."
+    ]
+  },
+  "soon": {
+    "nav": "Coming soon",
+    "title": "Coming soon",
+    "lead": "These games are being built for Brain Arenas. You cannot play them yet.",
+    "ideas": {
+      "fortune": "Risk tokens on your answers: the braver the risk, the bigger the win.",
+      "archipelago": "A dice race across a map of islands.",
+      "detectives": "Answer questions to crack secret codes, mission by mission.",
+      "conquest": "Players at one table share a map and answer to claim land.",
+      "tricks": "A card game for small tables, with power cards.",
+      "teams": "The class splits into teams, and each team plays as one player."
+    },
+    "teams": "Team play"
+  },
+  "progress": {
+    "nav": "Your progress",
+    "title": "Your progress",
+    "text": "Your level and your name stay only in this browser tab. Closing the tab, or pressing Forget me on the home screen, clears them."
+  }
+}

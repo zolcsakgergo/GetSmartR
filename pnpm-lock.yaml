@@ -199,6 +199,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@getsmartr/content':
+        specifier: workspace:*
+        version: link:../../content
       '@getsmartr/core':
         specifier: workspace:*
         version: link:../../packages/core

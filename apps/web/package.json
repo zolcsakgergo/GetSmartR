@@ -9,6 +9,7 @@
     "build:size": "vite build --config size-core-rooms.config.ts"
   },
   "dependencies": {
+    "@getsmartr/content": "workspace:*",
     "@getsmartr/core": "workspace:*",
     "@getsmartr/memory": "workspace:*",
     "@getsmartr/rooms": "workspace:*"

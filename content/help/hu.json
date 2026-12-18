@@ -1,0 +1,184 @@
+{
+  "title": "Így játssz",
+  "lead": "A GetSmartR minden játéka néhány perc gyors matek. Itt megtudod, hogyan működnek, mit kérnek tőled, és hol játszhatod őket.",
+  "contents": "Ezen az oldalon",
+  "tags": {
+    "solo": "Egyedül",
+    "arena": "Agyaréna",
+    "soon": "Hamarosan"
+  },
+  "labels": {
+    "howTo": "Így játszd",
+    "time": "Idő",
+    "players": "Játékosok",
+    "ends": "Vége, ha",
+    "maths": "Matek",
+    "tip": "Tipp"
+  },
+  "basics": {
+    "nav": "Alapok",
+    "title": "Így működik minden játék",
+    "lead": "Minden játék ugyanazt a képernyőt használja. Egyszerre egy kérdésre válaszolsz, olyan gyorsan és figyelmesen, ahogy csak tudsz.",
+    "mock": "A játékképernyő egy Sprint közepén.",
+    "parts": [
+      "A matricád és a neved. Nincs regisztráció: a nevet a játék találja ki neked, és a kezdőképernyőn a dobókockával újat dobhatsz.",
+      "A sorozatod (a láng) és a pontjaid.",
+      "Sprintben az időcsík, Versenyfutásban a jó válaszaid száma, Túlélésben a szíveid, mellettük az óra.",
+      "A kérdés.",
+      "A válaszhely: írd be a számot, és nyomd meg a Válasz gombot, vagy koppints egy lapra, ha választani lehet."
+    ],
+    "answerTitle": "Válaszadás",
+    "answer": [
+      "A számokat a képernyőn lévő vagy a saját billentyűzeteden írd be, aztán nyomd meg a Válasz gombot vagy az Entert. A ⌫ törli az utolsó számjegyet.",
+      "A tizedesjel magyarul vessző, angolul pont.",
+      "A törtekhez van / gomb, például 3/4.",
+      "Az összehasonlító és az igaz-hamis kérdéseknél nagy lapok jelennek meg: koppints a jóra."
+    ],
+    "feedbackTitle": "Jó vagy rossz",
+    "right": "Jó válasz: azonnal pontot kapsz, és nő a sorozatod.",
+    "wrong": "Rossz válasz: látod a helyes választ, a sorozatod nulláról indul újra, és a válaszgombok {pause} másodpercig pihennek."
+  },
+  "games": {
+    "warmup": {
+      "goal": "Válaszolj {n} gyors kérdésre, hogy a játékok megtalálják a szintedet.",
+      "steps": [
+        "A kezdőképernyőn válaszd a Gyakorlás egyedül gombot.",
+        "Először a bemelegítés jön. Nyomd meg a Játék gombot.",
+        "Válaszolj a {n} kérdésre. Nincs óra, úgyhogy annyi időt szánj rá, amennyi kell.",
+        "Utána válassz játékot. A bemelegítés minden böngészőlapon csak egyszer van."
+      ],
+      "time": "Nincs óra",
+      "players": "Csak te",
+      "ends": "{n} kérdés után",
+      "tip": "Inkább figyelmesen válaszolj, mint gyorsan. A játékok abból választanak neked éppen jó kérdéseket, amit a bemelegítés megtud rólad.",
+      "art": "{n} számozott kérdéspötty telik meg, majd egy nyíl a szintedre mutat."
+    },
+    "sprint": {
+      "goal": "Válaszolj minél több kérdésre, mielőtt lejár az idő.",
+      "steps": [
+        "Az időcsík tele indul, és {time} másodperc alatt kiürül.",
+        "Válaszolj sorban a kérdésekre. A jó válasz pontot ér; rossz válasznál megjelenik a helyes, és {pause} másodpercig várnod kell.",
+        "Tartsd életben a sorozatodat a bónuszpontokért.",
+        "Amikor kiürül a csík, vége a játéknak, és látod az eredményedet."
+      ],
+      "time": "{time} másodperc",
+      "ends": "Lejár az idő",
+      "tip": "A rossz válasz időbe is kerül, nem csak a sorozatodba. A figyelmes válasz többet ér a gyors tippnél.",
+      "art": "Félig üres időcsík. Három jó válasz pontot ér, aztán egy rossz válasz rövid szünetet hoz."
+    },
+    "race": {
+      "goal": "Gyűjts {target} jó választ, amilyen gyorsan csak tudsz.",
+      "steps": [
+        "A számláló mutatja, hol tartasz: jó válaszok / {target}.",
+        "Csak a jó válasz visz előre. A rossz válasz nem vesz el semmit, de {pause} másodpercre megállít.",
+        "Egyedül az órával versenyzel. Agyarénában az nyer, aki elsőként gyűjt {target} jó választ, a többiek pedig pontszám szerint következnek utána.",
+        "A kör {minutes} perc után akkor is véget ér, ha még nincs meg mind a {target} jó válaszod."
+      ],
+      "time": "Legfeljebb {minutes} perc",
+      "ends": "Megvan {target} jó válaszod",
+      "tip": "A gyorsaság számít, de minden rossz válasz szünete lassít. Aki egyenletesen és pontosan halad, az nyeri a versenyt.",
+      "art": "{target} lépéses pálya. Hét lépés kész, az utolsónál zászló vár."
+    },
+    "survival": {
+      "goal": "Őrizd meg a {lives} szívedet, ameddig csak tudod, miközben a kérdések egyre nehezebbek.",
+      "steps": [
+        "{lives} szívvel indulsz.",
+        "Minden rossz válasz egy szívbe kerül. A jó válaszok a szokásos módon pontot érnek.",
+        "Minden {every} jó válasz után egy szinttel nehezebbek lesznek a kérdéseid.",
+        "A játék akkor ér véget, amikor elfogy az utolsó szíved, vagy {minutes} perc után."
+      ],
+      "time": "Legfeljebb {minutes} perc",
+      "ends": "Elfogy az utolsó szíved",
+      "tip": "Túlélésben a figyelem többet ér a gyorsaságnál: addig gyűjtöd a pontokat, amíg megvannak a szíveid.",
+      "art": "{lives} szív, egy közülük elveszett, mellettük lépcső, amely minden {every} jó válasz után egy szinttel feljebb visz."
+    }
+  },
+  "where": {
+    "both": "Egyedül, vagy legfeljebb {players} játékossal egy Agyarénában",
+    "maths": "A már megnyitott matek, vagy amit a házigazda választ"
+  },
+  "points": {
+    "nav": "Pontok",
+    "title": "Így működnek a pontok",
+    "lead": "Minden jó válasz {base} pontot ér, és két bónusz jöhet hozzá. A rossz válasz nem ér pontot.",
+    "base": "Jó válasz",
+    "speed": "Gyorsasági bónusz",
+    "streak": "Sorozatbónusz",
+    "bar": "Egy válasz legfeljebb {max} pontot érhet: {base} pontot a jó válaszért, legfeljebb {speed} pontot a gyorsaságért és legfeljebb {maxStreak} pontot a sorozatért.",
+    "speedText": "Minél gyorsabban válaszolsz, annál nagyobb a gyorsasági bónusz, legfeljebb {speed} pont. Minden kérdésnek van időkerete, a matektól függően {minLimit}–{maxLimit} másodperc. A bónusz addigra nullára fogy, de a kérdés sosem jár le.",
+    "streakText": "Sorozatban a harmadik jó válaszodtól sorozatbónuszt kapsz: a harmadikért {step} pontot, utána mindegyikért {step} ponttal többet, legfeljebb {maxStreak} pontot. Egy rossz válasz után a sorozat újraindul.",
+    "streakChart": "Sorozatbónusz a sorozatban adott jó válaszok szerint",
+    "inARow": "Sorozatban",
+    "results": "A végén látod a pontjaidat, a jó és rossz válaszaid számát, a leghosszabb sorozatodat és a leggyorsabb jó válaszodat."
+  },
+  "maths": {
+    "nav": "Matek",
+    "title": "Milyen matekot gyakorolsz",
+    "lead": "A GetSmartR-ben {count}-féle matek van, {minGrade}. osztálytól {maxGrade}. osztályig, mindegyik {minLevels}–{maxLevels} szinttel. A szintet a játékok választják ki neked.",
+    "how": [
+      "Ha egyedül gyakorolsz, a játékok az összes már megnyitott fajtát keverik, mindegyiket a te szinteden.",
+      "Egy új fajta akkor nyílik meg, ha az előtte lévőt már tudod: elég sok jó választ adsz a legfelső szintjén.",
+      "Agyarénában a házigazda minden körre legfeljebb {maxSkills} fajtát választ."
+    ],
+    "paths": "Egymás után nyíló utak",
+    "start": "Rögtön elérhető",
+    "after": "Ez után nyílik meg: {skill}",
+    "afterBoth": "Ezek után nyílik meg: {a} és {b}",
+    "levels": "{n} szint",
+    "grade": "{n}. osztály",
+    "grades": "{from}–{to}. osztály",
+    "warmup": "A bemelegítésben"
+  },
+  "arena": {
+    "nav": "Agyarénák",
+    "title": "Agyarénák: játsszatok együtt",
+    "lead": "Az Agyaréna élő játék egy egész osztálynak. A házigazda, általában a tanár, kivetíti az arénát egy nagy képernyőre, és mindenki a saját eszközén játszik.",
+    "steps": [
+      "A házigazda az Agyaréna indítása gombot választja. A nagy képernyőn megjelenik egy {codeLength} karakteres kód és egy QR-kód.",
+      "A játékosok a Csatlakozás egy Agyarénához gombot választják, és beírják a kódot, vagy a kamerájukkal beolvassák a QR-kódot.",
+      "Minden játékos bekopog. A házigazda egyenként vagy egyszerre engedi be őket, és amikor mindenki bent van, lezárhatja az arénát.",
+      "A házigazda kiválasztja a játékot, a kérdések módját és a matekot, majd elindítja a kört. {countdown} másodperces visszaszámlálás után mindenki egyszerre játszik.",
+      "A nagy képernyőn élő tábla mutatja az első nyolcat. A végén jön az eredmény és a díjak."
+    ],
+    "arts": [
+      "Nagy képernyő az aréna kódjával és QR-kóddal.",
+      "Telefon a beírt kóddal.",
+      "Egy játékos matricája az ajtóban, Beengedés gombbal.",
+      "Visszaszámlálás, aztán három telefon játék közben.",
+      "Tábla az első három játékossal és egy csillaggal."
+    ],
+    "modesTitle": "Kétféle kérdezés",
+    "ownLevel": "Mindenki a saját szintjén kap kérdéseket, így mindenkinek kihívás, és bárki nyerhet.",
+    "same": "Mindenki ugyanazokat a kérdéseket kapja egy szinten, amelyet a házigazda választ, vagy amely az osztály közepéhez igazodik. Túlélésben mindenki együtt lép egy szinttel feljebb minden {every} kérdés után.",
+    "awardsTitle": "Díjak minden kör után",
+    "bestStreak": "A leghosszabb sorozat jó válaszokból.",
+    "fastest": "A leggyorsabb jó válasz.",
+    "improved": "A legnagyobb pontnövekedés a játékos előző köréhez képest.",
+    "rulesTitle": "Jó tudni",
+    "rules": [
+      "Egy arénába legfeljebb {players} játékos fér.",
+      "Aki egy már elindult kör közben csatlakozik, az a táblát nézi, és a következő körtől játszik.",
+      "A nevek kitaláltak, és az arénában minden üzenet le van zárva, így csak az aréna eszközei tudják elolvasni.",
+      "Az aréna akkor zárul be, amikor a házigazda bezárja, vagy {hours} óra után."
+    ]
+  },
+  "soon": {
+    "nav": "Hamarosan",
+    "title": "Hamarosan",
+    "lead": "Ezek a játékok most készülnek az Agyarénákhoz. Még nem lehet velük játszani.",
+    "ideas": {
+      "fortune": "Tegyél zsetonokat a válaszaidra: minél bátrabb a tét, annál nagyobb a nyeremény.",
+      "archipelago": "Kockás verseny egy szigetekből álló térképen.",
+      "detectives": "Válaszolj a kérdésekre, és törd fel a titkos kódokat küldetésről küldetésre.",
+      "conquest": "Egy asztal játékosai közös térképen válaszokkal foglalnak területet.",
+      "tricks": "Kártyajáték kis asztaloknak, különleges erejű lapokkal.",
+      "teams": "Az osztály csapatokra oszlik, és minden csapat egy játékosként játszik."
+    },
+    "teams": "Csapatjáték"
+  },
+  "progress": {
+    "nav": "A haladásod",
+    "title": "A haladásod",
+    "text": "A szinted és a neved csak ebben a böngészőlapban marad meg. Ha bezárod a lapot, vagy a kezdőképernyőn megnyomod a Felejts el gombot, eltűnnek."
+  }
+}

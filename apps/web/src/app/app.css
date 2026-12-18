@@ -250,6 +250,24 @@ h2 {
 .btn.back {
   min-width: 56px;
 }
+.helpbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.helpbtn .q {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sun);
+  font:
+    800 20px / 1 "Baloo 2",
+    sans-serif;
+}
 .btn.game {
   display: flex;
   flex-direction: column;

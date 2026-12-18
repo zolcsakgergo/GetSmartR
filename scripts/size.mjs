@@ -1,11 +1,13 @@
-// Three limits, all gzipped, for low-end school tablets:
+// Limits, all gzipped, for low-end school tablets:
 // - core plus rooms under 50 KB on first load, the plan's figure: a build of the room code plus every core value the
 //   screens import (apps/web/size-entry.ts), with no screens and no harness, each Brain Arenas game in a chunk of its
 //   own loaded on demand;
 // - the built page's first load under 63 KB: engine, rooms, content and screens, without the lazy
 //   game chunks; and all its code, the lazy game chunks included, under 66 KB plus 5 KB for each game added after
-//   the first five and for each of those five's play screens (printed decks apart). A play screen of the first five
-//   is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB gzipped.
+//   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
+//   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
+//   gzipped.
+// - How to play, its code and its texts in both languages, under 16 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -18,6 +20,7 @@ const SCREEN_GAMES = ["fortune", "archipelago", "detectives", "conquest", "trick
 const NEW_GAMES = ["bingo", "pinit", "balance", "pyramid", "product4"];
 const GAME_BUDGET = 5 * 1024;
 const PAGE_TOTAL_BUDGET = 66 * 1024 + (SCREEN_GAMES.length + NEW_GAMES.length) * GAME_BUDGET;
+const HELP_BUDGET = 16 * 1024;
 const CORE_ROOMS_BUDGET = 50 * 1024;
 const GAMES = [...SCREEN_GAMES, ...NEW_GAMES];
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
@@ -31,7 +34,8 @@ function measure(dir, entries) {
   const gz = (f) => gzipSync(readFileSync(new URL(f, dir))).length;
   const all = readdirSync(dir).filter((f) => f.endsWith(".js"));
   const decks = all.filter((f) => f.startsWith("deck-"));
-  const files = all.filter((f) => !f.startsWith("deck-"));
+  const help = all.filter((f) => f.startsWith("help-"));
+  const files = all.filter((f) => !f.startsWith("deck-") && !f.startsWith("help-"));
   // The entry loads everything it imports statically; a chunk reached only by dynamic import() is fetched on demand.
   const staticImports = (f) =>
     [...readFileSync(new URL(f, dir), "utf8").matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)].map(
@@ -44,6 +48,8 @@ function measure(dir, entries) {
     for (const next of staticImports(f)) visit(next);
   };
   for (const e of entries) visit(e);
+  // The help chunk is left out of `files`, so a static import of it would hide in the closure's count: look for one.
+  const helpEager = [...closure].some((f) => staticImports(f).some((g) => help.includes(g)));
   const sum = (list) => list.reduce((n, f) => n + gz(f), 0);
   return {
     total: sum(files),
@@ -52,6 +58,9 @@ function measure(dir, entries) {
     perGame: Object.fromEntries(
       GAMES.map((g) => [g, sum(files.filter((f) => f.startsWith(`${g}-`)))]),
     ),
+    help: sum(help),
+    helpChunks: help.length,
+    helpEager,
     eager: GAMES.filter((g) => [...closure].some((f) => f.startsWith(`${g}-`))),
     missing: GAMES.filter((g) => !files.some((f) => f.startsWith(`${g}-`))),
   };
@@ -73,7 +82,7 @@ const libDir = new URL("../node_modules/.size-core-rooms/", import.meta.url);
 const lib = measure(libDir, ["core-rooms.js"]);
 
 console.log(
-  `built page: first load ${kb(page.first)} of ${kb(PAGE_BUDGET)} gzipped; with the games loaded on demand ${kb(page.total)} of ${kb(PAGE_TOTAL_BUDGET)}; printed decks ${kb(page.decks)} apart`,
+  `built page: first load ${kb(page.first)} of ${kb(PAGE_BUDGET)} gzipped; with the games loaded on demand ${kb(page.total)} of ${kb(PAGE_TOTAL_BUDGET)}; How to play ${kb(page.help)} of ${kb(HELP_BUDGET)} apart; printed decks ${kb(page.decks)} apart`,
 );
 console.log(
   `core plus rooms: ${kb(lib.first)} of ${kb(CORE_ROOMS_BUDGET)} gzipped; with the games ${kb(lib.total)}`,
@@ -94,5 +103,8 @@ if (page.first === 0 || page.first > PAGE_BUDGET)
   fail("The page's first load is over budget (or nothing was built).");
 if (page.total > PAGE_TOTAL_BUDGET)
   fail(`All the page's code (${kb(page.total)}) is over ${kb(PAGE_TOTAL_BUDGET)}.`);
+if (page.helpChunks === 0 || page.helpEager)
+  fail("How to play is not a chunk of its own loaded on demand.");
+if (page.help > HELP_BUDGET) fail(`How to play (${kb(page.help)}) is over ${kb(HELP_BUDGET)}.`);
 if (lib.first === 0 || lib.first > CORE_ROOMS_BUDGET)
   fail("Core plus rooms is over budget (or nothing was built).");

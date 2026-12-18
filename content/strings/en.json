@@ -266,5 +266,7 @@
   "game.balance": "Balance Scales",
   "ui.gameInfo.balance": "Find the number that makes the scale hang level.",
   "ui.unit.scales": "scales",
-  "ui.balance.grade": "Grade"
+  "ui.balance.grade": "Grade",
+  "ui.help": "How to play",
+  "ui.helpFailed": "The help page did not load. Check your connection and try again."
 }
