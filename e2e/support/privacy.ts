@@ -103,3 +103,9 @@ export async function leftovers(context: BrowserContext, page: Page): Promise<st
   });
   return [...found, ...inPage];
 }
+
+/** The hands (as the host holds them) that appear anywhere in a capture, as plain text. */
+export function plainHands(c: Capture, hands: string[]): string[] {
+  const frames = c.sockets.flatMap((s) => s.frames);
+  return hands.filter((h) => frames.some((f) => f.includes(h)));
+}

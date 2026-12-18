@@ -1,7 +1,14 @@
-import { expect, test } from "@playwright/test";
-import { type TricksState, tricks } from "../packages/core/src/index.ts";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { defaultCatalog, type TricksState, tricks } from "../packages/core/src/index.ts";
 import { nextAction } from "../packages/rooms/test/arena-support.ts";
-import { type Capture, findLeaks, leftovers, record, type Secrets } from "./support/privacy.ts";
+import {
+  type Capture,
+  findLeaks,
+  leftovers,
+  plainHands,
+  record,
+  type Secrets,
+} from "./support/privacy.ts";
 import {
   autoplay,
   type Device,
@@ -92,27 +99,70 @@ test("a whole session puts no name, answer or key in plain text, calls nobody el
   for (const d of [host, byLink, byCode]) await d.context.close();
 });
 
-test("a hosted round of Maths Tricks puts no hand, answer or name in plain text and no hand on another kid's connection", async ({
-  browser,
-}) => {
-  const capture = emptyCapture();
-  const perKid: Capture[] = [emptyCapture(), emptyCapture()];
-  const host = await device(browser, "/", (p) => record(p, capture));
+/** A host and three kids, one by link and two by typed code, each page recorded alone and all together. */
+async function hostedRoom(browser: Browser) {
+  const all = emptyCapture();
+  const perKid: Capture[] = [emptyCapture(), emptyCapture(), emptyCapture()];
+  const host = await device(browser, "/", (p) => record(p, all));
   const { code, link } = await host.page.evaluate(() => window.gsrRooms.host());
-  // One kid joins by the link and one by the typed code, so both key paths carry views.
   const kids = [
-    await device(browser, link, (p) => (record(p, capture), record(p, perKid[0] as Capture))),
-    await device(browser, "/", (p) => (record(p, capture), record(p, perKid[1] as Capture))),
+    await device(browser, link, both(all, perKid[0] as Capture)),
+    await device(browser, "/", both(all, perKid[1] as Capture)),
+    await device(browser, "/", both(all, perKid[2] as Capture)),
   ];
   await (kids[0] as Device).page.evaluate(() => window.gsrRooms.joinFromFragment());
-  await (kids[1] as Device).page.evaluate((c) => window.gsrRooms.join({ code: c }), code);
+  for (const k of kids.slice(1))
+    await k.page.evaluate((c) => window.gsrRooms.join({ code: c }), code);
   await expect
     .poll(() =>
       host.page.evaluate(() => Object.keys(window.gsrRooms.hostState()?.players ?? {}).length),
     )
-    .toBe(2);
+    .toBe(3);
   await host.page.evaluate(() => window.gsrRooms.admitAll());
   for (const k of kids) await expect.poll(async () => (await playerState(k))?.phase).toBe("lobby");
+  const names = await Promise.all(
+    kids.map(async (k) => (await playerState(k))?.nickname as string),
+  );
+  expect(names.filter(Boolean)).toHaveLength(3);
+  return { host, kids, all, perKid, names };
+}
+
+const both = (a: Capture, b: Capture) => (p: Page) => {
+  record(p, a);
+  record(p, b);
+};
+
+type Wire = { t?: string; k?: string; ct?: string; to?: number; from?: number };
+const sealedFrames = (c: Capture) =>
+  c.sockets
+    .flatMap((s) => s.frames)
+    .map((f) => JSON.parse(f) as Wire)
+    .filter((f) => f.t === "frame" && typeof f.ct === "string");
+
+/**
+ * Every pairwise frame the host sent to one kid opens with that kid's own key and with no other kid's; every frame a
+ * kid sent is pairwise too, so none rests on the key all kids share.
+ */
+async function expectSealedPerKid(kids: Device[], perKid: Capture[]) {
+  for (const [i, own] of perKid.entries()) {
+    const frames = sealedFrames(own);
+    const fromHost = frames.filter((f) => f.to !== 0 && f.k === "p");
+    expect(fromHost.length).toBeGreaterThan(5);
+    expect(frames.filter((f) => f.to === 0).every((f) => f.k === "p")).toBe(true);
+    const sample = [...fromHost.slice(0, 4), ...fromHost.slice(-4)];
+    for (const [j, other] of kids.entries()) {
+      const opens = await Promise.all(
+        sample.map((f) => other.page.evaluate((fr) => window.gsrRooms.canOpen(fr as never), f)),
+      );
+      expect(opens.every(Boolean), `kid ${i} frames on kid ${j}`).toBe(i === j);
+    }
+  }
+}
+
+test("a hosted round of Maths Tricks puts no hand, answer or name in plain text and no hand on another kid's connection", async ({
+  browser,
+}) => {
+  const { host, kids, all, perKid, names } = await hostedRoom(browser);
   await host.page.evaluate(() =>
     window.gsrRooms.startRound(
       { gameId: "tricks", skills: ["add.within10"], mode: "own-level", durationMs: 300_000 },
@@ -129,14 +179,10 @@ test("a hosted round of Maths Tricks puts no hand, answer or name in plain text 
   const hands: string[] = Object.values(table?.state.players ?? {}).flatMap((p) =>
     p.hand.map((c) => JSON.stringify(c)),
   );
-  expect(hands.length).toBeGreaterThanOrEqual(6);
-  const names = await Promise.all(
-    kids.map(async (k) => (await playerState(k))?.nickname as string),
-  );
-  const secrets: Secrets = { words: names.filter(Boolean), origins: OWN_ORIGINS };
-  expect(secrets.words).toHaveLength(2);
+  expect(hands.length).toBeGreaterThanOrEqual(9);
+  const secrets: Secrets = { words: names, origins: OWN_ORIGINS };
 
-  // Throughout play, each kid's decoded view is exactly their own seat's view of the host's table and not the other's.
+  // Throughout play, each kid's decoded view is exactly their own seat's view of the host's table and no other's.
   let exact = 0;
   let foreign = 0;
   await playTable(host, kids, "tricks", nextAction, async () => {
@@ -148,33 +194,68 @@ test("a hosted round of Maths Tricks puts no hand, answer or name in plain text 
       for (const me of states) {
         const h = me?.round?.hosted;
         if (!me?.id || !h?.view || h.rev !== live.rev) continue;
-        const own = JSON.stringify(tricks.view(live.state, me.id));
-        const other = states.find((o) => o?.id && o.id !== me.id)?.id as string;
-        if (JSON.stringify(h.view) === own) exact++;
-        if (JSON.stringify(h.view) === JSON.stringify(tricks.view(live.state, other))) foreign++;
+        const shown = JSON.stringify(h.view);
+        if (shown === JSON.stringify(tricks.view(live.state, me.id))) exact++;
+        for (const o of states)
+          if (o?.id && o.id !== me.id && shown === JSON.stringify(tricks.view(live.state, o.id)))
+            foreign++;
       }
     return states.every((s) => s?.phase === "results");
   });
-  expect(exact).toBeGreaterThan(5);
+  expect(exact).toBeGreaterThan(8);
   expect(foreign).toBe(0);
 
-  const frames = capture.sockets.flatMap((s) => s.frames);
-  expect(frames.length).toBeGreaterThan(100);
-  expect(findLeaks(capture, secrets)).toEqual([]);
-  for (const hand of hands) expect(frames.some((f) => f.includes(hand))).toBe(false);
+  expect(all.sockets.flatMap((s) => s.frames).length).toBeGreaterThan(100);
+  expect(findLeaks(all, secrets)).toEqual([]);
+  expect(plainHands(all, hands)).toEqual([]);
+  await expectSealedPerKid(kids, perKid);
 
-  // Each kid's own connection carried views sealed for that kid alone: no ciphertext is shared between the two.
-  const sealedTo = (c: Capture) =>
-    c.sockets
-      .flatMap((s) => s.frames)
-      .map((f) => JSON.parse(f) as { t?: string; k?: string; ct?: string; to?: number })
-      .filter((f) => f.t === "frame" && f.k === "p" && typeof f.ct === "string");
-  const [a, b] = [sealedTo(perKid[0] as Capture), sealedTo(perKid[1] as Capture)];
-  expect(a.length).toBeGreaterThan(5);
-  expect(b.length).toBeGreaterThan(5);
-  const received = (list: typeof a) => list.filter((f) => f.to !== 0);
-  const cts = new Set(received(a).map((f) => f.ct));
-  expect(received(b).filter((f) => cts.has(f.ct))).toEqual([]);
+  await host.page.evaluate(() => window.gsrRooms.endRoom());
+  for (const d of [host, ...kids]) await d.context.close();
+});
+
+test("a hosted round of Maths Fortune puts no question, answer or name in plain text and no frame opens on another kid", async ({
+  browser,
+}) => {
+  const { host, kids, all, perKid, names } = await hostedRoom(browser);
+  await host.page.evaluate(() =>
+    window.gsrRooms.startRound(
+      { gameId: "fortune", skills: ["add.within10"], mode: "own-level", durationMs: 300_000 },
+      500,
+    ),
+  );
+  // Each kid's questions as their own screen showed them, collected while they play.
+  const asked = new Set<string>();
+  // The page hands the host's state over as JSON, which loses the skill catalog the bot's answer lookup needs.
+  const withCatalog = (game: string, state: unknown, seat: string) =>
+    nextAction(
+      game,
+      {
+        ...(state as { config: object }),
+        config: { ...(state as { config: object }).config, catalog: defaultCatalog },
+      },
+      seat,
+    );
+  await playTable(host, kids, "fortune", withCatalog, async () => {
+    const states = await Promise.all(kids.map(playerState));
+    for (const s of states) {
+      const step = (
+        s?.round?.hosted?.view as { step?: { question?: unknown; card?: unknown } } | null
+      )?.step;
+      const q = step?.question ?? step?.card;
+      if (q) asked.add(JSON.stringify(q));
+    }
+    return states.every((s) => s?.phase === "results");
+  });
+  expect(asked.size).toBeGreaterThan(5);
+
+  const frames = all.sockets.flatMap((s) => s.frames);
+  expect(findLeaks(all, { words: names, origins: OWN_ORIGINS })).toEqual([]);
+  // A question on the wire in plain text would be its JSON, bare in a frame or escaped inside a string field.
+  const asWritten = [...asked].flatMap((q) => [q, JSON.stringify(q).slice(1, -1)]);
+  expect(plainHands(all, asWritten)).toEqual([]);
+  expect(frames.some((f) => f.includes('"kind":"answer"'))).toBe(false);
+  await expectSealedPerKid(kids, perKid);
 
   await host.page.evaluate(() => window.gsrRooms.endRoom());
   for (const d of [host, ...kids]) await d.context.close();
@@ -210,6 +291,27 @@ test("the leak check can fail: a nickname sent in plain text, and a request to a
     origins: OWN_ORIGINS,
   });
   expect(fromRequests).toHaveLength(2);
+
+  // A hand or a question that reaches the wire in plain text is caught, whether it sits in a field or in a string.
+  const planted: Capture = {
+    requestUrls: [],
+    sockets: [
+      {
+        url: "ws://localhost:8787/room/ABCDEF?role=player",
+        frames: [
+          JSON.stringify({
+            t: "frame",
+            to: 2,
+            view: { hand: [{ id: "AMBER 2", text: "4² + 2" }] },
+          }),
+        ],
+      },
+    ],
+  };
+  expect(plainHands(planted, ['"AMBER 2"', '"7 + 8"'])).toEqual(['"AMBER 2"']);
+  expect(
+    findLeaks(planted, { words: [], origins: OWN_ORIGINS }).some((l) => l.includes('"hand"')),
+  ).toBe(true);
 
   const elsewhere: Capture = { requestUrls: ["https://analytics.example/collect"], sockets: [] };
   expect(findLeaks(elsewhere, { words: [], origins: OWN_ORIGINS })).toEqual([
