@@ -18,5 +18,7 @@ const loaders: Record<
 
 export async function loadDeck(id: HostedGameId): Promise<unknown> {
   // Bingo, Pin It and Balance Scales have no printed deck: their cards, targets and scales are drawn from the room seed.
-  return id === "bingo" || id === "pinit" || id === "balance" ? undefined : (await loaders[id]()).default;
+  return id === "bingo" || id === "pinit" || id === "balance"
+    ? undefined
+    : (await loaders[id]()).default;
 }

@@ -344,7 +344,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
       else draw();
     },
     act(name, el) {
-      if (view?.act(name, el) || tview?.act(name, el)) return;
+      if (view?.act(name, el) || tview?.act(name, el) || bal?.act(name, el)) return;
       if (name === "knock") void knock();
       else if (name === "home") {
         cleanup();
@@ -378,6 +378,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
     keydown(ev) {
       if (view) view.key(ev);
       else if (tview) tview.keydown(ev);
+      else if (bal) bal.key(ev);
       else if (ev.key === "Enter" && (ev.target as HTMLElement).matches?.("[data-code]"))
         void knock();
     },
