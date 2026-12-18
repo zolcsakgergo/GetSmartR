@@ -12,7 +12,7 @@ import { slotHtml } from "./slots.ts";
 import { formatClock, inputFor, keypadKeys, pressKey } from "./view.ts";
 
 export interface PlaySnap {
-  gameId: LegacyGameId;
+  gameId: string;
   name: string;
   avatar: string;
   seat: number | string;

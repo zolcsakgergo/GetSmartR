@@ -663,8 +663,9 @@ export function currentBoard(s: HostState): BoardRow[] {
 /** The awards a round would hand out if it ended now, from the same figures the final results use. */
 export function currentAwards(s: HostState): Extract<HostMsg, { type: "roundEnd" }>["awards"] {
   const round = s.round;
-  const stats: PlayerRoundStats[] = (round?.participants ?? []).map((id) => {
-    const r = minigames[(round as RoundRun).config.gameId].result(
+  // A table game keeps no per-kid state to score mid-round; its awards come with the results.
+  const stats: PlayerRoundStats[] = (round?.hosted ? [] : (round?.participants ?? [])).map((id) => {
+    const r = minigames[(round as RoundRun).config.gameId as LegacyGameId].result(
       (round as RoundRun).games[id] as GameState,
     );
     return {

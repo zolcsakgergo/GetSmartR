@@ -31,7 +31,7 @@ Five games run on the host rather than in each kid's browser: Maths Fortune, Arc
 - Question source is the host's choice per round: generated questions by default, or a printed pack (`settings.source: "printed"`, `settings.pack`; Detectives also takes `settings.mission` and `settings.hostCheck`). In own-level mode each kid gets the pack made for their rating (`content/packs.json`), the host's pack when it fits; same-questions gives everyone the host's pack. A used-up Archipelago pile is shuffled again. Printed decks are fetched only when chosen. In Detectives with `hostCheck` on, a solved mission waits for the host's approval, which no kid can send.
 - A pass is the host's alone: a kid cannot send one. In Tricks it spends the seat's top card, scored for nobody, so a table whose only cards belong to an absent seat runs out. An expired turn is passed before any later move is read. A kid who is back inside the hold gets a fresh turn clock; one who was never away, or whose hold ran out, keeps theirs. After a host reload every seat is held for 2 minutes.
 - A host that reloads rebuilds each table from the seed, the seating and the log of accepted moves.
-- Each game is its own code chunk, loaded when the first round of it starts; `pnpm size` fails if a game has no chunk of its own, if a game's code is part of the first page load, or if the built code (printed decks, which are content, counted apart) is over 50 KB gzipped.
+- Each game is its own code chunk, loaded when the first round of it starts; `pnpm size` fails if a game has no chunk of its own, if a game's code is part of the first page load, or if the first page load (printed decks, which are content, counted apart) is over 60 KB gzipped.
 
 ## Protocol v2
 
