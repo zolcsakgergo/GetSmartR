@@ -87,11 +87,13 @@ describe("table games on the shared screens", () => {
   vi.stubGlobal("document", { documentElement: {} });
   // Intent: the five table games run on the host's and kids' screens, each counting in its own unit.
   it("names every table game and unit in both languages instead of failing on the missing string", async () => {
-    const { gameName, setLang } = await import("../src/app/i18n.ts");
+    const { gameName, setLang, ui } = await import("../src/app/i18n.ts");
     for (const lang of ["en", "hu"] as const) {
       setLang(lang);
       for (const id of ["fortune", "archipelago", "detectives", "conquest", "tricks"])
         expect(gameName(id)).not.toBe("");
+      for (const unit of ["points", "tokens", "squares", "missions", "cards"])
+        expect(ui(`unit.${unit}`)).not.toBe("");
     }
   });
 

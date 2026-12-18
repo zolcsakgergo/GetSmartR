@@ -8,7 +8,7 @@ interface Seated extends RankedRow {
   nickname: string;
   avatar: string;
   score: number;
-  /** A table game counts in its own unit; absent for the legacy games, which count points. */
+  /** What the score counts: every row names it, and the legacy games' rows say points. */
   unit?: string;
 }
 
@@ -18,6 +18,8 @@ export function resultsHtml(r: {
   avatar: string;
   seat: number | string;
   score: number;
+  /** The unit the score counts in; the legacy games count points. */
+  unit?: string;
   right: number;
   wrong: number;
   bestStreak: number;
@@ -28,7 +30,7 @@ export function resultsHtml(r: {
     r.fastestRightMs === null
       ? "–"
       : ui("seconds", { n: formatNumber(Math.round(r.fastestRightMs / 100) / 10, lang()) });
-  return `<section class="panel result"><div class="who">${stickerHtml(r.avatar, r.seat)}<strong class="name">${esc(r.name)}</strong></div>${r.rank ? `<p class="rank">${esc(ui(r.rank.tied ? "placeTied" : "place", { rank: r.rank.rank, total: r.rank.total }))}</p>` : ""}<p class="bigscore"><b>${r.score}</b> <span>${esc(ui(scoreUnitKey("sprint")))}</span></p><dl class="facts"><div><dt>${esc(ui("rightCount"))}</dt><dd>${r.right}</dd></div><div><dt>${esc(ui("wrongCount"))}</dt><dd>${r.wrong}</dd></div><div><dt>${esc(ui("bestStreak"))}</dt><dd>${r.bestStreak}</dd></div><div><dt>${esc(ui("fastest"))}</dt><dd>${esc(fastest)}</dd></div></dl></section>`;
+  return `<section class="panel result"><div class="who">${stickerHtml(r.avatar, r.seat)}<strong class="name">${esc(r.name)}</strong></div>${r.rank ? `<p class="rank">${esc(ui(r.rank.tied ? "placeTied" : "place", { rank: r.rank.rank, total: r.rank.total }))}</p>` : ""}<p class="bigscore"><b>${r.score}</b> <span>${esc(ui(r.unit ? `unit.${r.unit}` : scoreUnitKey("sprint")))}</span></p><dl class="facts"><div><dt>${esc(ui("rightCount"))}</dt><dd>${r.right}</dd></div><div><dt>${esc(ui("wrongCount"))}</dt><dd>${r.wrong}</dd></div><div><dt>${esc(ui("bestStreak"))}</dt><dd>${r.bestStreak}</dd></div><div><dt>${esc(ui("fastest"))}</dt><dd>${esc(fastest)}</dd></div></dl></section>`;
 }
 
 /**

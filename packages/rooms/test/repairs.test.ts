@@ -632,3 +632,28 @@ describe("judged counts in the results", () => {
     expect(driver.result(r.table.state, seat).wrong).toBe(1);
   });
 });
+
+describe("a kid who comes back into a table round", () => {
+  it("is sent a board with their own row and unit at once, not left at zero until the next board", () => {
+    // Intent: native scoring (GETS-5): a returning kid sees their real score and unit straight away.
+    const r = new Run(2);
+    r.start(config("archipelago", {}));
+    const id = Object.keys(r.state.players)[0] as string;
+    r.send({ type: "peer", slot: r.state.players[id]?.slot as number, up: false, now: r.now });
+    const effects = r.send({
+      type: "knock",
+      slot: 9,
+      hello: hello(NAMES[0] as string, "t1"),
+      now: r.now,
+    });
+    const board = effects.find((e) => e.type === "send" && e.to === 9 && e.msg.type === "board") as
+      | Extract<HostEffect, { type: "send" }>
+      | undefined;
+    const rows = board?.msg.type === "board" ? board.msg.rows : [];
+    expect(rows.map((x) => [x.id, x.unit]).sort()).toEqual(
+      Object.keys(r.state.players)
+        .map((x) => [x, "squares"])
+        .sort(),
+    );
+  });
+});

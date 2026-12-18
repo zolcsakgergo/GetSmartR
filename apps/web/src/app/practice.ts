@@ -71,6 +71,7 @@ export function practiceScreen(ctx: Ctx): Screen {
       lastRight: last?.right ?? null,
       lastPoints: last?.points ?? 0,
       score: st.score,
+      unit: "points",
       streak: st.streak,
       right: st.right,
       target: st.config.target ?? 10,

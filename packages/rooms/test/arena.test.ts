@@ -1,4 +1,6 @@
+import { defaultCatalog } from "@getsmartr/core";
 import { describe, expect, it } from "vitest";
+import { restoreHost, snapshotHost } from "../src/host.ts";
 import { HostSession, MemoryNetwork, PlayerSession, type RoundConfig } from "../src/index.ts";
 import { playHosted, tap } from "./arena-support.ts";
 import { until } from "./helpers.ts";
@@ -43,6 +45,10 @@ describe("the five games on the rooms", () => {
     expect(results[0]?.score).toBe(100);
     expect(results.at(-1)?.score).toBeLessThan(100);
     expect(results.every((r) => r.tableId !== undefined)).toBe(true);
+    // The results carry no game name, so the host keeps which game they are of, through a reload too.
+    expect(host.current.lastGameId).toBe("fortune");
+    const saved = restoreHost(snapshotHost(host.current), { catalog: defaultCatalog }, Date.now());
+    expect(saved.lastGameId).toBe("fortune");
     await host.endRoom();
   });
 

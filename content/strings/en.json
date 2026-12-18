@@ -153,6 +153,7 @@
   "ui.hideAll": "Show top eight",
   "ui.waitHost": "Waiting for the host to start another round.",
   "ui.liveBoard": "Live board",
+  "ui.roundNumber": "Round {n}",
   "ui.roundTitle": "Round {n} · {game}",
   "ui.arena": "Brain Arena",
   "ui.joinWith": "Join with this code",

@@ -153,6 +153,7 @@
   "ui.hideAll": "Csak az első nyolc",
   "ui.waitHost": "Várunk, hogy a házigazda új kört indítson.",
   "ui.liveBoard": "Élő tábla",
+  "ui.roundNumber": "{n}. kör",
   "ui.roundTitle": "{n}. kör · {game}",
   "ui.arena": "Agyaréna",
   "ui.joinWith": "Csatlakozz ezzel a kóddal",

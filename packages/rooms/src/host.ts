@@ -151,6 +151,8 @@ export interface HostState {
   standings: (typeof STANDINGS)[number];
   round: RoundRun | null;
   lastResults: Extract<HostMsg, { type: "roundEnd" }> | null;
+  /** The game those results are of, which the results message does not name; absent in a room saved before it was kept. */
+  lastGameId?: string | null;
 }
 
 export type HostEvent =
@@ -278,7 +280,11 @@ function rejoin(s: HostState, ctx: HostContext, p: HostPlayer, now: number): Ste
     ...(late?.effects ?? []),
     { type: "send", to: p.slot, msg: roundStartFor(state, back, p.id) },
   ];
-  if (table && s.phase === "round") effects.push(...viewEffects(ctx, state, back, table, p.id));
+  if (table && s.phase === "round") {
+    effects.push(...viewEffects(ctx, state, back, table, p.id));
+    // The next broadcast board is up to a second away; a returning kid's score should not read zero until then.
+    effects.push({ type: "send", to: p.slot, msg: hostedBoard(state, ctx, back) });
+  }
   return { state, effects };
 }
 
@@ -764,7 +770,14 @@ function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
     awards: roundAwards(stats),
   };
   return {
-    state: { ...s, phase: "results", players, round: null, lastResults: msg },
+    state: {
+      ...s,
+      phase: "results",
+      players,
+      round: null,
+      lastResults: msg,
+      lastGameId: round.config.gameId,
+    },
     effects: [{ type: "send", to: "all", msg }, { type: "persist" }],
   };
 }
@@ -840,7 +853,14 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
     seed: round.seed,
   };
   return {
-    state: { ...s, phase: "results", players, round: null, lastResults: msg },
+    state: {
+      ...s,
+      phase: "results",
+      players,
+      round: null,
+      lastResults: msg,
+      lastGameId: round.config.gameId,
+    },
     effects: [{ type: "send", to: "all", msg }, { type: "persist" }],
   };
 }
