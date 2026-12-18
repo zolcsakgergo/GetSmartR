@@ -1,4 +1,4 @@
-import type { AnswerSpec } from "@getsmartr/core";
+import type { AnswerSpec, AnswerValue } from "@getsmartr/core";
 import type { PlayerSession } from "../src/index.ts";
 
 /** The right answer for a question, computed from its answer spec. */
@@ -15,8 +15,13 @@ export function correct(spec: AnswerSpec): number | boolean | { n: number; d: nu
     case "ordering":
       return [...spec.order];
     case "code":
-      throw new Error("Room games never ask for a code answer");
+      throw new Error("Rounds of the old games never ask for a code");
   }
+}
+
+/** The right answer for any question, including a vault code, for tests that play the hosted games. */
+export function correctAny(spec: AnswerSpec): AnswerValue {
+  return spec.kind === "code" ? spec.digits : correct(spec);
 }
 
 export const until = async (cond: () => boolean, ms = 4000): Promise<void> => {

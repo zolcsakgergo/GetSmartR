@@ -1,7 +1,7 @@
-import skillsStringsEn from "@getsmartr/content/strings/en.json";
-import skillsStringsHu from "@getsmartr/content/strings/hu.json";
-import wordEn from "@getsmartr/content/wordproblems/en.json";
-import wordHu from "@getsmartr/content/wordproblems/hu.json";
+import skillsStringsEn from "@getsmartr/content/strings/en.json" with { type: "json" };
+import skillsStringsHu from "@getsmartr/content/strings/hu.json" with { type: "json" };
+import wordEn from "@getsmartr/content/wordproblems/en.json" with { type: "json" };
+import wordHu from "@getsmartr/content/wordproblems/hu.json" with { type: "json" };
 import { type Expr, type RenderWords, renderExpr } from "./expr.ts";
 import type { Rng } from "./prng.ts";
 import type { Locale, Question } from "./types.ts";
@@ -45,6 +45,8 @@ const SYMBOL = { add: "+", sub: "−", mul: "×", div: "÷" } as const;
 export function questionText(q: Question, locale: Locale): string {
   const n = (v: number) => formatNumber(v, locale);
   switch (q.op) {
+    case "printed":
+      return q.text[locale];
     case "expr":
       return `${exprText(q.expr, locale)} = ?`;
     case "equation":
@@ -66,7 +68,13 @@ export function questionText(q: Question, locale: Locale): string {
 
 /** A word problem for an arithmetic or measure question, or null for ops without templates. */
 export function wordProblem(q: Question, locale: Locale, rng: Rng): string | null {
-  if (q.op === "compare" || q.op === "missing" || q.op === "expr" || q.op === "equation") {
+  if (
+    q.op === "printed" ||
+    q.op === "compare" ||
+    q.op === "missing" ||
+    q.op === "expr" ||
+    q.op === "equation"
+  ) {
     return null;
   }
   const key = q.op === "measure" ? `measure.${q.kind}` : q.op;

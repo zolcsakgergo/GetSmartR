@@ -1,7 +1,9 @@
 import { type Catalog, defaultCatalog, type Locale, newLearner } from "@getsmartr/core";
 import type { BrowserMemory } from "@getsmartr/memory";
 import { generateRoomCode, normalizeRoomCode, randomToken } from "./codes.ts";
+import { type HostedGameId, isHosted, loadDeck, loadGame } from "./games/index.ts";
 import {
+  currentBoard,
   currentLobby,
   type HostContext,
   type HostEffect,
@@ -24,6 +26,7 @@ import {
   playerReduce,
 } from "./player.ts";
 import {
+  type BoardRow,
   BROADCAST,
   HOST_SEND_BUDGET,
   HOST_SLOT,
@@ -55,6 +58,7 @@ import { ConnectError, type Frame, type RoomConnector, type RoomLink } from "./t
 export interface Clock {
   now(): number;
 }
+const LINK_PROOF = "link";
 const systemClock: Clock = { now: () => Date.now() };
 
 type Listener<S> = (state: S) => void;
@@ -83,15 +87,27 @@ const REACTION_GAP_MS = 1000;
 /** Roster changes within this window go out as one roster, since every roster is sealed once per kid. */
 const LOBBY_COALESCE_MS = 150;
 
+async function loadFor(id: HostedGameId, settings: RoundConfig["settings"]) {
+  const [driver, deck] = await Promise.all([
+    loadGame(id),
+    settings?.source === "printed" ? loadDeck(id) : undefined,
+  ]);
+  return {
+    games: { [id]: driver } as HostContext["games"],
+    ...(deck === undefined ? {} : { decks: { [id]: deck } as HostContext["decks"] }),
+  };
+}
+
 export class HostSession {
   private state: HostState;
   private readonly listeners = new Set<Listener<HostState>>();
   private readonly ctx: HostContext;
   private readonly guard = new ReplayGuard();
   private readonly counter = new Counter();
-  /** Seats that joined by typed code and still talk under their pairwise key. */
+  /** Every seat's own key, agreed with the host by ECDH when the kid joined; nothing private is sealed under any other. */
   private readonly pairwise = new Map<number, { key: CryptoKey; pub: string }>();
   private queue: Promise<void> = Promise.resolve();
+  private startToken = 0;
   private readonly sentAt: number[] = [];
   private persistedAt = 0;
   private lobbyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -110,9 +126,10 @@ export class HostSession {
     private readonly kx: KxKeyPair,
     private readonly hostToken: string,
     private readonly opts: HostOptions,
+    loaded?: Pick<HostContext, "games" | "decks">,
   ) {
     this.state = state;
-    this.ctx = { catalog: opts.catalog ?? defaultCatalog };
+    this.ctx = { catalog: opts.catalog ?? defaultCatalog, ...loaded };
     this.attach(link);
     this.timer = setInterval(
       () => this.dispatch({ type: "tick", now: this.now() }),
@@ -155,15 +172,26 @@ export class HostSession {
     if (!roomKey || !kx) return null;
     try {
       const link = await opts.connector.claim(saved.code, saved.hostToken, kx.pub, true);
-      const ctx = { catalog: opts.catalog ?? defaultCatalog };
+      const ctx: HostContext = { catalog: opts.catalog ?? defaultCatalog };
+      const gameId = saved.snapshot.state.round?.config.gameId;
+      const config = saved.snapshot.state.round?.config;
+      if (gameId && isHosted(gameId)) {
+        const loaded = await loadFor(config?.gameId as HostedGameId, config?.settings);
+        if (loaded.games) ctx.games = loaded.games;
+        if (loaded.decks) ctx.decks = loaded.decks;
+      }
       return new HostSession(
-        restoreHost(saved.snapshot, ctx),
+        restoreHost(saved.snapshot, ctx, (opts.clock ?? systemClock).now()),
         link,
         roomKey,
         saved.roomKey,
         kx,
         saved.hostToken,
         opts,
+        {
+          ...(ctx.games ? { games: ctx.games } : {}),
+          ...(ctx.decks ? { decks: ctx.decks } : {}),
+        },
       );
     } catch (e) {
       if (e instanceof ConnectError && e.reason !== "unreachable") {
@@ -179,6 +207,10 @@ export class HostSession {
   }
   get current(): HostState {
     return this.state;
+  }
+  /** The live board for either kind of round; a table round needs the loaded game, so the session supplies it. */
+  get board(): BoardRow[] {
+    return currentBoard(this.state, this.ctx);
   }
   subscribe(fn: Listener<HostState>): () => void {
     this.listeners.add(fn);
@@ -198,14 +230,37 @@ export class HostSession {
   decline = (id: string) => this.dispatch({ type: "decline", id, now: this.now() });
   setLocked = (locked: boolean) => this.dispatch({ type: "setLocked", locked });
   setAutoAdmit = (on: boolean) => this.dispatch({ type: "setAutoAdmit", on });
-  startRound = (config: RoundConfig, countdownMs?: number) =>
-    this.dispatch({
-      type: "start",
-      config,
-      seed: randomToken(8),
-      now: this.now(),
-      ...(countdownMs === undefined ? {} : { countdownMs }),
+  /** A game that runs on the host loads its code first, which takes a moment the first time. */
+  startRound = (config: RoundConfig, countdownMs?: number): void | Promise<void> => {
+    const begin = () =>
+      this.dispatch({
+        type: "start",
+        config,
+        seed: randomToken(8),
+        now: this.now(),
+        ...(countdownMs === undefined ? {} : { countdownMs }),
+      });
+    const id = config.gameId;
+    const token = ++this.startToken;
+    const printed = config.settings?.source === "printed";
+    if (!isHosted(id) || (this.ctx.games?.[id] && (!printed || this.ctx.decks?.[id])))
+      return begin();
+    return this.load(id, config.settings).then(() => {
+      // A later start superseded this one while its code was loading.
+      if (token === this.startToken) return begin();
     });
+  };
+  /** The host's own move for a kid, such as the HQ check that lets a Detectives mission count. */
+  hostAction = (id: string) => this.dispatch({ type: "hostAction", id, now: this.now() });
+  setStandings = (standings: HostState["standings"]) =>
+    this.dispatch({ type: "setStandings", standings });
+
+  /** Loads before merging, so two loads in flight never overwrite each other's drivers. */
+  private async load(id: HostedGameId, settings: RoundConfig["settings"]): Promise<void> {
+    const loaded = await loadFor(id, settings);
+    this.ctx.games = { ...this.ctx.games, ...loaded.games };
+    if (loaded.decks) this.ctx.decks = { ...this.ctx.decks, ...loaded.decks };
+  }
   backToLobby = () => this.dispatch({ type: "toLobby", now: this.now() });
 
   async endRoom(): Promise<void> {
@@ -340,7 +395,9 @@ export class HostSession {
     } else if (effect.to === "all") {
       this.fanOut(effect.msg);
     } else {
-      void this.enqueue(() => this.sendTo(effect.to as number, effect.msg));
+      const slot = effect.to as number;
+      const bound = this.pairwise.get(slot);
+      void this.enqueue(() => this.sendTo(slot, effect.msg, bound));
     }
   }
 
@@ -379,9 +436,10 @@ export class HostSession {
           }),
         };
       }
+      const bound = this.pairwise.get(slot);
       void this.enqueue(async () => {
         const current = this.state.players[recipient.id];
-        if (current?.admitted && current.slot === slot) await this.sendTo(slot, msg);
+        if (current?.admitted && current.slot === slot) await this.sendTo(slot, msg, bound);
       });
     }
   }
@@ -403,34 +461,40 @@ export class HostSession {
     this.sentAt.push(Date.now());
   }
 
-  private async sendTo(to: number, msg: HostMsg): Promise<void> {
-    let key = this.roomKey;
-    let k: KeyKind = "r";
-    let out: HostMsg = msg;
+  /**
+   * Private to the connection it was made for: `bound` is the key exchange that held this slot when the message was
+   * queued. A slot a different kid has taken since, or one that dropped, has another entry or none, and the message is
+   * dropped rather than sealed under whatever key the slot holds now.
+   */
+  private async sendTo(
+    to: number,
+    msg: HostMsg,
+    bound: { key: CryptoKey; pub: string } | undefined,
+  ): Promise<void> {
     const pw = this.pairwise.get(to);
-    if (pw) {
-      key = pw.key;
-      k = "p";
-      if (msg.type === "welcome") out = { ...msg, roomKey: this.roomKeyText };
-    }
-    const ct = await seal(key, { to, from: HOST_SLOT, k }, this.counter.next(), out);
+    if (!pw || pw !== bound) return;
+    const out: HostMsg = msg.type === "welcome" ? { ...msg, roomKey: this.roomKeyText } : msg;
+    const ct = await seal(pw.key, { to, from: HOST_SLOT, k: "p" }, this.counter.next(), out);
     await this.paceSend();
-    this.link.send({ to, k, ct });
-    // The room key has been handed over, so from here the kid speaks under it like everyone else.
-    if (pw && msg.type === "welcome") this.pairwise.delete(to);
+    if (this.pairwise.get(to) !== bound) return;
+    this.link.send({ to, k: "p", ct });
+  }
+
+  private async holdsRoomKey(from: number, proof: string): Promise<boolean> {
+    const sealed = await open(this.roomKey, { to: HOST_SLOT, from, k: "r" }, proof);
+    return sealed?.m === LINK_PROOF;
   }
 
   private async onFrame(f: Frame): Promise<void> {
     if (f.to !== HOST_SLOT || f.from === HOST_SLOT) return;
-    let key: CryptoKey | null = this.roomKey;
-    if (f.k === "p") {
-      if (!f.pub) return;
-      const known = this.pairwise.get(f.from);
-      if (known && known.pub === f.pub) key = known.key;
-      else {
-        key = await deriveKxKey(this.kx.priv, this.kx.pub, f.pub, this.kx.pub);
-        if (key) this.pairwise.set(f.from, { key, pub: f.pub });
-      }
+    // A kid speaks only under their own key: a frame sealed under the shared room key proves nothing about who sent it.
+    if (f.k !== "p" || !f.pub) return;
+    let key: CryptoKey | null;
+    const known = this.pairwise.get(f.from);
+    if (known && known.pub === f.pub) key = known.key;
+    else {
+      key = await deriveKxKey(this.kx.priv, this.kx.pub, f.pub, this.kx.pub);
+      if (key) this.pairwise.set(f.from, { key, pub: f.pub });
     }
     if (!key) return;
     const sealed = await open(key, { to: f.to, from: f.from, k: f.k }, f.ct);
@@ -440,9 +504,12 @@ export class HostSession {
     const now = this.now();
     switch (msg.type) {
       case "hello":
+        if (msg.proof !== undefined && !(await this.holdsRoomKey(f.from, msg.proof))) return;
         return this.dispatch({ type: "knock", slot: f.from, hello: msg, now });
       case "answer":
         return this.dispatch({ type: "answer", slot: f.from, msg, now });
+      case "action":
+        return this.dispatch({ type: "action", slot: f.from, msg, now });
       case "ping":
         return this.dispatch({ type: "ping", slot: f.from, id: msg.id, rttMs: msg.rttMs, now });
       case "react":
@@ -455,7 +522,7 @@ export interface JoinOptions {
   connector: RoomConnector;
   /** Typed code or link code, any case. */
   code: string;
-  /** The key from the link's fragment. Without it the join uses the typed-code key exchange. */
+  /** The key from the link's fragment, which the kid proves to the host in their hello; a wrong key is dropped before the host sees a knock. Admission stays the host's either way. */
   roomKey?: string;
   locale?: Locale;
   /** The name and avatar to knock with, from the preview the kid rerolled. Without them: this tab's saved ones, else new ones. */
@@ -545,6 +612,15 @@ export class PlayerSession {
   ): void {
     this.dispatch({ type: "answer", value, now: this.now() });
   }
+  /** A move in a hosted game, as the game's own action shape, for example `{ kind: "roll" }`. */
+  act(action: Record<string, unknown>): void {
+    this.dispatch({ type: "act", action, now: this.now() });
+  }
+  /** Whether this kid's own key opens a frame, which tests use to show a frame is not meant for another kid. */
+  async canOpen(f: Frame): Promise<boolean> {
+    const key = f.k === "p" ? this.pairKey : this.key;
+    return key !== null && (await open(key, { to: f.to, from: f.from, k: f.k }, f.ct)) !== null;
+  }
   react(kind: "clap" | "thumbsup" | "star" | "heart" | "laugh"): void {
     this.dispatch({ type: "react", kind });
   }
@@ -558,12 +634,10 @@ export class PlayerSession {
   private async connect(): Promise<void> {
     const link = await this.opts.connector.join(this.code);
     this.link = link;
-    if (!this.key) {
-      // Typed-code join: agree on a pairwise key with the host, and receive the room key under it.
-      if (!link.hostPub) throw new ConnectError("no-room");
-      this.kx = await generateKx();
-      this.pairKey = await deriveKxKey(this.kx.priv, this.kx.pub, link.hostPub, link.hostPub);
-    }
+    // Every join, by link or by typed code, agrees a key of this kid's own with the host.
+    if (!link.hostPub) throw new ConnectError("no-room");
+    this.kx = await generateKx();
+    this.pairKey = await deriveKxKey(this.kx.priv, this.kx.pub, link.hostPub, link.hostPub);
     link.listen({
       frame: (f) => void this.enqueue(() => this.onFrame(f)),
       peer: (slot, up) => {
@@ -642,12 +716,22 @@ export class PlayerSession {
 
   private async send(msg: PlayerMsg): Promise<void> {
     const slot = this.link.slot;
-    const pairwise = this.key === null;
-    const key = pairwise ? this.pairKey : this.key;
-    if (!key) return;
-    const k: KeyKind = pairwise ? "p" : "r";
-    const ct = await seal(key, { to: HOST_SLOT, from: slot, k }, this.counter.next(), msg);
-    this.link.send({ to: HOST_SLOT, k, ...(pairwise && this.kx ? { pub: this.kx.pub } : {}), ct });
+    if (!this.pairKey || !this.kx) return;
+    const k: KeyKind = "p";
+    const out =
+      msg.type === "hello" && this.key
+        ? {
+            ...msg,
+            proof: await seal(
+              this.key,
+              { to: HOST_SLOT, from: slot, k: "r" },
+              this.counter.next(),
+              LINK_PROOF,
+            ),
+          }
+        : msg;
+    const ct = await seal(this.pairKey, { to: HOST_SLOT, from: slot, k }, this.counter.next(), out);
+    this.link.send({ to: HOST_SLOT, k, pub: this.kx.pub, ct });
   }
 
   private async onFrame(f: Frame): Promise<void> {

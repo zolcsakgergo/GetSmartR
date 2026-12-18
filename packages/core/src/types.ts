@@ -15,6 +15,8 @@ export type AnswerSpec =
 export type AnswerValue = number | boolean | string | { n: number; d: number } | readonly number[];
 
 export type QuestionBody =
+  /** A card printed on paper, shown as its printed text; the answer is the printed answer. */
+  | { op: "printed"; id: string; text: Record<Locale, string> }
   | { op: "compare"; a: number; b: number }
   | { op: "add"; a: number; b: number }
   | { op: "sub"; a: number; b: number }

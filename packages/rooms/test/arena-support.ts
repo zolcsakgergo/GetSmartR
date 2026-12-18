@@ -1,0 +1,149 @@
+import {
+  type ArchipelagoState,
+  type ConquestState,
+  conquest,
+  type DetectiveState,
+  type FortuneState,
+  nextArchipelago,
+  nextDetectives,
+  nextFortune,
+  type TricksState,
+  tricks,
+} from "@getsmartr/core";
+import type { Frame, HostSession, PlayerSession, RoomConnector } from "../src/index.ts";
+import { correctAny, until } from "./helpers.ts";
+
+/**
+ * Stands in for a kid who knows every answer. The kid's own screen has none, so these bots read the answers from
+ * the host's tables, which only a test can do; everything they send goes through the kid's real session.
+ */
+export function nextAction(
+  game: string,
+  state: unknown,
+  seat: string,
+  right = true,
+): Record<string, unknown> | null {
+  const wrong = (v: unknown) => (typeof v === "number" ? v + 1 : false);
+  switch (game) {
+    case "fortune": {
+      const step = nextFortune(state as FortuneState);
+      if (step.kind === "choose") return { kind: "choose", risk: "medium" };
+      if (step.kind === "question" && "question" in step) {
+        const v = correctAny(step.question.answer);
+        return { kind: "answer", value: right ? v : wrong(v) };
+      }
+      return null;
+    }
+    case "archipelago": {
+      const step = nextArchipelago(state as ArchipelagoState);
+      if (step.kind === "roll") return { kind: "roll" };
+      if (step.kind === "question" && "question" in step) {
+        const v = correctAny(step.question.answer);
+        return { kind: "answer", value: right ? v : wrong(v) };
+      }
+      return null;
+    }
+    case "detectives": {
+      const step = nextDetectives(state as DetectiveState);
+      if (step.kind === "question" && "questions" in step) {
+        const code = step.questions
+          .map((q) => (q.answer.kind === "number" ? q.answer.value : 0))
+          .join("");
+        return { kind: "answer", code: right ? code : "000000" === code ? "111111" : "000000" };
+      }
+      return null;
+    }
+    case "conquest": {
+      const s = state as ConquestState;
+      const legal = conquest.legal(s, seat);
+      const first = legal[0];
+      if (!first) return null;
+      if (first.type === "choose") return { type: "choose", difficulty: "easy" };
+      if (first.type === "answer") {
+        const card = s.players[seat]?.card;
+        if (!card) return null;
+        const v = correctAny(card.answer);
+        return { type: "answer", value: right ? v : wrong(v) };
+      }
+      return legal.find((m) => m.type === "claim") ?? legal.find((m) => m.type !== "pass") ?? first;
+    }
+    case "tricks": {
+      const s = state as TricksState;
+      if (s.turn !== seat) return null;
+      const card = s.players[seat]?.hand[0];
+      if (!card) return null;
+      const v = correctAny(card.answer);
+      return { type: "play", cards: [0], answers: [right ? v : wrong(v)] };
+    }
+  }
+  return null;
+}
+
+/** Drives each kid's real session until every one of them has results. */
+export async function playHosted(
+  host: HostSession,
+  kids: PlayerSession[],
+  game: string,
+  opts: { right?: (kid: PlayerSession) => boolean; ms?: number } = {},
+): Promise<void> {
+  let stop = false;
+  // The relay closes a socket past 20 frames a second, as it should for a real kid; a bot paces itself below that.
+  const last = new Map<PlayerSession, number>();
+  const loop = (async () => {
+    while (!stop) {
+      const hosted = host.current.round?.hosted;
+      for (const kid of kids) {
+        const seat = kid.current.id;
+        const h = kid.current.round?.hosted;
+        if (!seat || !h?.view || !hosted || h.ack < h.seq) continue;
+        const table = hosted.tables.find((t) => t.id === h.tableId);
+        if (!table || table.state === undefined) continue;
+        const action = nextAction(game, table.state, seat, opts.right?.(kid) ?? true);
+        if (action && Date.now() - (last.get(kid) ?? 0) >= 80) {
+          last.set(kid, Date.now());
+          kid.act(action);
+        }
+      }
+      await new Promise((r) => setTimeout(r, 4));
+    }
+  })();
+  try {
+    await until(() => kids.every((k) => k.current.phase === "results"), opts.ms ?? 20_000);
+  } finally {
+    stop = true;
+    await loop;
+  }
+}
+
+export interface Tap {
+  /** What each seat's own socket carried to the host. */
+  sent: Frame[];
+  /** What the relay delivered to each seat. */
+  received: Map<number, Frame[]>;
+}
+
+export function tap(inner: RoomConnector): { connector: RoomConnector; tap: Tap } {
+  const t: Tap = { sent: [], received: new Map() };
+  const wrap = async (p: ReturnType<RoomConnector["join"]>) => {
+    const link = await p;
+    const send = link.send.bind(link);
+    link.send = (f) => {
+      t.sent.push({ ...f, from: link.slot });
+      send(f);
+    };
+    const listen = link.listen.bind(link);
+    link.listen = (l) =>
+      listen({
+        ...l,
+        frame: (f) => {
+          t.received.set(link.slot, [...(t.received.get(link.slot) ?? []), f]);
+          l.frame(f);
+        },
+      });
+    return link;
+  };
+  return {
+    tap: t,
+    connector: { claim: (...a) => wrap(inner.claim(...a)), join: (...a) => wrap(inner.join(...a)) },
+  };
+}

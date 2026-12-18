@@ -61,6 +61,22 @@ describe("approved printed-deck selection", () => {
     expect(state.tokens).toBe(30);
   });
 
+  it("shuffles a used-up printed Archipelago pile again instead of running out", () => {
+    const game = gameRegistry.archipelago;
+    const second = { ...purple, id: "P2" };
+    const fixedDeck = { ordinary: [purple, second], challenge: [challenge], riskCards: [risk] };
+    let state = game.init({ ...base, gameId: "archipelago", fixedDeck });
+    state = { ...state, die: 1, square: 1, draws: { ordinary: 5, challenge: 3 } };
+    expect(game.next(state)).toMatchObject({ card: { id: expect.stringMatching(/^P[12]$/) } });
+    state = { ...state, risks: 4, die: 6, square: 10 };
+    const after = game.act(
+      { ...state, draws: { ordinary: 0, challenge: 0 } },
+      { kind: "answer", value: 43 },
+      0,
+    );
+    expect(after.lastRiskCard?.id).toBe("R1");
+  });
+
   it("uses the selected printed Archipelago question, challenge and risk cards", () => {
     const game = gameRegistry.archipelago;
     const fixedDeck = { ordinary: [purple], challenge: [challenge], riskCards: [risk] };

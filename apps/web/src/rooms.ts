@@ -1,6 +1,7 @@
 import { defaultCatalog } from "@getsmartr/core";
 import { createBrowserMemory } from "@getsmartr/memory";
 import {
+  type Frame,
   HostSession,
   PlayerSession,
   parseJoinFragment,
@@ -85,9 +86,14 @@ export const gsrRooms = {
   playerState: () => (player ? clean({ ...player.current }) : null),
   admitAll: () => host?.admitAll(),
   startRound: (config: RoundConfig, countdownMs?: number) => host?.startRound(config, countdownMs),
+  setStandings: (standings: "scores" | "placement") => host?.setStandings(standings),
   backToLobby: () => host?.backToLobby(),
   endRoom: () => host?.endRoom(),
+  /** A move in a hosted game; the host judges it and sends this kid's own view back. */
+  act: (action: Record<string, unknown>) => player?.act(action),
   leave: () => player?.leave(),
+  /** Whether this kid's own key opens a captured frame; privacy tests use it to show another kid's frame stays shut. */
+  canOpen: (frame: Frame) => player?.canOpen(frame) ?? false,
   react: (kind: "clap" | "thumbsup" | "star" | "heart" | "laugh") => player?.react(kind),
   /** Answers the current question correctly (or not), for test drivers that stand in for a kid. */
   answerCurrent(right = true) {

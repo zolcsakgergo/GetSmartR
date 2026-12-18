@@ -8,5 +8,6 @@
   },
   "dependencies": {
     "@getsmartr/content": "workspace:*"
-  }
+  },
+  "sideEffects": false
 }

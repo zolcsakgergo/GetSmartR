@@ -41,6 +41,11 @@ const FIELD_NAMES = [
   "score",
   "levels",
   "token",
+  "hand",
+  "answer",
+  "action",
+  "tableId",
+  "seed",
 ];
 
 /** Returns a description of everything wrong. An empty list means a clean capture. */
@@ -97,4 +102,10 @@ export async function leftovers(context: BrowserContext, page: Page): Promise<st
     return out;
   });
   return [...found, ...inPage];
+}
+
+/** The hands (as the host holds them) that appear anywhere in a capture, as plain text. */
+export function plainHands(c: Capture, hands: string[]): string[] {
+  const frames = c.sockets.flatMap((s) => s.frames);
+  return hands.filter((h) => frames.some((f) => f.includes(h)));
 }

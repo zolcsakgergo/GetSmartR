@@ -2,12 +2,15 @@ import {
   type AnswerValue,
   type Catalog,
   type GameState,
+  type LegacyGameId,
   minigames,
   type Question,
 } from "@getsmartr/core";
 import { estimateClock, PING_SAMPLES, type PingSample } from "./clock.ts";
+import { isHosted } from "./games/index.ts";
 import { type Levels, learnerFromLevels } from "./levels.ts";
 import {
+  type ActionMsg,
   type AnswerMsg,
   type BoardRow,
   type HostMsg,
@@ -18,6 +21,7 @@ import {
   type Reaction,
   type RoundEndMsg,
   type RoundStartMsg,
+  type TableSeats,
 } from "./protocol.ts";
 
 /** A kid's side of a room, as a pure reducer like the host's. */
@@ -48,6 +52,23 @@ export interface PlayerRound {
   lastRight: boolean | null;
   /** This round's answers in order, kept so a host that reloaded can be caught up. */
   sent: AnswerMsg[];
+  /** Hosted games: this kid's seat and the latest view the host sent. The kid runs no game of their own. */
+  hosted: HostedSeat | null;
+}
+
+export interface HostedSeat {
+  tableId: string;
+  /** The seats at this kid's table. */
+  table: TableSeats | null;
+  /** The newest view the host sent; older ones are ignored. */
+  rev: number;
+  /** The last of this kid's actions the host dealt with, as the newest view reported it. */
+  ack: number;
+  view: Record<string, unknown> | null;
+  /** The number of this kid's last action; each new action is one higher. */
+  seq: number;
+  /** Set when the host repeated the round to a returning kid: the next view is taken whatever its numbers, and drops any move still in flight. */
+  resync?: boolean;
 }
 
 export interface PlayerState {
@@ -80,6 +101,7 @@ export type PlayerEvent =
   | { type: "peer"; slot: number; up: boolean }
   | { type: "tick"; now: number }
   | { type: "answer"; value: AnswerValue; now: number }
+  | { type: "act"; action: Record<string, unknown>; now: number }
   | { type: "react"; kind: Reaction }
   | { type: "leave" };
 
@@ -163,10 +185,13 @@ function pingOut(s: PlayerState, now: number): PlayerStep {
   };
 }
 
+/** The game of a round that each kid runs for themselves; a hosted round has none. */
+const legacyGame = (id: string) => minigames[id as LegacyGameId];
+
 function show(round: PlayerRound, now: number): PlayerRound {
   const game = round.game;
   if (!game) return round;
-  const next = minigames[round.start.gameId].next(game);
+  const next = legacyGame(round.start.gameId).next(game);
   return { ...round, question: next.done ? null : next.question, shownAt: now };
 }
 
@@ -185,10 +210,14 @@ function beginRound(s: PlayerState, ctx: PlayerContext, start: RoundStartMsg): P
     board: [],
     lastRight: null,
     sent: [],
+    hosted: null,
   };
-  if (playing) {
-    round.game = minigames[start.gameId].init({
-      gameId: start.gameId,
+  if (playing && isHosted(start.gameId)) {
+    const table = start.tables?.find((t) => t.seats.includes(s.id as string)) ?? null;
+    round.hosted = { tableId: table?.id ?? "", table, rev: -1, ack: 0, view: null, seq: 0 };
+  } else if (playing && start.seed !== undefined) {
+    round.game = legacyGame(start.gameId).init({
+      gameId: start.gameId as LegacyGameId,
       catalog: ctx.catalog,
       seed: start.seed,
       playerId: s.id as string,
@@ -238,11 +267,27 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
       const started = show({ ...r, started: true }, e.now);
       return same({ ...s, round: started });
     }
+    case "act": {
+      const r = s.round;
+      const h = r?.hosted;
+      if (s.phase !== "playing" || !r?.started || !h || !h.table) return same(s);
+      const msg: ActionMsg = {
+        type: "action",
+        roundId: r.start.roundId,
+        tableId: h.tableId,
+        seq: h.seq + 1,
+        action: e.action,
+      };
+      return {
+        state: { ...s, round: { ...r, hosted: { ...h, seq: msg.seq } } },
+        effects: [{ type: "send", msg }],
+      };
+    }
     case "answer": {
       const r = s.round;
       if (s.phase !== "playing" || !r?.started || !r.game || !r.question || e.now < r.pausedUntil)
         return same(s);
-      const game = minigames[r.start.gameId];
+      const game = legacyGame(r.start.gameId);
       const elapsed = Math.max(MIN_ELAPSED_MS, Math.round(e.now - r.shownAt));
       const out = game.answer(r.game, r.question, e.value, elapsed);
       if (!out.outcome) return same(s);
@@ -331,7 +376,29 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
     }
     case "roundStart":
       if (s.phase === "knocking" || s.phase === "waiting" || s.id === null) return same(s);
+      // The host repeats a hosted round's description to a kid who comes back; the seat and view they hold stay.
+      if (s.round?.start.roundId === msg.roundId && s.round.hosted)
+        return same({
+          ...s,
+          phase: "playing",
+          round: { ...s.round, hosted: { ...s.round.hosted, resync: true } },
+        });
       return beginRound(s, ctx, msg);
+    case "view": {
+      const r = s.round;
+      const h = r?.hosted;
+      if (!r || !h || msg.roundId !== r.start.roundId || msg.tableId !== h.tableId) return same(s);
+      if (!h.resync && (msg.rev < h.rev || (msg.rev === h.rev && msg.ack <= h.ack))) return same(s);
+      const { resync: _done, ...held } = h;
+      const seat: HostedSeat = {
+        ...held,
+        rev: msg.rev,
+        ack: msg.ack,
+        view: msg.view,
+        seq: h.resync ? msg.ack : Math.max(h.seq, msg.ack),
+      };
+      return same({ ...s, round: { ...r, hosted: seat } });
+    }
     case "board": {
       const r = s.round;
       if (!r || r.start.roundId !== msg.roundId) return same(s);

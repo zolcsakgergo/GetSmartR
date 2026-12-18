@@ -1,4 +1,4 @@
-import { checkAnswer } from "./answers.ts";
+import { checkAnswer, withoutHiddenOperand } from "./answers.ts";
 import { defaultCatalog } from "./catalog.ts";
 import { generateQuestion } from "./generators.ts";
 import { rngFromString } from "./prng.ts";
@@ -27,8 +27,20 @@ export interface TricksConfig {
   seed: string;
   levels: Readonly<Record<string, TricksLevel>>;
   settings?: { deckSize?: 27 | 36; powers?: boolean };
+  /** Printed cards to deal instead of generated ones, per seat; kids at one table may hold different packs. */
+  printed?: Readonly<Record<string, readonly Question[]>>;
+  /** Same questions for every seat: the generated cards no longer depend on whose deck they are. */
+  shared?: boolean;
 }
-type Player = { hand: Question[]; deck: Question[]; powers: TricksPower[]; score: number };
+type Player = {
+  hand: Question[];
+  deck: Question[];
+  powers: TricksPower[];
+  score: number;
+  /** Plays marked right and wrong, for the results; a pass is neither. */
+  right?: number;
+  wrong?: number;
+};
 type Play = { seat: string; cards: Question[]; right: boolean; value: number };
 export interface TricksState {
   config: TricksConfig;
@@ -40,12 +52,15 @@ export interface TricksState {
   lastTrick: { winner: string | null; cards: number } | null;
   finished: boolean;
 }
-export type TricksAction = {
-  type: "play";
-  cards: number[];
-  answers: AnswerValue[];
-  power?: TricksPower;
-};
+export type TricksAction =
+  | {
+      type: "play";
+      cards: number[];
+      answers: AnswerValue[];
+      power?: TricksPower;
+    }
+  /** Sits the trick out: no card leaves the hand and none counts toward the winner's haul. */
+  | { type: "pass" };
 export type TricksLegal = { type: "play"; cardCount: number; powers: readonly TricksPower[] };
 type VisibleQuestion = Omit<Question, "answer" | "index">;
 export interface TricksPublicView {
@@ -132,13 +147,19 @@ export const tricks: TableGame<
     const players = Object.fromEntries(
       seats.map((seat) => {
         const level = levelNumber[config.levels[seat]!]!;
-        const deck = rngFromString(`${seed}|${seat}|deck`).shuffle(
-          TRICKS_ANSWERS.slice(0, size).map((target, index) =>
-            generateQuestion(defaultCatalog, `${seed}|${seat}`, "expr.target", level, index, {
-              target,
-            }),
-          ),
-        );
+        const pool: Question[] = config.printed?.[seat]
+          ? config.printed[seat].slice(0, size).map((q, index) => ({ ...q, index }))
+          : TRICKS_ANSWERS.slice(0, size).map((target, index) =>
+              generateQuestion(
+                defaultCatalog,
+                config.shared ? seed : `${seed}|${seat}`,
+                "expr.target",
+                level,
+                index,
+                { target },
+              ),
+            );
+        const deck = rngFromString(`${seed}|${seat}|deck`).shuffle(pool);
         const powers =
           config.settings?.powers === false
             ? []
@@ -175,37 +196,50 @@ export const tricks: TableGame<
     ];
   },
   act(state, seat, action) {
-    if (state.finished || state.turn !== seat || action.type !== "play") return state;
+    if (state.finished || state.turn !== seat) return state;
     const player = state.players[seat];
     if (!player) return state;
-    const power = action.power ?? null;
-    if (power && (seat !== state.leader || !player.powers.includes(power))) return state;
-    const count = power === "doubleTrouble" ? 2 : 1;
-    if (
-      action.cards.length !== count ||
-      action.answers.length !== count ||
-      new Set(action.cards).size !== count ||
-      action.cards.some((i) => !Number.isInteger(i) || i < 0 || i >= player.hand.length)
-    )
-      return state;
-    const cards = action.cards.map((i) => player.hand[i]!);
-    const right = cards.every((card, i) => checkAnswer(card.answer, action.answers[i]!));
-    let value = cards.reduce(
-      (sum, card) => sum + (card.answer.kind === "number" ? card.answer.value : 0),
-      0,
-    );
-    if (power === "doublePower") value *= 2;
-    if (power === "bonus25") value += 25;
-    const players = {
-      ...state.players,
-      [seat]: {
-        ...player,
-        hand: player.hand.filter((_, i) => !action.cards.includes(i)),
-        powers: power ? player.powers.filter((p) => p !== power) : player.powers,
-      },
-    };
-    const plays = [...state.plays, { seat, cards, right, value }];
-    const activePower = power ?? state.power;
+    let players = state.players;
+    let plays: Play[];
+    let activePower = state.power;
+    if (action.type === "pass") {
+      // A pass spends the seat's turn and its top card, which is scored for nobody, so a table whose only cards are
+      // an absent seat's still runs out.
+      if (player.hand.length === 0) return state;
+      players = { ...state.players, [seat]: { ...player, hand: player.hand.slice(1) } };
+      plays = [...state.plays, { seat, cards: [], right: false, value: 0 }];
+    } else if (action.type === "play") {
+      const power = action.power ?? null;
+      if (power && (seat !== state.leader || !player.powers.includes(power))) return state;
+      const count = power === "doubleTrouble" ? 2 : 1;
+      if (
+        action.cards.length !== count ||
+        action.answers.length !== count ||
+        new Set(action.cards).size !== count ||
+        action.cards.some((i) => !Number.isInteger(i) || i < 0 || i >= player.hand.length)
+      )
+        return state;
+      const cards = action.cards.map((i) => player.hand[i]!);
+      const right = cards.every((card, i) => checkAnswer(card.answer, action.answers[i]!));
+      let value = cards.reduce(
+        (sum, card) => sum + (card.answer.kind === "number" ? card.answer.value : 0),
+        0,
+      );
+      if (power === "doublePower") value *= 2;
+      if (power === "bonus25") value += 25;
+      players = {
+        ...state.players,
+        [seat]: {
+          ...player,
+          hand: player.hand.filter((_, i) => !action.cards.includes(i)),
+          powers: power ? player.powers.filter((p) => p !== power) : player.powers,
+          right: (player.right ?? 0) + (right ? 1 : 0),
+          wrong: (player.wrong ?? 0) + (right ? 0 : 1),
+        },
+      };
+      plays = [...state.plays, { seat, cards, right, value }];
+      activePower = power ?? state.power;
+    } else return state;
     const turn = nextSeat(
       state,
       seat,
@@ -213,6 +247,7 @@ export const tricks: TableGame<
       plays.map((p) => p.seat),
     );
     if (turn) return { ...state, players, plays, turn, power: activePower };
+    players = { ...players };
     const winningSeat = winner(plays, activePower);
     const cardCount = plays.reduce((sum, p) => sum + p.cards.length, 0);
     if (winningSeat)
@@ -262,7 +297,7 @@ export const tricks: TableGame<
     return {
       ...tricks.publicView(state),
       hand: p.hand.map(({ answer: _answer, index: _index, ...question }) =>
-        structuredClone(question),
+        structuredClone(withoutHiddenOperand(question)),
       ),
       powers: [...p.powers],
     };

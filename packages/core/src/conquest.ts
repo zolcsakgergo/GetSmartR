@@ -1,4 +1,4 @@
-import { checkAnswer } from "./answers.ts";
+import { checkAnswer, withoutHiddenOperand } from "./answers.ts";
 import { rngFromString } from "./prng.ts";
 import type { TableGame } from "./tablegame.ts";
 import type { AnswerValue, Question } from "./types.ts";
@@ -26,7 +26,11 @@ type Player = {
   card: Question | null;
   answered: boolean;
   right: boolean;
+  /** Gave up the round before drawing a card, so it has neither a question nor a mark. */
+  skipped?: boolean;
   correct: number;
+  /** Answers handed in and marked wrong; a pass is neither right nor wrong. */
+  wrong?: number;
   used: Record<Difficulty, number[]>;
 };
 export interface ConquestState {
@@ -54,6 +58,8 @@ export interface ConquestPublicView {
   tiles: readonly Tile[];
   scores: Record<string, number>;
   correct: Record<string, number>;
+  /** Wrong answers, with the marks of a round still being answered withheld just like `correct`. */
+  wrong: Record<string, number>;
   current: string | null;
 }
 export interface ConquestView extends ConquestPublicView {
@@ -261,10 +267,26 @@ function advance(state: ConquestState): ConquestState {
     players: Object.fromEntries(
       Object.entries(state.players).map(([id, p]) => [
         id,
-        { ...p, difficulty: null, card: null, answered: false, right: false },
+        { ...p, difficulty: null, card: null, answered: false, right: false, skipped: false },
       ]),
     ),
   };
+}
+function resolveAnswers(state: ConquestState, players: ConquestState["players"]): ConquestState {
+  if (!state.config.seats.every((s) => players[s]?.answered)) return { ...state, players };
+  const order = state.config.seats
+    .map((_, i) => state.config.seats[(i + state.round - 1) % state.config.seats.length]!)
+    .filter((s) => players[s]?.right);
+  const tiles = state.tiles.map((t) =>
+    t.siege && t.siegeRound < state.round && !players[t.siege]?.right ? { ...t, siege: null } : t,
+  );
+  const next = { ...state, players, tiles, order, turn: 0, phase: "move" as const };
+  return order.length ? next : advance(next);
+}
+function enterAnswers(state: ConquestState, players: ConquestState["players"]): ConquestState {
+  if (!state.config.seats.every((s) => players[s]?.difficulty || players[s]?.skipped))
+    return { ...state, players, phase: "choose" };
+  return resolveAnswers({ ...state, phase: "answer" }, players);
 }
 export const conquest: TableGame<
   ConquestConfig,
@@ -314,6 +336,7 @@ export const conquest: TableGame<
           answered: false,
           right: false,
           correct: 0,
+          wrong: 0,
           used: { easy: [], medium: [], hard: [] },
         },
       ]),
@@ -324,7 +347,7 @@ export const conquest: TableGame<
     if (!state.config.seats.includes(seat)) return [];
     const p = state.players[seat];
     if (!p) return [];
-    if (state.phase === "choose" && !p.difficulty)
+    if (state.phase === "choose" && !p.difficulty && !p.answered)
       return difficulties.map((difficulty) => ({ type: "choose" as const, difficulty }));
     if (state.phase === "answer" && !p.answered && p.card) return [{ type: "answer" }];
     return moves(state, seat);
@@ -337,6 +360,7 @@ export const conquest: TableGame<
       state.phase === "choose" &&
       action.type === "choose" &&
       !p.difficulty &&
+      !p.answered &&
       difficulties.includes(action.difficulty)
     ) {
       const available = state.config.packs[seat]![action.difficulty].map((_, i) => i).filter(
@@ -352,29 +376,37 @@ export const conquest: TableGame<
         used: { ...p.used, [action.difficulty]: [...p.used[action.difficulty], index] },
       };
       const players = { ...state.players, [seat]: player };
-      return {
-        ...state,
-        players,
-        phase: state.config.seats.every((s) => players[s]?.difficulty) ? "answer" : "choose",
+      return enterAnswers(state, players);
+    }
+    // A pass before the move phase gives the round up: no card is drawn and no mark is made, which is what a
+    // seat that ran out of time gets, unlike a guess that would count as a mistake.
+    if (state.phase === "choose" && action.type === "pass" && !p.difficulty && !p.answered) {
+      const players = {
+        ...state.players,
+        [seat]: { ...p, answered: true, right: false, skipped: true },
       };
+      return enterAnswers(state, players);
+    }
+    if (state.phase === "answer" && action.type === "pass" && p.card && !p.answered) {
+      const players = {
+        ...state.players,
+        [seat]: { ...p, answered: true, right: false, skipped: true },
+      };
+      return resolveAnswers(state, players);
     }
     if (state.phase === "answer" && action.type === "answer" && p.card && !p.answered) {
       const right = checkAnswer(p.card.answer, action.value);
       const players = {
         ...state.players,
-        [seat]: { ...p, answered: true, right, correct: p.correct + (right ? 1 : 0) },
+        [seat]: {
+          ...p,
+          answered: true,
+          right,
+          correct: p.correct + (right ? 1 : 0),
+          wrong: (p.wrong ?? 0) + (right ? 0 : 1),
+        },
       };
-      if (!state.config.seats.every((s) => players[s]?.answered)) return { ...state, players };
-      const order = state.config.seats
-        .map((_, i) => state.config.seats[(i + state.round - 1) % state.config.seats.length]!)
-        .filter((s) => players[s]?.right);
-      const tiles = state.tiles.map((t) =>
-        t.siege && t.siegeRound < state.round && !players[t.siege]?.right
-          ? { ...t, siege: null }
-          : t,
-      );
-      const next = { ...state, players, tiles, order, turn: 0, phase: "move" as const };
-      return order.length ? next : advance(next);
+      return resolveAnswers(state, players);
     }
     if (
       !moves(state, seat).some((m) => {
@@ -427,6 +459,14 @@ export const conquest: TableGame<
           ];
         }),
       ),
+      wrong: Object.fromEntries(
+        state.config.seats.map((s) => {
+          const player = state.players[s]!;
+          const pending =
+            state.phase === "answer" && player.answered && !player.skipped && !player.right;
+          return [s, (player.wrong ?? 0) - (pending ? 1 : 0)];
+        }),
+      ),
       current: state.phase === "move" ? (state.order[state.turn] ?? null) : null,
     };
   },
@@ -434,13 +474,12 @@ export const conquest: TableGame<
     if (!state.config.seats.includes(seat)) throw new RangeError("Unknown seat");
     const p = state.players[seat];
     if (!p) throw new RangeError("Unknown seat");
-    const { answer: _answer, ...question } = p.card ?? { answer: null };
     return {
       ...conquest.publicView(state),
       question:
         state.phase === "answer" && p.card && !p.answered
           ? (structuredClone({
-              ...question,
+              ...withoutHiddenOperand((({ answer: _answer, ...q }) => q)(p.card)),
               ...(p.card.answer.kind === "choice" ? { choices: p.card.answer.options } : {}),
             }) as ConquestView["question"])
           : null,

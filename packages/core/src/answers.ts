@@ -127,6 +127,7 @@ export function toChoiceQuestion(question: Question, rng: Rng): Question {
     case "expr":
     case "equation":
     case "measure":
+    case "printed":
       candidates.push(-correct);
       break;
     case "compare":
@@ -146,3 +147,14 @@ export function toChoiceQuestion(question: Question, rng: Rng): Question {
 }
 
 const hasCarryError = (a: number, b: number): boolean => (a % 10) + (b % 10) >= 10;
+
+/**
+ * A question with the number the asker must find taken out: a missing-number question carries both operands, and the
+ * one in the hole is the answer. Everything else a kid is shown stays.
+ */
+export function withoutHiddenOperand<T extends { op: string }>(q: T): T {
+  const m = q as unknown as { op: string; hole?: "left" | "right" };
+  if (m.op !== "missing" || !m.hole) return q;
+  const { [m.hole]: _hidden, ...rest } = m as Record<string, unknown>;
+  return rest as unknown as T;
+}

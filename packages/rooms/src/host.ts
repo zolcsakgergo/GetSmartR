@@ -12,6 +12,26 @@ import {
   rankScores,
   roundAwards,
 } from "@getsmartr/core";
+import { type GameDriver, type HostedGameId, isHosted, type SeatResult } from "./games/index.ts";
+import {
+  buildHosted,
+  driverOf,
+  type HostedRun,
+  hostedAction,
+  hostedHostAction,
+  hostedTimers,
+  initTable,
+  noteAway,
+  noteBack,
+  openTables,
+  placementPoints,
+  rankHosted,
+  seatRound,
+  type TableRun,
+  tableOf,
+  validSettings,
+  viewEffects,
+} from "./hosted.ts";
 import { BOARD_INTERVAL_MS, boardDue, buildBoard } from "./leaderboard.ts";
 import {
   type Levels,
@@ -22,6 +42,7 @@ import {
 } from "./levels.ts";
 import { isAvatar, isGeneratedName, uniqueName } from "./names.ts";
 import {
+  type ActionMsg,
   type AnswerMsg,
   type BoardRow,
   type HelloMsg,
@@ -33,6 +54,8 @@ import {
   parseHostMsg,
   type Reaction,
   type ResultRow,
+  type RoundSettings,
+  type STANDINGS,
 } from "./protocol.ts";
 
 /**
@@ -40,6 +63,9 @@ import {
  * events in (with the time they happened), new state and a list of effects out. The session code around it
  * seals and sends the effects and owns the clock.
  */
+
+/** The games each kid runs in their own browser; the host replays their answers to agree. */
+const legacyGame = (id: string): Minigame => minigames[id as LegacyGameId];
 
 export const COUNTDOWN_MS = 3000;
 /** After a round's nominal end, late answers are still welcome for this long. */
@@ -50,7 +76,7 @@ export const START_SLACK_MS = 500;
 export const MAX_RTT_CREDIT_MS = 2000;
 
 export interface RoundConfig {
-  gameId: LegacyGameId;
+  gameId: LegacyGameId | HostedGameId;
   skills: string[];
   mode: RoomMode;
   durationMs: number;
@@ -58,6 +84,8 @@ export interface RoundConfig {
   levels?: Levels;
   target?: number;
   lives?: number;
+  /** Hosted games: seating, turn timer and game options. */
+  settings?: RoundSettings;
 }
 
 export interface HostPlayer {
@@ -97,6 +125,8 @@ export interface RoundRun {
   finishedAt: Record<string, number>;
   dirty: boolean;
   lastBoardAt: number | null;
+  /** Hosted games: the tables and their clocks. Null for the games each kid runs in their own browser. */
+  hosted: HostedRun | null;
 }
 
 export interface LoggedAnswer {
@@ -117,8 +147,12 @@ export interface HostState {
   nextPlayer: number;
   nextRound: number;
   players: Record<string, HostPlayer>;
+  /** `scores` adds each round's own score to a kid's total; `placement` adds points for the place they came in. */
+  standings: (typeof STANDINGS)[number];
   round: RoundRun | null;
   lastResults: Extract<HostMsg, { type: "roundEnd" }> | null;
+  /** The game those results are of, which the results message does not name; absent in a room saved before it was kept. */
+  lastGameId?: string | null;
 }
 
 export type HostEvent =
@@ -130,6 +164,9 @@ export type HostEvent =
   | { type: "setAutoAdmit"; on: boolean }
   | { type: "start"; config: RoundConfig; seed: string; now: number; countdownMs?: number }
   | { type: "answer"; slot: number; msg: AnswerMsg; now: number }
+  | { type: "action"; slot: number; msg: ActionMsg; now: number }
+  | { type: "hostAction"; id: string; now: number }
+  | { type: "setStandings"; standings: (typeof STANDINGS)[number] }
   | { type: "react"; slot: number; kind: Reaction; now: number }
   | { type: "ping"; slot: number; id: number; rttMs: number | undefined; now: number }
   | { type: "peer"; slot: number; up: boolean; now: number }
@@ -145,6 +182,10 @@ export type HostEffect =
 
 export interface HostContext {
   catalog: Catalog;
+  /** Hosted games already loaded; a round of one cannot start before its game is here. */
+  games?: Partial<Record<HostedGameId, GameDriver>>;
+  /** Printed decks for rounds the host set to printed play. */
+  decks?: Partial<Record<HostedGameId, unknown>>;
 }
 
 export interface Step {
@@ -161,6 +202,7 @@ export function newHostState(code: string): HostState {
     nextPlayer: 1,
     nextRound: 1,
     players: {},
+    standings: "scores",
     round: null,
     lastResults: null,
   };
@@ -205,6 +247,48 @@ function welcome(s: HostState, p: HostPlayer, now: number): HostEffect {
   };
 }
 
+function roundStartFor(s: HostState, round: RoundRun, id: string): HostMsg {
+  const hosted = round.hosted as HostedRun;
+  const own = s.players[id]?.levels;
+  return {
+    type: "roundStart",
+    roundId: round.roundId,
+    gameId: round.config.gameId,
+    skills: round.config.skills,
+    mode: round.config.mode,
+    startAt: round.startAt,
+    durationMs: round.config.durationMs,
+    levels: round.levels,
+    playerLevels: own ? { [id]: own } : {},
+    tables: hosted.tables.map((t) => ({ id: t.id, seats: t.seats })),
+    ...(round.config.settings ? { settings: round.config.settings } : {}),
+  };
+}
+
+/** A kid back in a hosted round gets the round's description and their table's current view again. */
+function rejoin(s: HostState, ctx: HostContext, p: HostPlayer, now: number): Step {
+  const round = s.round;
+  if (!round?.hosted || p.slot === null || !round.participants.includes(p.id))
+    return { state: s, effects: [] };
+  // A hold that ran out while the kid was away is settled before they return, not renewed by it.
+  const late = s.phase === "round" ? hostedTimers(ctx, s, round, now) : null;
+  const settled = late?.state.round ?? round;
+  const back = noteBack(ctx, settled, p.id, now);
+  const state = { ...(late?.state ?? s), round: back };
+  const table = tableOf(back, p.id);
+  const effects: HostEffect[] = [
+    ...(late?.effects ?? []),
+    { type: "send", to: p.slot, msg: roundStartFor(state, back, p.id) },
+  ];
+  if (table && s.phase === "round") {
+    effects.push(...viewEffects(ctx, state, back, table, p.id));
+    // Boards go out only after a move changes them, so an idle table may send none; the returning kid is sent one
+    // directly rather than waiting for another move to show their score and rank.
+    effects.push({ type: "send", to: p.slot, msg: hostedBoard(state, ctx, back) });
+  }
+  return { state, effects };
+}
+
 function admit(s: HostState, id: string, now: number): Step {
   const p = s.players[id];
   if (!p || p.admitted) return same(s);
@@ -247,7 +331,9 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
     const effects: HostEffect[] = back.admitted
       ? [welcome(next, back, now), { type: "send", to: "all", msg: currentLobby(next) }]
       : [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }];
-    return { state: next, effects };
+    if (!back.admitted) return { state: next, effects };
+    const resumed = rejoin(next, ctx, back, now);
+    return { state: resumed.state, effects: [...effects, ...resumed.effects] };
   }
   if (!isGeneratedName(hello.nickname)) return deny("name");
   if (s.locked) return deny("locked");
@@ -284,8 +370,8 @@ function initGame(
   p: HostPlayer,
   levels: Levels,
 ): GameState {
-  return minigames[config.gameId].init({
-    gameId: config.gameId,
+  return legacyGame(config.gameId).init({
+    gameId: config.gameId as LegacyGameId,
     catalog: ctx.catalog,
     seed,
     playerId: p.id,
@@ -299,6 +385,84 @@ function initGame(
   });
 }
 
+function startHosted(
+  s: HostState,
+  ctx: HostContext,
+  config: RoundConfig,
+  seed: string,
+  now: number,
+  countdownMs: number,
+  participants: HostPlayer[],
+): Step {
+  if (!config.skills.every((id) => ctx.catalog.byId.has(id)))
+    throw new RangeError("Unknown round skill");
+  const settings = validSettings(config.settings);
+  if (!settings) throw new RangeError("Invalid round settings");
+  const driver = driverOf(ctx, config.gameId);
+  if (
+    settings.source !== undefined &&
+    settings.source !== "generated" &&
+    settings.source !== "printed"
+  )
+    throw new RangeError("Unknown question source");
+  if (settings.source === "printed") {
+    if (driver.packs && !driver.packs.includes(String(settings.pack)))
+      throw new RangeError("Unknown printed pack");
+    if (!ctx.decks?.[config.gameId as HostedGameId])
+      throw new RangeError("The printed deck is not loaded");
+  }
+  if (
+    settings.mission !== undefined &&
+    (typeof settings.mission !== "number" ||
+      !Number.isInteger(settings.mission) ||
+      settings.mission < 1 ||
+      settings.mission > 10)
+  )
+    throw new RangeError("Unknown mission");
+  const levels: Levels = {
+    ...medianLevels(
+      ctx.catalog,
+      config.skills,
+      participants.map((p) => p.levels),
+    ),
+    ...sanitizeLevels(ctx.catalog, config.levels ?? {}),
+  };
+  // A table game needs at least two kids; with fewer the host does not start rather than seat a kid alone.
+  const seating = seatRound(ctx.catalog, config, seed, participants, levels, driver);
+  if (!seating) return same(s);
+  const run = { ...config, settings };
+  const hosted = buildHosted(ctx, run, seed, levels, s.players, driver, seating);
+  const startAt = now + countdownMs;
+  const roundId = s.nextRound;
+  const round: RoundRun = {
+    roundId,
+    config: run,
+    levels,
+    seed,
+    startAt,
+    endsAt: startAt + config.durationMs + END_GRACE_MS,
+    participants: participants.map((p) => p.id),
+    games: {},
+    log: {},
+    lastAnswerAt: {},
+    finishedAt: {},
+    dirty: true,
+    lastBoardAt: null,
+    hosted,
+  };
+  const draft = { ...s, round };
+  const message = parseHostMsg({
+    ...roundStartFor(draft, round, participants[0]?.id as string),
+    playerLevels: Object.fromEntries(participants.map((p) => [p.id, p.levels])),
+  });
+  if (!message || message.type !== "roundStart")
+    throw new RangeError("Invalid round configuration");
+  return {
+    state: { ...s, phase: "countdown", nextRound: roundId + 1, round, lastResults: null },
+    effects: [{ type: "send", to: "all", msg: message }, { type: "persist" }],
+  };
+}
+
 function start(
   s: HostState,
   ctx: HostContext,
@@ -310,6 +474,8 @@ function start(
   if (s.phase !== "lobby" && s.phase !== "results") return same(s);
   const participants = admittedPlayers(s).filter((p) => p.slot !== null);
   if (participants.length === 0) return same(s);
+  if (isHosted(config.gameId))
+    return startHosted(s, ctx, config, seed, now, countdownMs, participants);
   if (!config.skills.every((id) => ctx.catalog.byId.has(id)))
     throw new RangeError("Unknown round skill");
   const levels: Levels = {
@@ -354,6 +520,7 @@ function start(
     finishedAt: {},
     dirty: true,
     lastBoardAt: null,
+    hosted: null,
   };
   return {
     state: { ...s, phase: "countdown", nextRound: roundId + 1, round, lastResults: null },
@@ -399,7 +566,7 @@ function applyAnswer(
   arrivedAt: number,
   replay = false,
 ): RoundRun | null {
-  const game = minigames[round.config.gameId];
+  const game = legacyGame(round.config.gameId);
   const state = round.games[playerId];
   if (!state || state.index !== a.index) return null;
   const step = game.next(state);
@@ -432,12 +599,53 @@ function applyAnswer(
   };
 }
 
+function hostedStandings(ctx: HostContext, s: HostState, round: RoundRun) {
+  const driver = driverOf(ctx, round.config.gameId);
+  const hosted = round.hosted as HostedRun;
+  const items = hosted.tables.flatMap((t) =>
+    t.seats
+      .filter((id) => s.players[id] && round.participants.includes(id))
+      .map((id) => {
+        const r = driver.result(t.state, id, { finishMs: t.finishMs ?? null });
+        return { id, score: r.score, tiebreak: r.tiebreak, unit: r.unit, tableId: t.id, result: r };
+      }),
+  );
+  const byId = new Map(items.map((i) => [i.id, i.result]));
+  return rankHosted(items).map((r) => ({ ...r, result: byId.get(r.id) as SeatResult }));
+}
+
+function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {
+  const rows = hostedStandings(ctx, s, round).map((r) => {
+    const p = s.players[r.id] as HostPlayer;
+    return {
+      id: r.id,
+      nickname: p.nickname,
+      avatar: p.avatar,
+      rank: r.rank,
+      score: r.score,
+      streak: 0,
+      unit: r.unit,
+      tiebreak: r.tiebreak,
+    };
+  });
+  rows.sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
+  return { type: "board", roundId: round.roundId, rows };
+}
+
 function boardMsg(s: HostState, round: RoundRun): HostMsg {
   const rows = buildBoard(
     round.participants.map((id) => {
       const p = s.players[id] as HostPlayer;
       const g = round.games[id] as GameState;
-      return { id, nickname: p.nickname, avatar: p.avatar, score: g.score, streak: g.streak };
+      return {
+        id,
+        nickname: p.nickname,
+        avatar: p.avatar,
+        score: g.score,
+        streak: g.streak,
+        unit: "points" as const,
+        tiebreak: null,
+      };
     }),
   );
   // The live board and the results are one leaderboard, so a Race shows its finishers in finishing order too.
@@ -454,16 +662,23 @@ function boardMsg(s: HostState, round: RoundRun): HostMsg {
 }
 
 /** What the next board message would carry: the host's own big screen reads the same ranks the kids do. */
-export function currentBoard(s: HostState): BoardRow[] {
-  const msg = s.round ? boardMsg(s, s.round) : null;
+export function currentBoard(s: HostState, ctx: HostContext): BoardRow[] {
+  const round = s.round;
+  if (round?.hosted) {
+    // A table round keeps its scores in the tables, which a resumed host rebuilds before this is read.
+    const msg = hostedBoard(s, ctx, round);
+    return msg.type === "board" ? msg.rows : [];
+  }
+  const msg = round ? boardMsg(s, round) : null;
   return msg?.type === "board" ? msg.rows : [];
 }
 
 /** The awards a round would hand out if it ended now, from the same figures the final results use. */
 export function currentAwards(s: HostState): Extract<HostMsg, { type: "roundEnd" }>["awards"] {
   const round = s.round;
-  const stats: PlayerRoundStats[] = (round?.participants ?? []).map((id) => {
-    const r = minigames[(round as RoundRun).config.gameId].result(
+  // A table round has no per-kid award figures at any point: its awards are null in the results too.
+  const stats: PlayerRoundStats[] = (round?.hosted ? [] : (round?.participants ?? [])).map((id) => {
+    const r = minigames[(round as RoundRun).config.gameId as LegacyGameId].result(
       (round as RoundRun).games[id] as GameState,
     );
     return {
@@ -494,7 +709,7 @@ function rankResults(
 }
 
 function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
-  const game = minigames[round.config.gameId];
+  const game = legacyGame(round.config.gameId);
   const results = round.participants.map((id) => ({
     id,
     result: game.result(round.games[id] as GameState),
@@ -522,6 +737,15 @@ function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
   }
   const ranked = rankResults(round, results);
   const rankOf = new Map(ranked.map((r) => [r.id, r.rank]));
+  if (s.standings === "placement")
+    for (const r of results) {
+      const p = players[r.id] as HostPlayer;
+      players[r.id] = {
+        ...p,
+        total:
+          p.total - r.result.score + placementPoints(rankOf.get(r.id) as number, results.length),
+      };
+    }
   const rows: ResultRow[] = results
     .map((r) => ({
       id: r.id,
@@ -535,6 +759,9 @@ function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
       bestStreak: r.result.bestStreak,
       fastestRightMs: r.result.fastestRightMs,
       levels: levelsById[r.id] as Levels,
+      unit: "points" as const,
+      tiebreak: null,
+      placement: placementPoints(rankOf.get(r.id) as number, results.length),
     }))
     .sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
   const msg = {
@@ -544,7 +771,97 @@ function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
     awards: roundAwards(stats),
   };
   return {
-    state: { ...s, phase: "results", players, round: null, lastResults: msg },
+    state: {
+      ...s,
+      phase: "results",
+      players,
+      round: null,
+      lastResults: msg,
+      lastGameId: round.config.gameId,
+    },
+    effects: [{ type: "send", to: "all", msg }, { type: "persist" }],
+  };
+}
+
+function tickHosted(s: HostState, ctx: HostContext, round: RoundRun, now: number): Step {
+  const passed = hostedTimers(ctx, s, round, now);
+  const state = passed?.state ?? s;
+  const live = state.round as RoundRun;
+  const effects = passed?.effects ?? [];
+  const hosted = live.hosted as HostedRun;
+  if (hosted.tables.every((t) => t.done) || now >= live.endsAt) {
+    const done = finishHosted(state, ctx, live);
+    return { state: done.state, effects: [...effects, ...done.effects] };
+  }
+  if (boardDue(live.lastBoardAt, now, live.dirty)) {
+    const next = { ...live, dirty: false, lastBoardAt: now };
+    return {
+      state: { ...state, round: next },
+      effects: [
+        ...effects,
+        { type: "send", to: "all", msg: hostedBoard(state, ctx, live) },
+        { type: "persist" },
+      ],
+    };
+  }
+  return { state, effects };
+}
+
+function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
+  const standings = hostedStandings(ctx, s, round);
+  const players = { ...s.players };
+  const rows: ResultRow[] = [];
+  for (const r of standings) {
+    const p = s.players[r.id] as HostPlayer;
+    const placement = placementPoints(r.rank, standings.length);
+    const driver = driverOf(ctx, round.config.gameId);
+    const levels = r.result.learner
+      ? levelsFromLearner(
+          ctx.catalog,
+          r.result.learner,
+          driver.rated ? [...driver.rated] : round.config.skills,
+          p.levels,
+        )
+      : p.levels;
+    const total = p.total + (s.standings === "placement" ? placement : r.score);
+    // previousScore stays: a hosted score is in the game's own unit, which a points-based improvement award cannot compare.
+    players[r.id] = { ...p, levels, total };
+    rows.push({
+      id: r.id,
+      nickname: p.nickname,
+      avatar: p.avatar,
+      rank: r.rank,
+      score: r.score,
+      total,
+      right: r.result.right,
+      wrong: r.result.wrong,
+      bestStreak: 0,
+      fastestRightMs: null,
+      levels,
+      unit: r.unit,
+      tiebreak: r.tiebreak,
+      tableId: r.tableId,
+      tableRank: r.tableRank,
+      placement,
+    });
+  }
+  rows.sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
+  const msg = {
+    type: "roundEnd" as const,
+    roundId: round.roundId,
+    results: rows,
+    awards: { bestStreak: null, fastestRight: null, mostImproved: null },
+    seed: round.seed,
+  };
+  return {
+    state: {
+      ...s,
+      phase: "results",
+      players,
+      round: null,
+      lastResults: msg,
+      lastGameId: round.config.gameId,
+    },
     effects: [{ type: "send", to: "all", msg }, { type: "persist" }],
   };
 }
@@ -583,6 +900,8 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
           finishedAt,
           dirty: true,
         };
+        // A table keeps the seat of a kid who was sent away; the host passes for it until the round ends.
+        if (round.hosted) round = noteAway(round, e.id, e.now);
       }
       const next = { ...s, players: rest, round };
       const effects: HostEffect[] = [];
@@ -603,6 +922,27 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       return { state: { ...s, autoAdmit: e.on }, effects: [{ type: "persist" }] };
     case "start":
       return start(s, ctx, e.config, e.seed, e.now, e.countdownMs ?? COUNTDOWN_MS);
+    case "setStandings":
+      return { state: { ...s, standings: e.standings }, effects: [{ type: "persist" }] };
+    case "action": {
+      const round = s.round;
+      const p = findBySlot(s, e.slot);
+      if (s.phase !== "round" || !round?.hosted || !p || e.msg.roundId !== round.roundId)
+        return same(s);
+      if (e.now >= round.endsAt || !round.participants.includes(p.id)) return same(s);
+      return hostedAction(ctx, s, round, p, e.msg, e.now);
+    }
+    case "hostAction": {
+      const round = s.round;
+      if (
+        s.phase !== "round" ||
+        !round?.hosted ||
+        !round.participants.includes(e.id) ||
+        e.now >= round.endsAt
+      )
+        return same(s);
+      return hostedHostAction(ctx, s, round, e.id, e.now);
+    }
     case "answer": {
       const round = s.round;
       const p = findBySlot(s, e.slot);
@@ -648,7 +988,11 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
         const { [p.id]: _gone, ...players } = s.players;
         return { state: { ...s, players }, effects: [{ type: "persist" }] };
       }
-      const next = withPlayer(s, { ...p, slot: null });
+      const dropped = withPlayer(s, { ...p, slot: null });
+      const next =
+        dropped.round?.hosted && s.phase !== "results"
+          ? { ...dropped, round: noteAway(dropped.round, p.id, e.now) }
+          : dropped;
       return {
         state: next,
         effects: [{ type: "send", to: "all", msg: currentLobby(next) }, { type: "persist" }],
@@ -658,11 +1002,17 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       const round = s.round;
       if (!round) return same(s);
       if (s.phase === "countdown" && e.now >= round.startAt) {
+        if (round.hosted) {
+          const live = { ...s, phase: "round" as const };
+          const opened = openTables(ctx, live, round, e.now);
+          return { state: { ...live, round: opened.round }, effects: opened.effects };
+        }
         return hostReduce({ ...s, phase: "round" }, e, ctx);
       }
       if (s.phase !== "round") return same(s);
+      if (round.hosted) return tickHosted(s, ctx, round, e.now);
       const allDone = round.participants.every(
-        (id) => minigames[round.config.gameId].next(round.games[id] as GameState).done,
+        (id) => legacyGame(round.config.gameId).next(round.games[id] as GameState).done,
       );
       if (allDone || e.now >= round.endsAt) return finish(s, ctx, round);
       if (boardDue(round.lastBoardAt, e.now, round.dirty)) {
@@ -700,7 +1050,11 @@ export { BOARD_INTERVAL_MS, MIN_ELAPSED_MS };
 export interface HostSnapshot {
   state: Omit<HostState, "round" | "players"> & {
     players: Record<string, HostPlayer>;
-    round: Omit<RoundRun, "games"> | null;
+    round:
+      | (Omit<RoundRun, "games" | "hosted"> & {
+          hosted: (Omit<HostedRun, "tables"> & { tables: Omit<TableRun, "state">[] }) | null;
+        })
+      | null;
   };
 }
 
@@ -708,16 +1062,48 @@ export function snapshotHost(s: HostState): HostSnapshot {
   const players = Object.fromEntries(
     Object.entries(s.players).map(([id, p]) => [id, { ...p, slot: null }]),
   );
-  const round = s.round ? (({ games: _g, ...rest }) => rest)(s.round) : null;
+  const round = s.round
+    ? (({ games: _g, hosted, ...rest }) => ({
+        ...rest,
+        hosted: hosted && {
+          ...hosted,
+          tables: hosted.tables.map(({ state: _state, ...table }) => table),
+        },
+      }))(s.round)
+    : null;
   return { state: { ...s, players, round } };
 }
 
 /** Rebuilds the referee after a reload: every kid is disconnected until they knock again with their token. */
-export function restoreHost(snap: HostSnapshot, ctx: HostContext): HostState {
-  const { round, ...rest } = snap.state;
+export function restoreHost(snap: HostSnapshot, ctx: HostContext, now: number): HostState {
+  const { round, ...saved } = snap.state;
+  const rest = { ...saved, standings: saved.standings ?? "scores" };
   if (!round) return { ...rest, round: null };
+  if (round.hosted) {
+    // Tables are rebuilt from the seed and replayed move by move, so a reload cannot change a die or a draw.
+    const driver = driverOf(ctx, round.config.gameId);
+    const { hosted } = round;
+    const tables = hosted.tables.map((t) => {
+      let state = initTable(
+        ctx,
+        round.config,
+        round.seed,
+        round.levels,
+        hosted.seatLevels,
+        driver,
+        t.id,
+        t.seats,
+      );
+      for (const a of t.log) state = driver.act(state, a.seat, a.action, a.elapsedMs);
+      return { ...t, state };
+    });
+    // Every kid is absent after a reload, so each seat's hold starts now; a kid back inside it keeps the seat.
+    const away = { ...hosted.away };
+    for (const id of round.participants) away[id] ??= now;
+    return { ...rest, round: { ...round, games: {}, hosted: { ...hosted, tables, away } } };
+  }
   const games: Record<string, GameState> = {};
-  const game = minigames[round.config.gameId];
+  const game = legacyGame(round.config.gameId);
   for (const id of round.participants) {
     const p = rest.players[id];
     if (!p) continue;
@@ -729,5 +1115,5 @@ export function restoreHost(snap: HostSnapshot, ctx: HostContext): HostState {
     }
     games[id] = g;
   }
-  return { ...rest, round: { ...round, games } };
+  return { ...rest, round: { ...round, games, hosted: null } };
 }

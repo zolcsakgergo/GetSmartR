@@ -157,10 +157,11 @@ describe("sealed relay traffic", () => {
     await host.endRoom();
   });
 
-  it("does not let in a kid whose link carries a different room key", async () => {
+  it("never lets a link with a wrong room key knock, even when the host admits everyone", async () => {
     const net = new MemoryNetwork();
     const connector = net.connector();
     const host = await HostSession.create({ connector, tickMs: 20 });
+    host.setAutoAdmit(true);
     const wrong = await exportKey(await generateRoomKey());
     const intruder = await PlayerSession.join({ connector, code: host.code, roomKey: wrong });
     const real = await PlayerSession.join({
@@ -168,8 +169,12 @@ describe("sealed relay traffic", () => {
       code: host.code,
       roomKey: host.roomKeyText,
     });
-    await until(() => Object.keys(host.current.players).length === 1);
-    expect(Object.values(host.current.players)[0]?.nickname).toBe(real.current.nickname);
+    await until(() => real.current.phase === "lobby");
+    host.admitAll();
+    await new Promise((r) => setTimeout(r, 150));
+    expect(Object.values(host.current.players).map((p) => p.nickname)).toEqual([
+      real.current.nickname,
+    ]);
     expect(intruder.current.phase).toBe("knocking");
     await host.endRoom();
   });
@@ -191,7 +196,7 @@ describe("sealed relay traffic", () => {
     await until(() => Object.keys(host.current.players).length === 2);
     host.admitAll();
     await until(() => other.current.phase === "lobby");
-    // The roster for two arrives sealed under the room key, which the host handed over with the welcome.
+    // The roster for two arrives sealed under the kid's own key, as the host's welcome carried the room key.
     await until(() => kid.current.lobby.length === 2);
     await host.endRoom();
   });

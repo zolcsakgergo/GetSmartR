@@ -15,7 +15,7 @@
     "dev": "pnpm --filter @getsmartr/web dev",
     "build": "pnpm --filter @getsmartr/web build",
     "e2e": "playwright test",
-    "size": "node scripts/size.mjs",
+    "size": "pnpm --filter @getsmartr/web build:size && node scripts/size.mjs",
     "addresses": "node scripts/check-addresses.mjs"
   },
   "devDependencies": {

@@ -11,6 +11,7 @@ import {
   type HostState,
   hostReduce,
   newHostState,
+  PROTOCOL_VERSION,
   type RoundConfig,
   restoreHost,
   snapshotHost,
@@ -20,7 +21,7 @@ import { correct } from "./helpers.ts";
 const ctx = { catalog: defaultCatalog };
 const hello = (nickname: string, token: string, extra: Partial<HelloMsg> = {}): HelloMsg => ({
   type: "hello",
-  protocol: 1,
+  protocol: PROTOCOL_VERSION,
   nickname,
   avatar: "🦦",
   levels: {},
@@ -120,7 +121,7 @@ describe("host: removing a player", () => {
     r.play(2, "p2", true, 500);
     r.send({ type: "tick", now: r.now });
     expect(r.state.round?.games.p2?.score).toBeGreaterThan(0);
-    expect(restoreHost(snapshotHost(r.state), ctx).round?.participants).toEqual(["p2"]);
+    expect(restoreHost(snapshotHost(r.state), ctx, 0).round?.participants).toEqual(["p2"]);
     r.send({ type: "tick", now: r.now + 20_000 });
     expect(r.state.lastResults?.results.map((p) => p.id)).toEqual(["p2"]);
   });
@@ -162,7 +163,13 @@ describe("host: joining", () => {
     expect(out).toContainEqual({
       type: "send",
       to: 1,
-      msg: { type: "welcome", protocol: 1, id: "p1", nickname: "Brave Otter", hostNow: r.now },
+      msg: {
+        type: "welcome",
+        protocol: PROTOCOL_VERSION,
+        id: "p1",
+        nickname: "Brave Otter",
+        hostNow: r.now,
+      },
     });
     expect(out).toContainEqual({
       type: "send",
@@ -197,7 +204,7 @@ describe("host: joining", () => {
 
   it("refuses an old protocol and, when locked, any new kid", () => {
     const r = new Run();
-    r.knock(1, "Brave Otter", "t1", { protocol: 2 });
+    r.knock(1, "Brave Otter", "t1", { protocol: 1 });
     expect(r.sent()).toEqual([
       { type: "send", to: 1, msg: { type: "denied", reason: "protocol" } },
     ]);
@@ -574,7 +581,7 @@ describe("host: a round", () => {
     const hostSide = r.state.round?.games.p1;
     expect(hostSide?.learner).toEqual(kidSide.learner);
     expect((hostSide?.score ?? 0) > kidSide.score).toBe(true);
-    const restored = restoreHost(snapshotHost(r.state), ctx);
+    const restored = restoreHost(snapshotHost(r.state), ctx, 0);
     expect(restored.round?.games.p1?.learner).toEqual(kidSide.learner);
   });
 
@@ -747,7 +754,7 @@ describe("host: reload", () => {
     r.play(1, "p1", false, 700);
     r.play(2, "p2", true, 900);
     const stored = JSON.parse(JSON.stringify(snapshotHost(r.state)));
-    const back = restoreHost(stored, ctx);
+    const back = restoreHost(stored, ctx, 0);
     expect(back.phase).toBe("round");
     expect(back.round?.games.p1?.score).toBe(r.state.round?.games.p1?.score);
     expect(back.round?.games.p1?.streak).toBe(0);
@@ -768,14 +775,14 @@ describe("host: the big screen's own board", () => {
     const r = new Run();
     r.lobby();
     r.start();
-    expect(currentBoard(r.state).map((row) => [row.id, row.rank, row.score])).toEqual([
+    expect(currentBoard(r.state, ctx).map((row) => [row.id, row.rank, row.score])).toEqual([
       ["p1", 1, 0],
       ["p2", 1, 0],
     ]);
     r.play(1, "p1", true, 500);
     r.play(1, "p1", true, 500);
     r.play(2, "p2", false, 500);
-    const rows = currentBoard(r.state);
+    const rows = currentBoard(r.state, ctx);
     expect(rows.map((row) => [row.id, row.rank])).toEqual([
       ["p1", 1],
       ["p2", 2],
@@ -784,7 +791,7 @@ describe("host: the big screen's own board", () => {
     const awards = currentAwards(r.state);
     expect(awards.bestStreak).toEqual({ playerIds: ["p1"], value: 2 });
     expect(awards.fastestRight?.playerIds).toEqual(["p1"]);
-    expect(currentBoard(newHostState("ABC234"))).toEqual([]);
+    expect(currentBoard(newHostState("ABC234"), ctx)).toEqual([]);
     expect(currentAwards(newHostState("ABC234"))).toEqual({
       bestStreak: null,
       fastestRight: null,

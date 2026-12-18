@@ -3,7 +3,6 @@ import {
   admittedPlayers,
   COUNTDOWN_MS,
   currentAwards,
-  currentBoard,
   HostSession,
   type HostState,
   MAX_PLAYERS,
@@ -43,7 +42,6 @@ export function hostScreen(ctx: Ctx): Screen {
   let timer: ReturnType<typeof setInterval> | null = null;
   let unsubscribe: (() => void) | null = null;
   let stopped = false;
-  let lastGame: LegacyGameId = "sprint";
 
   async function open(): Promise<void> {
     failed = false;
@@ -168,7 +166,7 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
   }
 
   function liveBoard(s: HostState): string {
-    const rows = currentBoard(s);
+    const rows = host?.board ?? [];
     const awards = currentAwards(s);
     const id = s.round?.config.gameId ?? game;
     return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id })}${slotHtml("table", { gameId: id, rows })}</section></div>`;
@@ -195,8 +193,11 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
       lastSecond.at = Date.now();
     } else if (s.phase === "results" && s.lastResults) {
       const res = s.lastResults;
-      const id = lastGame;
-      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(ui("roundTitle", { n: res.roundId, game: gameName(id) }))}</h1></div><div class="bgrid"><div class="col"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, gameId: id, showAll })}${res.results.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row"><button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button><button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
+      const id = s.lastGameId ?? "";
+      const title = s.lastGameId
+        ? ui("roundTitle", { n: res.roundId, game: gameName(s.lastGameId) })
+        : ui("roundNumber", { n: res.roundId });
+      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div><div class="bgrid"><div class="col"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, gameId: id, showAll })}${res.results.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row"><button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button><button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
     } else {
       body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(ui("ended.host-ended"))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
     }
@@ -217,7 +218,6 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
       const id = el.dataset.id as string;
       if (name === "game") {
         game = el.dataset.v as LegacyGameId;
-        lastGame = game;
         draw();
       } else if (name === "mode") {
         mode = el.dataset.v as RoomMode;
@@ -227,7 +227,6 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
       else if (name === "admitAll") host?.admitAll();
       else if (name === "lock") host?.setLocked(!hs?.locked);
       else if (name === "start") {
-        lastGame = game;
         start();
       } else if (name === "again") {
         mode = null;

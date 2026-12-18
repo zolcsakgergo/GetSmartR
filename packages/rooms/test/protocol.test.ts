@@ -11,7 +11,7 @@ const hello = {
   token: "abc123",
 };
 
-describe("protocol v1 player messages", () => {
+describe("protocol v2 player messages", () => {
   it("accepts each message the plan lists", () => {
     expect(parsePlayerMsg(hello)).toEqual(hello);
     for (const msg of [
@@ -51,10 +51,16 @@ describe("protocol v1 player messages", () => {
   });
 });
 
-describe("protocol v1 host messages", () => {
+describe("protocol v2 host messages", () => {
   it("accepts a welcome, a lobby, a round start, a board and results", () => {
     const msgs = [
-      { type: "welcome", protocol: 1, id: "p1", nickname: "Brave Otter", hostNow: 1000 },
+      {
+        type: "welcome",
+        protocol: PROTOCOL_VERSION,
+        id: "p1",
+        nickname: "Brave Otter",
+        hostNow: 1000,
+      },
       { type: "denied", reason: "locked" },
       {
         type: "lobby",
@@ -76,7 +82,18 @@ describe("protocol v1 host messages", () => {
       {
         type: "board",
         roundId: 1,
-        rows: [{ id: "p1", nickname: "Brave Otter", avatar: "🦦", rank: 1, score: 150, streak: 2 }],
+        rows: [
+          {
+            id: "p1",
+            nickname: "Brave Otter",
+            avatar: "🦦",
+            rank: 1,
+            score: 150,
+            streak: 2,
+            unit: "points",
+            tiebreak: null,
+          },
+        ],
       },
       {
         type: "roundEnd",
@@ -123,6 +140,11 @@ describe("frame size", () => {
       wrong: 9999,
       bestStreak: 9999,
       fastestRightMs: 123_456,
+      unit: "squares",
+      tiebreak: { value: 123_456, order: "lower" },
+      tableId: "t40",
+      tableRank: 5,
+      placement: 40,
       levels: {
         "add.within100.nocarry": 2,
         "sub.within100.nocarry": 2,

@@ -1,4 +1,4 @@
-import packs from "@getsmartr/content/packs.json";
+import packs from "@getsmartr/content/packs.json" with { type: "json" };
 import { getSkill } from "./catalog.ts";
 import { type FixedMission, fixedRating } from "./fixed-decks.ts";
 import { generateQuestion } from "./generators.ts";
@@ -24,6 +24,8 @@ export interface DetectiveState {
   config: DetectiveConfig;
   mission: number;
   attempts: number;
+  /** Codes that were wrong, over every mission. */
+  wrong?: number;
   completed: number;
   progress: DetectiveProgress;
   learner: GameConfig["learner"];
@@ -92,6 +94,7 @@ export function initDetectives(config: DetectiveConfig): DetectiveState {
     mission,
     progress,
     attempts: 0,
+    wrong: 0,
     completed: 0,
     learner: config.learner,
     phase: "question",
@@ -187,7 +190,8 @@ export function actDetectives(
       });
     }
   }
-  if (!right) return { ...state, learner, attempts: state.attempts + 1 };
+  if (!right)
+    return { ...state, learner, attempts: state.attempts + 1, wrong: (state.wrong ?? 0) + 1 };
   const letters =
     state.letters + (state.mission <= 9 ? wordFor(state.config)[state.mission - 1] : "");
   const progress = unlockNext(state);

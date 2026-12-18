@@ -1,4 +1,4 @@
-import skillsJson from "@getsmartr/content/skills.json";
+import skillsJson from "@getsmartr/content/skills.json" with { type: "json" };
 import type { Catalog, LevelSpec, SkillSpec } from "./types.ts";
 
 function fail(message: string): never {

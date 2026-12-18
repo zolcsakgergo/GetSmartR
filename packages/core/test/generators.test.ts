@@ -19,6 +19,7 @@ function expectedAnswer(q: Question): number | string {
     case "expr":
     case "equation":
     case "measure":
+    case "printed":
       throw new Error("This calculation covers starter skills only");
     case "missing":
       return q.hole === "left"
