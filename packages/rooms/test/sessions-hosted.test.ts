@@ -95,10 +95,10 @@ async function showCard(game: Game, kids: PlayerSession[], mark: string) {
 }
 
 const GAMES: [Game, string, string][] = [
-  ["fortune", "CORAL", "CORAL • "],
+  ["fortune", "VIOLET", "VIOLET • "],
   ["archipelago", "BLUE", '"id":"B'],
-  ["detectives", "RED", "MISSION 01 • RED"],
-  ["conquest", "ORANGE", "ORANGE • "],
+  ["detectives", "GOLD", "MISSION 01 • GOLD"],
+  ["conquest", "TURQUOISE", "TURQUOISE • "],
   ["tricks", "AMBER", "AMBER "],
 ];
 
@@ -128,6 +128,38 @@ describe("host-picked printed packs, as each kid's screen receives them", () => 
     },
   );
 
+  // [game, host's pack, rating skill, low and high rating, what each kid's first card must carry]
+  const OWN: [Game, string, string, number, number, string, string][] = [
+    ["fortune", "CORAL", "expr.steps", 0, 3, "CORAL • ", "CRIMSON • "],
+    ["archipelago", "BLUE", "expr.steps", 1, 3, '"id":"P', '"id":"G'],
+    ["detectives", "RED", "expr.target", 1, 3, "MISSION 01 • RED", "MISSION 01 • GOLD"],
+    ["conquest", "ORANGE", "expr.steps", 0, 4, "ORANGE • ", "AZURE • "],
+  ];
+  it.each(OWN)(
+    "%s: own-level play gives each kid the pack made for their rating",
+    {
+      timeout: 20_000,
+    },
+    async (game, pack, skill, low, high, lowMark, highMark) => {
+      const { host, kids } = await lobby([{ [skill]: low }, { [skill]: high }]);
+      await host.startRound(
+        config(game, { source: "printed", pack }, { mode: "own-level", skills: [skill] }),
+        50,
+      );
+      await until(() => kids.every((k) => k.current.round?.hosted?.view));
+      const move = opening[game];
+      if (move) {
+        await new Promise((r) => setTimeout(r, 300));
+        for (const k of kids) k.act(move);
+      }
+      const [a, b] = kids as [PlayerSession, PlayerSession];
+      await until(() => screen(a).includes(lowMark) && screen(b).includes(highMark));
+      expect(screen(a)).not.toContain(highMark);
+      expect(screen(b)).not.toContain(lowMark);
+      await host.endRoom();
+    },
+  );
+
   it("own-level play hands each kid the pack made for their rating, and keeps it through a host reload", {
     timeout: 20_000,
   }, async () => {
@@ -149,6 +181,7 @@ describe("host-picked printed packs, as each kid's screen receives them", () => 
       JSON.stringify((viewOf(k).hand as { id: string }[]).map((c) => c.id)),
     );
 
+    const viewsBefore = kids.map((k) => viewOf(k));
     // The snapshot is taken as the tab would keep it, then the host comes back from it.
     const memory = (host as unknown as { opts: { memory: ReturnType<typeof createBrowserMemory> } })
       .opts.memory;
@@ -156,18 +189,16 @@ describe("host-picked printed packs, as each kid's screen receives them", () => 
     host.detach();
     const again = await HostSession.resume({ connector, memory, tickMs: 10 });
     expect(again).not.toBeNull();
+    // A kid keeps the view it had until the restored host sends a new one, so wait for the replacement object.
     await until(
-      () => kids.every((k) => k.current.hostAway === false && viewOf(k).hand !== undefined),
+      () => kids.every((k, i) => k.current.hostAway === false && viewOf(k) !== viewsBefore[i]),
       8000,
     );
-    await until(
-      () =>
-        kids.every(
-          (k, i) =>
-            JSON.stringify((viewOf(k).hand as { id: string }[]).map((c) => c.id)) === before[i],
-        ),
-      8000,
-    );
+    expect(
+      kids.map((k) => JSON.stringify((viewOf(k).hand as { id: string }[]).map((c) => c.id))),
+    ).toEqual(before);
+    expect(levelOf(kids[0] as PlayerSession)).toEqual([1]);
+    expect(levelOf(kids[1] as PlayerSession)).toEqual([3]);
     await again?.endRoom();
   });
 

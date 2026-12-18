@@ -154,7 +154,7 @@ async function expectSealedPerKid(kids: Device[], perKid: Capture[]) {
       const opens = await Promise.all(
         sample.map((f) => other.page.evaluate((fr) => window.gsrRooms.canOpen(fr as never), f)),
       );
-      expect(opens.every(Boolean), `kid ${i} frames on kid ${j}`).toBe(i === j);
+      expect(opens, `kid ${i} frames on kid ${j}`).toEqual(sample.map(() => i === j));
     }
   }
 }
