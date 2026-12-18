@@ -16,6 +16,7 @@ export const TABLE_SIZES: Record<HostedGameId, { min: number; max: number }> = {
   detectives: { min: 1, max: 1 },
   conquest: { min: 2, max: 5 },
   tricks: { min: 2, max: 4 },
+  bingo: { min: 1, max: 1 },
 };
 
 /** Each game is its own chunk: the build splits at these dynamic imports. */
@@ -25,6 +26,7 @@ const loaders: Record<HostedGameId, () => Promise<{ driver: GameDriver }>> = {
   detectives: () => import("./detectives.ts"),
   conquest: () => import("./conquest.ts"),
   tricks: () => import("./tricks.ts"),
+  bingo: () => import("./bingo.ts"),
 };
 
 export async function loadGame(id: HostedGameId): Promise<GameDriver> {

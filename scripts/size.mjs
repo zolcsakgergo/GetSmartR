@@ -9,9 +9,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const PAGE_BUDGET = 60 * 1024;
-const PAGE_TOTAL_BUDGET = 66 * 1024;
+// The 66 KB total covers the first five games; each game added since brings its own code, up to 5 KB.
+const NEW_GAMES = ["bingo"];
+const NEW_GAME_BUDGET = 5 * 1024;
+const PAGE_TOTAL_BUDGET = 66 * 1024 + NEW_GAMES.length * NEW_GAME_BUDGET;
 const CORE_ROOMS_BUDGET = 50 * 1024;
-const GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks"];
+const GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks", "bingo"];
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 const fail = (msg) => {
   console.error(msg);
@@ -41,6 +44,9 @@ function measure(dir, entries) {
     total: sum(files),
     first: sum([...closure]),
     decks: sum(decks),
+    perGame: Object.fromEntries(
+      GAMES.map((g) => [g, sum(files.filter((f) => f.startsWith(`${g}-`)))]),
+    ),
     eager: GAMES.filter((g) => [...closure].some((f) => f.startsWith(`${g}-`))),
     missing: GAMES.filter((g) => !files.some((f) => f.startsWith(`${g}-`))),
   };
@@ -70,6 +76,9 @@ for (const [name, m] of [
   if (m.eager.length > 0)
     fail(`${name}: game chunks loaded with the first load, not on demand: ${m.eager.join(", ")}`);
 }
+for (const g of NEW_GAMES)
+  if (page.perGame[g] > NEW_GAME_BUDGET)
+    fail(`${g}'s code (${kb(page.perGame[g])}) is over ${kb(NEW_GAME_BUDGET)}.`);
 if (page.first === 0 || page.first > PAGE_BUDGET)
   fail("The page's first load is over budget (or nothing was built).");
 if (page.total > PAGE_TOTAL_BUDGET)

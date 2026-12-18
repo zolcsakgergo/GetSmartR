@@ -176,7 +176,7 @@ export function practiceScreen(ctx: Ctx): Screen {
             `<button class="btn big game" type="button" data-act="game" data-game="${g}" data-fid="g-${g}"><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`,
         ).join(
           "",
-        )}</div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
+        )}<button class="btn big game" type="button" data-act="bingo" data-fid="g-bingo"><strong>${esc(gameName("bingo"))}</strong><span>${esc(ui("gameInfo.bingo"))}</span></button></div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
       );
     } else if (stage === "done" && state) {
       const r = minigames[gameId].result(state);
@@ -209,6 +209,7 @@ export function practiceScreen(ctx: Ctx): Screen {
       if (view?.act(name, el)) return;
       if (name === "warmup") begin("sprint", true);
       else if (name === "game") begin(el.dataset.game as LegacyGameId, false);
+      else if (name === "bingo") void import("./bingo.ts").then((m) => ctx.go(m.bingoScreen));
       else if (name === "menu") {
         stage = "menu";
         draw();

@@ -33,6 +33,7 @@ export const HOSTED_GAME_IDS = [
   "detectives",
   "conquest",
   "tricks",
+  "bingo",
 ] as const;
 export const gameId = z.enum([...LEGACY_GAME_IDS, ...HOSTED_GAME_IDS]);
 
