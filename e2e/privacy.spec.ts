@@ -195,10 +195,13 @@ test("a hosted round of Maths Tricks puts no hand, answer or name in plain text 
         const h = me?.round?.hosted;
         if (!me?.id || !h?.view || h.rev !== live.rev) continue;
         const shown = JSON.stringify(h.view);
-        if (shown === JSON.stringify(tricks.view(live.state, me.id))) exact++;
-        for (const o of states)
-          if (o?.id && o.id !== me.id && shown === JSON.stringify(tricks.view(live.state, o.id)))
-            foreign++;
+        const own = JSON.stringify(tricks.view(live.state, me.id));
+        if (shown === own) exact++;
+        // Two kids with no cards left see the same view, which shows nothing of another's hand.
+        else
+          for (const o of states)
+            if (o?.id && o.id !== me.id && shown === JSON.stringify(tricks.view(live.state, o.id)))
+              foreign++;
       }
     return states.every((s) => s?.phase === "results");
   });
