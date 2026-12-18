@@ -20,7 +20,7 @@ const schema = z.discriminatedUnion("kind", [
 export const FINISH_SQUARE = 60;
 
 /**
- * Every printed ordinary and challenge card, in an order the seed fixes: each kid's own in their own level mode, one
+ * Every printed ordinary and challenge card of the chosen pack (`letter`), in an order the seed fixes: each kid's own in their own level mode, one
  * shared order when everyone plays the same questions. The risk cards keep their printed order.
  */
 function printedDeck(deck: unknown, seat: string, seed: string, mode: string, letter: string) {

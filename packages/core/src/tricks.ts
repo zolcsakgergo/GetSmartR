@@ -27,8 +27,7 @@ export interface TricksConfig {
   seed: string;
   levels: Readonly<Record<string, TricksLevel>>;
   settings?: { deckSize?: 27 | 36; powers?: boolean };
-  /** Printed cards to deal instead of generated ones; every seat shuffles the same pack. */
-  /** Printed questions per seat; kids at one table may hold different packs. */
+  /** Printed cards to deal instead of generated ones, per seat; kids at one table may hold different packs. */
   printed?: Readonly<Record<string, readonly Question[]>>;
   /** Same questions for every seat: the generated cards no longer depend on whose deck they are. */
   shared?: boolean;
