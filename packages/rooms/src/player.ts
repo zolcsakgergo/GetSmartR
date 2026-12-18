@@ -22,6 +22,7 @@ import {
   type RoundEndMsg,
   type RoundStartMsg,
   type TableSeats,
+  type TeamSeats,
 } from "./protocol.ts";
 
 /** A kid's side of a room, as a pure reducer like the host's. */
@@ -60,6 +61,8 @@ export interface HostedSeat {
   tableId: string;
   /** The seats at this kid's table. */
   table: TableSeats | null;
+  /** Team play: the team this kid plays for; its id is the seat the table holds. */
+  team: TeamSeats | null;
   /** The newest view the host sent; older ones are ignored. */
   rev: number;
   /** The last of this kid's actions the host dealt with, as the newest view reported it. */
@@ -213,8 +216,10 @@ function beginRound(s: PlayerState, ctx: PlayerContext, start: RoundStartMsg): P
     hosted: null,
   };
   if (playing && isHosted(start.gameId)) {
-    const table = start.tables?.find((t) => t.seats.includes(s.id as string)) ?? null;
-    round.hosted = { tableId: table?.id ?? "", table, rev: -1, ack: 0, view: null, seq: 0 };
+    const team = start.teams?.find((t) => t.seats.includes(s.id as string)) ?? null;
+    const seat = team?.id ?? (s.id as string);
+    const table = start.tables?.find((t) => t.seats.includes(seat)) ?? null;
+    round.hosted = { tableId: table?.id ?? "", table, team, rev: -1, ack: 0, view: null, seq: 0 };
   } else if (playing && start.seed !== undefined) {
     round.game = legacyGame(start.gameId).init({
       gameId: start.gameId as LegacyGameId,

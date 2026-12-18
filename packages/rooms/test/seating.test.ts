@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seatTables, tableSizes } from "../src/seating.ts";
+import { seatTables, splitTeams, tableSizes } from "../src/seating.ts";
 
 const kids = (levels: number[]) => levels.map((level, i) => ({ id: `p${i + 1}`, level }));
 
@@ -43,5 +43,35 @@ describe("tables of two to five", () => {
 
   it("returns nothing when the game needs more kids than are here", () => {
     expect(seatTables(kids([1, 2, 3]), { min: 4, max: 5 }, "random", "s")).toBeNull();
+  });
+});
+
+describe("splitting the arena into teams", () => {
+  it("makes the asked number of teams, as even as it can", () => {
+    const sizes = (n: number, teams: number) =>
+      splitTeams(kids(Array(n).fill(1)), teams, "random", "s")?.map((t) => t.length);
+    expect(sizes(10, 2)).toEqual([5, 5]);
+    expect(sizes(11, 3)).toEqual([4, 4, 3]);
+    expect(sizes(7, 5)).toEqual([2, 2, 1, 1, 1]);
+  });
+
+  it("refuses an arena with fewer kids than teams", () => {
+    expect(splitTeams(kids([1, 2, 3]), 4, "random", "s")).toBeNull();
+  });
+
+  it("uses every kid once, and splits the same way for the same seed whatever the join order", () => {
+    const a = kids([1, 2, 3, 4, 5, 6, 7]);
+    const teams = splitTeams(a, 3, "random", "seed") as string[][];
+    expect([...teams.flat()].sort()).toEqual(a.map((k) => k.id).sort());
+    expect(splitTeams([...a].reverse(), 3, "random", "seed")).toEqual(teams);
+    expect(splitTeams(a, 3, "random", "other")).not.toEqual(teams);
+  });
+
+  it("deals by level back and forth, so no team holds all the strongest kids", () => {
+    const teams = splitTeams(kids([9, 8, 7, 6, 5, 4]), 2, "level", "s");
+    expect(teams).toEqual([
+      ["p1", "p4", "p5"],
+      ["p2", "p3", "p6"],
+    ]);
   });
 });

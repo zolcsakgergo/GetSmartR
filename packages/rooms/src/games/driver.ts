@@ -39,6 +39,37 @@ export interface SeatResult {
   learner: Learner | null;
 }
 
+/**
+ * What a game needs from a team that holds one of its seats. The team layer sits in the host: the game still sees
+ * one seat and one action at a time, and the layer decides which kid's move becomes the seat's.
+ */
+export interface TeamRules {
+  /** The most teams the game seats. */
+  maxTeams: number;
+  /**
+   * What the seat needs now: `direct` is a choice its chooser makes (a risk, a difficulty, a map move), `stage` is a
+   * choice that members' answers then settle (Tricks' cards), `answer` needs every member's answer, null is nothing.
+   */
+  need(
+    state: unknown,
+    seat: string,
+    staged: Record<string, unknown> | null,
+  ): "direct" | "stage" | "answer" | null;
+  /** The chooser's staged choice, or null when the game does not allow it now. */
+  stage?(
+    state: unknown,
+    seat: string,
+    action: Record<string, unknown>,
+  ): Record<string, unknown> | null;
+  /** The seat's action a member's answer makes, with the staged choice joined to it; null when the action is no answer. */
+  compose(
+    staged: Record<string, unknown> | null,
+    action: Record<string, unknown>,
+  ): Record<string, unknown> | null;
+  /** Whether the answer in the move from `before` to `after` was right. */
+  right(before: unknown, after: unknown, seat: string): boolean;
+}
+
 export interface GameDriver {
   id: string;
   kind: "solo" | "table";
@@ -61,6 +92,8 @@ export interface GameDriver {
   waiting?(state: unknown): string[];
   /** Table games: the action the host plays for a seat that ran out of time, or null when there is nothing to pass. */
   pass?(state: unknown, seat: string): Record<string, unknown> | null;
+  /** Present when teams may play the game. */
+  team?: TeamRules;
   /** `observed` is what the host itself saw, which no kid's own clock may overrule. */
   result(state: unknown, seat: string, observed?: { finishMs: number | null }): SeatResult;
   finished(state: unknown): boolean;

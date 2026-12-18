@@ -15,7 +15,8 @@ import {
   type Unit,
   type ViewMsg,
 } from "./protocol.ts";
-import { seatTables } from "./seating.ts";
+import { seatTables, splitTeams } from "./seating.ts";
+import { chooserOf, rightNeeded, TEAM_ID, type TeamRun, tally } from "./teams.ts";
 
 /**
  * Hosted games: the host holds each table's state and the seed, and a kid only ever gets their own view. These
@@ -54,6 +55,8 @@ export interface HostedRun {
   away: Record<string, number>;
   /** Each seat's levels as the round began, so a rebuilt table deals the same cards even if a kid left. */
   seatLevels: Record<string, Levels>;
+  /** Team play: the teams, each holding one seat of a table. Absent when kids hold the seats themselves. */
+  teams?: TeamRun[];
 }
 
 export const TABLE_IDS = (i: number): string => `t${i + 1}`;
@@ -123,6 +126,42 @@ export function seatRound(
   );
 }
 
+/**
+ * Team play: the kids split into the host's number of teams, and each team is a seat. A table game seats every team
+ * at one table; a solo game gives each team a table of its own. Null when there are fewer kids than teams.
+ */
+export function teamRound(
+  catalog: Catalog,
+  config: RoundConfig,
+  seed: string,
+  kids: readonly HostPlayer[],
+  levels: Levels,
+  driver: GameDriver,
+): { seating: string[][]; groups: string[][] } | null {
+  if (!driver.team) throw new RangeError("This game has no team play");
+  const settings = resolveSettings(config.settings);
+  const count = teamCount(config.settings, driver);
+  const groups = splitTeams(
+    kids.map((k) => ({ id: k.id, level: levelOf(catalog, config.skills, k.levels, levels) })),
+    count,
+    settings.seating,
+    seed,
+  );
+  if (!groups) return null;
+  const ids = groups.map((_, i) => TEAM_ID(i));
+  return { groups, seating: driver.kind === "solo" ? ids.map((id) => [id]) : [ids] };
+}
+
+/** How many teams a round has: the host's choice, 2 to 5, and never more than the game seats. */
+export function teamCount(raw: RoundSettings | undefined, driver: GameDriver): number {
+  const asked = raw?.teams;
+  const max = driver.team?.maxTeams ?? 2;
+  if (asked === undefined) return 2;
+  if (typeof asked !== "number" || !Number.isInteger(asked) || asked < 2 || asked > max)
+    throw new RangeError(`This game seats 2 to ${max} teams`);
+  return asked;
+}
+
 function seatInfo(catalog: Catalog, id: string, levels: Levels) {
   return { id, levels, learner: learnerFromLevels(catalog, levels) };
 }
@@ -160,12 +199,33 @@ export function buildHosted(
   players: Record<string, HostPlayer>,
   driver: GameDriver,
   seating: string[][],
+  groups?: string[][],
 ): HostedRun {
-  const seatLevels = Object.fromEntries(
-    seating.flat().map((id) => [id, (players[id] as HostPlayer).levels]),
-  );
+  const teams: TeamRun[] | undefined = groups?.map((members, i) => ({
+    id: TEAM_ID(i),
+    members,
+    staged: null,
+    ballots: {},
+    turns: 0,
+    stats: Object.fromEntries(members.map((m) => [m, { right: 0, wrong: 0 }])),
+  }));
+  // A team plays at the middle of its members' levels, so no one member's rating sets the questions.
+  const skills = [...new Set([...config.skills, ...(driver.rated ?? [])])];
+  const seatLevels = teams
+    ? Object.fromEntries(
+        teams.map((t) => [
+          t.id,
+          medianLevels(
+            ctx.catalog,
+            skills,
+            t.members.map((m) => (players[m] as HostPlayer).levels),
+          ),
+        ]),
+      )
+    : Object.fromEntries(seating.flat().map((id) => [id, (players[id] as HostPlayer).levels]));
   return {
     seatLevels,
+    ...(teams ? { teams } : {}),
     tables: seating.map((seats, i) => {
       const id = TABLE_IDS(i);
       return {
@@ -216,20 +276,45 @@ export function viewEffects(
   const hosted = round.hosted as HostedRun;
   const driver = driverOf(ctx, round.config.gameId);
   const out: HostEffect[] = [];
-  for (const id of only ? [only] : table.seats) {
-    const p = s.players[id];
-    if (p?.slot == null || !p.admitted) continue;
-    const msg: ViewMsg = {
-      type: "view",
-      roundId: round.roundId,
-      tableId: table.id,
-      rev: table.rev,
-      ack: hosted.seqs[id] ?? 0,
-      view: driver.view(table.state, id),
-    };
-    out.push({ type: "send", to: p.slot, msg });
+  for (const seat of table.seats) {
+    const team = hosted.teams?.find((t) => t.id === seat);
+    for (const id of team ? team.members : [seat]) {
+      if (only !== undefined && id !== only) continue;
+      const p = s.players[id];
+      if (p?.slot == null || !p.admitted) continue;
+      const view = driver.view(table.state, seat);
+      const msg: ViewMsg = {
+        type: "view",
+        roundId: round.roundId,
+        tableId: table.id,
+        rev: table.rev,
+        ack: hosted.seqs[id] ?? 0,
+        view: team ? { ...view, team: teamView(driver, table, team, id, hosted.away) } : view,
+      };
+      out.push({ type: "send", to: p.slot, msg });
+    }
   }
   return out;
+}
+
+/** What a member sees of their team: who chooses, what the team needs, and who has answered (never what they answered). */
+function teamView(
+  driver: GameDriver,
+  table: TableRun,
+  team: TeamRun,
+  you: string,
+  away: Readonly<Record<string, number>>,
+) {
+  return {
+    id: team.id,
+    members: team.members,
+    you,
+    chooser: chooserOf(team, away),
+    need: table.done ? null : (driver.team?.need(table.state, team.id, team.staged) ?? null),
+    staged: team.staged,
+    voted: Object.keys(team.ballots),
+    needed: rightNeeded(team.members.length),
+  };
 }
 
 /** The round just began: every table shows its first view and starts its clocks. */
@@ -292,6 +377,24 @@ function withTable(round: RoundRun, table: TableRun): RoundRun {
   };
 }
 
+/**
+ * The seat just moved: its team starts over with empty ballots, and moves on to its next chooser when the move was
+ * a choice (made by the chooser, or by the timer in the chooser's place).
+ */
+function settleTeam(ctx: Games, round: RoundRun, before: TableRun, seat: string): RoundRun {
+  const hosted = round.hosted as HostedRun;
+  const team = hosted.teams?.find((t) => t.id === seat);
+  if (!team) return round;
+  const need = driverOf(ctx, round.config.gameId).team?.need(before.state, seat, team.staged);
+  const chose =
+    need === "direct" || need === "stage" || (need === "answer" && team.staged !== null);
+  const next = { ...team, staged: null, ballots: {}, turns: team.turns + (chose ? 1 : 0) };
+  return {
+    ...round,
+    hosted: { ...hosted, teams: (hosted.teams ?? []).map((t) => (t.id === seat ? next : t)) },
+  };
+}
+
 /** A kid's move: refused unless the table, the numbering and the action's shape are right, then judged by the game. */
 export function hostedAction(
   ctx: Games,
@@ -319,21 +422,99 @@ function acceptAction(
 ): Step {
   const hosted = round.hosted as HostedRun;
   const driver = driverOf(ctx, round.config.gameId);
-  const table = hosted.tables.find((t) => t.id === msg.tableId && t.seats.includes(p.id));
+  const seat = seatOf(round, p.id);
+  const table = hosted.tables.find((t) => t.id === msg.tableId && t.seats.includes(seat));
   if (!table || msg.seq <= (hosted.seqs[p.id] ?? 0)) return { state: s, effects: [] };
   const parsed = z.safeParse(driver.actionSchema, msg.action);
   if (!parsed.success) return { state: s, effects: [] };
   const seqs = { ...hosted.seqs, [p.id]: msg.seq };
   const base: RoundRun = { ...round, hosted: { ...hosted, seqs } };
-  const result = applyToTable(ctx, base, table, p.id, parsed.data as Record<string, unknown>, now);
-  if (!result.changed) {
-    // A refused move still answers, so the kid can tell it was heard.
-    const state = { ...s, round: base };
-    return { state, effects: viewEffects(ctx, state, base, table, p.id) };
-  }
+  const action = parsed.data as Record<string, unknown>;
+  const team = hosted.teams?.find((t) => t.id === seat);
+  if (team) return teamAction(ctx, s, base, table, team, p.id, action, now);
+  const result = applyToTable(ctx, base, table, p.id, action, now);
+  if (!result.changed) return refused(ctx, s, base, table, p.id);
   const next = withTable(base, result.table);
   const state = { ...s, round: next };
   return { state, effects: [...viewEffects(ctx, state, next, result.table), { type: "persist" }] };
+}
+
+/** A refused move still answers, so the kid can tell it was heard. */
+function refused(ctx: Games, s: HostState, round: RoundRun, table: TableRun, id: string): Step {
+  const state = { ...s, round };
+  return { state, effects: viewEffects(ctx, state, round, table, id) };
+}
+
+/**
+ * A member's move on a team's seat. A choice is the chooser's alone. An answer is a ballot: the seat moves once most
+ * members are right, or once so many are wrong that most never can be, and then plays the ballot that decided it.
+ */
+function teamAction(
+  ctx: Games,
+  s: HostState,
+  round: RoundRun,
+  table: TableRun,
+  team: TeamRun,
+  id: string,
+  action: Record<string, unknown>,
+  now: number,
+): Step {
+  const driver = driverOf(ctx, round.config.gameId);
+  const rules = driver.team;
+  const hosted = round.hosted as HostedRun;
+  const no = () => refused(ctx, s, round, table, id);
+  if (!rules || table.done) return no();
+  const need = rules.need(table.state, team.id, team.staged);
+  const isChooser = chooserOf(team, hosted.away) === id;
+  const replace = (next: TeamRun): RoundRun => ({
+    ...round,
+    hosted: { ...hosted, teams: (hosted.teams ?? []).map((t) => (t.id === team.id ? next : t)) },
+  });
+  const moved = (after: RoundRun, shown: TableRun): Step => {
+    const state = { ...s, round: { ...after, dirty: true } };
+    return {
+      state,
+      effects: [...viewEffects(ctx, state, state.round, shown), { type: "persist" }],
+    };
+  };
+  if (need === "direct") {
+    if (!isChooser) return no();
+    const result = applyToTable(ctx, round, table, team.id, action, now);
+    if (!result.changed) return no();
+    return moved(settleTeam(ctx, withTable(round, result.table), table, team.id), result.table);
+  }
+  if (need === "stage") {
+    const staged = isChooser ? rules.stage?.(table.state, team.id, action) : null;
+    if (!staged) return no();
+    const shown = { ...table, rev: table.rev + 1 };
+    return moved(withTable(replace({ ...team, staged }), shown), shown);
+  }
+  if (need !== "answer" || team.ballots[id]) return no();
+  const composed = rules.compose(team.staged, action);
+  if (!composed) return no();
+  const elapsed = Math.max(MIN_ELAPSED_MS, now - (table.shownAt[team.id] ?? round.startAt));
+  const trial = driver.act(table.state, team.id, composed, elapsed);
+  if (trial === table.state) return no();
+  const right = rules.right(table.state, trial, team.id);
+  const mine = team.stats[id] ?? { right: 0, wrong: 0 };
+  const voted: TeamRun = {
+    ...team,
+    ballots: { ...team.ballots, [id]: { action: composed, right } },
+    stats: {
+      ...team.stats,
+      [id]: { right: mine.right + (right ? 1 : 0), wrong: mine.wrong + (right ? 0 : 1) },
+    },
+  };
+  if (tally(voted) === "wait") {
+    const shown = { ...table, rev: table.rev + 1 };
+    return moved(withTable(replace(voted), shown), shown);
+  }
+  const result = applyToTable(ctx, replace(voted), table, team.id, composed, now);
+  if (!result.changed) return no();
+  return moved(
+    settleTeam(ctx, withTable(replace(voted), result.table), table, team.id),
+    result.table,
+  );
 }
 
 /** The host's own move for a seat, such as approving a Detectives mission; no kid can send it. */
@@ -346,11 +527,12 @@ export function hostedHostAction(
 ): Step {
   const driver = driverOf(ctx, round.config.gameId);
   const hosted = round.hosted as HostedRun;
-  const table = hosted.tables.find((t) => t.seats.includes(id));
+  const seat = seatOf(round, id);
+  const table = hosted.tables.find((t) => t.seats.includes(seat));
   if (!driver.hostAction || !table || table.done) return { state: s, effects: [] };
-  const result = applyToTable(ctx, round, table, id, driver.hostAction, now);
+  const result = applyToTable(ctx, round, table, seat, driver.hostAction, now);
   if (!result.changed) return { state: s, effects: [] };
-  const next = withTable(round, result.table);
+  const next = settleTeam(ctx, withTable(round, result.table), table, seat);
   const state = { ...s, round: next };
   return { state, effects: [...viewEffects(ctx, state, next, result.table), { type: "persist" }] };
 }
@@ -371,7 +553,7 @@ export function hostedTimers(ctx: Games, s: HostState, round: RoundRun, now: num
       const table = (current.hosted as HostedRun).tables.find((x) => x.id === t.id) as TableRun;
       if (table.done) break;
       const seat = driver.waiting(table.state).find((id) => {
-        const away = (current.hosted as HostedRun).away[id];
+        const away = awaySince(current.hosted as HostedRun, id);
         const due = away === undefined ? table.deadlines[id] : away + SEAT_HOLD_MS;
         return due !== undefined && now >= due;
       });
@@ -380,12 +562,20 @@ export function hostedTimers(ctx: Games, s: HostState, round: RoundRun, now: num
       if (!action) break;
       const result = applyToTable(ctx, current, table, seat, action, now);
       if (!result.changed) break;
-      current = withTable(current, result.table);
+      current = settleTeam(ctx, withTable(current, result.table), table, seat);
       state = { ...state, round: current };
       effects.push(...viewEffects(ctx, state, current, result.table), { type: "persist" });
     }
   }
   return current === round ? null : { state, effects };
+}
+
+/** When a seat's kid, or a team's every member, lost their connection; a team with one member present is not away. */
+function awaySince(hosted: HostedRun, seat: string): number | undefined {
+  const team = hosted.teams?.find((t) => t.id === seat);
+  if (!team) return hosted.away[seat];
+  const since = team.members.map((m) => hosted.away[m]);
+  return since.every((t) => t !== undefined) ? Math.max(...(since as number[])) : undefined;
 }
 
 export function noteAway(round: RoundRun, id: string, now: number): RoundRun {
@@ -402,22 +592,29 @@ export function noteBack(ctx: Games, round: RoundRun, id: string, now: number): 
   const driver = driverOf(ctx, round.config.gameId);
   const since = hosted.away[id];
   if (since === undefined) return round;
+  const seat = seatOf(round, id);
   const inHold = now < since + SEAT_HOLD_MS;
   const { [id]: _was, ...away } = hosted.away;
   const tables = hosted.tables.map((t) =>
     inHold &&
     driver.kind === "table" &&
     driver.waiting &&
-    t.seats.includes(id) &&
-    driver.waiting(t.state).includes(id)
-      ? { ...t, deadlines: { ...t.deadlines, [id]: now + hosted.turnMs } }
+    t.seats.includes(seat) &&
+    driver.waiting(t.state).includes(seat)
+      ? { ...t, deadlines: { ...t.deadlines, [seat]: now + hosted.turnMs } }
       : t,
   );
   return { ...round, hosted: { ...hosted, away, tables } };
 }
 
+/** The seat a kid plays: their own, or their team's. */
+export function seatOf(round: RoundRun, id: string): string {
+  return (round.hosted as HostedRun).teams?.find((t) => t.members.includes(id))?.id ?? id;
+}
+
 export function tableOf(round: RoundRun, id: string): TableRun | undefined {
-  return (round.hosted as HostedRun).tables.find((t) => t.seats.includes(id));
+  const seat = seatOf(round, id);
+  return (round.hosted as HostedRun).tables.find((t) => t.seats.includes(seat));
 }
 
 export interface Ranked {

@@ -43,3 +43,32 @@ export function seatTables(
   }
   return out;
 }
+
+/**
+ * Splits the arena into `count` teams of near-equal size. `random` shuffles from the round's seed; `level` deals
+ * kids in level order back and forth across the teams (1-2-3-3-2-1), so each team gets a mix of strong and
+ * weaker kids instead of one team holding the strongest. Null when there are fewer kids than teams.
+ */
+export function splitTeams(
+  kids: readonly Sitter[],
+  count: number,
+  by: "random" | "level",
+  seed: string,
+): string[][] | null {
+  if (!Number.isInteger(count) || count < 1 || kids.length < count) return null;
+  const teams: string[][] = Array.from({ length: count }, () => []);
+  if (by === "level") {
+    const ordered = [...kids].sort((a, b) => b.level - a.level || byId(a, b));
+    ordered.forEach((kid, i) => {
+      const lap = Math.floor(i / count);
+      const at = i % count;
+      (teams[lap % 2 === 0 ? at : count - 1 - at] as string[]).push(kid.id);
+    });
+    return teams;
+  }
+  const ordered = rngFromString(`${seed}|teams`).shuffle([...kids].sort(byId));
+  ordered.forEach((kid, i) => {
+    (teams[i % count] as string[]).push(kid.id);
+  });
+  return teams;
+}

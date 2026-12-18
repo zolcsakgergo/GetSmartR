@@ -47,6 +47,8 @@ export const tiebreak = z.nullable(
   z.object({ value: z.number().check(z.gte(0), z.lte(1e9)), order: z.enum(["lower", "higher"]) }),
 );
 
+export const MAX_TEAMS = 5;
+export const PLAY_MODES = ["tables", "teams"] as const;
 export const SEATING = ["random", "level"] as const;
 export const STANDINGS = ["scores", "placement"] as const;
 export const DEFAULT_TURN_MS = 60_000;
@@ -112,6 +114,11 @@ export const playerMsg = z.discriminatedUnion("type", [
 const table = z.object({
   id: text(8),
   seats: z.array(text(16)).check(z.minLength(1), z.maxLength(5)),
+});
+/** Team play: a team is one seat of a table, and `seats` lists the kids who play for it. */
+const team = z.object({
+  id: text(8),
+  seats: z.array(text(16)).check(z.minLength(1), z.maxLength(MAX_PLAYERS)),
 });
 const lobbyPlayer = z.object({ id: text(16), nickname: text(40), avatar: text(8) });
 const boardRow = z.object({
@@ -189,6 +196,8 @@ export const roundStartMsg = z.object({
   /** Hosted games: every table and who sits at it. A solo game seats each kid alone. */
   tables: z.optional(z.array(table).check(z.maxLength(MAX_PLAYERS))),
   settings: z.optional(roundSettings),
+  /** Team play: the teams and their members. Each team's id is the seat it holds in `tables`. */
+  teams: z.optional(z.array(team).check(z.minLength(2), z.maxLength(MAX_TEAMS))),
 });
 export const boardMsg = z.object({
   type: z.literal("board"),
@@ -258,6 +267,7 @@ export type ViewMsg = z.infer<typeof viewMsg>;
 export type Unit = z.infer<typeof unit>;
 export type Tiebreak = z.infer<typeof tiebreak>;
 export type TableSeats = z.infer<typeof table>;
+export type TeamSeats = z.infer<typeof team>;
 export type RoundEndMsg = z.infer<typeof roundEndMsg>;
 export type ResultRow = z.infer<typeof resultRow>;
 export type LobbyPlayer = z.infer<typeof lobbyPlayer>;
