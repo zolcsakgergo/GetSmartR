@@ -893,7 +893,7 @@ select:focus-visible {
   right: 2px;
   width: 16px;
   height: 16px;
-
+}
 .pinit {
   display: grid;
   gap: 1rem;
@@ -970,7 +970,7 @@ select:focus-visible {
   top: 3.4rem;
   transform: translateX(-50%);
   font-size: 1rem;
-
+}
 
 /* Games the host runs: Fortune, Archipelago, Detectives, Conquest, Maths Tricks. */
 .tbl .statbar {

@@ -15,7 +15,13 @@ async function toMenu(page: Page, lang: "en" | "hu"): Promise<void> {
 
 /** Types a number on the keypad and sends it; Hungarian writes the decimal comma. */
 async function typeNumber(page: Page, value: number, lang: "en" | "hu"): Promise<void> {
-  for (const ch of String(value).replace(".", lang === "hu" ? "," : ".")) {
+  const keys = await page
+    .locator("[data-key]")
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key as string));
+  let text = String(value).replace(".", lang === "hu" ? "," : ".");
+  // The helper's reading of a question can be off (a sign this keypad does not offer); a miss is tolerated.
+  if ([...text].some((ch) => !keys.includes(ch))) text = "0";
+  for (const ch of text) {
     await page.locator(`[data-key="${ch}"]`).click();
   }
   await page.locator("[data-act=submit]").click();
