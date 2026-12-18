@@ -873,3 +873,24 @@ select:focus-visible {
 .host-view .count {
   font-size: clamp(120px, 20vw, 320px);
 }
+.bingo-card {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.bingo-cell {
+  position: relative;
+  min-height: clamp(48px, 9vh, 72px);
+  padding: 4px;
+  font-size: clamp(1.1rem, 5vw, 1.8rem);
+}
+.bingo-cell.on {
+  background: var(--yes);
+}
+.bingo-cell .mark {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+}

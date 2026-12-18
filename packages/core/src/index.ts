@@ -1,5 +1,6 @@
 export * from "./answers.ts";
 export * from "./archipelago.ts";
+export * from "./bingo.ts";
 export * from "./catalog.ts";
 export * from "./conquest.ts";
 export * from "./deck.ts";

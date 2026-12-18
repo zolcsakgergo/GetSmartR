@@ -1,5 +1,7 @@
 import {
   type ArchipelagoState,
+  type BingoState,
+  bingoCall,
   type ConquestState,
   conquest,
   type DetectiveState,
@@ -66,6 +68,14 @@ export function nextAction(
         return { type: "answer", value: right ? v : wrong(v) };
       }
       return legal.find((m) => m.type === "claim") ?? legal.find((m) => m.type !== "pass") ?? first;
+    }
+    case "bingo": {
+      const s = state as BingoState;
+      const call = bingoCall(s);
+      if (!call) return null;
+      const hit = s.card.findIndex((n, i) => !s.marked[i] && n === correctAny(call.answer));
+      const miss = s.card.findIndex((n, i) => n !== correctAny(call.answer) || s.marked[i]);
+      return { kind: "tap", cell: right ? hit : miss };
     }
     case "tricks": {
       const s = state as TricksState;
