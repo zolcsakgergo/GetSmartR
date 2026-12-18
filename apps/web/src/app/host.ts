@@ -5,20 +5,53 @@ import {
   currentAwards,
   HostSession,
   type HostState,
+  loadGame,
   MAX_PLAYERS,
   type RoundConfig,
+  TABLE_SIZES,
 } from "@getsmartr/rooms";
 import { connector } from "./connector.ts";
 import { esc, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { gameName, modeName, skillName, ui } from "./i18n.ts";
+import { gameName, lang, modeName, skillName, ui } from "./i18n.ts";
 import { qrSvg } from "./qr.ts";
 import { awardsHtml, boardHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { slotHtml } from "./slots.ts";
+import { type GameUi, isMaterial, loadScreen, type MaterialGame } from "./table.ts";
 import { formatClock } from "./view.ts";
 
-const GAMES: (LegacyGameId | "pinit")[] = ["sprint", "race", "survival", "pinit"];
+type GameKey = LegacyGameId | MaterialGame | "pinit";
+const GAMES: GameKey[] = [
+  "sprint",
+  "race",
+  "survival",
+  "fortune",
+  "archipelago",
+  "detectives",
+  "conquest",
+  "tricks",
+  "pinit",
+];
+const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
+/** Minutes a round of a game the host runs may last, and seconds a seat may take over one move. */
+const MINUTES = [5, 10, 15];
+const TURN_SECONDS = [30, 60, 90];
+
+/** What the host sets before a game it runs for the kids (tables, question source, game options). */
+interface HostedSetup {
+  source: "generated" | "printed";
+  pack: string;
+  tableSize: number;
+  seating: "random" | "level";
+  minutes: number;
+  turn: number;
+  deck: number;
+  powers: boolean;
+  colour: string;
+  mission: string;
+  hostCheck: boolean;
+}
 const MAX_SKILLS = 8;
 const CONFIG: Record<
   LegacyGameId | "pinit",
@@ -35,7 +68,23 @@ export function hostScreen(ctx: Ctx): Screen {
   let host: HostSession | null = null;
   let hs: HostState | null = null;
   let failed = false;
-  let game: LegacyGameId | "pinit" = "sprint";
+  let game: GameKey = "sprint";
+  const setup: HostedSetup = {
+    source: "generated",
+    pack: "",
+    tableSize: 5,
+    seating: "random",
+    minutes: 10,
+    turn: 60,
+    deck: 36,
+    powers: true,
+    colour: "red",
+    mission: "",
+    hostCheck: false,
+  };
+  /** Printed packs of the game picked, known once its code has loaded. */
+  let packs: readonly string[] = [];
+  const screens = new Map<string, GameUi>();
   let mode: RoomMode | null = null;
   let skills = new Set(warmupPool(defaultCatalog));
   let level = "";
@@ -110,7 +159,9 @@ export function hostScreen(ctx: Ctx): Screen {
   function blocker(s: HostState): string | null {
     if (mode === null) return "startNeedsMode";
     if (skills.size === 0) return "startNeedsSkill";
-    if (admittedPlayers(s).filter((p) => p.slot !== null).length === 0) return "startNeedsPlayers";
+    const here = admittedPlayers(s).filter((p) => p.slot !== null).length;
+    if (here === 0) return "startNeedsPlayers";
+    if (isMaterial(game) && TABLE_SIZES[game].min > here) return "startNeedsTwo";
     return null;
   }
 
@@ -121,7 +172,7 @@ export function hostScreen(ctx: Ctx): Screen {
       gameId: game,
       skills: ids,
       mode,
-      ...CONFIG[game],
+      ...(isMaterial(game) ? hostedConfig(game) : CONFIG[game]),
       ...(mode === "same-questions" && level !== ""
         ? {
             levels: Object.fromEntries(
@@ -136,6 +187,142 @@ export function hostScreen(ctx: Ctx): Screen {
     // Each round asks again how its questions work.
     mode = null;
     host.startRound(config);
+  }
+
+  function hostedConfig(id: MaterialGame): Pick<RoundConfig, "durationMs" | "settings"> {
+    const table = TABLE_SIZES[id].max > 1;
+    const printed = setup.source === "printed";
+    return {
+      durationMs: setup.minutes * 60_000,
+      settings: {
+        source: setup.source,
+        ...(printed ? { pack: setup.pack || (packs[0] ?? "") } : {}),
+        ...(table
+          ? { tableSize: setup.tableSize, seating: setup.seating, turnMs: setup.turn * 1000 }
+          : {}),
+        ...(id === "tricks" ? { deckSize: setup.deck, powers: setup.powers } : {}),
+        ...(id === "detectives"
+          ? {
+              locale: lang(),
+              ...(printed ? {} : { colour: setup.colour }),
+              ...(setup.mission === "" ? {} : { mission: Number(setup.mission) }),
+              ...(setup.hostCheck ? { hostCheck: true } : {}),
+            }
+          : {}),
+      },
+    };
+  }
+
+  /** The options of the game picked, shown under the game and the way it asks questions. */
+  function setupHtml(): string {
+    if (!isMaterial(game)) return "";
+    const table = TABLE_SIZES[game].max > 1;
+    const sel = (id: string, label: string, options: [string, string][], value: string) =>
+      `<div class="field"><label class="lbl" for="${id}">${esc(label)}</label><select id="${id}" data-set="${id}" data-fid="${id}">${options.map(([v, t]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>`;
+    const check = (id: string, label: string, on: boolean) =>
+      `<label class="check"><input type="checkbox" data-flag="${id}" data-fid="${id}"${on ? " checked" : ""}><span>${esc(label)}</span></label>`;
+    const max = Math.min(5, TABLE_SIZES[game].max);
+    return `<div class="field"><span class="lbl">${esc(ui("hostedSetup"))}</span><div class="setgrid">${sel(
+      "minutes",
+      ui("setMinutes"),
+      MINUTES.map((m) => [String(m), ui("minutesN", { n: m })]),
+      String(setup.minutes),
+    )}${
+      table
+        ? sel(
+            "tableSize",
+            ui("setTableSize"),
+            Array.from(
+              { length: max - 1 },
+              (_, i) => [String(i + 2), String(i + 2)] as [string, string],
+            ),
+            String(Math.min(setup.tableSize, max)),
+          ) +
+          sel(
+            "seating",
+            ui("setSeating"),
+            [
+              ["random", ui("seatRandom")],
+              ["level", ui("seatLevel")],
+            ],
+            setup.seating,
+          ) +
+          sel(
+            "turn",
+            ui("setTurn"),
+            TURN_SECONDS.map((t) => [String(t), ui("secondsN", { n: t })]),
+            String(setup.turn),
+          )
+        : ""
+    }${sel(
+      "source",
+      ui("setSource"),
+      [
+        ["generated", ui("srcGenerated")],
+        ["printed", ui("srcPrinted")],
+      ],
+      setup.source,
+    )}${
+      setup.source === "printed" && packs.length > 0
+        ? sel(
+            "pack",
+            ui("setPack"),
+            packs.map((p) => [p, p]),
+            setup.pack || (packs[0] as string),
+          )
+        : ""
+    }${
+      game === "tricks"
+        ? sel(
+            "deck",
+            ui("setDeck"),
+            [
+              ["27", "27"],
+              ["36", "36"],
+            ],
+            String(setup.deck),
+          ) + check("powers", ui("setPowers"), setup.powers)
+        : ""
+    }${
+      game === "detectives"
+        ? (setup.source === "printed"
+            ? ""
+            : sel(
+                "colour",
+                ui("detectives.colour"),
+                COLOURS.map((c) => [c, ui(`colour.${c}`)]),
+                setup.colour,
+              )) +
+          sel(
+            "mission",
+            ui("detectives.missionPick"),
+            [
+              ["", ui("detectives.missionFirst")],
+              ...Array.from(
+                { length: 10 },
+                (_, i) => [String(i + 1), String(i + 1)] as [string, string],
+              ),
+            ],
+            setup.mission,
+          ) +
+          check("hostCheck", ui("setHostCheck"), setup.hostCheck)
+        : ""
+    }</div></div>`;
+  }
+
+  /** Loads what a game needs to be drawn and set up, then draws again. */
+  function prepare(id: GameKey): void {
+    if (!isMaterial(id)) return;
+    void loadGame(id).then((d) => {
+      if (game === id) {
+        packs = d.packs ?? [];
+        draw();
+      }
+    });
+    if (!screens.has(id))
+      void loadScreen(id).then((u) => {
+        screens.set(id, u);
+      });
   }
 
   function lobbyHtml(s: HostState): string {
@@ -164,7 +351,7 @@ export function hostScreen(ctx: Ctx): Screen {
 <section class="panel setup"><div class="field"><span class="lbl" id="l-game">${esc(ui("game"))}</span><div class="segs" role="group" aria-labelledby="l-game">${GAMES.map((g) => seg(`game-${g}`, gameName(g), game === g, "game", g)).join("")}</div></div>
 <div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
-<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${skills.size}</summary><div class="checks">${skillList}</div></details></section></div>
+${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${skills.size}</summary><div class="checks">${skillList}</div></details></section></div>
 <div class="col"><section class="panel knockcard"><h2>${esc(ui("knocking", { n: waiting.length }))}</h2>${waiting.length === 0 ? `<p class="note">${esc(ui("noKnocks"))}</p>` : `<ul class="knocks">${waiting.map((p) => `<li>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}</span><button class="btn yes" type="button" data-act="admit" data-id="${esc(p.id)}" data-fid="in-${esc(p.id)}" aria-label="${esc(ui("letInName", { name: p.nickname }))}"${full ? " disabled" : ""}>${esc(ui("letIn"))}</button><button class="btn" type="button" data-act="decline" data-id="${esc(p.id)}" data-fid="out-${esc(p.id)}" aria-label="${esc(ui("sendAwayName", { name: p.nickname }))}">${esc(ui("sendAway"))}</button></li>`).join("")}</ul>`}<button class="btn yes wide" type="button" data-act="admitAll" data-fid="all"${waiting.length === 0 || full ? " disabled" : ""}>${esc(ui("letAll"))}</button><button class="btn wide" type="button" data-act="lock" aria-pressed="${s.locked}" data-fid="lock">${esc(s.locked ? ui("unlock") : ui("lock"))}</button>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}</section>
 <div class="startbox"><button class="btn primary big wide" type="button" data-act="start" data-fid="start" aria-describedby="why"${why ? " disabled" : ""}>${esc(ui("start"))}</button><p class="hint" id="why">${esc(why ? ui(why) : "")}</p><button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div></div></div>`;
   }
@@ -173,7 +360,26 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
     const rows = host?.board ?? [];
     const awards = currentAwards(s);
     const id = s.round?.config.gameId ?? game;
-    return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id })}${slotHtml("table", { gameId: id, rows })}</section></div>`;
+    const shown = isMaterial(id) ? screens.get(id) : undefined;
+    if (isMaterial(id) && !screens.has(id)) prepare(id);
+    // Only each table's public part leaves the host's state, so a private hand never reaches the shared screen.
+    const tables =
+      shown?.pub && s.round?.hosted
+        ? s.round.hosted.tables.map((t) => ({
+            id: t.id,
+            seats: t.seats,
+            pub: (shown.pub as (x: unknown) => unknown)(t.state),
+          }))
+        : [];
+    const checks = (s.round?.hosted?.tables ?? []).filter(
+      (t) =>
+        id === "detectives" && (t.state as { phase?: string }).phase === "host-check" && !t.done,
+    );
+    const names = Object.fromEntries(rows.map((r) => [r.id, r.nickname]));
+    const approve = checks.length
+      ? `<section class="panel checkcard"><h2>${esc(ui("detectives.approveTitle"))}</h2><ul class="knocks">${checks.map((t) => `<li><span class="name">${esc(names[t.seats[0] as string] ?? t.seats[0] ?? "")}</span><button class="btn yes" type="button" data-act="approve" data-id="${esc(t.seats[0] as string)}" data-fid="ok-${esc(t.seats[0] as string)}">${esc(ui("detectives.approve"))}</button></li>`).join("")}</ul></section>`
+      : "";
+    return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id })}${slotHtml("table", { gameId: id, rows, tables })}</section></div>`;
   }
 
   function roundHeader(s: HostState, title: string, clock: boolean): string {
@@ -221,7 +427,9 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
     act(name, el) {
       const id = el.dataset.id as string;
       if (name === "game") {
-        game = el.dataset.v as LegacyGameId | "pinit";
+        game = el.dataset.v as GameKey;
+        packs = [];
+        prepare(game);
         draw();
       } else if (name === "mode") {
         mode = el.dataset.v as RoomMode;
@@ -259,7 +467,23 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
     },
     input(ev) {
       const el = ev.target as HTMLInputElement;
-      if (el.dataset.skill) {
+      if (el.dataset.set) {
+        const k = el.dataset.set;
+        if (k === "source") setup.source = el.value === "printed" ? "printed" : "generated";
+        else if (k === "pack") setup.pack = el.value;
+        else if (k === "seating") setup.seating = el.value === "level" ? "level" : "random";
+        else if (k === "colour") setup.colour = el.value;
+        else if (k === "mission") setup.mission = el.value;
+        else if (k === "minutes") setup.minutes = Number(el.value);
+        else if (k === "tableSize") setup.tableSize = Number(el.value);
+        else if (k === "turn") setup.turn = Number(el.value);
+        else if (k === "deck") setup.deck = Number(el.value);
+        draw();
+      } else if (el.dataset.flag) {
+        if (el.dataset.flag === "powers") setup.powers = el.checked;
+        else if (el.dataset.flag === "hostCheck") setup.hostCheck = el.checked;
+        draw();
+      } else if (el.dataset.skill) {
         if (el.checked) skills.add(el.dataset.skill);
         else skills.delete(el.dataset.skill);
         skills = new Set(skills);

@@ -12,6 +12,8 @@ export interface SlotContext {
   gameId: string;
   /** Public standings only. */
   rows: readonly BoardRow[];
+  /** The public part of each table a game the host runs has: who sits there and what everyone at it may see. */
+  tables?: readonly { id: string; seats: readonly string[]; pub: unknown }[];
 }
 
 type Renderer = (ctx: SlotContext) => string;
@@ -32,5 +34,32 @@ export const SCORE_UNITS: Record<string, string> = {
   sprint: "unit.points",
   race: "unit.points",
   survival: "unit.points",
+  fortune: "unit.tokens",
+  archipelago: "unit.squares",
+  detectives: "unit.missions",
+  conquest: "unit.points",
+  tricks: "unit.cards",
 };
 export const scoreUnitKey = (gameId: string): string => SCORE_UNITS[gameId] ?? "unit.points";
+
+/** A slot renderer for the games with shared tables: one card per table, drawn from its public part. */
+export function tableCards(
+  board: (
+    pub: unknown,
+    seats: readonly string[],
+    people: Readonly<Record<string, { nickname: string; avatar: string }>>,
+  ) => string,
+  title: (n: string) => string,
+): Renderer {
+  return (ctx) => {
+    const people = Object.fromEntries(
+      ctx.rows.map((r) => [r.id, { nickname: r.nickname, avatar: r.avatar }]),
+    );
+    return (ctx.tables ?? [])
+      .map(
+        (t) =>
+          `<section class="tcard"><h3>${title(t.id.slice(1))}</h3>${board(t.pub, t.seats, people)}</section>`,
+      )
+      .join("");
+  };
+}

@@ -12,7 +12,8 @@ import { lang, ui } from "./i18n.ts";
 import { type PlaySnap, PlayView } from "./play.ts";
 import { awardsHtml, boardHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
-import { slotHtml } from "./slots.ts";
+import { scoreUnitKey, slotHtml } from "./slots.ts";
+import { isMaterial, TableView, tableHead } from "./table.ts";
 import { seatFill } from "./view.ts";
 
 const CODE_CHARS = 6;
@@ -30,6 +31,8 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let drawn = "";
   let view: PlayView | null = null;
   let pin: { sync(v: never): void; destroy(): void } | null = null;
+  /** The play area of a game the host runs, once its round has started. */
+  let tview: TableView | null = null;
   let unsubscribe: (() => void) | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   const fromLink = link !== undefined;
@@ -108,7 +111,10 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       session = joined;
       connecting = false;
       unsubscribe = joined.subscribe(onState);
-      timer = setInterval(() => view?.tick(), 200);
+      timer = setInterval(() => {
+        view?.tick();
+        tview?.tick();
+      }, 200);
       onState(joined.current);
     } catch (e) {
       connecting = false;
@@ -154,7 +160,38 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     } else if (s.phase === "playing" && s.round) {
       view?.sync(snapshot(s));
       pin?.sync(s.round.hosted?.view as never);
+      if (tview) syncTable(s);
     }
+  }
+
+  function syncTable(s: PlayerState): void {
+    const r = s.round;
+    const h = r?.hosted;
+    if (!r || !h || !tview) return;
+    const row = r.board.find((b) => b.id === s.id);
+    const id = s.id ?? "p1";
+    const endsAt = r.startsAtLocal + r.start.durationMs;
+    tview.sync({
+      view: h.view,
+      me: id,
+      people: Object.fromEntries(
+        [...s.lobby, { id, nickname: s.nickname, avatar: s.identity.avatar }].map((p) => [
+          p.id,
+          { nickname: p.nickname, avatar: p.avatar },
+        ]),
+      ),
+      head: tableHead({
+        name: s.nickname,
+        avatar: s.identity.avatar,
+        seat: id,
+        score: row?.score ?? null,
+        unit: row?.unit ?? scoreUnitKey(r.start.gameId).slice("unit.".length),
+        endsAt,
+      }),
+      endsAt,
+      wait: h.ack < h.seq,
+      idle: "tableSeat",
+    });
   }
 
   function announceChange(s: PlayerState): void {
@@ -172,6 +209,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     view = null;
     pin?.destroy();
     pin = null;
+    tview = null;
     if (!session || !s) {
       const tiles = Array.from(
         { length: CODE_CHARS },
@@ -210,6 +248,16 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         );
         break;
       case "playing": {
+        if (s.round?.hosted && s.round.started && isMaterial(s.round.start.gameId)) {
+          render(ctx.root, `${banner}<div data-play></div>`);
+          tview = new TableView(
+            ctx.root.querySelector("[data-play]") as HTMLElement,
+            s.round.start.gameId,
+            { send: (a) => session?.act(a), announce: ctx.announce },
+          );
+          syncTable(s);
+          break;
+        }
         render(ctx.root, `${banner}<div data-play></div>`);
         if (s.round?.start.gameId === "pinit") {
           // Pin It has its own screen, fetched the first time a kid plays it.
@@ -260,8 +308,9 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
             unit: mine.unit,
             right: mine.right,
             wrong: mine.wrong,
-            bestStreak: mine.bestStreak,
-            fastestRightMs: mine.fastestRightMs,
+            ...(isMaterial(gameId)
+              ? {}
+              : { bestStreak: mine.bestStreak, fastestRightMs: mine.fastestRightMs }),
             rank: { rank: mine.rank, tied, total: rows.length },
           })
         : ""
@@ -278,7 +327,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
       else draw();
     },
     act(name, el) {
-      if (view?.act(name, el)) return;
+      if (view?.act(name, el) || tview?.act(name, el)) return;
       if (name === "knock") void knock();
       else if (name === "home") {
         cleanup();
@@ -311,6 +360,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
     },
     keydown(ev) {
       if (view) view.key(ev);
+      else if (tview) tview.keydown(ev);
       else if (ev.key === "Enter" && (ev.target as HTMLElement).matches?.("[data-code]"))
         void knock();
     },

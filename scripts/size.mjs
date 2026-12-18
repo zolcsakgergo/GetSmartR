@@ -4,18 +4,21 @@
 //   own loaded on demand;
 // - the built page's first load under 60 KB: engine, rooms, content and screens, without the lazy
 //   game chunks; and all its code, the lazy game chunks included, under 66 KB plus 5 KB for each game added after
-//   the first five (printed decks apart). A game's own chunks, screen included, may not pass 5 KB gzipped.
+//   the first five and for each of those five's play screens (printed decks apart). A play screen of the first five
+//   is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB gzipped.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const PAGE_BUDGET = 60 * 1024;
-// The 66 KB total covers the first five games; each game added since brings its own code, up to 5 KB.
+// The 66 KB total covers the first five games' code; each play screen of those five and each game added since
+// bring their own code, up to 5 KB.
+const SCREEN_GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks"];
 const NEW_GAMES = ["bingo", "pinit"];
-const NEW_GAME_BUDGET = 5 * 1024;
-const PAGE_TOTAL_BUDGET = 66 * 1024 + NEW_GAMES.length * NEW_GAME_BUDGET;
+const GAME_BUDGET = 5 * 1024;
+const PAGE_TOTAL_BUDGET = 66 * 1024 + (SCREEN_GAMES.length + NEW_GAMES.length) * GAME_BUDGET;
 const CORE_ROOMS_BUDGET = 50 * 1024;
-const GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks", "bingo", "pinit"];
+const GAMES = [...SCREEN_GAMES, ...NEW_GAMES];
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 const fail = (msg) => {
   console.error(msg);
@@ -59,6 +62,12 @@ const page = measure(
   pageDir,
   [...html.matchAll(/(?:src|href)="\/assets\/([^"]+\.js)"/g)].map((m) => m[1]),
 );
+for (const g of SCREEN_GAMES) {
+  const file = readdirSync(pageDir).find((f) => f.startsWith(`screen-${g}-`) && f.endsWith(".js"));
+  if (!file) fail(`${g} has no play screen chunk of its own (screen-${g}).`);
+  const size = gzipSync(readFileSync(new URL(file, pageDir))).length;
+  if (size > GAME_BUDGET) fail(`The ${g} screen is ${kb(size)}, over ${kb(GAME_BUDGET)}.`);
+}
 const libDir = new URL("../node_modules/.size-core-rooms/", import.meta.url);
 const lib = measure(libDir, ["core-rooms.js"]);
 
@@ -78,8 +87,8 @@ for (const [name, m] of [
     fail(`${name}: game chunks loaded with the first load, not on demand: ${m.eager.join(", ")}`);
 }
 for (const g of NEW_GAMES)
-  if (page.perGame[g] > NEW_GAME_BUDGET)
-    fail(`${g}'s code (${kb(page.perGame[g])}) is over ${kb(NEW_GAME_BUDGET)}.`);
+  if (page.perGame[g] > GAME_BUDGET)
+    fail(`${g}'s code (${kb(page.perGame[g])}) is over ${kb(GAME_BUDGET)}.`);
 if (page.first === 0 || page.first > PAGE_BUDGET)
   fail("The page's first load is over budget (or nothing was built).");
 if (page.total > PAGE_TOTAL_BUDGET)
