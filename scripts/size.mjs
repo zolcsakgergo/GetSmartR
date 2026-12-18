@@ -2,7 +2,7 @@
 // - core plus rooms under 50 KB on first load, the plan's figure: a build of the room code plus every core value the
 //   screens import (apps/web/size-entry.ts), with no screens and no harness, each Brain Arenas game in a chunk of its
 //   own loaded on demand;
-// - the built page's first load under 60 KB, as main limits it: engine, rooms, content and screens, without the lazy
+// - the built page's first load under 60 KB: engine, rooms, content and screens, without the lazy
 //   game chunks, which are reported as a total beside it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";

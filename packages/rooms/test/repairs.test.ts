@@ -637,7 +637,7 @@ describe("a kid who comes back into a table round", () => {
   it("is sent a board with their own row and unit at once, not left at zero until the next board", () => {
     // Intent: native scoring (GETS-5): a returning kid sees their real score and unit straight away.
     const r = new Run(2);
-    r.start(config("archipelago", {}));
+    r.start(config("fortune", {}));
     const id = Object.keys(r.state.players)[0] as string;
     r.send({ type: "peer", slot: r.state.players[id]?.slot as number, up: false, now: r.now });
     const effects = r.send({
@@ -650,9 +650,10 @@ describe("a kid who comes back into a table round", () => {
       | Extract<HostEffect, { type: "send" }>
       | undefined;
     const rows = board?.msg.type === "board" ? board.msg.rows : [];
-    expect(rows.map((x) => [x.id, x.unit]).sort()).toEqual(
+    // Fortune seats start with 22 tokens (core/src/fortune.ts), so a board that was reset would read 0.
+    expect(rows.map((x) => [x.id, x.unit, x.score]).sort()).toEqual(
       Object.keys(r.state.players)
-        .map((x) => [x, "squares"])
+        .map((x) => [x, "tokens", 22])
         .sort(),
     );
   });

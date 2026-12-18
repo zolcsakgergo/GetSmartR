@@ -282,7 +282,8 @@ function rejoin(s: HostState, ctx: HostContext, p: HostPlayer, now: number): Ste
   ];
   if (table && s.phase === "round") {
     effects.push(...viewEffects(ctx, state, back, table, p.id));
-    // The next broadcast board is up to a second away; a returning kid's score should not read zero until then.
+    // Boards go out only after a move changes them, so an idle table may send none; the returning kid is sent one
+    // directly rather than waiting for another move to show their score and rank.
     effects.push({ type: "send", to: p.slot, msg: hostedBoard(state, ctx, back) });
   }
   return { state, effects };

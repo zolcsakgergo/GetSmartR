@@ -68,6 +68,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       lastPoints: last?.points ?? 0,
       score: g?.score ?? row?.score ?? 0,
       unit: row?.unit ?? "points",
+      pending: Boolean(r.hosted) && !row,
       streak: g?.streak ?? 0,
       right: g?.right ?? 0,
       target: r.start.target ?? 10,
