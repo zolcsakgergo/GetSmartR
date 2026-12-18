@@ -262,17 +262,5 @@
   "game.balance": "Mérleg",
   "ui.gameInfo.balance": "Találd meg a számot, amitől a mérleg egyensúlyba kerül.",
   "ui.unit.scales": "mérleg",
-  "ui.balance.round": "{n}. mérleg a 10-ből",
-  "ui.balance.q": "Írj egy számot a dobozba, hogy mindkét oldal ugyanannyit nyomjon.",
-  "ui.balance.heavy": "Túl nehéz. Próbálj kisebb számot.",
-  "ui.balance.light": "Túl könnyű. Próbálj nagyobb számot.",
-  "ui.balance.level": "Egyensúlyban! A mérleg vízszintes.",
-  "ui.balance.next": "Következő mérleg",
-  "ui.balance.finish": "Eredmények",
-  "ui.balance.done": "Mind a tíz mérleg kész.",
-  "ui.balance.box": "a számod",
-  "ui.balance.minus": "Mínuszjel",
-  "ui.balance.left": "Bal serpenyő",
-  "ui.balance.right": "Jobb serpenyő",
   "ui.balance.grade": "Évfolyam"
 }

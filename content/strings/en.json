@@ -262,17 +262,5 @@
   "game.balance": "Balance Scales",
   "ui.gameInfo.balance": "Find the number that makes the scale hang level.",
   "ui.unit.scales": "scales",
-  "ui.balance.round": "Scale {n} of 10",
-  "ui.balance.q": "Put a number in the box so both sides weigh the same.",
-  "ui.balance.heavy": "Too heavy. Try a smaller number.",
-  "ui.balance.light": "Too light. Try a bigger number.",
-  "ui.balance.level": "Level! The scale balances.",
-  "ui.balance.next": "Next scale",
-  "ui.balance.finish": "See results",
-  "ui.balance.done": "All ten scales done.",
-  "ui.balance.box": "your number",
-  "ui.balance.minus": "Minus sign",
-  "ui.balance.left": "Left pan",
-  "ui.balance.right": "Right pan",
   "ui.balance.grade": "Grade"
 }

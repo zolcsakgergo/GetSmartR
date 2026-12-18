@@ -2,10 +2,42 @@ import { type Catalog, defaultCatalog } from "@getsmartr/core";
 import { type GameDriver, loadGame } from "@getsmartr/rooms";
 import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { gameName, ui } from "./i18n.ts";
+import { addStrings, gameName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
+
+// The words only this screen uses travel with it, so the page's first load stays under its limit.
+addStrings(
+  {
+    "balance.round": "Scale {n} of 10",
+    "balance.q": "Put a number in the box so both sides weigh the same.",
+    "balance.heavy": "Too heavy. Try a smaller number.",
+    "balance.light": "Too light. Try a bigger number.",
+    "balance.level": "Level! The scale balances.",
+    "balance.next": "Next scale",
+    "balance.finish": "See results",
+    "balance.done": "All ten scales done.",
+    "balance.box": "your number",
+    "balance.minus": "Minus sign",
+    "balance.left": "Left pan",
+    "balance.right": "Right pan",
+  },
+  {
+    "balance.round": "{n}. mérleg a 10-ből",
+    "balance.q": "Írj egy számot a dobozba, hogy mindkét oldal ugyanannyit nyomjon.",
+    "balance.heavy": "Túl nehéz. Próbálj kisebb számot.",
+    "balance.light": "Túl könnyű. Próbálj nagyobb számot.",
+    "balance.level": "Egyensúlyban! A mérleg vízszintes.",
+    "balance.next": "Következő mérleg",
+    "balance.finish": "Eredmények",
+    "balance.done": "Mind a tíz mérleg kész.",
+    "balance.box": "a számod",
+    "balance.minus": "Mínuszjel",
+    "balance.left": "Bal serpenyő",
+    "balance.right": "Jobb serpenyő",
+  },
+);
 
 /** What the host's Balance Scales view tells one kid; the answer is never in it. */
 export interface BalanceData {
