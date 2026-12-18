@@ -655,15 +655,21 @@ function boardMsg(s: HostState, round: RoundRun): HostMsg {
 }
 
 /** What the next board message would carry: the host's own big screen reads the same ranks the kids do. */
-export function currentBoard(s: HostState): BoardRow[] {
-  const msg = s.round ? boardMsg(s, s.round) : null;
+export function currentBoard(s: HostState, ctx: HostContext): BoardRow[] {
+  const round = s.round;
+  if (round?.hosted) {
+    // A table round keeps its scores in the tables, which a resumed host rebuilds before this is read.
+    const msg = hostedBoard(s, ctx, round);
+    return msg.type === "board" ? msg.rows : [];
+  }
+  const msg = round ? boardMsg(s, round) : null;
   return msg?.type === "board" ? msg.rows : [];
 }
 
 /** The awards a round would hand out if it ended now, from the same figures the final results use. */
 export function currentAwards(s: HostState): Extract<HostMsg, { type: "roundEnd" }>["awards"] {
   const round = s.round;
-  // A table game keeps no per-kid state to score mid-round; its awards come with the results.
+  // A table round has no per-kid award figures at any point: its awards are null in the results too.
   const stats: PlayerRoundStats[] = (round?.hosted ? [] : (round?.participants ?? [])).map((id) => {
     const r = minigames[(round as RoundRun).config.gameId as LegacyGameId].result(
       (round as RoundRun).games[id] as GameState,

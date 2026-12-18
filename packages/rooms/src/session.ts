@@ -3,6 +3,7 @@ import type { BrowserMemory } from "@getsmartr/memory";
 import { generateRoomCode, normalizeRoomCode, randomToken } from "./codes.ts";
 import { type HostedGameId, isHosted, loadDeck, loadGame } from "./games/index.ts";
 import {
+  currentBoard,
   currentLobby,
   type HostContext,
   type HostEffect,
@@ -25,6 +26,7 @@ import {
   playerReduce,
 } from "./player.ts";
 import {
+  type BoardRow,
   BROADCAST,
   HOST_SEND_BUDGET,
   HOST_SLOT,
@@ -205,6 +207,10 @@ export class HostSession {
   }
   get current(): HostState {
     return this.state;
+  }
+  /** The live board for either kind of round; a table round needs the loaded game, so the session supplies it. */
+  get board(): BoardRow[] {
+    return currentBoard(this.state, this.ctx);
   }
   subscribe(fn: Listener<HostState>): () => void {
     this.listeners.add(fn);

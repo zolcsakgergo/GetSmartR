@@ -3,7 +3,6 @@ import {
   admittedPlayers,
   COUNTDOWN_MS,
   currentAwards,
-  currentBoard,
   HostSession,
   type HostState,
   MAX_PLAYERS,
@@ -168,7 +167,7 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
   }
 
   function liveBoard(s: HostState): string {
-    const rows = currentBoard(s);
+    const rows = host?.board ?? [];
     const awards = currentAwards(s);
     const id = s.round?.config.gameId ?? game;
     return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id })}${slotHtml("table", { gameId: id, rows })}</section></div>`;

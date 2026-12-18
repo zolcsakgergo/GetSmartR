@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["vite/client"] },
-  "include": ["src", "vite.config.ts", "headers.ts"]
+  "include": ["src", "vite.config.ts", "size-core-rooms.config.ts", "size-entry.ts", "headers.ts"]
 }

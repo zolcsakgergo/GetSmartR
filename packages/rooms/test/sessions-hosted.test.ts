@@ -212,6 +212,27 @@ describe("host-picked printed packs, as each kid's screen receives them", () => 
   });
 });
 
+describe("the host's own board for a table round", () => {
+  it("lists every seated kid in the game's own unit, and still does after the host reloads", {
+    timeout: 20_000,
+  }, async () => {
+    const { host, kids, connector } = await lobby([{ "expr.target": 2 }, { "expr.target": 2 }]);
+    await host.startRound(config("archipelago", { source: "printed", pack: "BLUE" }), 50);
+    await until(() => kids.every((k) => viewOf(k).hand !== undefined || screen(k).length > 20));
+    const seen = (b: typeof host.board) => b.map((r) => [r.nickname, r.unit]).sort();
+    const expected = kids.map((k) => [k.current.nickname, "squares"]).sort();
+    expect(seen(host.board)).toEqual(expected);
+    const memory = (host as unknown as { opts: { memory: ReturnType<typeof createBrowserMemory> } })
+      .opts.memory;
+    await new Promise((r) => setTimeout(r, 400));
+    host.detach();
+    const again = await HostSession.resume({ connector, memory, tickMs: 10 });
+    expect(again).not.toBeNull();
+    expect(seen(again?.board ?? [])).toEqual(expected);
+    await again?.endRoom();
+  });
+});
+
 describe("Detectives host controls through the sessions", () => {
   it("starts at the chosen mission, holds a solved one for the host, and takes the approval only from the host", {
     timeout: 20_000,

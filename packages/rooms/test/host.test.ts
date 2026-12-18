@@ -775,14 +775,14 @@ describe("host: the big screen's own board", () => {
     const r = new Run();
     r.lobby();
     r.start();
-    expect(currentBoard(r.state).map((row) => [row.id, row.rank, row.score])).toEqual([
+    expect(currentBoard(r.state, ctx).map((row) => [row.id, row.rank, row.score])).toEqual([
       ["p1", 1, 0],
       ["p2", 1, 0],
     ]);
     r.play(1, "p1", true, 500);
     r.play(1, "p1", true, 500);
     r.play(2, "p2", false, 500);
-    const rows = currentBoard(r.state);
+    const rows = currentBoard(r.state, ctx);
     expect(rows.map((row) => [row.id, row.rank])).toEqual([
       ["p1", 1],
       ["p2", 2],
@@ -791,7 +791,7 @@ describe("host: the big screen's own board", () => {
     const awards = currentAwards(r.state);
     expect(awards.bestStreak).toEqual({ playerIds: ["p1"], value: 2 });
     expect(awards.fastestRight?.playerIds).toEqual(["p1"]);
-    expect(currentBoard(newHostState("ABC234"))).toEqual([]);
+    expect(currentBoard(newHostState("ABC234"), ctx)).toEqual([]);
     expect(currentAwards(newHostState("ABC234"))).toEqual({
       bestStreak: null,
       fastestRight: null,

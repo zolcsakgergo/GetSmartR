@@ -66,7 +66,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       answered: g?.answers.length ?? 0,
       lastRight: last?.right ?? null,
       lastPoints: last?.points ?? 0,
-      score: g?.score ?? 0,
+      score: g?.score ?? row?.score ?? 0,
       streak: g?.streak ?? 0,
       right: g?.right ?? 0,
       target: r.start.target ?? 10,
@@ -75,7 +75,9 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       pausedUntil: r.pausedUntil,
       rank,
       waitKey: !g
-        ? "watching"
+        ? r.hosted
+          ? "tableSeat"
+          : "watching"
         : id === "survival" && g.lives <= 0
           ? "outOfLives"
           : id === "race" && g.right >= (r.start.target ?? 10)

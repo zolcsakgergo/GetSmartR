@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   boardView,
   formatClock,
@@ -7,6 +7,12 @@ import {
   pressKey,
   seatFill,
 } from "../src/app/view.ts";
+
+// Stickers are drawn through the page; only the unit label is under test here.
+vi.mock("../src/app/dom.ts", async (orig) => ({
+  ...(await orig<typeof import("../src/app/dom.ts")>()),
+  stickerHtml: () => "",
+}));
 
 const row = (id: string, rank: number) => ({ id, rank });
 
@@ -73,5 +79,30 @@ describe("answer input", () => {
     expect(pressKey(text, { op: "clear" }, "number")).toBe("");
     expect(pressKey("", { key: "x" }, "number")).toBe("");
     expect(pressKey("3/", { key: "/" }, "fraction")).toBe("3/");
+  });
+});
+
+describe("table games on the shared screens", () => {
+  // The language switch writes the page language; a plain object stands in for the page.
+  vi.stubGlobal("document", { documentElement: {} });
+  // Intent: the five table games run on the host's and kids' screens, each counting in its own unit.
+  it("names every table game and unit in both languages instead of failing on the missing string", async () => {
+    const { gameName, setLang } = await import("../src/app/i18n.ts");
+    for (const lang of ["en", "hu"] as const) {
+      setLang(lang);
+      for (const id of ["fortune", "archipelago", "detectives", "conquest", "tricks"])
+        expect(gameName(id)).not.toBe("");
+    }
+  });
+
+  it("labels each leaderboard row in the unit the row carries", async () => {
+    const { boardHtml } = await import("../src/app/results.ts");
+    const { setLang } = await import("../src/app/i18n.ts");
+    setLang("en");
+    const html = boardHtml(
+      [{ id: "p1", rank: 1, nickname: "Ada", avatar: "a", score: 7, unit: "squares" }],
+      { ownId: null, gameId: "archipelago" },
+    );
+    expect(html).toContain("7 <small>squares</small>");
   });
 });

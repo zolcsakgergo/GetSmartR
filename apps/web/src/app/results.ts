@@ -8,6 +8,8 @@ interface Seated extends RankedRow {
   nickname: string;
   avatar: string;
   score: number;
+  /** A table game counts in its own unit; absent for the legacy games, which count points. */
+  unit?: string;
 }
 
 /** One kid's own results: sticker, name, score and the figures behind it. */
@@ -43,7 +45,7 @@ export function boardHtml(
   const item = (r: Seated, own: boolean) => {
     const tied = view.tiedIds.has(r.id);
     const label = ui(tied ? "rankLabelTied" : "rankLabel", { rank: r.rank });
-    return `<li class="score${own ? " own" : ""}" data-id="${esc(r.id)}"><span class="badge" aria-label="${esc(label)}">${r.rank}${tied ? '<sup aria-hidden="true">=</sup>' : ""}</span>${stickerHtml(r.avatar, r.id, "")}<strong class="name">${esc(r.nickname)}${own ? ` <small>(${esc(ui("you"))})</small>` : ""}</strong><b class="pts">${r.score} <small>${esc(unit)}</small></b></li>`;
+    return `<li class="score${own ? " own" : ""}" data-id="${esc(r.id)}"><span class="badge" aria-label="${esc(label)}">${r.rank}${tied ? '<sup aria-hidden="true">=</sup>' : ""}</span>${stickerHtml(r.avatar, r.id, "")}<strong class="name">${esc(r.nickname)}${own ? ` <small>(${esc(ui("you"))})</small>` : ""}</strong><b class="pts">${r.score} <small>${esc(r.unit ? ui(`unit.${r.unit}`) : unit)}</small></b></li>`;
   };
   const own = view.own && !view.own.shown && !opts.showAll ? item(view.own.row, true) : "";
   const rest = opts.showAll ? 0 : view.rest;
