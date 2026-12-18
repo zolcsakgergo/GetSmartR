@@ -31,6 +31,25 @@ const WARMUP_CLOCK_MS = 3_600_000;
 /** A kid's answer time is never counted as faster than this, as in a room. */
 const MIN_ELAPSED_MS = 300;
 
+/** Pin It has its own screen, loaded the first time it is played so the first load does not carry it. */
+function pinSolo(ctx: Ctx): Screen {
+  let inner: Screen | null = null;
+  let gone = false;
+  void import("./pinit.ts").then((m) => {
+    if (gone) return;
+    inner = m.pinSoloScreen(ctx);
+    inner.render();
+  });
+  return {
+    render: () => inner?.render(),
+    act: (name, el, ev) => inner?.act?.(name, el, ev),
+    destroy() {
+      gone = true;
+      inner?.destroy();
+    },
+  };
+}
+
 type Stage = "intro" | "warmup" | "menu" | "play" | "done";
 
 /** Solo practice: the engine's warm-up first, then Sprint, Race to 10 or Survival at the kid's own level. */
@@ -176,7 +195,7 @@ export function practiceScreen(ctx: Ctx): Screen {
             `<button class="btn big game" type="button" data-act="game" data-game="${g}" data-fid="g-${g}"><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`,
         ).join(
           "",
-        )}<button class="btn big game" type="button" data-act="bingo" data-fid="g-bingo"><strong>${esc(gameName("bingo"))}</strong><span>${esc(ui("gameInfo.bingo"))}</span></button></div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
+        )}<button class="btn big game" type="button" data-act="bingo" data-fid="g-bingo"><strong>${esc(gameName("bingo"))}</strong><span>${esc(ui("gameInfo.bingo"))}</span></button><button class="btn big game" type="button" data-act="pinit" data-fid="g-pinit"><strong>${esc(gameName("pinit"))}</strong><span>${esc(ui("gameInfo.pinit"))}</span></button></div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
       );
     } else if (stage === "done" && state) {
       const r = minigames[gameId].result(state);
@@ -210,6 +229,7 @@ export function practiceScreen(ctx: Ctx): Screen {
       if (name === "warmup") begin("sprint", true);
       else if (name === "game") begin(el.dataset.game as LegacyGameId, false);
       else if (name === "bingo") void import("./bingo.ts").then((m) => ctx.go(m.bingoScreen));
+      else if (name === "pinit") ctx.go(pinSolo);
       else if (name === "menu") {
         stage = "menu";
         draw();

@@ -11,6 +11,7 @@ export * from "./fortune.ts";
 export * from "./game-registry.ts";
 export * from "./generators.ts";
 export * from "./minigames.ts";
+export * from "./pinit.ts";
 export * from "./points.ts";
 export * from "./prng.ts";
 export * from "./rating.ts";

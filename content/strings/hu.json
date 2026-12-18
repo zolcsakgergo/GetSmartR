@@ -209,5 +209,16 @@
   "ui.clockLabel": "Hátralévő idő: {time}",
   "ui.away": "nincs a vonalban",
   "ui.copyFail": "Másold ki a linket a QR-kódból.",
-  "ui.noAwardsYet": "A díjak a válaszok nyomán jelennek meg."
+  "ui.noAwardsYet": "A díjak a válaszok nyomán jelennek meg.",
+  "game.pinit": "Tűzd ki!",
+  "ui.gameInfo.pinit": "Tűzd ki a számot oda, ahol a számegyenesen áll. Minél közelebb, annál több csillag.",
+  "ui.unit.stars": "csillag",
+  "ui.pinAsk": "Hol van a(z) {n}?",
+  "ui.pinGo": "Kitűzöm",
+  "ui.pinRound": "{n}. kitűzés / {total}",
+  "ui.pinSlider": "Told el a tűt a számegyenesen",
+  "ui.pinLast": "A(z) {target} itt volt. Szereztél {n} csillagot a 3-ból.",
+  "ui.pinDone": "Mind a(z) {total} tű a helyén: {n} csillag.",
+  "ui.pinWait": "Várakozás az első számra…",
+  "ui.pinLine": "Számegyenes {min} és {max} között"
 }

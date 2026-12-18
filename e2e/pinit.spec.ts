@@ -1,0 +1,66 @@
+import { expect, type Page, test } from "@playwright/test";
+import { answer, open, type Screen } from "./support/screens.ts";
+
+/** Moves the pin with the slider to a thousandths position and drops it. */
+const pin = async (page: Page, at: number) => {
+  await page.locator("[data-range]").fill(String(at));
+  await page.locator("[data-pin-go]").click();
+};
+
+for (const lang of ["en", "hu"] as const) {
+  test(`a child plays Pin It alone in ${lang}: ten pins, then the stars`, async ({ browser }) => {
+    const kid = await open(browser, { width: 360, height: 740 });
+    const { page } = kid;
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    if (lang === "hu") await page.locator('[data-lang="hu"]').click();
+    await page.locator("[data-act=practise]").click();
+    await page.locator("[data-act=warmup]").click();
+    for (let i = 0; i < 8; i++) {
+      await page.waitForSelector(".eq");
+      await answer(page, true, lang);
+    }
+    await page.locator("[data-act=pinit]").click();
+    for (let i = 0; i < 10; i++) {
+      await expect(page.locator(".pinit .chip").first()).toContainText(String(i + 1));
+      await pin(page, 500);
+    }
+    await expect(page.locator(".result, .bigscore")).toBeVisible();
+    await expect(page.locator(".bigscore")).toContainText(lang === "hu" ? "csillag" : "stars");
+    await page.locator("[data-act=again]").click();
+    await expect(page.locator("[data-range]")).toBeVisible();
+    expect(errors).toEqual([]);
+    await kid.context.close();
+  });
+}
+
+test("a host runs Pin It for a kid, who pins ten times and sees stars on the results", async ({
+  browser,
+}) => {
+  const host = await open(browser, { width: 1280, height: 800, clipboard: true });
+  await host.page.locator("[data-act=host]").click();
+  await host.page.waitForSelector(".bigcode");
+  const code = ((await host.page.locator(".bigcode").getAttribute("aria-label")) ?? "")
+    .split(": ")[1]
+    ?.replace(/ /g, "") as string;
+  const kid: Screen = await open(browser, { width: 390, height: 800 });
+  await kid.page.locator("[data-act=join]").click();
+  await kid.page.locator("[data-code]").fill(code);
+  await kid.page.locator("[data-act=knock]").click();
+  await expect(host.page.locator(".knocks li")).toHaveCount(1);
+  await host.page.locator("[data-act=admitAll]").click();
+  await host.page.locator('[data-act=game][data-v="pinit"]').click();
+  await host.page.locator('[data-act=mode][data-v="own-level"]').click();
+  await host.page.locator("[data-act=start]").click();
+  for (let i = 0; i < 10; i++) {
+    await expect(kid.page.locator(".pinit .chip").first()).toContainText(String(i + 1), {
+      timeout: 20_000,
+    });
+    await pin(kid.page, 500);
+  }
+  await expect(kid.page.locator(".result .bigscore")).toContainText("stars", { timeout: 20_000 });
+  await expect(host.page.locator("[data-act=again]")).toBeVisible({ timeout: 20_000 });
+  await host.page.locator("[data-act=close]").click();
+  await kid.context.close();
+  await host.context.close();
+});

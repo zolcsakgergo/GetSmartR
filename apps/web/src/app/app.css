@@ -893,4 +893,81 @@ select:focus-visible {
   right: 2px;
   width: 16px;
   height: 16px;
+
+.pinit {
+  display: grid;
+  gap: 1rem;
+}
+.pinline {
+  position: relative;
+  width: 100%;
+  height: 5.25rem;
+  margin-block: 0.5rem;
+}
+.pinline [data-range] {
+  position: absolute;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  appearance: none;
+  background: none;
+}
+.pinline [data-range]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+.pinline [data-range]::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+.pinline [data-range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  background: var(--player-1);
+}
+.pinline [data-range]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  background: var(--player-1);
+}
+.pinline .tk {
+  position: absolute;
+  top: 2.4rem;
+  width: 4px;
+  height: 0.7rem;
+  margin-left: -2px;
+  background: var(--ink);
+}
+.pinline .goal {
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  background: var(--sun);
+  border: 3px solid var(--ink);
+  transform: rotate(45deg);
+}
+.pinline .old {
+  position: absolute;
+  top: 0.4rem;
+  width: 0;
+  height: 2.6rem;
+  margin-left: -1px;
+  border-left: 3px dashed var(--ink);
+}
+.pinline b {
+  position: absolute;
+  top: 3.4rem;
+  transform: translateX(-50%);
+  font-size: 1rem;
 }
