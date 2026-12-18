@@ -31,6 +31,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let drawn = "";
   let view: PlayView | null = null;
   let pin: { sync(v: never): void; destroy(): void } | null = null;
+  let bal: import("./balance.ts").BalanceView | null = null;
   /** The play area of a game the host runs, once its round has started. */
   let tview: TableView | null = null;
   let unsubscribe: (() => void) | null = null;
@@ -160,8 +161,14 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     } else if (s.phase === "playing" && s.round) {
       view?.sync(snapshot(s));
       pin?.sync(s.round.hosted?.view as never);
+      syncBalance(s);
       if (tview) syncTable(s);
     }
+  }
+
+  function syncBalance(s: PlayerState): void {
+    const v = s.round?.hosted?.view;
+    if (bal && v) bal.sync(v as unknown as import("./balance.ts").BalanceData);
   }
 
   function syncTable(s: PlayerState): void {
@@ -209,6 +216,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     view = null;
     pin?.destroy();
     pin = null;
+    bal = null;
     tview = null;
     if (!session || !s) {
       const tiles = Array.from(
@@ -270,6 +278,15 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
             });
             pin = mounted as typeof pin;
             mounted.sync((ps?.round?.hosted?.view ?? null) as never);
+          });
+          break;
+        }
+        if (s.round?.start.gameId === "balance") {
+          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
+          void import("./balance.ts").then((m) => {
+            if (!at.isConnected) return;
+            bal = new m.BalanceView(at, { act: (a) => session?.act(a), announce: ctx.announce });
+            if (ps) syncBalance(ps);
           });
           break;
         }

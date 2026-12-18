@@ -14,7 +14,7 @@ const PAGE_BUDGET = 60 * 1024;
 // The 66 KB total covers the first five games' code; each play screen of those five and each game added since
 // bring their own code, up to 5 KB.
 const SCREEN_GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks"];
-const NEW_GAMES = ["bingo", "pinit"];
+const NEW_GAMES = ["bingo", "pinit", "balance"];
 const GAME_BUDGET = 5 * 1024;
 const PAGE_TOTAL_BUDGET = 66 * 1024 + (SCREEN_GAMES.length + NEW_GAMES.length) * GAME_BUDGET;
 const CORE_ROOMS_BUDGET = 50 * 1024;

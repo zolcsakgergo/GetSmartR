@@ -52,6 +52,19 @@ describe("the five games on the rooms", () => {
     await host.endRoom();
   });
 
+  it("runs Balance Scales to ten balanced scales and ranks the kid who needed fewer tries first", async () => {
+    const { host, players } = await arena(2);
+    await host.startRound(round("balance", { settings: { grade: 4 } }), 50);
+    await playHosted(host, players, "balance", { right: (k) => k === players[0] });
+    const rows = players[0]?.current.results?.results ?? [];
+    expect(rows.map((r) => [r.unit, r.score, r.right, r.wrong])).toEqual([
+      ["scales", 10, 10, 0],
+      ["scales", 10, 10, 10],
+    ]);
+    expect(rows[0]?.id).toBe(players[0]?.current.id);
+    await host.endRoom();
+  });
+
   it("runs Archipelago to square 60 and breaks a tie on the squares by the faster clock", async () => {
     const { host, players } = await arena(2);
     await host.startRound(round("archipelago"), 50);

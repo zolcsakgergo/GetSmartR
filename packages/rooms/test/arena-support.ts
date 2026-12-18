@@ -95,6 +95,11 @@ export function nextAction(
       const v = correctAny(card.answer);
       return { type: "play", cards: [0], answers: [right ? v : wrong(v)] };
     }
+    case "balance": {
+      const s = state as { guess: number | null; attempts: number; scale: { solution: number } };
+      if (s.guess === s.scale.solution) return { kind: "next" };
+      return { kind: "try", value: s.scale.solution + (!right && s.attempts === 0 ? 1 : 0) };
+    }
   }
   return null;
 }
