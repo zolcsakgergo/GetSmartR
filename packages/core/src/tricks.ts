@@ -28,7 +28,8 @@ export interface TricksConfig {
   levels: Readonly<Record<string, TricksLevel>>;
   settings?: { deckSize?: 27 | 36; powers?: boolean };
   /** Printed cards to deal instead of generated ones; every seat shuffles the same pack. */
-  printed?: readonly Question[];
+  /** Printed questions per seat; kids at one table may hold different packs. */
+  printed?: Readonly<Record<string, readonly Question[]>>;
   /** Same questions for every seat: the generated cards no longer depend on whose deck they are. */
   shared?: boolean;
 }
@@ -147,8 +148,8 @@ export const tricks: TableGame<
     const players = Object.fromEntries(
       seats.map((seat) => {
         const level = levelNumber[config.levels[seat]!]!;
-        const pool: Question[] = config.printed
-          ? config.printed.slice(0, size).map((q, index) => ({ ...q, index }))
+        const pool: Question[] = config.printed?.[seat]
+          ? config.printed[seat].slice(0, size).map((q, index) => ({ ...q, index }))
           : TRICKS_ANSWERS.slice(0, size).map((target, index) =>
               generateQuestion(
                 defaultCatalog,
@@ -203,6 +204,10 @@ export const tricks: TableGame<
     let plays: Play[];
     let activePower = state.power;
     if (action.type === "pass") {
+      // A pass spends the seat's turn and its top card, which is scored for nobody, so a table whose only cards are
+      // an absent seat's still runs out.
+      if (player.hand.length === 0) return state;
+      players = { ...state.players, [seat]: { ...player, hand: player.hand.slice(1) } };
       plays = [...state.plays, { seat, cards: [], right: false, value: 0 }];
     } else if (action.type === "play") {
       const power = action.power ?? null;

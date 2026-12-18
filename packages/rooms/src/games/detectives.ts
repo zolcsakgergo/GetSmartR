@@ -9,7 +9,7 @@ import {
   nextDetectives,
 } from "@getsmartr/core";
 import * as z from "zod/mini";
-import { cardsWith, hideQuestion, wantsPrinted } from "./common.ts";
+import { cardsWith, choosePack, hideQuestion, wantsPrinted } from "./common.ts";
 import type { GameDriver } from "./driver.ts";
 
 /** A kid only hands in codes; the HQ check that lets them on is the host's. */
@@ -29,7 +29,11 @@ export const driver: GameDriver = {
     const seat = seats[0];
     if (!seat) throw new RangeError("Detectives needs one seat");
     const printed = wantsPrinted(settings);
-    const named = String(printed ? settings.pack : settings.colour).toLowerCase();
+    const named = String(
+      printed
+        ? choosePack("detectives", { mode, settings, skills, levels }, seat)
+        : settings.colour,
+    ).toLowerCase();
     const colour = detectiveColours.includes(named as DetectiveColour)
       ? (named as DetectiveColour)
       : "red";

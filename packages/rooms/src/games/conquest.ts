@@ -11,7 +11,7 @@ import {
   type Question,
 } from "@getsmartr/core";
 import * as z from "zod/mini";
-import { answerValue, cardsWith, tileIndex, wantsPrinted } from "./common.ts";
+import { answerValue, cardsWith, choosePack, tileIndex, wantsPrinted } from "./common.ts";
 import type { GameDriver, HostedInit } from "./driver.ts";
 
 const move = z.object({ tile: tileIndex });
@@ -60,7 +60,7 @@ function packFor(input: HostedInit, seat: HostedInit["seats"][number]) {
     if (wantsPrinted(input.settings)) {
       pack[difficulty] = cardsWith<PrintedCard>(
         input.deck,
-        `${input.settings.pack} • ${difficulty.toUpperCase()} •`,
+        `${choosePack("conquest", input, seat)} • ${difficulty.toUpperCase()} •`,
       ).map(printedQuestion);
       continue;
     }

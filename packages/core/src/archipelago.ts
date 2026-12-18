@@ -66,14 +66,26 @@ export function initArchipelago(config: ArchipelagoConfig): ArchipelagoState {
     wrong: 0,
   };
 }
+/**
+ * The `index`th draw from a printed pile. A used-up pile is shuffled again from the seed, as the generated risk deck
+ * is, so a long game never runs out of cards.
+ */
+function fromPile<T>(pile: readonly T[], index: number, seed: string, kind: string): T | undefined {
+  if (pile.length === 0) return undefined;
+  const lap = Math.floor(index / pile.length);
+  const order =
+    lap === 0 ? pile : rngFromString(`${seed}:archipelago:${kind}:${lap}`).shuffle([...pile]);
+  return order[index % pile.length];
+}
+
 export function nextArchipelago(state: ArchipelagoState): ArchipelagoStep {
   if (state.square >= 60) return { kind: "done" };
   if (state.die === null) return { kind: "roll" };
   const challenge = (CHALLENGE_SQUARES as readonly number[]).includes(state.square);
   if (state.config.fixedDeck) {
     const kind = challenge ? "challenge" : "ordinary";
-    const card = state.config.fixedDeck[kind][state.draws[kind]];
-    if (!card) throw new RangeError(`Archipelago ${kind} deck exhausted`);
+    const card = fromPile(state.config.fixedDeck[kind], state.draws[kind], state.config.seed, kind);
+    if (!card) throw new RangeError(`Archipelago ${kind} deck is empty`);
     return { kind: "question", square: state.square, die: state.die, challenge, card };
   }
   const skillId = state.config.skillIds[state.turn % state.config.skillIds.length] as string;
@@ -136,8 +148,8 @@ export function actArchipelago(
   let lastRiskMove: number | null = null;
   if (state.die === 6 && square < 60) {
     if (state.config.fixedDeck) {
-      const card = state.config.fixedDeck.riskCards[risks];
-      if (!card) throw new RangeError("Archipelago risk deck exhausted");
+      const card = fromPile(state.config.fixedDeck.riskCards, risks, state.config.seed, "risk");
+      if (!card) throw new RangeError("Archipelago risk deck is empty");
       lastRiskCard = card;
       lastRiskMove = card.move;
       square += card.move;

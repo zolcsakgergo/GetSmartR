@@ -9,7 +9,7 @@ import {
   rngFromString,
 } from "@getsmartr/core";
 import * as z from "zod/mini";
-import { answerValue, hideQuestion, wantsPrinted } from "./common.ts";
+import { answerValue, choosePack, hideQuestion, wantsPrinted } from "./common.ts";
 import type { GameDriver } from "./driver.ts";
 
 const schema = z.discriminatedUnion("kind", [
@@ -23,7 +23,7 @@ export const FINISH_SQUARE = 60;
  * Every printed ordinary and challenge card, in an order the seed fixes: each kid's own in their own level mode, one
  * shared order when everyone plays the same questions. The risk cards keep their printed order.
  */
-function printedDeck(deck: unknown, seat: string, seed: string, mode: string) {
+function printedDeck(deck: unknown, seat: string, seed: string, mode: string, letter: string) {
   const all =
     (deck as { cards: (ArchipelagoCard & { id: string })[]; riskCards: FixedRiskCard[] }) ?? {};
   if (!Array.isArray(all.cards) || !Array.isArray(all.riskCards))
@@ -31,14 +31,17 @@ function printedDeck(deck: unknown, seat: string, seed: string, mode: string) {
   const rng = rngFromString(`${seed}|printed|${mode === "same-questions" ? "" : seat}`);
   const challenge = (c: { id: string }) => /^[A-Z]C\d+$/.test(c.id);
   return {
-    ordinary: rng.shuffle(all.cards.filter((c) => !challenge(c))),
-    challenge: rng.shuffle(all.cards.filter(challenge)),
+    ordinary: rng.shuffle(all.cards.filter((c) => !challenge(c) && c.id.startsWith(letter))),
+    challenge: rng.shuffle(all.cards.filter((c) => challenge(c) && c.id.startsWith(letter))),
     riskCards: all.riskCards,
   };
 }
 
+export const PACKS = ["BLUE", "GREEN", "PURPLE"] as const;
+
 export const driver: GameDriver = {
   id: "archipelago",
+  packs: PACKS,
   kind: "solo",
   seats: { min: 1, max: 1 },
   actionSchema: schema,
@@ -54,7 +57,17 @@ export const driver: GameDriver = {
       skillIds: skills,
       levels,
       learner: seat.learner,
-      ...(wantsPrinted(settings) ? { fixedDeck: printedDeck(deck, seat.id, seed, mode) } : {}),
+      ...(wantsPrinted(settings)
+        ? {
+            fixedDeck: printedDeck(
+              deck,
+              seat.id,
+              seed,
+              mode,
+              choosePack("archipelago", { mode, settings, skills, levels }, seat).slice(0, 1),
+            ),
+          }
+        : {}),
     });
   },
   act: (state, _seat, action, elapsedMs) =>

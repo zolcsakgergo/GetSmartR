@@ -369,20 +369,35 @@ describe("no hand reaches a kid who does not hold it", () => {
     await host.endRoom();
   }, 30_000);
 
-  it("never seals a message queued for one connection under the key of whoever holds the slot now", async () => {
+  it("never seals a message queued for one connection under the key of whoever holds the slot by the time it is sent", async () => {
     const { host, players, wire } = await arena(2);
-    const kid = players[0] as PlayerSession;
-    const slot = slotOf(kid);
+    const slot = slotOf(players[0] as PlayerSession);
     const inner = host as unknown as {
       pairwise: Map<number, { key: CryptoKey; pub: string }>;
-      sendTo(to: number, msg: unknown, bound: unknown): Promise<void>;
+      queue: Promise<void>;
+      run(effect: unknown): void;
     };
     const sealedTo = () => wire.tap.sent.filter((f) => f.from === 0 && f.to === slot).length;
     const msg = { type: "lobby", players: [], locked: false };
+    const send = async (swap: boolean) => {
+      let release = () => {};
+      const gate = new Promise<void>((r) => {
+        release = r;
+      });
+      inner.queue = inner.queue.then(() => gate);
+      inner.run({ type: "send", to: slot, msg });
+      const kept = inner.pairwise.get(slot);
+      // Another kid takes the slot while the message waits its turn.
+      if (swap)
+        inner.pairwise.set(slot, { key: (kept as { key: CryptoKey }).key, pub: "another kid" });
+      release();
+      await inner.queue;
+      inner.pairwise.set(slot, kept as { key: CryptoKey; pub: string });
+    };
     const before = sealedTo();
-    await inner.sendTo(slot, msg, { key: inner.pairwise.get(slot)?.key, pub: "another kid" });
-    expect(sealedTo()).toBe(before);
-    await inner.sendTo(slot, msg, inner.pairwise.get(slot));
+    await send(false);
+    expect(sealedTo()).toBe(before + 1);
+    await send(true);
     expect(sealedTo()).toBe(before + 1);
     await host.endRoom();
   }, 30_000);
@@ -394,6 +409,8 @@ describe("starting a round while a game's code is still loading", () => {
     const first = host.startRound(round("tricks"), 50);
     const second = host.startRound(round("conquest"), 50);
     await Promise.all([first, second]);
+    const kept = (host as unknown as { ctx: { games: object } }).ctx.games;
+    expect(Object.keys(kept).sort()).toEqual(["conquest", "tricks"]);
     await until(() => players.every((p) => p.current.phase === "playing"));
     expect(host.current.round?.config.gameId).toBe("conquest");
     await host.endRoom();

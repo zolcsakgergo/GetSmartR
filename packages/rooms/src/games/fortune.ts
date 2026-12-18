@@ -7,7 +7,7 @@ import {
   nextFortune,
 } from "@getsmartr/core";
 import * as z from "zod/mini";
-import { answerValue, cardsWith, hideQuestion, wantsPrinted } from "./common.ts";
+import { answerValue, cardsWith, choosePack, hideQuestion, wantsPrinted } from "./common.ts";
 import type { GameDriver } from "./driver.ts";
 
 const schema = z.discriminatedUnion("kind", [
@@ -42,6 +42,9 @@ export const driver: GameDriver = {
   init: ({ seats, seed, catalog, skills, mode, levels, settings, deck }) => {
     const seat = seats[0];
     if (!seat) throw new RangeError("Fortune needs one seat");
+    const pack = wantsPrinted(settings)
+      ? choosePack("fortune", { mode, settings, skills, levels }, seat)
+      : "";
     return initFortune({
       gameId: "fortune",
       catalog,
@@ -54,9 +57,9 @@ export const driver: GameDriver = {
       ...(wantsPrinted(settings)
         ? {
             fixedDeck: {
-              low: cardsWith<FortuneCard>(deck, `${settings.pack} • LOW •`),
-              medium: cardsWith<FortuneCard>(deck, `${settings.pack} • MEDIUM •`),
-              high: cardsWith<FortuneCard>(deck, `${settings.pack} • HIGH •`),
+              low: cardsWith<FortuneCard>(deck, `${pack} • LOW •`),
+              medium: cardsWith<FortuneCard>(deck, `${pack} • MEDIUM •`),
+              high: cardsWith<FortuneCard>(deck, `${pack} • HIGH •`),
             },
           }
         : {}),

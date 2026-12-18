@@ -516,7 +516,7 @@ export interface JoinOptions {
   connector: RoomConnector;
   /** Typed code or link code, any case. */
   code: string;
-  /** The key from the link's fragment, which the kid proves to the host in their hello. Without it the host admits the kid by hand. */
+  /** The key from the link's fragment, which the kid proves to the host in their hello; a wrong key is dropped before the host sees a knock. Admission stays the host's either way. */
   roomKey?: string;
   locale?: Locale;
   /** The name and avatar to knock with, from the preview the kid rerolled. Without them: this tab's saved ones, else new ones. */

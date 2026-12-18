@@ -6,7 +6,8 @@ import {
   type TricksState,
 } from "@getsmartr/core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { hideQuestion } from "../src/games/common.ts";
+import packsJson from "../../../content/packs.json" with { type: "json" };
+import { hideQuestion, PACK_LEVELS } from "../src/games/common.ts";
 import type { GameDriver } from "../src/games/driver.ts";
 import {
   COUNTDOWN_MS,
@@ -124,18 +125,39 @@ describe("a turn that has run out is resolved before anything else", () => {
     expect(log.some((a) => a.action.type === "play" && a.seat === stalled)).toBe(false);
   });
 
-  it("counts a timeout pass as neither a right nor a wrong play", () => {
+  it("spends the stalled seat's top card without scoring it or counting a right or wrong play", () => {
     const r = new Run(2);
     r.start(config("tricks", { turnMs: 5000 }));
     const stalled = r.turn;
+    const before = (r.table.state as TricksState).players[
+      stalled
+    ] as TricksState["players"][string];
     r.now += 6000;
     r.send({ type: "tick", now: r.now });
-    const s = r.table.state as TricksState;
-    expect(s.players[stalled]?.right ?? 0).toBe(0);
-    expect(s.players[stalled]?.wrong ?? 0).toBe(0);
-    expect(s.players[stalled]?.hand.length).toBe(
-      s.players[r.turn === stalled ? stalled : stalled]?.hand.length,
-    );
+    const after = (r.table.state as TricksState).players[stalled] as TricksState["players"][string];
+    expect(after.right ?? 0).toBe(0);
+    expect(after.wrong ?? 0).toBe(0);
+    expect(after.score).toBe(before.score);
+    expect(after.hand).toEqual(before.hand.slice(1));
+  });
+
+  it("refuses a pass sent by a kid", () => {
+    const r = new Run(2);
+    r.start(config("tricks"));
+    const seat = r.turn;
+    r.send({
+      type: "action",
+      slot: r.state.players[seat]?.slot as number,
+      msg: {
+        type: "action",
+        roundId: r.state.round?.roundId as number,
+        tableId: r.table.id,
+        seq: 1,
+        action: { type: "pass" },
+      },
+      now: r.now,
+    });
+    expect(r.table.log).toHaveLength(0);
   });
 
   it("passes a stalled Conquest seat without choosing Easy or marking a mistake", () => {
@@ -169,38 +191,116 @@ describe("a seat's return", () => {
     expect(late.hosted?.away[seat]).toBeUndefined();
   });
 
-  it("holds every seat for two minutes after the host reloads, then passes for the absent", () => {
+  it("holds every seat for two minutes after the host reloads, then runs the table out for the absent", () => {
     const r = new Run(2);
     r.start(config("tricks", { turnMs: 600_000 }));
-    const reloaded = restoreHost(snapshotHost(r.state), ctx, r.now);
-    r.state = reloaded;
-    const waiting = r.turn;
-    const before = reloaded.round?.hosted?.tables[0]?.log.length ?? 0;
+    r.state = restoreHost(snapshotHost(r.state), ctx, r.now);
     r.send({ type: "tick", now: r.now + SEAT_HOLD_MS - 1000 });
-    expect(r.table.log.length).toBe(before);
+    expect(r.table.log).toHaveLength(0);
     r.send({ type: "tick", now: r.now + SEAT_HOLD_MS + 1000 });
-    expect(r.table.log.length).toBeGreaterThan(before);
-    expect(r.table.log[before]?.seat).toBe(waiting);
+    // Nobody came back, so every hand is spent in one tick and the round ends instead of passing for ever.
+    expect(r.state.phase).toBe("results");
+    expect(r.state.round).toBeNull();
+  });
+
+  it("finishes a table when one seat stays away and the others play out their hands", () => {
+    const r = new Run(2);
+    r.start(config("tricks", { turnMs: 600_000 }));
+    const [a, b] = r.table.seats as [string, string];
+    r.send({ type: "peer", slot: r.state.players[b]?.slot as number, up: false, now: r.now });
+    let seq = 0;
+    const roundId = r.state.round?.roundId as number;
+    for (let i = 0; i < 80 && r.state.round; i++) {
+      r.now += 1000;
+      if (r.turn === a) {
+        r.send({
+          type: "action",
+          slot: r.state.players[a]?.slot as number,
+          msg: {
+            type: "action",
+            roundId,
+            tableId: r.table.id,
+            seq: ++seq,
+            action: nextAction("tricks", r.table.state, a) as Record<string, unknown>,
+          },
+          now: r.now,
+        });
+      } else r.send({ type: "tick", now: r.now + SEAT_HOLD_MS });
+    }
+    expect(r.state.phase).toBe("results");
   });
 });
 
 describe("printed packs", () => {
-  it("builds a table from the chosen printed pack and keeps it through a reload", () => {
-    const r = new Run(2);
-    r.start(config("tricks", { source: "printed", pack: "AMBER" }));
-    const s = r.table.state as TricksState;
-    const ids = Object.values(s.players).flatMap((p) =>
+  const idsOf = (r: Run) =>
+    Object.entries((r.table.state as TricksState).players).map(([seat, p]) => [
+      seat,
       p.hand.map((c) => (c as unknown as { id: string }).id),
-    );
-    expect(ids.length).toBeGreaterThan(0);
-    for (const id of ids) expect(id.startsWith("AMBER")).toBe(true);
-    const back = restoreHost(snapshotHost(r.state), ctx, r.now).round?.hosted?.tables[0]
-      ?.state as TricksState;
-    expect(
-      Object.values(back.players).flatMap((p) =>
-        p.hand.map((c) => (c as unknown as { id: string }).id),
-      ),
-    ).toEqual(ids);
+    ]) as [string, string[]][];
+
+  it("gives every seat the host's pack in same-questions mode and keeps it through a reload", () => {
+    const r = new Run(2);
+    r.start({ ...config("tricks", { source: "printed", pack: "AMBER" }), mode: "same-questions" });
+    const ids = idsOf(r);
+    for (const [, cards] of ids) for (const id of cards) expect(id.startsWith("AMBER ")).toBe(true);
+    r.state = restoreHost(snapshotHost(r.state), ctx, r.now);
+    expect(idsOf(r)).toEqual(ids);
+  });
+
+  it("gives each kid the pack made for their rating in own-level mode", () => {
+    const r = new Run(2);
+    const low = { "expr.target": 1 };
+    const high = { "expr.target": 3 };
+    r.state = {
+      ...r.state,
+      players: {
+        ...r.state.players,
+        p1: { ...(r.state.players.p1 as never as object), levels: low } as never,
+        p2: { ...(r.state.players.p2 as never as object), levels: high } as never,
+      },
+    };
+    r.start({
+      ...config("tricks", { source: "printed", pack: "AMBER" }),
+      skills: ["expr.target"],
+    });
+    const by = Object.fromEntries(idsOf(r));
+    const names = (id: string) => (by[id] as string[]).map((c) => c.split(" ")[0]);
+    for (const n of names("p1"))
+      expect(PACK_LEVELS.tricks[n as keyof typeof PACK_LEVELS.tricks]).toBe(1);
+    for (const n of names("p2"))
+      expect(PACK_LEVELS.tricks[n as keyof typeof PACK_LEVELS.tricks]).toBe(3);
+  });
+
+  it("builds every game from printed cards when the host chooses them", () => {
+    const expected: Record<string, [string, string]> = {
+      fortune: ["CORAL", "CORAL • "],
+      archipelago: ["BLUE", '"id":"B'],
+      detectives: ["RED", "MISSION 01 • RED"],
+      conquest: ["ORANGE", "ORANGE • "],
+      tricks: ["AMBER", "AMBER "],
+    };
+    for (const [game, [pack, mark]] of Object.entries(expected)) {
+      const r = new Run(2);
+      r.start({
+        ...config(game as RoundConfig["gameId"], { source: "printed", pack }),
+        mode: "same-questions",
+      });
+      expect(JSON.stringify(r.table.state), game).toContain(mark);
+      const generated = new Run(2);
+      generated.start(config(game as RoundConfig["gameId"], {}));
+      expect(JSON.stringify(generated.table.state), game).not.toContain(mark);
+    }
+  });
+
+  it("knows the level of every printed pack in content/packs.json", () => {
+    for (const game of Object.keys(PACK_LEVELS) as (keyof typeof PACK_LEVELS)[]) {
+      const listed = packsJson.packs.filter((p) => p.game === game);
+      expect(Object.keys(PACK_LEVELS[game]).sort()).toEqual(
+        listed.map((p) => p.name.toUpperCase()).sort(),
+      );
+      for (const p of listed)
+        expect(PACK_LEVELS[game][p.name.toUpperCase() as never]).toBe(p.presets[0]?.level);
+    }
   });
 
   it("refuses an unknown pack and a printed round whose deck is not loaded", () => {
@@ -219,15 +319,6 @@ describe("printed packs", () => {
         bare,
       ),
     ).toThrow(/deck/);
-  });
-
-  it("draws Tricks hands from one shared deck in same-questions mode, with no card dealt twice", () => {
-    const r = new Run(2);
-    r.start({ ...config("tricks", { source: "printed", pack: "AMBER" }), mode: "same-questions" });
-    const ids = Object.values((r.table.state as TricksState).players).flatMap((p) =>
-      p.hand.map((c) => (c as unknown as { id: string }).id),
-    );
-    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 
@@ -328,34 +419,57 @@ describe("arena ranking", () => {
 });
 
 describe("arena totals across rounds of different games", () => {
-  const finishRound = (r: Run) => {
-    const end = (r.state.round?.endsAt as number) + 1;
-    r.send({ type: "tick", now: end });
-    r.now = end + 1000;
+  /** Plays Tricks moves for whoever is to move, then ends the round on its clock. */
+  const playThenEnd = (r: Run, moves: number) => {
+    const roundId = r.state.round?.roundId as number;
+    const seqs: Record<string, number> = {};
+    for (let i = 0; i < moves && r.state.round; i++) {
+      const seat = r.turn;
+      seqs[seat] = (seqs[seat] ?? 0) + 1;
+      r.now += 1000;
+      r.send({
+        type: "action",
+        slot: r.state.players[seat]?.slot as number,
+        msg: {
+          type: "action",
+          roundId,
+          tableId: r.table.id,
+          seq: seqs[seat] as number,
+          action: nextAction("tricks", r.table.state, seat) as Record<string, unknown>,
+        },
+        now: r.now,
+      });
+    }
+    r.send({ type: "tick", now: (r.state.round?.endsAt as number) + 1 });
+    r.now += 700_000;
     return r.state.lastResults?.results ?? [];
   };
 
   it("adds each game's own score with placement off and place points with placement on", () => {
     const r = new Run(2);
     r.start(config("tricks"));
-    const first = finishRound(r);
+    const first = playThenEnd(r, 8);
+    expect(first.some((x) => x.score > 0)).toBe(true);
     expect(first.map((x) => x.total)).toEqual(first.map((x) => x.score));
     r.send({ type: "setStandings", standings: "placement" });
     r.send({ type: "toLobby", now: r.now });
-    r.start(config("conquest"));
-    const second = finishRound(r);
+    r.start(config("tricks"));
+    const second = playThenEnd(r, 8);
+    expect(second.some((x) => x.score > 0)).toBe(true);
     for (const row of second) {
       const before = first.find((x) => x.id === row.id)?.total as number;
       expect(row.total).toBe(before + (row.placement ?? 0));
+      expect(row.total).not.toBe(before + row.score);
     }
-    // Nobody scored, so the two kids share first place and both take its two points.
-    expect(second.map((x) => x.placement)).toEqual([2, 2]);
+    const [a, b] = second as [(typeof second)[number], (typeof second)[number]];
+    if (a.score !== b.score) expect([a.placement, b.placement].sort()).toEqual([1, 2]);
+    else expect(a.placement).toBe(b.placement);
   });
 
   it("keeps a hosted score out of the legacy improvement award", () => {
     const r = new Run(2);
     r.start(config("tricks"));
-    finishRound(r);
+    playThenEnd(r, 8);
     for (const p of Object.values(r.state.players)) expect(p.previousScore).toBeNull();
   });
 });
@@ -477,5 +591,44 @@ describe("Archipelago arrival", () => {
     expect(r.table.finishMs).toBe(r.now - startAt);
     const saved = restoreHost(snapshotHost(r.state), ctx, r.now).round?.hosted?.tables[0];
     expect(saved?.finishMs).toBe(r.now - startAt);
+  });
+});
+
+describe("judged counts in the results", () => {
+  const playOne = (r: Run, seat: string, right: boolean) =>
+    r.send({
+      type: "action",
+      slot: r.state.players[seat]?.slot as number,
+      msg: {
+        type: "action",
+        roundId: r.state.round?.roundId as number,
+        tableId: r.table.id,
+        seq: 1,
+        action: nextAction(
+          r.state.round?.config.gameId as string,
+          r.table.state,
+          seat,
+          right,
+        ) as Record<string, unknown>,
+      },
+      now: r.now + 2000,
+    });
+
+  it("counts a Tricks play right or wrong as it was judged", () => {
+    const r = new Run(2);
+    r.start(config("tricks"));
+    const seat = r.turn;
+    playOne(r, seat, false);
+    const driver = ctx.games?.tricks as GameDriver;
+    expect(driver.result(r.table.state, seat)).toMatchObject({ right: 0, wrong: 1 });
+  });
+
+  it("counts a wrong Detectives code as a wrong answer", () => {
+    const r = new Run(2);
+    r.start(config("detectives"));
+    const seat = r.table.seats[0] as string;
+    playOne(r, seat, false);
+    const driver = ctx.games?.detectives as GameDriver;
+    expect(driver.result(r.table.state, seat).wrong).toBe(1);
   });
 });

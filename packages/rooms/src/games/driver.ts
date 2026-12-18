@@ -48,9 +48,9 @@ export interface GameDriver {
   actionSchema: z.ZodMiniType;
   /** The printed packs a host may choose, when the game has more than one. */
   packs?: readonly string[];
-  /** A move only the host may make for a seat (such as an HQ check); a kid's own action is never this. */
   /** The skills this game rates when they differ from the round's chosen ones. */
   rated?: readonly string[];
+  /** A move only the host may make for a seat (such as an HQ check); a kid's own action is never this. */
   hostAction?: Record<string, unknown>;
   init(input: HostedInit): unknown;
   /** Returns the same state object when the action is not legal, so the host can tell a refusal from a move. */

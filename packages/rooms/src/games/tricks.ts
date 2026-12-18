@@ -9,7 +9,7 @@ import {
   tricks,
 } from "@getsmartr/core";
 import * as z from "zod/mini";
-import { answerValue, cardsWith, wantsPrinted } from "./common.ts";
+import { answerValue, cardsWith, choosePack, wantsPrinted } from "./common.ts";
 import type { GameDriver, HostedInit } from "./driver.ts";
 
 const schema = z.discriminatedUnion("type", [
@@ -19,7 +19,7 @@ const schema = z.discriminatedUnion("type", [
     answers: z.array(answerValue).check(z.minLength(1), z.maxLength(2)),
     power: z.optional(z.enum(TRICKS_POWERS)),
   }),
-  z.object({ type: z.literal("pass") }),
+  // No pass here: only the host passes, for a seat that ran out of time.
 ]);
 
 /** A kid's place in the three Tricks decks: the share of the round's skills' levels they have reached. */
@@ -58,17 +58,33 @@ export const driver: GameDriver = {
   actionSchema: schema,
   init: (input) => {
     const printed = wantsPrinted(input.settings)
-      ? cardsWith<PrintedCard & { level: TricksLevel }>(input.deck, `${input.settings.pack} `)
+      ? Object.fromEntries(
+          input.seats.map((seat) => {
+            const cards = cardsWith<PrintedCard & { level: TricksLevel }>(
+              input.deck,
+              `${choosePack("tricks", input, seat)} `,
+            );
+            return [seat.id, cards];
+          }),
+        )
       : null;
-    const level = (printed?.[0]?.level ?? "WT") as TricksLevel;
     return tricks.init({
       seats: input.seats.map((s) => s.id),
       seed: input.seed,
       levels: Object.fromEntries(
-        input.seats.map((s) => [s.id, printed ? level : trickLevel(input, s)]),
+        input.seats.map((s) => [
+          s.id,
+          (printed?.[s.id]?.[0]?.level as TricksLevel | undefined) ?? trickLevel(input, s),
+        ]),
       ),
       shared: input.mode === "same-questions",
-      ...(printed ? { printed: printed.map(printedQuestion) } : {}),
+      ...(printed
+        ? {
+            printed: Object.fromEntries(
+              Object.entries(printed).map(([id, cards]) => [id, cards.map(printedQuestion)]),
+            ),
+          }
+        : {}),
       settings: {
         deckSize: input.settings.deckSize === 27 ? 27 : 36,
         powers: input.settings.powers !== false,
