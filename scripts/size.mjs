@@ -3,18 +3,19 @@
 //   screens import (apps/web/size-entry.ts), with no screens and no harness, each Brain Arenas game in a chunk of its
 //   own loaded on demand;
 // - the built page's first load under 60 KB: engine, rooms, content and screens, without the lazy
-//   game chunks; and all its code, the lazy game chunks included, under 66 KB (printed decks apart).
+//   game chunks; and all its code, the lazy game chunks included, under 66 KB plus 5 KB for each game added after
+//   the first five (printed decks apart). A game's own chunks, screen included, may not pass 5 KB gzipped.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const PAGE_BUDGET = 60 * 1024;
 // The 66 KB total covers the first five games; each game added since brings its own code, up to 5 KB.
-const NEW_GAMES = ["bingo"];
+const NEW_GAMES = ["bingo", "pinit"];
 const NEW_GAME_BUDGET = 5 * 1024;
 const PAGE_TOTAL_BUDGET = 66 * 1024 + NEW_GAMES.length * NEW_GAME_BUDGET;
 const CORE_ROOMS_BUDGET = 50 * 1024;
-const GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks", "bingo"];
+const GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks", "bingo", "pinit"];
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 const fail = (msg) => {
   console.error(msg);

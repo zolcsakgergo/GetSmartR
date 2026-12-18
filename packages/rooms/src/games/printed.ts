@@ -4,7 +4,10 @@ import type { HostedGameId } from "./index.ts";
  * The printed decks are data, not code: each is fetched only when a host picks printed play for that game, and the
  * build keeps them out of the game chunks.
  */
-const loaders: Record<Exclude<HostedGameId, "bingo">, () => Promise<{ default: unknown }>> = {
+const loaders: Record<
+  Exclude<HostedGameId, "bingo" | "pinit">,
+  () => Promise<{ default: unknown }>
+> = {
   fortune: () => import("@getsmartr/content/decks/fortune.json", { with: { type: "json" } }),
   archipelago: () =>
     import("@getsmartr/content/decks/archipelago.json", { with: { type: "json" } }),
@@ -14,6 +17,6 @@ const loaders: Record<Exclude<HostedGameId, "bingo">, () => Promise<{ default: u
 };
 
 export async function loadDeck(id: HostedGameId): Promise<unknown> {
-  // Bingo has no printed deck: its cards are drawn from the room seed.
-  return id === "bingo" ? undefined : (await loaders[id]()).default;
+  // Bingo and Pin It have no printed deck: their cards and targets are drawn from the room seed.
+  return id === "bingo" || id === "pinit" ? undefined : (await loaders[id]()).default;
 }

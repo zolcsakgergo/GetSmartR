@@ -18,12 +18,16 @@ import type { Ctx, Screen } from "./screen.ts";
 import { slotHtml } from "./slots.ts";
 import { formatClock } from "./view.ts";
 
-const GAMES: LegacyGameId[] = ["sprint", "race", "survival"];
+const GAMES: (LegacyGameId | "pinit")[] = ["sprint", "race", "survival", "pinit"];
 const MAX_SKILLS = 8;
-const CONFIG: Record<LegacyGameId, Pick<RoundConfig, "durationMs" | "target" | "lives">> = {
+const CONFIG: Record<
+  LegacyGameId | "pinit",
+  Pick<RoundConfig, "durationMs" | "target" | "lives">
+> = {
   sprint: { durationMs: 60_000 },
   race: { durationMs: 180_000, target: 10 },
   survival: { durationMs: 300_000, lives: 3 },
+  pinit: { durationMs: 300_000 },
 };
 
 /** The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen. */
@@ -31,7 +35,7 @@ export function hostScreen(ctx: Ctx): Screen {
   let host: HostSession | null = null;
   let hs: HostState | null = null;
   let failed = false;
-  let game: LegacyGameId = "sprint";
+  let game: LegacyGameId | "pinit" = "sprint";
   let mode: RoomMode | null = null;
   let skills = new Set(warmupPool(defaultCatalog));
   let level = "";
@@ -217,7 +221,7 @@ ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level"
     act(name, el) {
       const id = el.dataset.id as string;
       if (name === "game") {
-        game = el.dataset.v as LegacyGameId;
+        game = el.dataset.v as LegacyGameId | "pinit";
         draw();
       } else if (name === "mode") {
         mode = el.dataset.v as RoomMode;

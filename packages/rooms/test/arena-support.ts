@@ -9,6 +9,9 @@ import {
   nextArchipelago,
   nextDetectives,
   nextFortune,
+  nextPinIt,
+  type PinItState,
+  pinPosition,
   type TricksState,
   tricks,
 } from "@getsmartr/core";
@@ -76,6 +79,13 @@ export function nextAction(
       const hit = s.card.findIndex((n, i) => !s.marked[i] && n === correctAny(call.answer));
       const miss = s.card.findIndex((n, i) => n !== correctAny(call.answer) || s.marked[i]);
       return { kind: "tap", cell: right ? hit : miss };
+    }
+    case "pinit": {
+      const s = state as PinItState;
+      const target = nextPinIt(s);
+      if (!target) return null;
+      const exact = pinPosition(s.config, target);
+      return { kind: "pin", pin: right ? exact : (exact + 500) % 1000 };
     }
     case "tricks": {
       const s = state as TricksState;

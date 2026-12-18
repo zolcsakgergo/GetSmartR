@@ -29,6 +29,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let lastGame = "sprint";
   let drawn = "";
   let view: PlayView | null = null;
+  let pin: { sync(v: never): void; destroy(): void } | null = null;
   let unsubscribe: (() => void) | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   const fromLink = link !== undefined;
@@ -150,7 +151,10 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       drawn = k;
       draw();
       announceChange(s);
-    } else if (s.phase === "playing" && s.round && view) view.sync(snapshot(s));
+    } else if (s.phase === "playing" && s.round) {
+      view?.sync(snapshot(s));
+      pin?.sync(s.round.hosted?.view as never);
+    }
   }
 
   function announceChange(s: PlayerState): void {
@@ -166,6 +170,8 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   function draw(): void {
     const s = ps;
     view = null;
+    pin?.destroy();
+    pin = null;
     if (!session || !s) {
       const tiles = Array.from(
         { length: CODE_CHARS },
@@ -205,6 +211,20 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         break;
       case "playing": {
         render(ctx.root, `${banner}<div data-play></div>`);
+        if (s.round?.start.gameId === "pinit") {
+          // Pin It has its own screen, fetched the first time a kid plays it.
+          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
+          void import("./pinit.ts").then((m) => {
+            if (!at.isConnected) return;
+            const mounted = m.mountPin(at, {
+              pin: (p) => session?.act({ kind: "pin", pin: p }),
+              announce: ctx.announce,
+            });
+            pin = mounted as typeof pin;
+            mounted.sync((ps?.round?.hosted?.view ?? null) as never);
+          });
+          break;
+        }
         view = new PlayView(ctx.root.querySelector("[data-play]") as HTMLElement, {
           answer: (v) => session?.answer(v),
           announce: ctx.announce,

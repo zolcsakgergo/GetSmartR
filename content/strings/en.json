@@ -209,5 +209,16 @@
   "ui.clockLabel": "Time left {time}",
   "ui.away": "away",
   "ui.copyFail": "Copy the link from the QR code instead.",
-  "ui.noAwardsYet": "Awards appear as players answer."
+  "ui.noAwardsYet": "Awards appear as players answer.",
+  "game.pinit": "Pin It",
+  "ui.gameInfo.pinit": "Pin each number where it sits on the line. Closer pins earn more stars.",
+  "ui.unit.stars": "stars",
+  "ui.pinAsk": "Where is {n}?",
+  "ui.pinGo": "Pin it",
+  "ui.pinRound": "Pin {n} of {total}",
+  "ui.pinSlider": "Move the pin along the number line",
+  "ui.pinLast": "{target} was here. You earned {n} of 3 stars.",
+  "ui.pinDone": "All {total} pins placed: {n} stars.",
+  "ui.pinWait": "Waiting for the first number…",
+  "ui.pinLine": "Number line from {min} to {max}"
 }
