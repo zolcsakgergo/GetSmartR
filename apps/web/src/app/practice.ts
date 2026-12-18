@@ -16,10 +16,22 @@ import { homeScreen } from "./home.ts";
 import { gameName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { type PlaySnap, PlayView } from "./play.ts";
+import type { Solo } from "./practice-table.ts";
 import { resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
+import { isMaterial, type MaterialGame, TableView, tableHead } from "./table.ts";
 
-const GAMES: LegacyGameId[] = ["sprint", "race", "survival"];
+const GAMES: (LegacyGameId | MaterialGame)[] = [
+  "sprint",
+  "race",
+  "survival",
+  "fortune",
+  "archipelago",
+  "detectives",
+  "conquest",
+  "tricks",
+];
+const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Longest a solo Race or Survival may run, as in a room. */
 const SOLO_CAP_MS: Record<LegacyGameId, number> = {
   sprint: 60_000,
@@ -50,7 +62,7 @@ function pinSolo(ctx: Ctx): Screen {
   };
 }
 
-type Stage = "intro" | "warmup" | "menu" | "play" | "done";
+type Stage = "intro" | "warmup" | "menu" | "setup" | "play" | "table" | "done";
 
 /** Solo practice: the engine's warm-up first, then Sprint, Race to 10 or Survival at the kid's own level. */
 export function practiceScreen(ctx: Ctx): Screen {
@@ -63,6 +75,13 @@ export function practiceScreen(ctx: Ctx): Screen {
   let startedAt = 0;
   let view: PlayView | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let solo: Solo | null = null;
+  let tableGame: MaterialGame = "fortune";
+  let tview: TableView | null = null;
+  let colour = "red";
+  let mission = 1;
+  let loadingTable = false;
+  let failed = false;
 
   const save = () => ctx.memory.set("learner", learner);
   const stop = () => {
@@ -104,6 +123,84 @@ export function practiceScreen(ctx: Ctx): Screen {
         ? { n: Math.min(WARMUP_QUESTIONS, st.answers.length + 1), total: WARMUP_QUESTIONS }
         : null,
     };
+  }
+
+  /** Starts a game the host would run, here with this tab as the host: the same rules and drawing as a Brain Arena. */
+  async function beginTable(id: MaterialGame): Promise<void> {
+    if (loadingTable) return;
+    loadingTable = true;
+    failed = false;
+    tableGame = id;
+    draw();
+    try {
+      const { startSolo } = await import("./practice-table.ts");
+      const me = ctx.me();
+      solo = await startSolo({
+        game: id,
+        catalog: defaultCatalog,
+        skills: unlockedSkills(learner, defaultCatalog).map((sk) => sk.id),
+        learner,
+        seed: randomToken(8),
+        locale: ctx.lang(),
+        name: me.nickname,
+        avatar: me.avatar,
+        computerName: ui("computer"),
+        ...(id === "detectives" ? { colour, mission } : {}),
+      });
+      stage = "table";
+    } catch {
+      failed = true;
+      stage = "menu";
+    }
+    loadingTable = false;
+    draw();
+  }
+
+  /** Missions of the chosen colour this tab has unlocked: the first, then each one after a mission is cracked. */
+  function unlockedMissions(): number {
+    const saved = (ctx.memory.get("detectiveProgress") ?? {}) as Record<string, number>;
+    return Math.max(1, Math.min(10, saved[colour] ?? 1));
+  }
+
+  function saveProgress(): void {
+    if (!solo || tableGame !== "detectives") return;
+    const saved = { ...(ctx.memory.get("detectiveProgress") ?? {}) } as Record<string, number>;
+    for (const [c, n] of Object.entries(solo.progress()))
+      saved[c] = Math.max(saved[c] ?? 1, n ?? 1);
+    ctx.memory.set("detectiveProgress", saved);
+  }
+
+  function syncTable(): void {
+    if (!solo || !tview) return;
+    const me = ctx.me();
+    const stats = solo.stats();
+    tview.sync({
+      view: solo.view(),
+      me: "p1",
+      people: solo.people,
+      head: tableHead({
+        name: me.nickname,
+        avatar: me.avatar,
+        seat: avatarSeat(me.avatar),
+        score: stats.score,
+        unit: stats.unit,
+        endsAt: null,
+      }),
+      endsAt: 0,
+      wait: false,
+      idle: "tableSeat",
+    });
+  }
+
+  function finishTable(): void {
+    if (!solo) return;
+    const r = solo.stats();
+    if (r.learner) {
+      learner = r.learner;
+      save();
+    }
+    stage = "done";
+    draw();
   }
 
   function begin(id: LegacyGameId, warm: boolean): void {
@@ -181,6 +278,7 @@ export function practiceScreen(ctx: Ctx): Screen {
   function draw(): void {
     const me = ctx.me();
     if (stage !== "play" && stage !== "warmup") view = null;
+    if (stage !== "table") tview = null;
     if (stage === "intro") {
       render(
         ctx.root,
@@ -190,12 +288,47 @@ export function practiceScreen(ctx: Ctx): Screen {
       const note = learner.answered > 0 && learner.warmupLeft === 0 ? ui("warmupDone") : "";
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("chooseGame"))}</h1>${note ? `<p class="lead">${esc(note)}</p>` : ""}<div class="stack">${GAMES.map(
+        `<div class="narrow stack"><h1>${esc(ui("chooseGame"))}</h1>${note ? `<p class="lead">${esc(note)}</p>` : ""}${failed ? `<p class="alert" role="alert">${esc(ui("hostFailed"))}</p>` : ""}<div class="stack">${GAMES.map(
           (g) =>
-            `<button class="btn big game" type="button" data-act="game" data-game="${g}" data-fid="g-${g}"><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`,
+            `<button class="btn big game" type="button" data-act="game" data-game="${g}" data-fid="g-${g}"${loadingTable ? " disabled" : ""}><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`,
         ).join(
           "",
         )}<button class="btn big game" type="button" data-act="bingo" data-fid="g-bingo"><strong>${esc(gameName("bingo"))}</strong><span>${esc(ui("gameInfo.bingo"))}</span></button><button class="btn big game" type="button" data-act="pinit" data-fid="g-pinit"><strong>${esc(gameName("pinit"))}</strong><span>${esc(ui("gameInfo.pinit"))}</span></button></div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
+      );
+    } else if (stage === "setup") {
+      render(
+        ctx.root,
+        `<div class="narrow stack"><h1>${esc(gameName("detectives"))}</h1><div class="field"><label class="lbl" for="colour">${esc(ui("detectives.colour"))}</label><select id="colour" data-colour data-fid="colour">${COLOURS.map((c) => `<option value="${c}"${c === colour ? " selected" : ""}>${esc(ui(`colour.${c}`))}</option>`).join("")}</select></div><div class="field"><label class="lbl" for="mission">${esc(ui("detectives.missionPick"))}</label><select id="mission" data-mission data-fid="mission">${Array.from({ length: unlockedMissions() }, (_, i) => `<option value="${i + 1}"${i + 1 === mission ? " selected" : ""}>${i + 1}</option>`).join("")}</select></div><button class="btn primary big" type="button" data-act="startTable" data-fid="go">${esc(ui("play"))}</button><button class="btn" type="button" data-act="menu">${esc(ui("back"))}</button></div>`,
+      );
+    } else if (stage === "table" && solo) {
+      render(
+        ctx.root,
+        `<div data-play></div><div class="narrow stack"><button class="btn" type="button" data-act="stopTable" data-fid="stop">${esc(ui(solo.over() ? "seeResults" : "finishGame"))}</button></div>`,
+      );
+      tview = new TableView(ctx.root.querySelector("[data-play]") as HTMLElement, tableGame, {
+        send: (a) => {
+          solo?.act(a);
+          saveProgress();
+          syncTable();
+          const stopLabel = ctx.root.querySelector<HTMLElement>("[data-act=stopTable]");
+          if (stopLabel && solo?.over()) stopLabel.textContent = ui("seeResults");
+        },
+        announce: ctx.announce,
+      });
+      syncTable();
+    } else if (stage === "done" && solo && isMaterial(tableGame)) {
+      const r = solo.stats();
+      render(
+        ctx.root,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({
+          name: me.nickname,
+          avatar: me.avatar,
+          seat: avatarSeat(me.avatar),
+          score: r.score,
+          unit: r.unit,
+          right: r.right,
+          wrong: r.wrong,
+        })}<button class="btn primary big" type="button" data-act="menu" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
       );
     } else if (stage === "done" && state) {
       const r = minigames[gameId].result(state);
@@ -225,11 +358,20 @@ export function practiceScreen(ctx: Ctx): Screen {
   return {
     render: draw,
     act(name, el) {
-      if (view?.act(name, el)) return;
+      if (view?.act(name, el) || tview?.act(name, el)) return;
       if (name === "warmup") begin("sprint", true);
-      else if (name === "game") begin(el.dataset.game as LegacyGameId, false);
       else if (name === "bingo") void import("./bingo.ts").then((m) => ctx.go(m.bingoScreen));
       else if (name === "pinit") ctx.go(pinSolo);
+      else if (name === "game") {
+        const id = el.dataset.game as LegacyGameId | MaterialGame;
+        if (id === "detectives") {
+          tableGame = id;
+          stage = "setup";
+          draw();
+        } else if (isMaterial(id)) void beginTable(id);
+        else begin(id, false);
+      } else if (name === "startTable") void beginTable("detectives");
+      else if (name === "stopTable") finishTable();
       else if (name === "menu") {
         stage = "menu";
         draw();
@@ -237,8 +379,17 @@ export function practiceScreen(ctx: Ctx): Screen {
         ctx.go(homeScreen);
       }
     },
+    input(ev) {
+      const el = ev.target as HTMLSelectElement;
+      if (el.matches("[data-colour]")) {
+        colour = el.value;
+        mission = Math.min(mission, unlockedMissions());
+        draw();
+      } else if (el.matches("[data-mission]")) mission = Number(el.value);
+    },
     keydown(ev) {
       if (stage === "play" || stage === "warmup") view?.key(ev);
+      else if (stage === "table") tview?.keydown(ev);
     },
     destroy: stop,
   };

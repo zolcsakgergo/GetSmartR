@@ -970,4 +970,190 @@ select:focus-visible {
   top: 3.4rem;
   transform: translateX(-50%);
   font-size: 1rem;
+
+
+/* Games the host runs: Fortune, Archipelago, Detectives, Conquest, Maths Tricks. */
+.tbl .statbar {
+  margin-bottom: 0;
+}
+.risks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+  gap: 12px;
+}
+.risk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.risk span {
+  font-size: 0.8em;
+  font-weight: 400;
+}
+.track {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sq {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+  font:
+    700 12px / 1 Andika,
+    sans-serif;
+}
+.sq.past {
+  background: color-mix(in srgb, var(--yes) 45%, var(--paper));
+}
+.sq.hard {
+  background: var(--sun);
+}
+.sq.here {
+  background: var(--brand);
+  color: var(--paper);
+  transform: scale(1.12);
+  z-index: 1;
+}
+.sq i {
+  position: absolute;
+  top: -2px;
+  right: 2px;
+  font-style: normal;
+  font-size: 10px;
+}
+.letters {
+  margin: 0;
+  font:
+    800 28px / 1.2 "Baloo 2",
+    sans-serif;
+  letter-spacing: 0.2em;
+}
+.sums {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sumline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.sumline .sum {
+  font-size: 1.1em;
+  overflow-wrap: anywhere;
+}
+.sumline .digit {
+  min-width: 1.6em;
+  padding: 2px 8px;
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  text-align: center;
+}
+.hexmap {
+  --hex: clamp(40px, 11vw, 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-right: calc((var(--hex) + 4px) / 2);
+}
+.hexrow {
+  display: flex;
+  gap: 4px;
+}
+.hexrow.odd {
+  transform: translateX(calc((var(--hex) + 4px) / 2));
+}
+.hex {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--hex);
+  height: var(--hex);
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 14px;
+}
+.hex.owned {
+  background: var(--own);
+}
+.hex.home {
+  border-style: double;
+  border-width: 5px;
+}
+.hex .sticker {
+  width: 70%;
+  height: 70%;
+}
+.hex b {
+  position: absolute;
+  right: 1px;
+  bottom: -2px;
+  font-size: 15px;
+  text-shadow: 0 0 3px var(--paper);
+}
+.hex.pick {
+  outline: 4px dashed var(--brand);
+  outline-offset: 2px;
+  cursor: pointer;
+}
+.hex.chosen {
+  outline-style: solid;
+}
+button.hex:disabled {
+  opacity: 0.85;
+}
+.conq-scores {
+  grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
+}
+.crowd li.turn {
+  outline: 3px dashed var(--brand);
+}
+.hand {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7em, 1fr));
+  gap: 10px;
+}
+.hand .card {
+  min-height: 88px;
+}
+.hand .card .eq {
+  font-size: 1.5rem;
+}
+.tricks-seats li {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  text-align: left;
+}
+.setgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12em, 1fr));
+  gap: 12px;
+}
+.tcard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.tcard h3 {
+  margin: 0;
 }

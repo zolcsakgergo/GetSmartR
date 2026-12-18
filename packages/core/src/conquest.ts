@@ -63,7 +63,12 @@ export interface ConquestPublicView {
   current: string | null;
 }
 export interface ConquestView extends ConquestPublicView {
-  question: (Omit<Question, "answer"> & { choices?: readonly string[] }) | null;
+  question:
+    | (Omit<Question, "answer"> & {
+        answerKind: Question["answer"]["kind"];
+        choices?: readonly string[];
+      })
+    | null;
   difficulty: Difficulty | null;
   answered: boolean;
 }
@@ -480,6 +485,7 @@ export const conquest: TableGame<
         state.phase === "answer" && p.card && !p.answered
           ? (structuredClone({
               ...withoutHiddenOperand((({ answer: _answer, ...q }) => q)(p.card)),
+              answerKind: p.card.answer.kind,
               ...(p.card.answer.kind === "choice" ? { choices: p.card.answer.options } : {}),
             }) as ConquestView["question"])
           : null,

@@ -8,9 +8,18 @@ export function setLang(next: Locale): void {
   document.documentElement.lang = next;
 }
 
+const later: Record<Locale, Record<string, string>> = { en: {}, hu: {} };
+/** Adds words that arrive after the page, such as a game's own; they are looked up before the catalog. */
+export function addStrings(en: Record<string, string>, hu: Record<string, string>): void {
+  Object.assign(later.en, en);
+  Object.assign(later.hu, hu);
+}
+
 /** A UI string in the page language, with {name} placeholders filled in. A missing key throws, so a typo shows up at once. */
 export function ui(key: string, vars: Record<string, string | number> = {}): string {
-  return t(current, `ui.${key}`).replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+  return (later[current][key] ?? t(current, `ui.${key}`)).replace(/\{(\w+)\}/g, (_, k: string) =>
+    String(vars[k] ?? ""),
+  );
 }
 export const skillName = (id: string): string => t(current, `skill.${id}`);
 export const gameName = (id: string): string => t(current, `game.${id}`);

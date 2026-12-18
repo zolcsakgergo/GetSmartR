@@ -67,7 +67,7 @@ const answerText = (q: Question): string => {
       return a.digits;
   }
 };
-const optionLabel = (o: string): string =>
+export const optionLabel = (o: string): string =>
   o === "<" ? ui("cmp.lt") : o === "=" ? ui("cmp.eq") : o === ">" ? ui("cmp.gt") : o;
 
 /**
