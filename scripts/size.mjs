@@ -1,14 +1,15 @@
-// Two budgets, both gzipped, for low-end school tablets:
+// Three limits, all gzipped, for low-end school tablets:
 // - core plus rooms under 50 KB on first load, the plan's figure: a build of the room code plus every core value the
 //   screens import (apps/web/size-entry.ts), with no screens and no harness, each Brain Arenas game in a chunk of its
 //   own loaded on demand;
 // - the built page's first load under 60 KB: engine, rooms, content and screens, without the lazy
-//   game chunks, which are reported as a total beside it.
+//   game chunks; and all its code, the lazy game chunks included, under 66 KB (printed decks apart).
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const PAGE_BUDGET = 60 * 1024;
+const PAGE_TOTAL_BUDGET = 66 * 1024;
 const CORE_ROOMS_BUDGET = 50 * 1024;
 const GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks"];
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
@@ -55,7 +56,7 @@ const libDir = new URL("../node_modules/.size-core-rooms/", import.meta.url);
 const lib = measure(libDir, ["core-rooms.js"]);
 
 console.log(
-  `built page: first load ${kb(page.first)} of ${kb(PAGE_BUDGET)} gzipped; with the games loaded on demand ${kb(page.total)}; printed decks ${kb(page.decks)} apart`,
+  `built page: first load ${kb(page.first)} of ${kb(PAGE_BUDGET)} gzipped; with the games loaded on demand ${kb(page.total)} of ${kb(PAGE_TOTAL_BUDGET)}; printed decks ${kb(page.decks)} apart`,
 );
 console.log(
   `core plus rooms: ${kb(lib.first)} of ${kb(CORE_ROOMS_BUDGET)} gzipped; with the games ${kb(lib.total)}`,
@@ -71,5 +72,7 @@ for (const [name, m] of [
 }
 if (page.first === 0 || page.first > PAGE_BUDGET)
   fail("The page's first load is over budget (or nothing was built).");
+if (page.total > PAGE_TOTAL_BUDGET)
+  fail(`All the page's code (${kb(page.total)}) is over ${kb(PAGE_TOTAL_BUDGET)}.`);
 if (lib.first === 0 || lib.first > CORE_ROOMS_BUDGET)
   fail("Core plus rooms is over budget (or nothing was built).");
