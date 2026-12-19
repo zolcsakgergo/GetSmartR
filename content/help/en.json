@@ -231,7 +231,7 @@
   "where": {
     "both": "Alone, or up to {players} in a Brain Arena",
     "maths": "The maths you have opened, or what the host picks",
-    "table": "Alone against the computer, or {min} to {max} at a table in a Brain Arena",
+    "table": "Alone against the computer, or {min} to {max} at a table or in teams in a Brain Arena",
     "solo": "Just you",
     "mine": "The maths you have opened",
     "pair": "Alone against the computer, or in pairs in a Brain Arena"
@@ -301,6 +301,13 @@
       "Some games can use a printed card pack the class holds instead of questions made by the game.",
       "Names are made up, and every message in the arena is sealed, so only the devices in the arena can read it.",
       "An arena closes when the host closes it, or after {hours} hours."
+    ],
+    "teamsTitle": "Team play",
+    "teams": [
+      "For {conquest}, {tricks} and {detectives}, the host can split the class into 2 to 5 teams (2 to 4 in {tricks}), at random or by level.",
+      "Each team plays as one player. A member chosen in turn picks for the team: the difficulty, the cards or the move on the map.",
+      "Every member answers the question, and the team acts as soon as most of its members are right.",
+      "At the end, every member gets the team's rank and score. Your own right and wrong answers stay yours."
     ]
   },
   "soon": {
@@ -308,12 +315,10 @@
     "title": "Coming soon",
     "lead": "These are being built. You cannot play them yet.",
     "names": {
-      "teams": "Team play",
       "tug": "Tug of War",
       "target": "Hit the Target"
     },
     "ideas": {
-      "teams": "The class splits into teams, and each team plays as one player.",
       "tug": "Two teams answer questions to pull the rope to their side.",
       "target": "Make a target number from the numbers you are given."
     }

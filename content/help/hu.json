@@ -231,7 +231,7 @@
   "where": {
     "both": "Egyedül, vagy legfeljebb {players} játékossal egy Agyarénában",
     "maths": "A már megnyitott matek, vagy amit a házigazda választ",
-    "table": "Egyedül a számítógép ellen, vagy {min}–{max} játékos egy asztalnál egy Agyarénában",
+    "table": "Egyedül a számítógép ellen, vagy {min}–{max} játékos egy asztalnál vagy csapatban egy Agyarénában",
     "solo": "Csak te",
     "mine": "A már megnyitott matek",
     "pair": "Egyedül a számítógép ellen, vagy párban egy Agyarénában"
@@ -301,6 +301,13 @@
       "Néhány játék a játék által készített kérdések helyett az osztály nyomtatott kártyacsomagját is használhatja.",
       "A nevek kitaláltak, és az arénában minden üzenet le van zárva, így csak az aréna eszközei tudják elolvasni.",
       "Az aréna akkor zárul be, amikor a házigazda bezárja, vagy {hours} óra után."
+    ],
+    "teamsTitle": "Csapatjáték",
+    "teams": [
+      "A {conquest}, a {tricks} és a {detectives} játékban a házigazda 2–5 csapatra (a {tricks} játékban 2–4 csapatra) oszthatja az osztályt, véletlenszerűen vagy szint szerint.",
+      "Minden csapat egy játékosként játszik. A sorra következő tag választ a csapat helyett: nehézséget, lapokat vagy lépést a térképen.",
+      "A kérdésre minden tag válaszol, és a csapat akkor lép, amikor a tagjai többsége jól válaszolt.",
+      "A végén minden tag a csapata helyezését és pontszámát kapja. A saját jó és rossz válaszaid a tieid maradnak."
     ]
   },
   "soon": {
@@ -308,12 +315,10 @@
     "title": "Hamarosan",
     "lead": "Ezek most készülnek. Még nem lehet velük játszani.",
     "names": {
-      "teams": "Csapatjáték",
       "tug": "Kötélhúzás",
       "target": "Célba talál"
     },
     "ideas": {
-      "teams": "Az osztály csapatokra oszlik, és minden csapat egy játékosként játszik.",
       "tug": "Két csapat válaszokkal húzza a kötelet a maga oldalára.",
       "target": "Hozd ki a célszámot a kapott számokból."
     }

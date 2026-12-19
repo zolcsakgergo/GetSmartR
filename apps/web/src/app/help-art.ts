@@ -153,8 +153,6 @@ const hexPath = (cx: number, cy: number, r: number): string =>
 
 /** Small pictures for what is not playable yet; their names sit beside them, so they are decoration. */
 export const soonIcons: Record<string, string> = {
-  teams:
-    '<circle class="brand" cx="20" cy="24" r="12"/><circle class="sun" cx="44" cy="24" r="12"/><circle class="yes" cx="32" cy="44" r="12"/>',
   tug: '<path class="line wide" d="M4 34h56"/><rect class="sun" x="28" y="24" width="8" height="20" rx="2"/><circle class="p1" cx="10" cy="22" r="7"/><circle class="p5" cx="54" cy="22" r="7"/>',
   target:
     '<circle class="paper" cx="32" cy="32" r="26"/><circle class="brand" cx="32" cy="32" r="16"/><circle class="sun" cx="32" cy="32" r="7"/>',

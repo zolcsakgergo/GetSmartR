@@ -75,7 +75,7 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number];
 /** How much of the Sprint clock is left on the mock screen and in the Sprint drawing. */
 const MOCK_LEFT = 0.63;
-const SOON = ["teams", "tug", "target"] as const;
+const SOON = ["tug", "target"] as const;
 type GameSection = keyof HelpText["games"];
 /** Games played only alone; every other game also runs in a Brain Arena. */
 const SOLO_ONLY: readonly GameSection[] = ["warmup", "bingo"];
@@ -321,7 +321,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       [ui("bestStreak"), tx.arena.bestStreak],
       [ui("fastest"), tx.arena.fastest],
       [ui("improved"), tx.arena.improved],
-    ])}</div></div><h3>${esc(tx.arena.rulesTitle)}</h3>${bullets(tx.arena.rules)}</section>`;
+    ])}</div></div><h3>${esc(tx.arena.rulesTitle)}</h3>${bullets(tx.arena.rules)}<h3>${esc(tx.arena.teamsTitle)}</h3>${bullets(tx.arena.teams)}</section>`;
 
     const soon = `<section class="panel hsec" aria-labelledby="h-soon">${head("soon", tx.soon.title)}<p class="lead">${f(tx.soon.lead)}</p><ul class="soon">${SOON.map((id) => `<li data-soon="${id}">${soonIcon(id)}<div><h3>${esc(tx.soon.names[id])}</h3><p>${f(tx.soon.ideas[id])}</p></div><span class="tag soon">${esc(tx.tags.soon)}</span></li>`).join("")}</ul></section>`;
 
