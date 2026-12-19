@@ -60,11 +60,20 @@ for (const lang of ["en", "hu"] as const) {
     await expect(page.locator("[data-range]")).toHaveValue("505");
     await expectLineLaidOut(page);
     for (let i = 0; i < 10; i++) {
-      await expect(page.locator(".pinit .chip").first()).toContainText(String(i + 1));
+      await expect(page.locator(".pinit .chip").first()).toHaveText(
+        lang === "hu" ? `${i + 1}. kitűzés / 10` : `Pin ${i + 1} of 10`,
+      );
       await pin(page, 500);
     }
     await expect(page.locator(".result, .bigscore")).toBeVisible();
     await expect(page.locator(".bigscore")).toContainText(lang === "hu" ? "csillag" : "stars");
+    await expect(
+      page.getByText(
+        lang === "hu"
+          ? /^Mind a\(z\) 10 tű a helyén: \d+ csillag\.$/
+          : /^All 10 pins placed: \d+ stars\.$/,
+      ),
+    ).toBeVisible();
     await page.locator("[data-act=again]").click();
     await expect(page.locator("[data-range]")).toBeVisible();
     expect(errors).toEqual([]);
