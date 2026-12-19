@@ -179,7 +179,7 @@
         "After each pin you see where the number really was. You place 10 pins.",
         "The line follows your level: 0 to 10, 0 to 100, 0 to 1000, 0 to 1 with fractions and decimals, or −10 to 10."
       ],
-      "time": "10 pins",
+      "time": "10 pins, or up to {minutes} minutes in a Brain Arena",
       "ends": "All 10 pins are placed",
       "maths": "Number lines with whole numbers, fractions, decimals and negative numbers",
       "tip": "Find the middle of the line first, and judge the number from there.",
@@ -193,7 +193,7 @@
         "Type a number for the box and try it. If the left pan sinks, your number is too big; if it rises, it is too small.",
         "Try again until the scale hangs level, then go on to the next one. There are 10 scales."
       ],
-      "time": "10 scales",
+      "time": "10 scales, or up to {minutes} minutes in a Brain Arena",
       "ends": "All 10 scales hang level",
       "maths": "Missing numbers in sums, from grade 1 to grade 8",
       "tip": "Use the tilt: when one number was too big and another too small, the answer lies between them.",
@@ -207,11 +207,25 @@
         "A right brick scores a point. A wrong one is counted, and you can try again.",
         "Higher levels bring bigger and negative numbers, and a brick hidden as x. You build 5 towers."
       ],
-      "time": "5 towers",
+      "time": "5 towers, or up to {minutes} minutes in a Brain Arena",
       "ends": "All 5 towers are built",
       "maths": "Adding and subtracting, with negative numbers and an unknown x at higher levels",
       "tip": "Start where two bricks side by side are known: the brick above them is their sum.",
       "art": "A tower of three rows: 3, 5 and 4 at the bottom, 8 and an empty brick above, and 17 on top."
+    },
+    "product4": {
+      "goal": "Move a clip, name the product, and claim its square. Four of your squares in a row wins.",
+      "steps": [
+        "Two players share two clips on a strip of factors from 1 to 9, and a grid of 6 by 6 products.",
+        "On your turn, move one clip to another factor, then tap the square that holds the product of the two clips.",
+        "A right answer claims the square. A wrong one passes the turn, and the clip stays where you put it.",
+        "Four of your squares in a row, across, down or corner to corner, wins. If nobody makes four, more squares wins."
+      ],
+      "time": "One grid, or up to {minutes} minutes in a Brain Arena",
+      "ends": "Someone makes four in a row, or no free square can be reached",
+      "maths": "Times tables up to 9 × 9, with factors from −9 to 9 for grades 6 to 8",
+      "tip": "Before you move a clip, check which products it leaves for the other player.",
+      "art": "A strip of factors with clips on 6 and 7, and a grid where one player has three squares in a row and 42 would make four."
     }
   },
   "where": {
@@ -219,7 +233,8 @@
     "maths": "The maths you have opened, or what the host picks",
     "table": "Alone against the computer, or {min} to {max} at a table in a Brain Arena",
     "solo": "Just you",
-    "mine": "The maths you have opened"
+    "mine": "The maths you have opened",
+    "pair": "Alone against the computer, or in pairs in a Brain Arena"
   },
   "points": {
     "nav": "Points",
@@ -231,7 +246,6 @@
     "bar": "One answer can score up to {max} points: {base} for being right, up to {speed} for speed and up to {maxStreak} for a streak.",
     "speedText": "The quicker you answer, the bigger the speed bonus, up to {speed}. Each question has a time limit of {minLimit} to {maxLimit} seconds, depending on the maths. The bonus shrinks to zero by then, but the question never runs out.",
     "streakText": "From your third right answer in a row you earn a streak bonus: {step} for the third, then {step} more for each one after it, up to {maxStreak}. A wrong answer starts the streak again.",
-    "streakChart": "Streak bonus by right answers in a row",
     "inARow": "In a row",
     "results": "At the end you see your points, how many you got right and wrong, your best streak and your fastest right answer."
   },
@@ -282,7 +296,7 @@
     "rules": [
       "An arena holds up to {players} players.",
       "A player who joins after a round has started watches the board and plays from the next round.",
-      "Besides {sprint}, {race} and {survival}, every game's round lasts as long as the host sets: {roundMinutes} minutes.",
+      "In {fortune}, {archipelago}, {detectives}, {conquest} and {tricks}, the host sets how long a round lasts: {roundMinutes} minutes.",
       "{conquest} and {tricks} seat players at tables, at random or by level, with {turnSeconds} seconds for each move.",
       "Some games can use a printed card pack the class holds instead of questions made by the game.",
       "Names are made up, and every message in the arena is sealed, so only the devices in the arena can read it.",
@@ -295,13 +309,11 @@
     "lead": "These are being built. You cannot play them yet.",
     "names": {
       "teams": "Team play",
-      "product": "Product Four",
       "tug": "Tug of War",
       "target": "Hit the Target"
     },
     "ideas": {
       "teams": "The class splits into teams, and each team plays as one player.",
-      "product": "A board game of multiplying: claim four products in a row.",
       "tug": "Two teams answer questions to pull the rope to their side.",
       "target": "Make a target number from the numbers you are given."
     }

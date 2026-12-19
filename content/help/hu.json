@@ -179,7 +179,7 @@
         "Minden tű után látod, hol volt valójában a szám. 10 tűt tűzöl ki.",
         "A számegyenes a szintedhez igazodik: 0-tól 10-ig, 0-tól 100-ig, 0-tól 1000-ig, 0-tól 1-ig törtekkel és tizedes törtekkel, vagy −10-től 10-ig."
       ],
-      "time": "10 tű",
+      "time": "10 tű, Agyarénában legfeljebb {minutes} perc",
       "ends": "Mind a 10 tű a helyén",
       "maths": "Számegyenes egész számokkal, törtekkel, tizedes törtekkel és negatív számokkal",
       "tip": "Először keresd meg a számegyenes közepét, és onnan becsüld meg a számot.",
@@ -193,7 +193,7 @@
         "Írj egy számot a dobozba, és próbáld ki. Ha a bal serpenyő lesüllyed, a számod túl nagy; ha felemelkedik, túl kicsi.",
         "Próbálkozz, amíg a mérleg vízszintes nem lesz, aztán jöhet a következő. 10 mérleg van."
       ],
-      "time": "10 mérleg",
+      "time": "10 mérleg, Agyarénában legfeljebb {minutes} perc",
       "ends": "Mind a 10 mérleg vízszintes",
       "maths": "Hiányzó számok műveletsorokban, 1. és 8. évfolyam között",
       "tip": "Használd a dőlést: ha az egyik szám túl nagy volt, a másik túl kicsi, a válasz a kettő között van.",
@@ -207,11 +207,25 @@
         "Minden jó tégla egy pontot ér. A rosszat számoljuk, és újra próbálkozhatsz.",
         "A magasabb szinteken nagyobb és negatív számok jönnek, és egy tégla x-ként rejtőzik. 5 tornyot építesz."
       ],
-      "time": "5 torony",
+      "time": "5 torony, Agyarénában legfeljebb {minutes} perc",
       "ends": "Mind az 5 torony kész",
       "maths": "Összeadás és kivonás, a magasabb szinteken negatív számokkal és ismeretlen x-szel",
       "tip": "Ott kezdd, ahol két egymás melletti tégla ismert: a fölöttük lévő az összegük.",
       "art": "Háromsoros torony: alul 3, 5 és 4, fölötte 8 és egy üres tégla, a tetején 17."
+    },
+    "product4": {
+      "goal": "Mozgass egy kapcsot, nevezd meg a szorzatot, és szerezd meg a mezőjét. Aki négy mezőt köt egy sorba, nyer.",
+      "steps": [
+        "Két játékos két közös kapcsot mozgat egy 1-től 9-ig tartó tényezősoron. Mellette egy 6-szor 6-os szorzattábla van.",
+        "Amikor rád kerül a sor, tedd az egyik kapcsot egy másik tényezőre, majd koppints arra a mezőre, amelyen a két kapocs szorzata áll.",
+        "A jó válasz megszerzi a mezőt. A rossz válasznál a kör átadódik, a kapocs pedig ott marad, ahová tetted.",
+        "Négy mező egy sorban, vízszintesen, függőlegesen vagy átlósan, nyer. Ha senki sem köt négyet, a több mező nyer."
+      ],
+      "time": "Egy tábla, Agyarénában legfeljebb {minutes} perc",
+      "ends": "Valaki négyet köt egy sorba, vagy nem marad elérhető szabad mező",
+      "maths": "Szorzótábla 9 × 9-ig, a 6–8. évfolyamon −9 és 9 közötti tényezőkkel",
+      "tip": "Mielőtt elmozdítasz egy kapcsot, nézd meg, milyen szorzatokat hagysz a másik játékosnak.",
+      "art": "Tényezősor a 6-on és a 7-en álló kapcsokkal, és egy tábla, ahol az egyik játékosnak három mezője van egy sorban, és a 42 lenne a negyedik."
     }
   },
   "where": {
@@ -219,7 +233,8 @@
     "maths": "A már megnyitott matek, vagy amit a házigazda választ",
     "table": "Egyedül a számítógép ellen, vagy {min}–{max} játékos egy asztalnál egy Agyarénában",
     "solo": "Csak te",
-    "mine": "A már megnyitott matek"
+    "mine": "A már megnyitott matek",
+    "pair": "Egyedül a számítógép ellen, vagy párban egy Agyarénában"
   },
   "points": {
     "nav": "Pontok",
@@ -231,7 +246,6 @@
     "bar": "Egy válasz legfeljebb {max} pontot érhet: {base} pontot a jó válaszért, legfeljebb {speed} pontot a gyorsaságért és legfeljebb {maxStreak} pontot a sorozatért.",
     "speedText": "Minél gyorsabban válaszolsz, annál nagyobb a gyorsasági bónusz, legfeljebb {speed} pont. Minden kérdésnek van időkerete, a matektól függően {minLimit}–{maxLimit} másodperc. A bónusz addigra nullára fogy, de a kérdés sosem jár le.",
     "streakText": "Sorozatban a harmadik jó válaszodtól sorozatbónuszt kapsz: a harmadikért {step} pontot, utána mindegyikért {step} ponttal többet, legfeljebb {maxStreak} pontot. Egy rossz válasz után a sorozat újraindul.",
-    "streakChart": "Sorozatbónusz a sorozatban adott jó válaszok szerint",
     "inARow": "Sorozatban",
     "results": "A végén látod a pontjaidat, a jó és rossz válaszaid számát, a leghosszabb sorozatodat és a leggyorsabb jó válaszodat."
   },
@@ -282,7 +296,7 @@
     "rules": [
       "Egy arénába legfeljebb {players} játékos fér.",
       "Aki egy már elindult kör közben csatlakozik, az a táblát nézi, és a következő körtől játszik.",
-      "A {sprint}, a {race} és a {survival} játékon kívül minden játék köre addig tart, ameddig a házigazda beállítja: {roundMinutes} percig.",
+      "A {fortune}, a {archipelago}, a {detectives}, a {conquest} és a {tricks} körének hosszát a házigazda állítja be: {roundMinutes} perc.",
       "A {conquest} és a {tricks} játékosai asztaloknál ülnek, véletlenszerűen vagy szint szerint, és minden lépésre {turnSeconds} másodpercük van.",
       "Néhány játék a játék által készített kérdések helyett az osztály nyomtatott kártyacsomagját is használhatja.",
       "A nevek kitaláltak, és az arénában minden üzenet le van zárva, így csak az aréna eszközei tudják elolvasni.",
@@ -295,13 +309,11 @@
     "lead": "Ezek most készülnek. Még nem lehet velük játszani.",
     "names": {
       "teams": "Csapatjáték",
-      "product": "Szorzatnégyes",
       "tug": "Kötélhúzás",
       "target": "Célba talál"
     },
     "ideas": {
       "teams": "Az osztály csapatokra oszlik, és minden csapat egy játékosként játszik.",
-      "product": "Szorzós táblajáték: foglalj el négy szorzatot egy sorban.",
       "tug": "Két csapat válaszokkal húzza a kötelet a maga oldalára.",
       "target": "Hozd ki a célszámot a kapott számokból."
     }

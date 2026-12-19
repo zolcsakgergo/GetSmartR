@@ -155,8 +155,6 @@ const hexPath = (cx: number, cy: number, r: number): string =>
 export const soonIcons: Record<string, string> = {
   teams:
     '<circle class="brand" cx="20" cy="24" r="12"/><circle class="sun" cx="44" cy="24" r="12"/><circle class="yes" cx="32" cy="44" r="12"/>',
-  product:
-    '<rect class="frame" x="6" y="6" width="52" height="52" rx="4"/><circle class="p1" cx="18" cy="46" r="6"/><circle class="p1" cx="28" cy="36" r="6"/><circle class="p1" cx="38" cy="26" r="6"/><circle class="p1" cx="48" cy="16" r="6"/><circle class="p3" cx="18" cy="18" r="6"/>',
   tug: '<path class="line wide" d="M4 34h56"/><rect class="sun" x="28" y="24" width="8" height="20" rx="2"/><circle class="p1" cx="10" cy="22" r="7"/><circle class="p5" cx="54" cy="22" r="7"/>',
   target:
     '<circle class="paper" cx="32" cy="32" r="26"/><circle class="brand" cx="32" cy="32" r="16"/><circle class="sun" cx="32" cy="32" r="7"/>',
@@ -326,4 +324,31 @@ export function pyramidArt(label: string, rows: readonly (readonly (number | nul
     )
     .join("");
   return svg("0 0 340 150", label, bricks);
+}
+
+/** A strip of factors with two clips, and a grid where one player has three squares in a row and the clips' product would make four. */
+export function product4Art(label: string, clips: readonly [number, number]): string {
+  const strip = Array.from({ length: 9 }, (_, i) => {
+    const x = 56 + i * 26;
+    const on = clips.includes(i + 1);
+    return `<rect class="${on ? "sun" : "paper"}" x="${x}" y="4" width="22" height="24" rx="5"/><text x="${x + 11}" y="22" class="n">${i + 1}</text>`;
+  }).join("");
+  const owner: Record<number, string> = {
+    7: "p1",
+    8: "p1",
+    9: "p1",
+    14: "p3",
+    15: "p3",
+    21: "p3",
+    27: "p1",
+    32: "p3",
+  };
+  const cells = Array.from({ length: 36 }, (_, i) => {
+    const x = 116 + (i % 6) * 18;
+    const y = 38 + Math.floor(i / 6) * 18;
+    return i === 10
+      ? `<rect class="sun dash" x="${x}" y="${y}" width="16" height="16" rx="3"/><text x="${x + 8}" y="${y + 12}" class="xs">${clips[0] * clips[1]}</text>`
+      : `<rect class="${owner[i] ?? "paper"}" x="${x}" y="${y}" width="16" height="16" rx="3"/>`;
+  }).join("");
+  return svg("0 0 340 150", label, `${strip}${cells}`);
 }

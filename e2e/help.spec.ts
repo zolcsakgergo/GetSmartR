@@ -8,12 +8,12 @@ const WORDS = {
   en: {
     title: "How to play",
     soon: "Coming soon",
-    coming: ["Team play", "Product Four", "Tug of War", "Hit the Target"],
+    coming: ["Team play", "Tug of War", "Hit the Target"],
   },
   hu: {
     title: "Így játssz",
     soon: "Hamarosan",
-    coming: ["Csapatjáték", "Szorzatnégyes", "Kötélhúzás", "Célba talál"],
+    coming: ["Csapatjáték", "Kötélhúzás", "Célba talál"],
   },
 };
 const PLAYABLE = [
@@ -29,6 +29,7 @@ const PLAYABLE = [
   "pinit",
   "balance",
   "pyramid",
+  "product4",
 ] as const;
 
 /** Page errors, CSP refusals and requests for the How to play chunk. */

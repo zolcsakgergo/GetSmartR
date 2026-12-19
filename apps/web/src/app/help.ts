@@ -26,6 +26,7 @@ import {
   detectivesArt,
   fortuneArt,
   pinitArt,
+  product4Art,
   pyramidArt,
   raceArt,
   soonIcon,
@@ -65,6 +66,7 @@ const SECTIONS = [
   "pinit",
   "balance",
   "pyramid",
+  "product4",
   "maths",
   "arena",
   "soon",
@@ -73,7 +75,7 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number];
 /** How much of the Sprint clock is left on the mock screen and in the Sprint drawing. */
 const MOCK_LEFT = 0.63;
-const SOON = ["teams", "product", "tug", "target"] as const;
+const SOON = ["teams", "tug", "target"] as const;
 type GameSection = keyof HelpText["games"];
 /** Games played only alone; every other game also runs in a Brain Arena. */
 const SOLO_ONLY: readonly GameSection[] = ["warmup", "bingo"];
@@ -138,6 +140,9 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       survival: gameName("survival"),
       conquest: gameName("conquest"),
       tricks: gameName("tricks"),
+      fortune: gameName("fortune"),
+      archipelago: gameName("archipelago"),
+      detectives: gameName("detectives"),
     };
     const f = (text: string, more: Vars = {}) => esc(fill(text, { ...vars, ...more }));
     const navName: Record<Section, string> = {
@@ -156,6 +161,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       pinit: gameName("pinit"),
       balance: gameName("balance"),
       pyramid: gameName("pyramid"),
+      product4: gameName("product4"),
       maths: tx.maths.nav,
       arena: tx.arena.nav,
       soon: tx.soon.nav,
@@ -249,16 +255,25 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
         "pinit",
         pinitArt(tx.games.pinit.art, 100, 70, 72, 3),
         shared("pinit", tx.where.both, tx.games.pinit.maths),
+        { minutes: minutes(CONFIG.pinit.durationMs) },
       ),
       game(
         "balance",
         balanceArt(tx.games.balance.art, "3 × □ + 5", "20"),
         shared("balance", tx.where.both, tx.games.balance.maths),
+        { minutes: minutes(CONFIG.balance.durationMs) },
       ),
       game(
         "pyramid",
         pyramidArt(tx.games.pyramid.art, [[17], [8, null], [3, 5, 4]]),
         shared("pyramid", tx.where.both, tx.games.pyramid.maths),
+        { minutes: minutes(CONFIG.pyramid.durationMs) },
+      ),
+      game(
+        "product4",
+        product4Art(tx.games.product4.art, [6, 7]),
+        shared("product4", tx.where.pair, tx.games.product4.maths),
+        { minutes: minutes(CONFIG.product4.durationMs) },
       ),
     ].join("");
 
