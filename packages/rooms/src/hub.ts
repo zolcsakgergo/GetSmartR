@@ -22,8 +22,18 @@ export interface Port {
 export interface HubOptions {
   maxPlayers: number;
   playerFramesPerSecond: number;
+  /** The most frames a kid may send at once. */
+  playerBurstFrames: number;
   /** The host fans a welcome out to every kid who joins at once, so it gets a wider allowance. */
   hostFramesPerSecond: number;
+  /**
+   * The most frames the host may send at once. Frames sent within the allowance can still arrive bunched: a
+   * second's frames held up on the way land together with the next second's. The host never sends more than
+   * HOST_SEND_BUDGET in any second, so a hold-up of S seconds lands at most HOST_SEND_BUDGET × (S + 1) at once;
+   * two seconds' allowance covers a hold-up of 1.5 s, while the rate over time stays capped at
+   * hostFramesPerSecond.
+   */
+  hostBurstFrames: number;
   hostGraceMs: number;
   maxLifeMs: number;
   hostMaxFrameChars: number;
@@ -36,7 +46,9 @@ export interface HubOptions {
 export const DEFAULT_HUB_OPTIONS: HubOptions = {
   maxPlayers: MAX_PLAYERS,
   playerFramesPerSecond: 20,
+  playerBurstFrames: 20,
   hostFramesPerSecond: 100,
+  hostBurstFrames: 200,
   hostGraceMs: 2 * 60 * 1000,
   maxLifeMs: 3 * 60 * 60 * 1000,
   hostMaxFrameChars: MAX_HOST_CT + 256,
@@ -51,7 +63,9 @@ export type CloseReason = "host-gone" | "time-limit" | "host-ended";
 
 interface Seat {
   port: Port;
-  recent: number[];
+  /** Frames the socket may still send now. It refills at the seat's per-second allowance, up to its burst. */
+  allowance: number;
+  refilledAt: number;
 }
 
 export class RoomHub {
@@ -98,7 +112,7 @@ export class RoomHub {
     this.hostPub = hostPub;
     this.cancelGrace();
     const peers = [...this.seats.keys()].filter((s) => s !== HOST_SLOT);
-    this.seats.set(HOST_SLOT, { port, recent: [] });
+    this.seats.set(HOST_SLOT, this.seat(port, this.opts.hostBurstFrames));
     port.send(JSON.stringify({ t: "hello", slot: HOST_SLOT, hostPub, peers }));
     for (const slot of peers)
       this.seats.get(slot)?.port.send(JSON.stringify({ t: "peer", slot: HOST_SLOT, up: true }));
@@ -116,7 +130,7 @@ export class RoomHub {
       }
     }
     if (slot === 0) return { refused: "full" };
-    this.seats.set(slot, { port, recent: [] });
+    this.seats.set(slot, this.seat(port, this.opts.playerBurstFrames));
     port.send(
       JSON.stringify({
         t: "hello",
@@ -134,11 +148,17 @@ export class RoomHub {
     const seat = this.seats.get(slot);
     if (!seat || seat.port !== port || this.done) return;
     const now = this.opts.now();
-    seat.recent = seat.recent.filter((t) => now - t < 1000);
-    const limit =
-      slot === HOST_SLOT ? this.opts.hostFramesPerSecond : this.opts.playerFramesPerSecond;
-    if (seat.recent.length >= limit) return void this.drop(slot, 1008, "rate");
-    seat.recent.push(now);
+    const [perSecond, burst] =
+      slot === HOST_SLOT
+        ? [this.opts.hostFramesPerSecond, this.opts.hostBurstFrames]
+        : [this.opts.playerFramesPerSecond, this.opts.playerBurstFrames];
+    seat.allowance = Math.min(
+      burst,
+      seat.allowance + (Math.max(0, now - seat.refilledAt) * perSecond) / 1000,
+    );
+    seat.refilledAt = now;
+    if (seat.allowance < 1) return void this.drop(slot, 1008, "rate");
+    seat.allowance -= 1;
     const maxChars =
       slot === HOST_SLOT ? this.opts.hostMaxFrameChars : this.opts.playerMaxFrameChars;
     if (text.length > maxChars) return void this.drop(slot, 1009, "size");
@@ -195,6 +215,10 @@ export class RoomHub {
       s.port.close(1000, reason);
     }
     this.onEnd?.();
+  }
+
+  private seat(port: Port, burst: number): Seat {
+    return { port, allowance: burst, refilledAt: this.opts.now() };
   }
 
   private drop(slot: number, code: number, reason: string): void {

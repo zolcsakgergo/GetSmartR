@@ -1,6 +1,8 @@
+import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Port } from "../src/hub.ts";
 import { RoomHub } from "../src/hub.ts";
+import { HOST_SEND_BUDGET } from "../src/protocol.ts";
 
 class FakePort implements Port {
   got: Record<string, unknown>[] = [];
@@ -88,6 +90,101 @@ describe("room hub", () => {
     expect(a.port.closedWith).toBeNull();
     hub.receive(a.slot, a.port, frame(0));
     expect(a.port.closedWith).toMatchObject({ reason: "rate" });
+  });
+
+  it("holds no more than one second of a kid's allowance, however long the kid was quiet", () => {
+    const { hub } = room();
+    const a = join(hub);
+    vi.advanceTimersByTime(10_000);
+    for (let i = 0; i < 20; i++) hub.receive(a.slot, a.port, frame(0));
+    expect(a.port.closedWith).toBeNull();
+    hub.receive(a.slot, a.port, frame(0));
+    expect(a.port.closedWith).toMatchObject({ code: 1008, reason: "rate" });
+  });
+
+  it("keeps a host whose second of 80 frames arrives late and whose next second arrives on time", () => {
+    let clock = 0;
+    const hub = new RoomHub({ now: () => clock });
+    const host = new FakePort();
+    hub.claimHost("token-token-token-1", "pub", host);
+    const a = join(hub);
+    for (let second = 0; second < 6; second++) {
+      // The host's pacer lets 80 go at the start of each second; every other second they spend 40 ms more on the way.
+      clock = second * 1000 + (second % 2 === 0 ? 40 : 0);
+      for (let i = 0; i < 80; i++) hub.receive(0, host, frame(a.slot, "p"));
+    }
+    expect(host.closedWith).toBeNull();
+    expect(a.port.got.filter((m) => m.t === "frame")).toHaveLength(480);
+  });
+
+  it("keeps any host that sends at most 80 frames in any second, even when a stall of up to 1.5 s delivers them at once", () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            gap: fc.integer({ min: 0, max: 2000 }),
+            frames: fc.integer({ min: 1, max: 200 }),
+          }),
+          { minLength: 1, maxLength: 10 },
+        ),
+        // How long the way to the relay takes, for each quarter second of sending in turn.
+        fc.array(fc.integer({ min: 0, max: 1500 }), { minLength: 1, maxLength: 24 }),
+        (bursts, delays) => {
+          // When each frame leaves: as soon as there are fewer than HOST_SEND_BUDGET sends in the second before it.
+          const sent: number[] = [];
+          let t = 0;
+          for (const { gap, frames } of bursts) {
+            t += gap;
+            for (let i = 0; i < frames; i++) {
+              if (sent.length >= HOST_SEND_BUDGET)
+                t = Math.max(t, (sent[sent.length - HOST_SEND_BUDGET] as number) + 1000);
+              sent.push(t);
+            }
+          }
+          let clock = 0;
+          const hub = new RoomHub({ now: () => clock });
+          const host = new FakePort();
+          hub.claimHost("token-token-token-1", "pub", host);
+          const a = join(hub);
+          // A socket keeps order, so a frame never arrives before the one sent ahead of it.
+          let arrived = 0;
+          for (const s of sent) {
+            arrived = Math.max(
+              arrived,
+              s + (delays[Math.floor(s / 250) % delays.length] as number),
+            );
+            clock = arrived;
+            hub.receive(0, host, frame(a.slot, "p"));
+          }
+          expect(host.closedWith).toBeNull();
+        },
+      ),
+    );
+  });
+
+  it("closes a host that sends more than two seconds of its allowance at once", () => {
+    const { hub, host } = room();
+    const a = join(hub);
+    for (let i = 0; i < 200; i++) hub.receive(0, host, frame(a.slot, "p"));
+    expect(host.closedWith).toBeNull();
+    hub.receive(0, host, frame(a.slot, "p"));
+    expect(host.closedWith).toMatchObject({ code: 1008, reason: "rate" });
+  });
+
+  it("closes a host that keeps sending faster than 100 frames a second", () => {
+    const { hub, host } = room();
+    const a = join(hub);
+    let sent = 0;
+    // 125 frames a second: one every 8 ms.
+    while (host.closedWith === null && sent < 10_000) {
+      hub.receive(0, host, frame(a.slot, "p"));
+      sent++;
+      vi.advanceTimersByTime(8);
+    }
+    expect(host.closedWith).toMatchObject({ code: 1008, reason: "rate" });
+    // The saved two seconds run out after 200 / (125 - 100) = 8 seconds.
+    expect(sent * 8).toBeGreaterThan(7_500);
+    expect(sent * 8).toBeLessThan(8_500);
   });
 
   it("refuses the 41st seat and reports who joined and left to the host", () => {

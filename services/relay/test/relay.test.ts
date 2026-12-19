@@ -122,6 +122,26 @@ describe("relay routing", () => {
     expect(p.closed).toMatchObject({ code: 1008, reason: "rate" });
   });
 
+  it("lets a host's frames through when 150 of them arrive at once", async () => {
+    const code = "RTEEEE";
+    const h = await host(code);
+    const p = await player(code);
+    await until(() => p.got.length > 0);
+    for (let i = 0; i < 150; i++) h.send({ ...frame(1), k: "p" });
+    await until(() => p.got.filter((m) => m.t === "frame").length === 150);
+    expect(h.closed).toBeNull();
+  });
+
+  it("closes a host that sends far more than its allowance at once", async () => {
+    const code = "RTFFFF";
+    const h = await host(code);
+    const p = await player(code);
+    await until(() => p.got.length > 0);
+    for (let i = 0; i < 400; i++) h.send({ ...frame(1), k: "p" });
+    await until(() => h.closed !== null);
+    expect(h.closed).toMatchObject({ code: 1008, reason: "rate" });
+  });
+
   it("rejects an oversized frame", async () => {
     const code = "RT9999";
     await host(code);
