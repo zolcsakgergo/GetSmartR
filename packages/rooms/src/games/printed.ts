@@ -4,10 +4,7 @@ import type { HostedGameId } from "./index.ts";
  * The printed decks are data, not code: each is fetched only when a host picks printed play for that game, and the
  * build keeps them out of the game chunks.
  */
-const loaders: Record<
-  Exclude<HostedGameId, "bingo" | "pinit" | "balance" | "pyramid" | "product4" | "tug">,
-  () => Promise<{ default: unknown }>
-> = {
+const loaders: Partial<Record<HostedGameId, () => Promise<{ default: unknown }>>> = {
   fortune: () => import("@getsmartr/content/decks/fortune.json", { with: { type: "json" } }),
   archipelago: () =>
     import("@getsmartr/content/decks/archipelago.json", { with: { type: "json" } }),
@@ -17,13 +14,6 @@ const loaders: Record<
 };
 
 export async function loadDeck(id: HostedGameId): Promise<unknown> {
-  // Bingo, Pin It, Balance Scales, Number Pyramid, Product Four and Tug of War have no printed deck: their cards, targets, scales and towers are drawn from the room seed.
-  return id === "bingo" ||
-    id === "pinit" ||
-    id === "balance" ||
-    id === "pyramid" ||
-    id === "product4" ||
-    id === "tug"
-    ? undefined
-    : (await loaders[id]()).default;
+  // The games without a loader (Bingo, Pin It, Balance Scales, Number Pyramid, Product Four, Tug of War, Hit the Target) draw their cards from the room seed.
+  return (await loaders[id]?.())?.default;
 }

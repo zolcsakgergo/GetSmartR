@@ -2,6 +2,7 @@ import { actArchipelago, initArchipelago, nextArchipelago } from "./archipelago.
 import { actDetectives, initDetectives, nextDetectives } from "./detectives.ts";
 import { actFortune, initFortune, nextFortune } from "./fortune.ts";
 import { type GameState, type Minigame, race, sprint, survival } from "./minigames.ts";
+import { actTarget, initTarget, nextTarget } from "./target.ts";
 import type { AnswerValue, Question } from "./types.ts";
 
 function legacy(game: Minigame) {
@@ -80,6 +81,23 @@ export const gameRegistry = {
         unit: "missions" as const,
         tiebreak: null,
         finished: state.phase === "done",
+        learner: state.learner,
+      };
+    },
+  },
+  target: {
+    id: "target" as const,
+    init: initTarget,
+    next: nextTarget,
+    act: actTarget,
+    result(state: ReturnType<typeof initTarget>) {
+      return {
+        gameId: "target" as const,
+        playerId: state.config.playerId,
+        score: state.stars,
+        unit: "stars" as const,
+        tiebreak: null,
+        finished: state.round >= 5,
         learner: state.learner,
       };
     },

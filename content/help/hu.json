@@ -240,6 +240,20 @@
       "maths": "Minden gyerek saját szintjén, a házigazda által választott matekból",
       "tip": "A gyors jó válaszok többet érnek, mint a nehezek: ne akadj el egy nehéz kérdésen.",
       "art": "Egy kötél két végén egy-egy oszloppal, a csomó két jeggyel a jobb oldali csapat felé."
+    },
+    "target": {
+      "goal": "Kösd össze az összes lapot + − × ÷ jelekkel úgy, hogy az eredmény a célszám legyen.",
+      "steps": [
+        "Öt kör van. Minden körben 3–5 számlap és egy célszám jelenik meg.",
+        "Koppints egy lapra, aztán egy jelre, aztán a következő lapra, amíg minden lapot egyszer fel nem használtál. A szorzás és az osztás előbb történik, mint az összeadás és a kivonás, és minden osztásnak egész számot kell adnia.",
+        "Nyomd meg a Válasz gombot. A pontos találat 3 csillag, az 5-ön belüli 2, a 10-en belüli 1.",
+        "Minden kör után látod, hogyan lehetett eltalálni a célt. A magasabb szinteken több lap és nagyobb célszám jön."
+      ],
+      "time": "5 kör, vagy legfeljebb {minutes} perc egy Agyarénában",
+      "ends": "Mind az 5 kör lejátszódott",
+      "maths": "Műveleti sorrend és fejben tervezés egész számokkal",
+      "tip": "Keress egy szorzatot, ami közel visz a célhoz, aztán igazítsd összeadással és kivonással.",
+      "art": "Öt lap, 7, 25, 5, 3 és 2, × + − + jelekkel összekötve, a cél 179."
     }
   },
   "where": {
@@ -330,11 +344,9 @@
     "title": "Hamarosan",
     "lead": "Ezek most készülnek. Még nem lehet velük játszani.",
     "names": {
-      "target": "Célba talál",
       "zoo": "Szökés az állatkertből"
     },
     "ideas": {
-      "target": "Hozd ki a célszámot a kapott számokból.",
       "zoo": "Válaszolj, és segíts az állatodnak kijutni az állatkertből a vadonba."
     }
   },

@@ -23,7 +23,8 @@ import { type GameUi, isMaterial, loadScreen, type MaterialGame } from "./table.
 import { teamName } from "./teams.ts";
 import { formatClock } from "./view.ts";
 
-type GameKey = LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4";
+type GameKey =
+  LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4" | "target";
 const GAMES: GameKey[] = [
   "sprint",
   "race",
@@ -38,6 +39,7 @@ const GAMES: GameKey[] = [
   "pyramid",
   "product4",
   "tug",
+  "target",
 ];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Tug of War rounds are short, so the host's choices add three minutes to the arena's. */
@@ -178,7 +180,7 @@ export function hostScreen(ctx: Ctx): Screen {
     if (skills.size === 0) return "startNeedsSkill";
     const here = admittedPlayers(s).filter((p) => p.slot !== null).length;
     if (here === 0) return "startNeedsPlayers";
-    if (isMaterial(game) && TABLE_SIZES[game].min > here) return "startNeedsTwo";
+    if (isMaterial(game) && TABLE_SIZES(game).min > here) return "startNeedsTwo";
     if (game === "product4" && !p4Loaded) return "loading";
     if (game === "product4" && here % 2 === 1) return "p4Even";
     return null;
@@ -211,7 +213,7 @@ export function hostScreen(ctx: Ctx): Screen {
   }
 
   function hostedConfig(id: MaterialGame): Pick<RoundConfig, "durationMs" | "settings"> {
-    const table = TABLE_SIZES[id].max > 1 && id !== TEAMS_ONLY;
+    const table = TABLE_SIZES(id).max > 1 && id !== TEAMS_ONLY;
     const teams = canTeam(id) && (setup.play === "teams" || id === TEAMS_ONLY);
     const printed = setup.source === "printed";
     return {
@@ -245,12 +247,12 @@ export function hostScreen(ctx: Ctx): Screen {
   /** The options of the game picked, shown under the game and the way it asks questions. */
   function setupHtml(): string {
     if (!isMaterial(game)) return "";
-    const table = TABLE_SIZES[game].max > 1 && game !== TEAMS_ONLY;
+    const table = TABLE_SIZES(game).max > 1 && game !== TEAMS_ONLY;
     const sel = (id: string, label: string, options: [string, string][], value: string) =>
       `<div class="field"><label class="lbl" for="${id}">${esc(label)}</label><select id="${id}" data-set="${id}" data-fid="${id}">${options.map(([v, t]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>`;
     const check = (id: string, label: string, on: boolean) =>
       `<label class="check"><input type="checkbox" data-flag="${id}" data-fid="${id}"${on ? " checked" : ""}><span>${esc(label)}</span></label>`;
-    const max = Math.min(5, TABLE_SIZES[game].max);
+    const max = Math.min(5, TABLE_SIZES(game).max);
     const teamGame = canTeam(game);
     const teams = teamGame && (setup.play === "teams" || game === TEAMS_ONLY);
     return `<div class="field"><span class="lbl">${esc(ui("hostedSetup"))}</span><div class="setgrid">${sel(

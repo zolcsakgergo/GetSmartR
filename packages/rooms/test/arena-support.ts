@@ -10,6 +10,7 @@ import {
   nextDetectives,
   nextFortune,
   nextPinIt,
+  nextTarget,
   type PinItState,
   type Product4State,
   type PyramidState,
@@ -17,6 +18,7 @@ import {
   product4Computer,
   pyramidOver,
   pyramidPuzzle,
+  type TargetState,
   type TricksState,
   tricks,
 } from "@getsmartr/core";
@@ -97,6 +99,14 @@ export function nextAction(
       if (!target) return null;
       const exact = pinPosition(s.config, target);
       return { kind: "pin", pin: right ? exact : (exact + 500) % 1000 };
+    }
+    case "target": {
+      const step = nextTarget(state as TargetState);
+      if (step.kind !== "round") return null;
+      const { order, ops } = step.round.solution;
+      return right
+        ? { kind: "answer", order, ops }
+        : { kind: "answer", order: order.slice().reverse(), ops: ops.map(() => "+") };
     }
     case "tricks": {
       const s = state as TricksState;

@@ -322,6 +322,15 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           });
           break;
         }
+        if (s.round?.start.gameId === "target") {
+          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
+          void import("./target.ts").then((m) => {
+            if (!at.isConnected) return;
+            pyramid = new m.TargetView(at, (a) => session?.act(a));
+            if (ps) syncBalance(ps);
+          });
+          break;
+        }
         view = new PlayView(ctx.root.querySelector("[data-play]") as HTMLElement, {
           answer: (v) => session?.answer(v),
           announce: ctx.announce,
