@@ -198,6 +198,20 @@
       "maths": "Missing numbers in sums, from grade 1 to grade 8",
       "tip": "Use the tilt: when one number was too big and another too small, the answer lies between them.",
       "art": "A scale tipped to the left: 3 × □ + 5 against 20, so the number in the box is too big."
+    },
+    "pyramid": {
+      "goal": "Fill in the missing bricks of number towers, where each brick is the sum of the two bricks below it.",
+      "steps": [
+        "A tower of 3 to 5 rows appears. Some bricks show their numbers and some are empty.",
+        "Type a number in an empty brick and press Enter. Add the two bricks below it, or subtract one of them from the brick above.",
+        "A right brick scores a point. A wrong one is counted, and you can try again.",
+        "Higher levels bring bigger and negative numbers, and a brick hidden as x. You build 5 towers."
+      ],
+      "time": "5 towers",
+      "ends": "All 5 towers are built",
+      "maths": "Adding and subtracting, with negative numbers and an unknown x at higher levels",
+      "tip": "Start where two bricks side by side are known: the brick above them is their sum.",
+      "art": "A tower of three rows: 3, 5 and 4 at the bottom, 8 and an empty brick above, and 17 on top."
     }
   },
   "where": {
@@ -281,14 +295,12 @@
     "lead": "These are being built. You cannot play them yet.",
     "names": {
       "teams": "Team play",
-      "pyramid": "Number Pyramid",
       "product": "Product Four",
       "tug": "Tug of War",
       "target": "Hit the Target"
     },
     "ideas": {
       "teams": "The class splits into teams, and each team plays as one player.",
-      "pyramid": "Fill in the missing bricks of a number pyramid.",
       "product": "A board game of multiplying: claim four products in a row.",
       "tug": "Two teams answer questions to pull the rope to their side.",
       "target": "Make a target number from the numbers you are given."

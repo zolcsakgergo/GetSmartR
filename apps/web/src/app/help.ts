@@ -25,6 +25,7 @@ import {
   detectivesArt,
   fortuneArt,
   pinitArt,
+  pyramidArt,
   raceArt,
   soonIcon,
   sprintArt,
@@ -63,6 +64,7 @@ const SECTIONS = [
   "bingo",
   "pinit",
   "balance",
+  "pyramid",
   "maths",
   "arena",
   "soon",
@@ -71,7 +73,7 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number];
 /** How much of the Sprint clock is left on the mock screen and in the Sprint drawing. */
 const MOCK_LEFT = 0.63;
-const SOON = ["teams", "pyramid", "product", "tug", "target"] as const;
+const SOON = ["teams", "product", "tug", "target"] as const;
 type GameSection = keyof HelpText["games"];
 /** Games played only alone; every other game also runs in a Brain Arena. */
 const SOLO_ONLY: readonly GameSection[] = ["warmup", "bingo"];
@@ -153,6 +155,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       bingo: gameName("bingo"),
       pinit: gameName("pinit"),
       balance: gameName("balance"),
+      pyramid: gameName("pyramid"),
       maths: tx.maths.nav,
       arena: tx.arena.nav,
       soon: tx.soon.nav,
@@ -251,6 +254,11 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
         "balance",
         balanceArt(tx.games.balance.art, "3 × □ + 5", "20"),
         shared("balance", tx.where.both, tx.games.balance.maths),
+      ),
+      game(
+        "pyramid",
+        pyramidArt(tx.games.pyramid.art, [[17], [8, null], [3, 5, 4]]),
+        shared("pyramid", tx.where.both, tx.games.pyramid.maths),
       ),
     ].join("");
 

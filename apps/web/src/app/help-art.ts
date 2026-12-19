@@ -155,8 +155,6 @@ const hexPath = (cx: number, cy: number, r: number): string =>
 export const soonIcons: Record<string, string> = {
   teams:
     '<circle class="brand" cx="20" cy="24" r="12"/><circle class="sun" cx="44" cy="24" r="12"/><circle class="yes" cx="32" cy="44" r="12"/>',
-  pyramid:
-    '<rect class="sun" x="22" y="8" width="20" height="14" rx="2"/><rect class="paper" x="12" y="24" width="20" height="14" rx="2"/><rect class="paper" x="32" y="24" width="20" height="14" rx="2"/><rect class="brand" x="2" y="40" width="20" height="14" rx="2"/><rect class="paper" x="22" y="40" width="20" height="14" rx="2"/><rect class="brand" x="42" y="40" width="20" height="14" rx="2"/>',
   product:
     '<rect class="frame" x="6" y="6" width="52" height="52" rx="4"/><circle class="p1" cx="18" cy="46" r="6"/><circle class="p1" cx="28" cy="36" r="6"/><circle class="p1" cx="38" cy="26" r="6"/><circle class="p1" cx="48" cy="16" r="6"/><circle class="p3" cx="18" cy="18" r="6"/>',
   tug: '<path class="line wide" d="M4 34h56"/><rect class="sun" x="28" y="24" width="8" height="20" rx="2"/><circle class="p1" cx="10" cy="22" r="7"/><circle class="p5" cx="54" cy="22" r="7"/>',
@@ -284,4 +282,19 @@ export function balanceArt(label: string, left: string, right: string): string {
     label,
     `<path class="line" d="M170 36v104M130 140h80"/><path class="line wide" d="M80 52L260 20"/>${pan(80, 52, left)}${pan(260, 20, right)}<circle class="sun" cx="170" cy="36" r="7"/>`,
   );
+}
+
+/** A three-row tower: each brick is the sum of the two below it, and one brick is still empty. */
+export function pyramidArt(label: string, rows: readonly (readonly (number | null)[])[]): string {
+  const w = 64;
+  const bricks = rows
+    .flatMap((row, r) =>
+      row.map((n, c) => {
+        const x = 170 - (row.length * w) / 2 + c * w;
+        const y = 8 + r * 46;
+        return `<rect class="${n === null ? "sun dash" : "paper"}" x="${x + 2}" y="${y}" width="${w - 4}" height="40" rx="6"/><text x="${x + w / 2}" y="${y + 28}">${n ?? "?"}</text>`;
+      }),
+    )
+    .join("");
+  return svg("0 0 340 150", label, bricks);
 }

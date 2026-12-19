@@ -267,6 +267,5 @@
   "ui.gameInfo.balance": "Találd meg a számot, amitől a mérleg egyensúlyba kerül.",
   "ui.unit.scales": "mérleg",
   "ui.balance.grade": "Évfolyam",
-  "ui.help": "Így játssz",
-  "ui.helpFailed": "A súgó nem töltődött be. Ellenőrizd a kapcsolatot, és próbáld újra."
+  "ui.help": "Így játssz"
 }

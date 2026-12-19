@@ -198,6 +198,20 @@
       "maths": "Hiányzó számok műveletsorokban, 1. és 8. évfolyam között",
       "tip": "Használd a dőlést: ha az egyik szám túl nagy volt, a másik túl kicsi, a válasz a kettő között van.",
       "art": "Balra dőlő mérleg: 3 × □ + 5 a 20 ellen, tehát a dobozban lévő szám túl nagy."
+    },
+    "pyramid": {
+      "goal": "Töltsd ki a számtornyok hiányzó tégláit. Minden tégla az alatta lévő két tégla összege.",
+      "steps": [
+        "Megjelenik egy 3–5 soros torony. Néhány téglán szám áll, néhány üres.",
+        "Írj egy számot egy üres téglába, és nyomd meg az Entert. Add össze az alatta lévő két téglát, vagy vond ki az egyiket a fölötte lévőből.",
+        "Minden jó tégla egy pontot ér. A rosszat számoljuk, és újra próbálkozhatsz.",
+        "A magasabb szinteken nagyobb és negatív számok jönnek, és egy tégla x-ként rejtőzik. 5 tornyot építesz."
+      ],
+      "time": "5 torony",
+      "ends": "Mind az 5 torony kész",
+      "maths": "Összeadás és kivonás, a magasabb szinteken negatív számokkal és ismeretlen x-szel",
+      "tip": "Ott kezdd, ahol két egymás melletti tégla ismert: a fölöttük lévő az összegük.",
+      "art": "Háromsoros torony: alul 3, 5 és 4, fölötte 8 és egy üres tégla, a tetején 17."
     }
   },
   "where": {
@@ -281,14 +295,12 @@
     "lead": "Ezek most készülnek. Még nem lehet velük játszani.",
     "names": {
       "teams": "Csapatjáték",
-      "pyramid": "Számpiramis",
       "product": "Szorzatnégyes",
       "tug": "Kötélhúzás",
       "target": "Célba talál"
     },
     "ideas": {
       "teams": "Az osztály csapatokra oszlik, és minden csapat egy játékosként játszik.",
-      "pyramid": "Töltsd ki a számpiramis hiányzó tégláit.",
       "product": "Szorzós táblajáték: foglalj el négy szorzatot egy sorban.",
       "tug": "Két csapat válaszokkal húzza a kötelet a maga oldalára.",
       "target": "Hozd ki a célszámot a kapott számokból."
