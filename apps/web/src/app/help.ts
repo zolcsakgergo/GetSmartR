@@ -206,7 +206,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       maths,
     });
     const table = (id: "conquest" | "tricks") =>
-      fill(tx.where.table, { min: TABLE_SIZES[id].min, max: TABLE_SIZES[id].max });
+      fill(tx.where.table, { min: TABLE_SIZES(id).min, max: TABLE_SIZES(id).max });
     const seconds = (ms: number) => ui("seconds", { n: sec(ms) });
     const games = [
       game("warmup", warmupArt(fill(tx.games.warmup.art, vars), WARMUP_QUESTIONS), {

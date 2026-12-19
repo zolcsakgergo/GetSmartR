@@ -35,7 +35,6 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let bal: import("./balance.ts").BalanceView | null = null;
   let pyramid: { sync(v: never): void } | null = null;
   let p4: { set(v: never): void } | null = null;
-  let tgt: import("./target.ts").TargetView | null = null;
   /** The play area of a game the host runs, once its round has started. */
   let tview: TableView | null = null;
   let unsubscribe: (() => void) | null = null;
@@ -166,7 +165,6 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       view?.sync(snapshot(s));
       pin?.sync(s.round.hosted?.view as never);
       syncBalance(s);
-      tgt?.syncHosted(s.round?.hosted?.view);
       if (tview) syncTable(s);
     }
   }
@@ -232,7 +230,6 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     bal = null;
     pyramid = null;
     p4 = null;
-    tgt = null;
     tview = null;
     if (!session || !s) {
       const tiles = Array.from(
@@ -329,8 +326,8 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           const at = ctx.root.querySelector("[data-play]") as HTMLElement;
           void import("./target.ts").then((m) => {
             if (!at.isConnected) return;
-            tgt = new m.TargetView(at, (a) => session?.act(a));
-            tgt.syncHosted(ps?.round?.hosted?.view);
+            pyramid = new m.TargetView(at, (a) => session?.act(a));
+            if (ps) syncBalance(ps);
           });
           break;
         }
@@ -388,8 +385,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
       else draw();
     },
     act(name, el) {
-      if (view?.act(name, el) || tview?.act(name, el) || bal?.act(name, el) || tgt?.act(name, el))
-        return;
+      if (view?.act(name, el) || tview?.act(name, el) || bal?.act(name, el)) return;
       if (name === "knock") void knock();
       else if (name === "home") {
         cleanup();

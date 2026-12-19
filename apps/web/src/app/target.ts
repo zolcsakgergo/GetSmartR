@@ -59,9 +59,15 @@ export class TargetView {
   constructor(
     private readonly root: HTMLElement,
     private readonly send: (action: Record<string, unknown>) => void,
-  ) {}
+  ) {
+    // The view takes its own clicks, so a screen that hosts it needs no hook for them.
+    root.addEventListener("click", (e) => {
+      const el = (e.target as Element).closest<HTMLElement>("[data-act]");
+      if (el) this.act(el.dataset.act as string, el);
+    });
+  }
 
-  sync(snap: TargetSnap): void {
+  show(snap: TargetSnap): void {
     this.snap = snap;
     const key = `${lang()}|${snap.round}|${snap.tiles.join(",")}`;
     if (key === this.frame) return;
@@ -72,12 +78,12 @@ export class TargetView {
   }
 
   /** The host's view of a seat: a round to play, or the stars once the five rounds are done. */
-  syncHosted(view: Record<string, unknown> | null | undefined): void {
+  sync(view: Record<string, unknown> | null | undefined): void {
     if (!view) return;
     const v = view as unknown as TargetSnap & {
       step: { kind: string; tiles: number[]; target: number };
     };
-    if (v.step.kind === "round") this.sync({ ...v, tiles: v.step.tiles, target: v.step.target });
+    if (v.step.kind === "round") this.show({ ...v, tiles: v.step.tiles, target: v.step.target });
     else
       render(
         this.root,
@@ -186,15 +192,14 @@ export function targetSoloScreen(ctx: Ctx): Screen {
       shownAt = Date.now();
       save();
       if (nextTarget(state).kind === "done") draw();
-      else view?.sync(snap());
+      else view?.show(snap());
     });
-    view.sync(snap());
+    view.show(snap());
   }
 
   return {
     render: draw,
-    act(name, el) {
-      if (view?.act(name, el)) return;
+    act(name) {
       if (name === "again") {
         state = start();
         shownAt = Date.now();
