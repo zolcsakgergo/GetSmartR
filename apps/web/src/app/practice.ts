@@ -16,23 +16,18 @@ import { openHelp } from "./help-link.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
+import { catalog, type PickerGame, picker, pickerKey, pickerStep, position } from "./picker.ts";
 import { type PlaySnap, PlayView } from "./play.ts";
 import type { Solo } from "./practice-table.ts";
 import { resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { isMaterial, type MaterialGame, TableView, tableHead } from "./table.ts";
 
-const GAMES: (LegacyGameId | MaterialGame)[] = [
-  "sprint",
-  "race",
-  "survival",
-  "fortune",
-  "archipelago",
-  "detectives",
-  "conquest",
-  "tricks",
-  "tug",
-];
+const viewed = new WeakMap<Ctx, PickerGame>();
+export function startPractice(ctx: Ctx): Screen {
+  viewed.delete(ctx);
+  return practiceScreen(ctx);
+}
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Longest a solo Race or Survival may run, as in a room. */
 const SOLO_CAP_MS: Record<LegacyGameId, number> = {
@@ -70,6 +65,14 @@ type Stage = "intro" | "warmup" | "menu" | "setup" | "play" | "table" | "done";
 export function practiceScreen(ctx: Ctx): Screen {
   let learner = (ctx.memory.get("learner") as Learner | undefined) ?? newLearner();
   let stage: Stage = learner.warmupLeft > 0 ? "intro" : "menu";
+  let card = viewed.get(ctx) ?? "sprint";
+  function select(id: PickerGame) {
+    if (loadingTable) return;
+    card = id;
+    viewed.set(ctx, id);
+    draw();
+    ctx.announce(`${gameName(id)}, ${position("solo", id)}`);
+  }
   let gameId: LegacyGameId = "sprint";
   let state: GameState | null = null;
   let shownAt = 0;
@@ -298,12 +301,7 @@ export function practiceScreen(ctx: Ctx): Screen {
       const note = learner.answered > 0 && learner.warmupLeft === 0 ? ui("warmupDone") : "";
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("chooseGame"))}</h1>${note ? `<p class="lead">${esc(note)}</p>` : ""}${failed ? `<p class="alert" role="alert">${esc(ui("hostFailed"))}</p>` : ""}<div class="stack">${GAMES.map(
-          (g) =>
-            `<button class="btn big game" type="button" data-act="game" data-game="${g}" data-fid="g-${g}"${loadingTable ? " disabled" : ""}><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`,
-        ).join(
-          "",
-        )}${(["bingo", "pinit", "balance", "pyramid", "product4", "target", "zoo"] as const).map((g) => `<button class="btn big game" type="button" data-act="${g}" data-fid="g-${g}"><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`).join("")}</div><button class="btn helpbtn" type="button" data-act="help" data-fid="help"><span class="q" aria-hidden="true">?</span>${esc(ui("help"))}</button><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("chooseGame"))}</h1>${note ? `<p class="lead">${esc(note)}</p>` : ""}${failed ? `<p class="alert" role="alert">${esc(ui("hostFailed"))}</p>` : ""}${picker("solo", card, loadingTable)}<button class="btn helpbtn" type="button" data-act="help" data-fid="help"><span class="q" aria-hidden="true">?</span>${esc(ui("help"))}</button><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
       );
     } else if (stage === "setup") {
       render(
@@ -369,44 +367,59 @@ export function practiceScreen(ctx: Ctx): Screen {
     render: draw,
     act(name, el) {
       if (view?.act(name, el) || tview?.act(name, el)) return;
+      if (stage === "menu" && (name === "previousGame" || name === "nextGame"))
+        return select(pickerStep(catalog.solo, card, name));
       if (name === "warmup") begin("sprint", true);
-      else if (name === "bingo") void import("./bingo.ts").then((m) => ctx.go(m.bingoScreen));
-      else if (name === "pinit") ctx.go(pinSolo);
-      else if (name === "pyramid") void import("./pyramid.ts").then((m) => ctx.go(m.pyramidScreen));
-      else if (name === "product4") void loadProduct4().then((m) => ctx.go(m.product4Solo));
-      else if (name === "balance") void import("./balance.ts").then((m) => ctx.go(m.balanceScreen));
-      else if (name === "target")
-        void import("./target.ts").then((m) => ctx.go(m.targetSoloScreen));
-      else if (name === "zoo") void import("./zoo-solo.ts").then((m) => ctx.go(m.zooSoloScreen));
-      else if (name === "game") {
-        const id = el.dataset.game as LegacyGameId | MaterialGame;
-        if (id === "detectives") {
-          tableGame = id;
-          stage = "setup";
-          draw();
-        } else if (isMaterial(id)) void beginTable(id);
-        else begin(id, false);
+      else if (stage === "menu" && name === "useGame" && !loadingTable) {
+        switch (card) {
+          case "bingo":
+            return void import("./bingo.ts").then((m) => ctx.go(m.bingoScreen));
+          case "pinit":
+            return ctx.go(pinSolo);
+          case "pyramid":
+            return void import("./pyramid.ts").then((m) => ctx.go(m.pyramidScreen));
+          case "product4":
+            return void loadProduct4().then((m) => ctx.go(m.product4Solo));
+          case "balance":
+            return void import("./balance.ts").then((m) => ctx.go(m.balanceScreen));
+          case "target":
+            return void import("./target.ts").then((m) => ctx.go(m.targetSoloScreen));
+          case "zoo":
+            return void import("./zoo-solo.ts").then((m) => ctx.go(m.zooSoloScreen));
+          case "detectives":
+            tableGame = card;
+            stage = "setup";
+            return draw();
+          default:
+            if (isMaterial(card)) return void beginTable(card);
+            solo = null;
+            return begin(card, false);
+        }
       } else if (name === "startTable") void beginTable("detectives");
       else if (name === "stopTable") finishTable();
       else if (name === "menu") {
         stage = "menu";
         draw();
       } else if (name === "help") {
-        openHelp(ctx, practiceScreen);
+        openHelp(ctx, practiceScreen, card);
       } else if (name === "home") {
         ctx.go(homeScreen);
       }
     },
     input(ev) {
       const el = ev.target as HTMLSelectElement;
-      if (el.matches("[data-colour]")) {
+      if (el.matches("[data-pick]")) select(el.value as PickerGame);
+      else if (el.matches("[data-colour]")) {
         colour = el.value;
         mission = Math.min(mission, unlockedMissions());
         draw();
       } else if (el.matches("[data-mission]")) mission = Number(el.value);
     },
     keydown(ev) {
-      if (stage === "play" || stage === "warmup") view?.key(ev);
+      if (stage === "menu") {
+        const act = pickerKey(ev);
+        if (act) select(pickerStep(catalog.solo, card, act));
+      } else if (stage === "play" || stage === "warmup") view?.key(ev);
       else if (stage === "table") tview?.keydown(ev);
     },
     destroy: stop,

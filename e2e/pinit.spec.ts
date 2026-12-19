@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { hostGame, playGame } from "./support/picker.ts";
 import { answer, open, type Screen } from "./support/screens.ts";
 
 /** Moves the pin with the slider to a thousandths position and drops it. */
@@ -54,7 +55,7 @@ for (const lang of ["en", "hu"] as const) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
     }
-    await page.locator("[data-act=pinit]").click();
+    await playGame(page, "pinit");
     // The slider steps by 5 thousandths, so one arrow press moves the pin from the middle (500) to 505.
     await page.locator("[data-range]").press("ArrowRight");
     await expect(page.locator("[data-range]")).toHaveValue("505");
@@ -96,7 +97,7 @@ test("a host runs Pin It for a kid, who pins ten times and sees stars on the res
   await kid.page.locator("[data-act=knock]").click();
   await expect(host.page.locator(".knocks li")).toHaveCount(1);
   await host.page.locator("[data-act=admitAll]").click();
-  await host.page.locator('[data-act=game][data-v="pinit"]').click();
+  await hostGame(host.page, "pinit");
   await host.page.locator('[data-act=mode][data-v="own-level"]').click();
   await host.page.locator("[data-act=start]").click();
   for (let i = 0; i < 10; i++) {

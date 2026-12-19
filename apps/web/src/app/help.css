@@ -1,3 +1,4 @@
+@import "./drawings.css";
 /* The help screen. It loads with the help code, so none of this is in the first page load. */
 .help {
   display: flex;
@@ -183,103 +184,6 @@
   border: 3px dashed var(--ink);
   border-radius: 12px;
   padding: 12px 16px;
-}
-
-/* Drawings: the kit's colours by job, so they match the screens they explain. */
-.hart {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.hart .paper,
-.hart .brand,
-.hart .sun,
-.hart .yes,
-.hart [class^="p"] {
-  stroke: var(--ink);
-  stroke-width: 3;
-}
-.hart .paper {
-  fill: var(--paper);
-}
-.hart .brand {
-  fill: var(--brand);
-}
-.hart .sun {
-  fill: var(--sun);
-}
-.hart .yes {
-  fill: var(--yes);
-}
-.hart .p1 {
-  fill: var(--player-1);
-}
-.hart .p2 {
-  fill: var(--player-2);
-}
-.hart .p3 {
-  fill: var(--player-3);
-}
-.hart .p4 {
-  fill: var(--player-4);
-}
-.hart .p5 {
-  fill: var(--player-5);
-}
-.hart .p6 {
-  fill: var(--player-6);
-}
-.hart .p7 {
-  fill: var(--player-7);
-}
-.hart .p8 {
-  fill: var(--player-8);
-}
-.hart .ink {
-  fill: var(--ink);
-  stroke: none;
-}
-.hart .frame {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 3;
-}
-.hart .line {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.hart .line.thin {
-  stroke-width: 2;
-}
-.hart .line.wide {
-  stroke-width: 6;
-}
-.hart .dash {
-  stroke-dasharray: 5 4;
-}
-.hart text {
-  fill: var(--ink);
-  stroke: none;
-  text-anchor: middle;
-  font:
-    800 22px "Baloo 2",
-    sans-serif;
-}
-.hart text.n {
-  font-size: 16px;
-}
-.hart text.s {
-  font-size: 18px;
-}
-.hart text.xs {
-  font-size: 12px;
-}
-.hart text.big {
-  font-size: 40px;
 }
 
 /* The real play screen, shrunk and frozen. The numbered badges match the list beside it. */

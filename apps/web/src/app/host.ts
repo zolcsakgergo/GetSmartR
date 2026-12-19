@@ -1,4 +1,4 @@
-import { defaultCatalog, type LegacyGameId, type RoomMode, warmupPool } from "@getsmartr/core";
+import { defaultCatalog, type RoomMode, warmupPool } from "@getsmartr/core";
 import {
   admittedPlayers,
   COUNTDOWN_MS,
@@ -15,6 +15,14 @@ import { connector } from "./connector.ts";
 import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, lang, modeName, skillName, ui } from "./i18n.ts";
+import {
+  catalog,
+  type HostGame as GameKey,
+  picker,
+  pickerKey,
+  pickerStep,
+  position,
+} from "./picker.ts";
 import { qrSvg } from "./qr.ts";
 import { awardsHtml, boardHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
@@ -23,25 +31,6 @@ import { type GameUi, isMaterial, loadScreen, type MaterialGame } from "./table.
 import { teamName } from "./teams.ts";
 import { formatClock } from "./view.ts";
 
-type GameKey =
-  LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4" | "target" | "zoo";
-const GAMES: GameKey[] = [
-  "sprint",
-  "race",
-  "survival",
-  "fortune",
-  "archipelago",
-  "detectives",
-  "conquest",
-  "tricks",
-  "pinit",
-  "balance",
-  "pyramid",
-  "product4",
-  "tug",
-  "target",
-  "zoo",
-];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Tug of War rounds are short, so the host's choices add three minutes to the arena's. */
 const MINUTE_CHOICES = [3, ...MINUTES];
@@ -81,6 +70,12 @@ export function hostScreen(ctx: Ctx): Screen {
   let hs: HostState | null = null;
   let failed = false;
   let game: GameKey = "sprint";
+  let draft: GameKey | null = null;
+  function browse(id: GameKey) {
+    draft = id;
+    draw();
+    ctx.announce(`${gameName(id)}, ${position("host", id)}`);
+  }
   const setup: HostedSetup = {
     source: "generated",
     pack: "",
@@ -183,6 +178,7 @@ export function hostScreen(ctx: Ctx): Screen {
 
   /** Why Start is not available yet, as a UI string key, or null when it is. */
   function blocker(s: HostState): string | null {
+    if (draft !== null) return "finishPicking";
     if (mode === null) return "startNeedsMode";
     if (selectedSkills().length > MAX_SKILLS) return "tooManySkills";
     if (selectedSkills().length === 0) return "startNeedsSkill";
@@ -405,14 +401,19 @@ export function hostScreen(ctx: Ctx): Screen {
       ...selected.map((id) => defaultCatalog.byId.get(id)?.levels.length ?? 1),
     );
     return `<div class="arena">
-<div class="col"><section class="panel join-card"><h2>${esc(ui("joinWith"))}</h2><div class="codeqr"><div><div class="bigcode" role="img" aria-label="${esc(ui("codeField"))}: ${esc(code.join(" "))}">${code.map((c) => `<span aria-hidden="true"><b>${esc(c)}</b></span>`).join("")}</div><p>${esc(ui("scanOr"))}</p><button class="btn" type="button" data-act="copy" data-fid="copy">${esc(copied ? ui("linkCopied") : ui("copyLink"))}</button></div><div class="qrbox">${qrSvg(link, ui("qrLabel"))}</div></div></section>
+<section class="panel join-card"><h2>${esc(ui("joinWith"))}</h2><div class="codeqr"><div><div class="bigcode" role="img" aria-label="${esc(ui("codeField"))}: ${esc(code.join(" "))}">${code.map((c) => `<span aria-hidden="true"><b>${esc(c)}</b></span>`).join("")}</div><p>${esc(ui("scanOr"))}</p><button class="btn" type="button" data-act="copy" data-fid="copy">${esc(copied ? ui("linkCopied") : ui("copyLink"))}</button></div><div class="qrbox">${qrSvg(link, ui("qrLabel"))}</div></div></section>
+<div class="arrivals col"><section class="panel knockcard"><h2>${esc(ui("knocking", { n: waiting.length }))}</h2>${waiting.length === 0 ? `<p class="note">${esc(ui("noKnocks"))}</p>` : `<ul class="knocks">${waiting.map((p) => `<li>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}</span><button class="btn yes" type="button" data-act="admit" data-id="${esc(p.id)}" data-fid="in-${esc(p.id)}" aria-label="${esc(ui("letInName", { name: p.nickname }))}"${full ? " disabled" : ""}>${esc(ui("letIn"))}</button><button class="btn" type="button" data-act="decline" data-id="${esc(p.id)}" data-fid="out-${esc(p.id)}" aria-label="${esc(ui("sendAwayName", { name: p.nickname }))}">${esc(ui("sendAway"))}</button></li>`).join("")}</ul>`}<button class="btn yes wide" type="button" data-act="admitAll" data-fid="all"${waiting.length === 0 || full ? " disabled" : ""}>${esc(ui("letAll"))}</button><button class="btn wide" type="button" data-act="lock" aria-pressed="${s.locked}" data-fid="lock">${esc(s.locked ? ui("unlock") : ui("lock"))}</button>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}</section>
+<div class="startbox"><button class="btn primary big wide" type="button" data-act="start" data-fid="start" aria-describedby="why"${why ? " disabled" : ""}>${esc(ui("start"))}</button><p class="hint" id="why">${esc(why ? ui(why) : "")}</p><button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div></div>
 <section class="panel crowdcard"><h2>${esc(ui("inside", { n: admitted.length, max: MAX_PLAYERS }))}</h2>${admitted.length === 0 ? `<p class="note">${esc(ui("emptyArena"))}</p>` : `<ul class="crowd">${admitted.map((p) => `<li${p.slot === null ? ' class="away"' : ""}>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.slot === null ? ` <small>(${esc(ui("away"))})</small>` : ""}</span></li>`).join("")}</ul>`}${full ? `<p class="note">${esc(ui("fullNote"))}</p>` : ""}</section>
-<section class="panel setup"><div class="field"><span class="lbl" id="l-game">${esc(ui("game"))}</span><div class="segs" role="group" aria-labelledby="l-game">${GAMES.map((g) => seg(`game-${g}`, gameName(g), game === g, "game", g)).join("")}</div></div>
+<section class="panel setup">${
+      draft
+        ? `<h2>${esc(ui("chooseGame"))}</h2>${picker("host", draft)}`
+        : `<div class="pick-confirmed"><div><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame">${esc(ui("changeGame"))}</button></div>
 ${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
-${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details></section></div>
-<div class="col"><section class="panel knockcard"><h2>${esc(ui("knocking", { n: waiting.length }))}</h2>${waiting.length === 0 ? `<p class="note">${esc(ui("noKnocks"))}</p>` : `<ul class="knocks">${waiting.map((p) => `<li>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}</span><button class="btn yes" type="button" data-act="admit" data-id="${esc(p.id)}" data-fid="in-${esc(p.id)}" aria-label="${esc(ui("letInName", { name: p.nickname }))}"${full ? " disabled" : ""}>${esc(ui("letIn"))}</button><button class="btn" type="button" data-act="decline" data-id="${esc(p.id)}" data-fid="out-${esc(p.id)}" aria-label="${esc(ui("sendAwayName", { name: p.nickname }))}">${esc(ui("sendAway"))}</button></li>`).join("")}</ul>`}<button class="btn yes wide" type="button" data-act="admitAll" data-fid="all"${waiting.length === 0 || full ? " disabled" : ""}>${esc(ui("letAll"))}</button><button class="btn wide" type="button" data-act="lock" aria-pressed="${s.locked}" data-fid="lock">${esc(s.locked ? ui("unlock") : ui("lock"))}</button>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}</section>
-<div class="startbox"><button class="btn primary big wide" type="button" data-act="start" data-fid="start" aria-describedby="why"${why ? " disabled" : ""}>${esc(ui("start"))}</button><p class="hint" id="why">${esc(why ? ui(why) : "")}</p><button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div></div></div>`;
+${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`
+    }</section>
+</div>`;
   }
 
   function liveBoard(s: HostState): string {
@@ -456,6 +457,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
   }
 
   function draw(): void {
+    const details = ctx.root.querySelector<HTMLDetailsElement>("[data-skills]");
+    if (details) skillsOpen = details.open;
     const s = hs;
     if (s) drawn = key(s);
     let body: string;
@@ -495,19 +498,34 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     },
     act(name, el) {
       const id = el.dataset.id as string;
-      if (name === "game") {
-        game = el.dataset.v as GameKey;
-        // Tug of War is a three-minute round; the other games keep the host's own length.
-        if (game === TEAMS_ONLY) setup.minutes = 3;
-        else if (setup.minutes === 3) setup.minutes = 10;
-        packs = [];
-        prepare(game);
-        if (game === "product4" && !p4Loaded)
-          void loadProduct4().then(() => {
-            p4Loaded = true;
-            if (hs) draw();
-          });
+      if (name === "changeGame") {
+        draft = game;
         draw();
+        ctx.root.querySelector<HTMLElement>("[data-pick]")?.focus();
+      } else if (draft && (name === "previousGame" || name === "nextGame"))
+        browse(pickerStep(catalog.host, draft, name));
+      else if (name === "cancelGame") {
+        draft = null;
+        draw();
+        ctx.root.querySelector<HTMLElement>("[data-act=changeGame]")?.focus();
+      } else if (name === "useGame" && draft) {
+        const changed = game !== draft;
+        game = draft;
+        draft = null;
+        if (changed) {
+          // Tug of War is a three-minute round; the other games keep the host's own length.
+          if (game === TEAMS_ONLY) setup.minutes = 3;
+          else if (setup.minutes === 3) setup.minutes = 10;
+          packs = [];
+          prepare(game);
+          if (game === "product4" && !p4Loaded)
+            void loadProduct4().then(() => {
+              p4Loaded = true;
+              if (hs) draw();
+            });
+        }
+        draw();
+        ctx.root.querySelector<HTMLElement>("[data-act=changeGame]")?.focus();
       } else if (name === "grade") {
         grade = Number(el.dataset.v);
         draw();
@@ -545,9 +563,14 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       } else if (name === "retry") void open();
       else if (name === "home") ctx.go(homeScreen);
     },
+    keydown(ev) {
+      const act = pickerKey(ev);
+      if (draft && act) browse(pickerStep(catalog.host, draft, act));
+    },
     input(ev) {
       const el = ev.target as HTMLInputElement;
-      if (el.dataset.set) {
+      if (draft && el.matches("[data-pick]")) browse(el.value as GameKey);
+      else if (el.dataset.set) {
         const k = el.dataset.set;
         if (k === "source") setup.source = el.value === "printed" ? "printed" : "generated";
         else if (k === "pack") setup.pack = el.value;

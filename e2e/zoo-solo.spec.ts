@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
+import { playGame } from "./support/picker.ts";
 import { answer, open, type Screen, solve } from "./support/screens.ts";
 
 // Zoo Escape alone, from the practice menu: the room's rules with no room (the approved solo-practice part).
@@ -41,7 +42,7 @@ async function move(
 
 async function start(s: Screen, lang: "en" | "hu") {
   await toMenu(s.page, lang);
-  await s.page.locator("[data-act=zoo]").click();
+  await playGame(s.page, "zoo");
   await expect(s.page.locator(".zoo input")).toBeVisible();
 }
 
@@ -60,9 +61,12 @@ for (const lang of ["en", "hu"] as const) {
       if (/\/zoo\/|\/assets\/zoo-/.test(r.url())) zooFiles.push(r.url());
     });
     await toMenu(page, lang);
-    await expect(page.locator("[data-act=zoo]")).toBeVisible();
+    await page.locator("[data-pick]").selectOption("zoo");
+    await expect(page.locator(".pick-card h2")).toHaveText(
+      lang === "en" ? "Zoo Escape" : "Szökés az állatkertből",
+    );
     expect(zooFiles).toEqual([]);
-    await page.locator("[data-act=zoo]").click();
+    await playGame(page, "zoo");
     await expect(page.locator(".zoo input")).toBeVisible();
     expect(zooFiles.some((u) => u.includes("/assets/zoo-solo-"))).toBe(true);
     expect(await stats(page)).toEqual([0, 0]);
@@ -153,7 +157,7 @@ test("a reload leaves nothing of the run: the tab starts at home and a new run i
   await page.reload();
   await page.waitForSelector(".home");
   await page.locator("[data-act=practise]").click();
-  await page.locator("[data-act=zoo]").click();
+  await playGame(page, "zoo");
   expect(await stats(page)).toEqual([0, 0]);
   await kid.context.close();
 });

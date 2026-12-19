@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { hostGame, playGame } from "./support/picker.ts";
 import { answer, open, type Screen } from "./support/screens.ts";
 
 const tapStart = async (page: Page, lang: "en" | "hu") => {
@@ -21,7 +22,7 @@ for (const lang of ["en", "hu"] as const) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
     }
-    await page.locator('[data-act=game][data-game="sprint"]').click();
+    await playGame(page, "sprint");
     for (let i = 0; i < 3; i++) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
@@ -53,6 +54,9 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
   const link = await host.page.evaluate(() => navigator.clipboard.readText());
   expect(new URL(link).hash).toContain(`#/join/${code}/`);
 
+  await host.page.locator("[data-v=same-questions]").click();
+  await host.page.locator("[data-act=changeGame]").click();
+  await host.page.locator("[data-pick]").selectOption("product4");
   const kids: Screen[] = [];
   for (let i = 0; i < 3; i++) {
     const kid = await open(browser, { path: i === 0 ? link : "/" });
@@ -67,7 +71,16 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
   await host.page.locator("[data-act=admitAll]").click();
   for (const k of kids) await expect(k.page.locator(".sticker").first()).toBeVisible();
 
-  await host.page.locator('[data-act=game][data-v="race"]').click();
+  await expect(host.page.locator("[data-pick]")).toHaveValue("product4");
+  await expect(host.page.locator("[data-act=start]")).toBeDisabled();
+  await host.page.locator("[data-act=cancelGame]").click();
+  await expect(host.page.locator(".pick-confirmed h2")).toHaveText("Sprint");
+  await expect(host.page.locator("[data-v=same-questions]")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(host.page.locator("[data-act=start]")).toBeEnabled();
+  await hostGame(host.page, "race");
   await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
   await host.page.locator("[data-act=start]").click();
   for (const k of kids) await k.page.waitForSelector(".eq", { timeout: 15_000 });

@@ -97,18 +97,28 @@ test("How to play explains every game the practice menu offers, and Back returns
     await page.waitForSelector(".eq");
     await answer(page);
   }
-  const offered = await page
-    .locator('.game[data-fid^="g-"]')
-    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.fid?.slice(2)));
-  expect(offered.length).toBeGreaterThan(0);
-  await page.locator("[data-act=help]").click();
-  await expect(page.locator("h1")).toHaveText(WORDS.en.title);
+  const jump = page.locator("[data-pick]");
+  await expect(jump).toHaveValue("sprint");
+  const prev = page.getByRole("button", { name: "Previous game" });
+  await prev.click();
+  await expect(jump).toHaveValue("zoo");
+  await expect(prev).toBeFocused();
+  await expect(page.getByRole("status")).toHaveText("Zoo Escape, 16 of 16");
+  await prev.press("ArrowRight");
+  await expect(jump).toHaveValue("sprint");
+  await expect(prev).toBeFocused();
+  const offered = await jump
+    .locator("option")
+    .evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
+  expect([...offered].sort()).toEqual([...PLAYABLE].sort());
   for (const id of offered) {
+    await jump.selectOption(id);
+    await page.locator("[data-act=help]").click();
     const section = page.locator(`section[aria-labelledby="h-${id}"]`);
     await expect(section.locator("ol.steps > li").first()).toBeVisible();
     await expect(section.locator("svg[role=img]")).toHaveAttribute("aria-label", /\S/);
+    await page.locator("[data-act=back]").first().click();
+    await expect(jump).toHaveValue(id);
   }
-  await page.locator("[data-act=back]").last().click();
-  await expect(page.locator('[data-act=game][data-game="sprint"]')).toBeVisible();
   await context.close();
 });

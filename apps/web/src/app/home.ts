@@ -3,7 +3,6 @@ import { openHelp } from "./help-link.ts";
 import { ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { joinScreen } from "./join.ts";
-import { practiceScreen } from "./practice.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
 /** Identity card shared by Home and Join: sticker, generated name and the reroll die. */
@@ -44,7 +43,10 @@ export function homeScreen(ctx: Ctx): Screen {
     act(name) {
       if (name === "reroll") rerollInto(ctx, ctx.root);
       else if (name === "join") ctx.go((c) => joinScreen(c));
-      else if (name === "practise") ctx.go(practiceScreen);
+      else if (name === "practise")
+        void import("./practice.ts").then((m) => {
+          if (active) ctx.go(m.startPractice);
+        });
       else if (name === "host")
         void import("./host.ts").then((m) => {
           if (active) ctx.go(m.hostScreen);

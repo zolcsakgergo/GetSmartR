@@ -13,6 +13,8 @@ A maths game for children, built so that nothing about a child is stored on a se
 | `content/`        | Data only: `skills.json` (the skill catalog), string catalogs, How to play texts (`help/`) and word-problem templates in English and Hungarian.                                                                                                                                                               |
 | `apps/web`        | Vite app: home, solo practice (warm-up, Sprint, Race to 10, Survival, plus Maths Fortune, Archipelago Adventure, Maths Detectives, Maths Conquest and Maths Tricks), How to play, and the Brain Arena join, host lobby, play and board screens in English and Hungarian, plus the dev harness (`window.gsr`). |
 
+After warm-up, practice shows one illustrated game at a time. Use the arrows or **All games** to browse, **How to play** for that game’s guide, and **Play** to enter it. In a Brain Arena, **Change** opens the picker without changing the round. **Use this game** confirms; **Cancel** keeps the existing setup. The host can admit players while browsing and starts the round separately. Maths Bingo is practice-only.
+
 ## Commands
 
 ```sh

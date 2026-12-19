@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { hostGame, playGame } from "./support/picker.ts";
 import { answer, open, type Screen } from "./support/screens.ts";
 
 const OVER = /four in a row|Grid done|A tie|négyet|Betelt|Döntetlen/;
@@ -54,7 +55,7 @@ for (const lang of ["en", "hu"] as const) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
     }
-    await page.locator("[data-act=product4]").click();
+    await playGame(page, "product4");
     await page.locator("[data-act=p4go][data-v='1']").click();
     await expect(page.locator(".p4-grid .p4-c")).toHaveCount(36);
     await expect(page.locator(".p4-strip .p4-f")).toHaveCount(18);
@@ -85,7 +86,7 @@ test("two kids at one table play Product Four through the host's arena", async (
   await host.page.locator("[data-act=admitAll]").click();
   for (const k of kids) await expect(k.page.locator(".sticker").first()).toBeVisible();
 
-  await host.page.locator('[data-act=game][data-v="product4"]').click();
+  await hostGame(host.page, "product4");
   await host.page.locator('[data-act=mode][data-v="own-level"]').click();
   await expect(host.page.locator("#why")).toContainText("even");
   await expect(host.page.locator("[data-act=start]")).toBeDisabled();

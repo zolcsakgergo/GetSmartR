@@ -17,6 +17,7 @@ import {
 import { CODE_LENGTH, COUNTDOWN_MS, MAX_PLAYERS, TABLE_SIZES } from "@getsmartr/rooms";
 import { DEFAULT_HUB_OPTIONS } from "@getsmartr/rooms/hub";
 import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
+import type { PickerGame } from "./picker.ts";
 import "./help.css";
 import { crossIcon, esc, render, tickIcon } from "./dom.ts";
 import {
@@ -38,7 +39,7 @@ import {
   tugArt,
   warmupArt,
   zooArt,
-} from "./help-art.ts";
+} from "./drawings.ts";
 import { mathsPaths } from "./help-paths.ts";
 import { gameName, lang, modeName, skillName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
@@ -103,7 +104,7 @@ const quick = (streakBefore: number) =>
   });
 
 /** How to play: every playable game in detail, the points, the maths, and Brain Arenas. */
-export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
+export function helpScreen(ctx: Ctx, back: ScreenFactory, selected?: PickerGame): Screen {
   function draw(): void {
     const tx = TEXTS[lang()];
     const sec = (ms: number) => formatNumber(ms / 1000, lang());
@@ -192,6 +193,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       facts: { time: string; players: string; ends: string; maths: string },
       more: Vars = {},
     ) => {
+      if (selected && selected !== id) return "";
       const g = tx.games[id];
       const fact = (label: string, value: string) =>
         `<div><dt>${esc(label)}</dt><dd>${f(value, more)}</dd></div>`;
@@ -302,6 +304,13 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       ),
     ].join("");
 
+    if (selected) {
+      render(
+        ctx.root,
+        `<div class="help"><div class="row between"><h1>${esc(tx.title)}</h1><button class="btn" data-act="back" data-fid="back-top">${esc(ui("back"))}</button></div>${games}<button class="btn" data-act="back" data-fid="back-end">${esc(ui("back"))}</button></div>`,
+      );
+      return;
+    }
     const columns = 2 + Math.ceil(p.maxStreakBonus / p.streakStep);
     const streakBars = Array.from({ length: columns }, (_, i) => {
       const bonus = quick(i).streakBonus;

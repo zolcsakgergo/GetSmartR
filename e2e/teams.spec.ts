@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { hostGame } from "./support/picker.ts";
 import { open, type Screen, solve } from "./support/screens.ts";
 
 /** Answers the question on a kid's screen through its own controls: a comparison by its tiles, anything else on the keypad. */
@@ -49,7 +50,7 @@ test("four kids play Maths Conquest as two teams: the chooser chooses, every mem
   await host.page.locator("[data-act=admitAll]").click();
   for (const k of kids) await expect(k.page.locator(".sticker").first()).toBeVisible();
 
-  await host.page.locator('[data-act=game][data-v="conquest"]').click();
+  await hostGame(host.page, "conquest");
   await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
   await host.page.locator("#play").selectOption("teams");
   await expect(host.page.locator("#teams option")).toHaveCount(4);
