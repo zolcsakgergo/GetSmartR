@@ -48,6 +48,9 @@ test("classmates earn boosts, practise after capture and see only scores on the 
     await b.locator("[data-fact]").innerText(),
   );
   await expect(b.locator(".zoo canvas")).toBeHidden();
+  // The runners are the studies' sprite pictures, not boxes; reduced motion shows none of them.
+  await expect(a.locator(".zoo-stage .sprite")).toHaveCount(3);
+  await expect(b.locator(".zoo-stage .sprite")).toHaveCount(0);
   const move = async (p: Page, yes: boolean) => {
     const label = (await p.locator("[data-fact]").innerText()).trim();
     const value = solve(label + " ?");
