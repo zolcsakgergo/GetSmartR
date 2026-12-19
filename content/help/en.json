@@ -316,11 +316,13 @@
     "lead": "These are being built. You cannot play them yet.",
     "names": {
       "tug": "Tug of War",
-      "target": "Hit the Target"
+      "target": "Hit the Target",
+      "zoo": "Zoo Escape"
     },
     "ideas": {
       "tug": "Two teams answer questions to pull the rope to their side.",
-      "target": "Make a target number from the numbers you are given."
+      "target": "Make a target number from the numbers you are given.",
+      "zoo": "Answer questions to speed your animal out of the zoo and into the wild."
     }
   },
   "progress": {

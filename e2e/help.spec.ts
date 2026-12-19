@@ -8,12 +8,12 @@ const WORDS = {
   en: {
     title: "How to play",
     soon: "Coming soon",
-    coming: ["Tug of War", "Hit the Target"],
+    coming: ["Tug of War", "Hit the Target", "Zoo Escape"],
   },
   hu: {
     title: "Így játssz",
     soon: "Hamarosan",
-    coming: ["Kötélhúzás", "Célba talál"],
+    coming: ["Kötélhúzás", "Célba talál", "Szökés az állatkertből"],
   },
 };
 const PLAYABLE = [

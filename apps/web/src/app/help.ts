@@ -75,7 +75,7 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number];
 /** How much of the Sprint clock is left on the mock screen and in the Sprint drawing. */
 const MOCK_LEFT = 0.63;
-const SOON = ["tug", "target"] as const;
+const SOON = ["tug", "target", "zoo"] as const;
 type GameSection = keyof HelpText["games"];
 /** Games played only alone; every other game also runs in a Brain Arena. */
 const SOLO_ONLY: readonly GameSection[] = ["warmup", "bingo"];

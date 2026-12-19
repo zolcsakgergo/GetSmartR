@@ -156,6 +156,7 @@ export const soonIcons: Record<string, string> = {
   tug: '<path class="line wide" d="M4 34h56"/><rect class="sun" x="28" y="24" width="8" height="20" rx="2"/><circle class="p1" cx="10" cy="22" r="7"/><circle class="p5" cx="54" cy="22" r="7"/>',
   target:
     '<circle class="paper" cx="32" cy="32" r="26"/><circle class="brand" cx="32" cy="32" r="16"/><circle class="sun" cx="32" cy="32" r="7"/>',
+  zoo: '<path class="line" d="M2 56h60M6 56V14M14 56V14M4 14h12M50 56V38"/><circle class="yes" cx="50" cy="28" r="11"/><circle class="p1" cx="31" cy="47" r="7"/>',
 };
 
 export const soonIcon = (id: string): string =>

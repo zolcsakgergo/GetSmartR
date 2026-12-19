@@ -316,11 +316,13 @@
     "lead": "Ezek most készülnek. Még nem lehet velük játszani.",
     "names": {
       "tug": "Kötélhúzás",
-      "target": "Célba talál"
+      "target": "Célba talál",
+      "zoo": "Szökés az állatkertből"
     },
     "ideas": {
       "tug": "Két csapat válaszokkal húzza a kötelet a maga oldalára.",
-      "target": "Hozd ki a célszámot a kapott számokból."
+      "target": "Hozd ki a célszámot a kapott számokból.",
+      "zoo": "Válaszolj, és segíts az állatodnak kijutni az állatkertből a vadonba."
     }
   },
   "progress": {
