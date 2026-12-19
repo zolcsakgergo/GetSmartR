@@ -65,6 +65,26 @@ describe("the five games on the rooms", () => {
     await host.endRoom();
   });
 
+  it("runs Number Pyramid for five towers and counts only the right bricks", {
+    timeout: 20_000,
+  }, async () => {
+    const { host, players } = await arena(2);
+    await host.startRound(round("pyramid", { durationMs: 6000 }), 50);
+    // The second kid sends a wrong brick every time, so never finishes a tower.
+    await playHosted(host, players, "pyramid", { right: (k) => k === players[0] });
+    const rows = players[0]?.current.results?.results ?? [];
+    const mine = rows.find((r) => r.id === players[0]?.current.id);
+    const other = rows.find((r) => r.id === players[1]?.current.id);
+    expect(mine?.unit).toBe("points");
+    expect(mine?.wrong).toBe(0);
+    expect(mine?.score).toBe(mine?.right);
+    expect(mine?.score).toBeGreaterThan(5);
+    expect(mine?.tiebreak?.order).toBe("lower");
+    expect(other?.score).toBe(0);
+    expect(other?.wrong).toBeGreaterThan(0);
+    await host.endRoom();
+  });
+
   it("runs Archipelago to square 60 and breaks a tie on the squares by the faster clock", async () => {
     const { host, players } = await arena(2);
     await host.startRound(round("archipelago"), 50);

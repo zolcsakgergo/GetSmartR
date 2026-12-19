@@ -32,6 +32,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let view: PlayView | null = null;
   let pin: { sync(v: never): void; destroy(): void } | null = null;
   let bal: import("./balance.ts").BalanceView | null = null;
+  let pyramid: { sync(v: never): void } | null = null;
   /** The play area of a game the host runs, once its round has started. */
   let tview: TableView | null = null;
   let unsubscribe: (() => void) | null = null;
@@ -168,7 +169,10 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
 
   function syncBalance(s: PlayerState): void {
     const v = s.round?.hosted?.view;
-    if (bal && v) bal.sync(v as unknown as import("./balance.ts").BalanceData);
+    if (v) {
+      bal?.sync(v as never);
+      pyramid?.sync(v as never);
+    }
   }
 
   function syncTable(s: PlayerState): void {
@@ -217,6 +221,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     pin?.destroy();
     pin = null;
     bal = null;
+    pyramid = null;
     tview = null;
     if (!session || !s) {
       const tiles = Array.from(
@@ -278,6 +283,15 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
             });
             pin = mounted as typeof pin;
             mounted.sync((ps?.round?.hosted?.view ?? null) as never);
+          });
+          break;
+        }
+        if (s.round?.start.gameId === "pyramid") {
+          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
+          void import("./pyramid.ts").then((m) => {
+            if (!at.isConnected) return;
+            pyramid = m.pyramidBoard(at, (a) => session?.act(a));
+            if (ps) syncBalance(ps);
           });
           break;
         }

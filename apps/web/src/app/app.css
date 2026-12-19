@@ -1161,3 +1161,36 @@ button.hex:disabled {
 [data-act="stopTable"] {
   margin-top: 1rem;
 }
+
+.pyr {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.pyr-row {
+  display: flex;
+  gap: 6px;
+}
+.brick {
+  display: grid;
+  place-items: center;
+  min-width: 3.4em;
+  min-height: 2.8em;
+  padding: 0 0.4em;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--sun);
+  font-weight: 800;
+}
+.brick.open {
+  background: var(--paper);
+}
+.brick input {
+  width: 3.2em;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font: inherit;
+  color: inherit;
+}

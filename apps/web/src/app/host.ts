@@ -21,7 +21,7 @@ import { slotHtml } from "./slots.ts";
 import { type GameUi, isMaterial, loadScreen, type MaterialGame } from "./table.ts";
 import { formatClock } from "./view.ts";
 
-type GameKey = LegacyGameId | MaterialGame | "pinit" | "balance";
+type GameKey = LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid";
 const GAMES: GameKey[] = [
   "sprint",
   "race",
@@ -33,6 +33,7 @@ const GAMES: GameKey[] = [
   "tricks",
   "pinit",
   "balance",
+  "pyramid",
 ];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Minutes a round of a game the host runs may last, and seconds a seat may take over one move. */
@@ -55,7 +56,7 @@ interface HostedSetup {
 }
 const MAX_SKILLS = 8;
 const CONFIG: Record<
-  LegacyGameId | "pinit" | "balance",
+  LegacyGameId | "pinit" | "balance" | "pyramid",
   Pick<RoundConfig, "durationMs" | "target" | "lives">
 > = {
   sprint: { durationMs: 60_000 },
@@ -63,6 +64,7 @@ const CONFIG: Record<
   survival: { durationMs: 300_000, lives: 3 },
   pinit: { durationMs: 300_000 },
   balance: { durationMs: 600_000 },
+  pyramid: { durationMs: 240_000 },
 };
 
 /** The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen. */

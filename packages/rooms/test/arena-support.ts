@@ -11,7 +11,10 @@ import {
   nextFortune,
   nextPinIt,
   type PinItState,
+  type PyramidState,
   pinPosition,
+  pyramidOver,
+  pyramidPuzzle,
   type TricksState,
   tricks,
 } from "@getsmartr/core";
@@ -94,6 +97,14 @@ export function nextAction(
       if (!card) return null;
       const v = correctAny(card.answer);
       return { type: "play", cards: [0], answers: [right ? v : wrong(v)] };
+    }
+    case "pyramid": {
+      const s = state as PyramidState;
+      if (pyramidOver(s)) return null;
+      const row = s.known.findIndex((r) => r.includes(false));
+      const col = s.known[row]?.indexOf(false) ?? -1;
+      const v = pyramidPuzzle(s).values[row]?.[col] as number;
+      return { kind: "fill", row, col, value: right ? v : v + 1 };
     }
     case "balance": {
       const s = state as { guess: number | null; attempts: number; scale: { solution: number } };

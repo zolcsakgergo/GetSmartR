@@ -293,7 +293,7 @@ export function practiceScreen(ctx: Ctx): Screen {
             `<button class="btn big game" type="button" data-act="game" data-game="${g}" data-fid="g-${g}"${loadingTable ? " disabled" : ""}><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`,
         ).join(
           "",
-        )}<button class="btn big game" type="button" data-act="bingo" data-fid="g-bingo"><strong>${esc(gameName("bingo"))}</strong><span>${esc(ui("gameInfo.bingo"))}</span></button><button class="btn big game" type="button" data-act="pinit" data-fid="g-pinit"><strong>${esc(gameName("pinit"))}</strong><span>${esc(ui("gameInfo.pinit"))}</span></button><button class="btn big game" type="button" data-act="balance" data-fid="g-balance"><strong>${esc(gameName("balance"))}</strong><span>${esc(ui("gameInfo.balance"))}</span></button></div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
+        )}${(["bingo", "pinit", "balance", "pyramid"] as const).map((g) => `<button class="btn big game" type="button" data-act="${g}" data-fid="g-${g}"><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`).join("")}</div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
       );
     } else if (stage === "setup") {
       render(
@@ -362,6 +362,7 @@ export function practiceScreen(ctx: Ctx): Screen {
       if (name === "warmup") begin("sprint", true);
       else if (name === "bingo") void import("./bingo.ts").then((m) => ctx.go(m.bingoScreen));
       else if (name === "pinit") ctx.go(pinSolo);
+      else if (name === "pyramid") void import("./pyramid.ts").then((m) => ctx.go(m.pyramidScreen));
       else if (name === "balance") void import("./balance.ts").then((m) => ctx.go(m.balanceScreen));
       else if (name === "game") {
         const id = el.dataset.game as LegacyGameId | MaterialGame;

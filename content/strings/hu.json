@@ -99,6 +99,8 @@
   "ui.gameInfo.sprint": "Válaszolj, amennyit csak tudsz 60 másodperc alatt.",
   "ui.gameInfo.race": "Te érj először 10 jó válaszhoz.",
   "ui.gameInfo.survival": "3 élet. Minden rossz válasz egyet elvesz.",
+  "game.pyramid": "Számpiramis",
+  "ui.gameInfo.pyramid": "Minden tégla az alatta lévő kettő összege.",
   "ui.gameInfo.bingo": "Koppints a válaszokra a lapodon. 3 perc.",
   "ui.play": "Játék",
   "ui.playAgain": "Új játék",
