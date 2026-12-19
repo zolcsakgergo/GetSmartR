@@ -152,14 +152,6 @@ const hexPath = (cx: number, cy: number, r: number): string =>
   }).join("L")}z`;
 
 /** Small pictures for what is not playable yet; their names sit beside them, so they are decoration. */
-export const soonIcons: Record<string, string> = {
-  tug: '<path class="line wide" d="M4 34h56"/><rect class="sun" x="28" y="24" width="8" height="20" rx="2"/><circle class="p1" cx="10" cy="22" r="7"/><circle class="p5" cx="54" cy="22" r="7"/>',
-  zoo: '<path class="line" d="M2 56h60M6 56V14M14 56V14M4 14h12M50 56V38"/><circle class="yes" cx="50" cy="28" r="11"/><circle class="p1" cx="31" cy="47" r="7"/>',
-};
-
-export const soonIcon = (id: string): string =>
-  `<svg class="hart icon" viewBox="0 0 64 64" aria-hidden="true">${soonIcons[id] ?? ""}</svg>`;
-
 /** Three stacks of tokens, taller for the bigger risks, each with what it wins and loses. */
 export function fortuneArt(label: string, stakes: readonly (readonly [number, number])[]): string {
   const body = stakes
@@ -333,6 +325,21 @@ export function tugArt(label: string, notches: number, knot: number): string {
   }).join("");
   const body = `<path class="line wide" d="M40 78h260"/>${ticks}<circle class="p1" cx="26" cy="78" r="14"/><circle class="p5" cx="314" cy="78" r="14"/><rect class="sun" x="${mid + knot * step - 6}" y="66" width="12" height="24" rx="4"/>`;
   return svg("0 0 340 150", label, body);
+}
+
+/** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */
+export function zooArt(label: string, done: number, total: number): string {
+  const at = (i: number) => ({ x: 46 + i * 24, y: 96 - Math.round(Math.sin(i / 2) * 12) });
+  const trail = Array.from({ length: total }, (_, i) => {
+    const { x, y } = at(i);
+    return `<rect class="${i < done ? "yes" : "paper"}" x="${x}" y="${y}" width="20" height="14" rx="4"/>`;
+  }).join("");
+  const { x, y } = at(done - 1);
+  const animal = `<circle class="p1" cx="${x + 10}" cy="${y - 14}" r="12"/><circle class="ink" cx="${x + 6}" cy="${y - 16}" r="2"/><circle class="ink" cx="${x + 14}" cy="${y - 16}" r="2"/>`;
+  const gate = '<path class="line wide" d="M10 128V40M34 128V40M4 40h36"/>';
+  const fall =
+    '<rect class="paper" x="290" y="18" width="44" height="24" rx="8"/><rect class="p4" x="300" y="42" width="24" height="86"/>';
+  return svg("0 0 340 150", label, `${gate}${trail}${animal}${fall}`);
 }
 
 /** A strip of factors with two clips, and a grid where one player has three squares in a row and the clips' product would make four. */
