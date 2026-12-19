@@ -966,7 +966,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       if (
         s.phase !== "round" ||
         !round?.hosted ||
-        !round.participants.includes(e.id) ||
+        !(round.participants.includes(e.id) || round.hosted.teams?.some((t) => t.id === e.id)) ||
         e.now >= round.endsAt
       )
         return same(s);
