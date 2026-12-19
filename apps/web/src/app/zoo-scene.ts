@@ -110,8 +110,11 @@ export function course(
       for (const x of [-2.7, 2.7]) ball(x, 1.5, 4 + walk, 0.2, 2, 0.19, 0xad7246);
       ball(0, 3.4, 4 + walk, 3, 0.32, 0.22, 0xed9347);
     } else {
-      ball(3.2, 1.8, 3 + walk * 0.6, 2.8, 2.3, 0.9, 0x8a9e85);
-      ball(3.2, 1.4, 2.2 + walk * 0.6, 0.9, 1.85, 0.35, 0x8de4f4);
+      // Beside the trail it stays out of the rivals' lane; at the escape it stands at the trail's end, left of the
+      // child's animal as in the finish picture, and far enough back that no runner is ever behind it.
+      const [x, z] = s.score < 10 ? [3.2, 3 + walk * 0.6] : [-1.9, 7];
+      ball(x, 1.8, z, 2.8, 2.3, 0.9, 0x8a9e85);
+      ball(x, 1.4, z - 0.8, 0.9, 1.85, 0.35, 0x8de4f4);
     }
     if (s.caught) {
       ball(0, 0.52, 0, 1.3, 0.33, 0.72, 0x469a6c);
