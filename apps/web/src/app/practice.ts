@@ -377,7 +377,7 @@ export function practiceScreen(ctx: Ctx): Screen {
       else if (name === "balance") void import("./balance.ts").then((m) => ctx.go(m.balanceScreen));
       else if (name === "target")
         void import("./target.ts").then((m) => ctx.go(m.targetSoloScreen));
-      else if (name === "zoo") void import("./zoo.ts").then((m) => ctx.go(m.zooSoloScreen));
+      else if (name === "zoo") void import("./zoo-solo.ts").then((m) => ctx.go(m.zooSoloScreen));
       else if (name === "game") {
         const id = el.dataset.game as LegacyGameId | MaterialGame;
         if (id === "detectives") {

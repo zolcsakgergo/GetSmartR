@@ -6,7 +6,9 @@
 //   game chunks; and all its code, the lazy game chunks included, under 66 KB plus 5 KB for each game added after
 //   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
 //   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
-//   gzipped.
+//   gzipped. A later game's solo practice screen may be a chunk of its own, `<game>-solo`, fetched only from the
+//   practice menu so a child in a Brain Arena never downloads it; it is counted apart from the game's chunks and may
+//   not pass 5 KB gzipped either.
 // - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
@@ -18,6 +20,7 @@ const PAGE_BUDGET = 63 * 1024;
 // bring their own code, up to 5 KB.
 const SCREEN_GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks"];
 const NEW_GAMES = ["bingo", "pinit", "balance", "pyramid", "product4", "tug", "target", "zoo"];
+const SOLO_GAMES = ["zoo"];
 const GAME_BUDGET = 5 * 1024;
 const PAGE_TOTAL_BUDGET = 66 * 1024 + (SCREEN_GAMES.length + NEW_GAMES.length) * GAME_BUDGET;
 const HELP_BUDGET = 24 * 1024;
@@ -56,7 +59,10 @@ function measure(dir, entries) {
     first: sum([...closure]),
     decks: sum(decks),
     perGame: Object.fromEntries(
-      GAMES.map((g) => [g, sum(files.filter((f) => f.startsWith(`${g}-`)))]),
+      GAMES.map((g) => [
+        g,
+        sum(files.filter((f) => f.startsWith(`${g}-`) && !f.startsWith(`${g}-solo-`))),
+      ]),
     ),
     help: sum(help),
     helpChunks: help.length,
@@ -77,6 +83,12 @@ for (const g of SCREEN_GAMES) {
   if (!file) fail(`${g} has no play screen chunk of its own (screen-${g}).`);
   const size = gzipSync(readFileSync(new URL(file, pageDir))).length;
   if (size > GAME_BUDGET) fail(`The ${g} screen is ${kb(size)}, over ${kb(GAME_BUDGET)}.`);
+}
+for (const g of SOLO_GAMES) {
+  const file = readdirSync(pageDir).find((f) => f.startsWith(`${g}-solo-`) && f.endsWith(".js"));
+  if (!file) fail(`${g} has no solo practice chunk of its own (${g}-solo).`);
+  const size = gzipSync(readFileSync(new URL(file, pageDir))).length;
+  if (size > GAME_BUDGET) fail(`${g}'s solo practice is ${kb(size)}, over ${kb(GAME_BUDGET)}.`);
 }
 const libDir = new URL("../node_modules/.size-core-rooms/", import.meta.url);
 const lib = measure(libDir, ["core-rooms.js"]);
