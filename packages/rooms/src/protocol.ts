@@ -35,11 +35,12 @@ export const HOSTED_GAME_IDS = [
   "tricks",
   "bingo",
   "pinit",
+  "balance",
 ] as const;
 export const gameId = z.enum([...LEGACY_GAME_IDS, ...HOSTED_GAME_IDS]);
 
 /** What a score counts, so a board that mixes games can say what each number is. */
-export const unit = z.enum(["points", "tokens", "squares", "missions", "cards", "stars"]);
+export const unit = z.enum(["points", "tokens", "squares", "missions", "cards", "stars", "scales"]);
 /** Breaks a tie between equal scores: `lower` or `higher` value wins. */
 export const tiebreak = z.nullable(
   z.object({ value: z.number().check(z.gte(0), z.lte(1e9)), order: z.enum(["lower", "higher"]) }),

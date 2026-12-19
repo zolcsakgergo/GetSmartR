@@ -258,5 +258,9 @@
   "ui.detectives.missionPick": "Első küldetés",
   "ui.detectives.missionFirst": "1. küldetés",
   "ui.detectives.approveTitle": "Kód ellenőrzése",
-  "ui.detectives.approve": "Jóváhagyom"
+  "ui.detectives.approve": "Jóváhagyom",
+  "game.balance": "Mérleg",
+  "ui.gameInfo.balance": "Találd meg a számot, amitől a mérleg egyensúlyba kerül.",
+  "ui.unit.scales": "mérleg",
+  "ui.balance.grade": "Évfolyam"
 }
