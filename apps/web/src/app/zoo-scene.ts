@@ -15,11 +15,13 @@ export function course(
   function hide() {
     cancelAnimationFrame(frame);
     canvas.hidden = true;
+    for (const sprite of sprites) if (sprite) sprite.hidden = true;
   }
   function stop() {
     disposed = true;
     hide();
     motion.removeEventListener("change", change);
+    for (const sprite of sprites) sprite?.remove();
     if (gl) {
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
@@ -42,39 +44,26 @@ export function course(
     gl.uniform3f(col, (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
     gl.drawArrays(gl.TRIANGLES, 0, count);
   }
-  function animal(a: number, x: number, z: number, t: number) {
-    const fox = a === 0,
-      panda = a === 1;
-    const fur = fox ? 0xf37935 : panda ? 0x282341 : 0xffe6d3,
-      pale = 0xffeed9,
-      dark = 0x302438;
-    const b = Math.abs(Math.sin(t)) * 0.075;
-    const part = (dx: number, dy: number, dz: number, w: number, h: number, d: number, c: number) =>
-      ball(x + dx, dy + b, z + dz, w, h, d, c);
-    part(0, 0.68, 0, 0.39, 0.45, 0.32, fur);
-    part(0, 0.7, -0.21, 0.28, 0.31, 0.16, pale);
-    part(0, 1.22, 0, 0.51, 0.46, 0.39, panda ? pale : fur);
-    for (const side of [-1, 1]) {
-      part(
-        side * 0.33,
-        1.64,
-        0.01,
-        panda ? 0.17 : 0.13,
-        panda ? 0.17 : fox ? 0.24 : 0.4,
-        0.13,
-        fur,
-      );
-      if (!panda) part(side * 0.33, 1.67, -0.085, 0.067, fox ? 0.14 : 0.27, 0.07, 0xf5aaaa);
-      if (panda) part(side * 0.21, 1.3, -0.29, 0.17, 0.18, 0.11, dark);
-      part(side * 0.2, 1.31, -0.37, 0.074, 0.1, 0.049, dark);
-      part(side * 0.2 - 0.02, 1.35, -0.416, 0.023, 0.023, 0.018, 0xffffff);
-      part(side * 0.33, 0.79, 0.08 * Math.sin(t) * side, 0.11, 0.21, 0.13, fur);
-      part(side * 0.21, 0.19, -side * 0.1 * Math.sin(t), 0.15, 0.16, 0.22, fox ? dark : fur);
+  const sprites: HTMLImageElement[] = [];
+  const names = ["fox", "panda", "rabbit"];
+  // The same projection as the vertex shader below, so a runner stands where its box once did: the feet at world
+  // height 0.05 and the sprite 1.9 units tall; its width follows from the picture's own proportions.
+  function animal(i: number, a: number, x: number, z: number, t: number) {
+    let img = sprites[i];
+    if (!img) {
+      img = new Image();
+      img.alt = "";
+      img.className = "sprite";
+      canvas.after(img);
+      sprites[i] = img;
     }
-    part(0, 1.09, -0.32, 0.29, 0.17, 0.13, pale);
-    part(0, 1.16, -0.45, 0.077, 0.055, 0.05, dark);
-    part(0, 0.92, 0, 0.37, 0.075, 0.29, [0x427ee9, 0x4ab998, 0xee6591][a] ?? 0x427ee9);
-    if (fox) part(0.43, 0.58, 0.23, 0.27, 0.15, 0.19, fur);
+    const src = `/zoo/${names[a] ?? "fox"}.webp`;
+    if (!img.src.endsWith(src)) img.src = src;
+    const d = z + 6,
+      high = 254 / d,
+      bob = Math.abs(Math.sin(t)) * 0.075;
+    img.hidden = false;
+    img.style.cssText = `left:${50 + (55 * x) / d - high * 0.19}%;top:${50 - (50 * (-4.26 + bob * 2.75 + z * 0.12)) / d - high}%;width:${high * 0.38}%;z-index:${Math.round(40 - z * 10)};transform:rotate(${Math.sin(t) * 3}deg)`;
   }
   let last = 0,
     slow = 0;
@@ -123,9 +112,11 @@ export function course(
       ball(0, 1.95, 0.05, 1.28, 0.13, 0.69, 0xf6cb61);
       for (const x of [-1, 1]) ball(x, 1.32, 0.08, 0.055, 0.7, 0.055, 0x4b7757);
     }
+    for (const sprite of sprites) if (sprite) sprite.hidden = true;
     for (const [i, v] of s.racers.entries()) {
       if (!s.caught || i === 0)
         animal(
+          i,
           v.animal,
           i === 0 ? 0 : i === 1 ? -1.8 : 1.8,
           i === 0 ? 0 : Math.min(3, Math.max(-3, v.gap)) * 0.35,
