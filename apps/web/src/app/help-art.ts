@@ -325,6 +325,18 @@ export function pyramidArt(label: string, rows: readonly (readonly (number | nul
   return svg("0 0 340 150", label, bricks);
 }
 
+/** A rope with a post at each end and ticks for each notch; the knot sits the given notches toward the right-hand team. */
+export function tugArt(label: string, notches: number, knot: number): string {
+  const step = 12;
+  const mid = 170;
+  const ticks = Array.from({ length: 2 * notches + 1 }, (_, i) => {
+    const x = mid + (i - notches) * step;
+    return `<path class="line" d="M${x} 62v${i === notches ? 22 : 12}"/>`;
+  }).join("");
+  const body = `<path class="line wide" d="M40 78h260"/>${ticks}<circle class="p1" cx="26" cy="78" r="14"/><circle class="p5" cx="314" cy="78" r="14"/><rect class="sun" x="${mid + knot * step - 6}" y="66" width="12" height="24" rx="4"/>`;
+  return svg("0 0 340 150", label, body);
+}
+
 /** A strip of factors with two clips, and a grid where one player has three squares in a row and the clips' product would make four. */
 export function product4Art(label: string, clips: readonly [number, number]): string {
   const strip = Array.from({ length: 9 }, (_, i) => {

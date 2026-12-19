@@ -226,6 +226,20 @@
       "maths": "Szorzótábla 9 × 9-ig, a 6–8. évfolyamon −9 és 9 közötti tényezőkkel",
       "tip": "Mielőtt elmozdítasz egy kapcsot, nézd meg, milyen szorzatokat hagysz a másik játékosnak.",
       "art": "Tényezősor a 6-on és a 7-en álló kapcsokkal, és egy tábla, ahol az egyik játékosnak három mezője van egy sorban, és a 42 lenne a negyedik."
+    },
+    "tug": {
+      "goal": "Két csapat húz egy kötelet. Minden jó válasz egy jeggyel húzza a csapatod felé.",
+      "steps": [
+        "A házigazda két csapatra osztja a gyerekeket. Mindenki a saját szintjén, a saját eszközén válaszol.",
+        "Minden jó válasz növeli a csapatod húzását. A rossz válasz nem húz, de nem is von le semmit.",
+        "A csomó a két csapat játékosonkénti húzásának különbsége szerint mozdul, így a kisebb csapat sem kerül hátrányba.",
+        "Húzd a csomót {notches} jeggyel a közép mögé, hogy nyerj, vagy vezess, amikor csenget a harang."
+      ],
+      "time": "Legfeljebb {minutes} perc egy Agyaréna-körben, vagy amíg el nem dől a kötél",
+      "ends": "Egy csapat áthúzza a kötelet, vagy megszólal a harang és a legnagyobb húzás nyer",
+      "maths": "Minden gyerek saját szintjén, a házigazda által választott matekból",
+      "tip": "A gyors jó válaszok többet érnek, mint a nehezek: ne akadj el egy nehéz kérdésen.",
+      "art": "Egy kötél két végén egy-egy oszloppal, a csomó két jeggyel a jobb oldali csapat felé."
     }
   },
   "where": {
@@ -234,7 +248,8 @@
     "table": "Egyedül a számítógép ellen, vagy {min}–{max} játékos egy asztalnál vagy csapatban egy Agyarénában",
     "solo": "Csak te",
     "mine": "A már megnyitott matek",
-    "pair": "Egyedül a számítógép ellen, vagy párban egy Agyarénában"
+    "pair": "Egyedül a számítógép ellen, vagy párban egy Agyarénában",
+    "teams": "Két csapat egy Agyaréna-körben"
   },
   "points": {
     "nav": "Pontok",
@@ -315,12 +330,10 @@
     "title": "Hamarosan",
     "lead": "Ezek most készülnek. Még nem lehet velük játszani.",
     "names": {
-      "tug": "Kötélhúzás",
       "target": "Célba talál",
       "zoo": "Szökés az állatkertből"
     },
     "ideas": {
-      "tug": "Két csapat válaszokkal húzza a kötelet a maga oldalára.",
       "target": "Hozd ki a célszámot a kapott számokból.",
       "zoo": "Válaszolj, és segíts az állatodnak kijutni az állatkertből a vadonba."
     }

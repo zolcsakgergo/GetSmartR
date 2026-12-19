@@ -226,6 +226,20 @@
       "maths": "Times tables up to 9 × 9, with factors from −9 to 9 for grades 6 to 8",
       "tip": "Before you move a clip, check which products it leaves for the other player.",
       "art": "A strip of factors with clips on 6 and 7, and a grid where one player has three squares in a row and 42 would make four."
+    },
+    "tug": {
+      "goal": "Two teams pull one rope. Every right answer pulls it a notch toward your team.",
+      "steps": [
+        "The host splits the kids into two teams. Everyone answers questions at their own level, on their own device.",
+        "Each right answer adds to your team's pull. A wrong answer pulls nothing and costs nothing.",
+        "The knot moves by the difference between the two teams' pull per player, so a smaller team is not at a disadvantage.",
+        "Pull the knot {notches} notches past the middle to win, or lead when the bell rings."
+      ],
+      "time": "Up to {minutes} minutes in a Brain Arena, or until the rope is won",
+      "ends": "A team pulls the rope all the way over, or the bell rings and the furthest pull wins",
+      "maths": "At each child's own level, from the maths the host picks",
+      "tip": "Quick right answers matter more than hard ones: keep going and do not stop on a tough question.",
+      "art": "A rope with a post at each end and the knot two notches toward the right-hand team."
     }
   },
   "where": {
@@ -234,7 +248,8 @@
     "table": "Alone against the computer, or {min} to {max} at a table or in teams in a Brain Arena",
     "solo": "Just you",
     "mine": "The maths you have opened",
-    "pair": "Alone against the computer, or in pairs in a Brain Arena"
+    "pair": "Alone against the computer, or in pairs in a Brain Arena",
+    "teams": "Two teams in a Brain Arena"
   },
   "points": {
     "nav": "Points",
@@ -315,12 +330,10 @@
     "title": "Coming soon",
     "lead": "These are being built. You cannot play them yet.",
     "names": {
-      "tug": "Tug of War",
       "target": "Hit the Target",
       "zoo": "Zoo Escape"
     },
     "ideas": {
-      "tug": "Two teams answer questions to pull the rope to their side.",
       "target": "Make a target number from the numbers you are given.",
       "zoo": "Answer questions to speed your animal out of the zoo and into the wild."
     }

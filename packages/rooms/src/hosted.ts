@@ -175,6 +175,7 @@ export function initTable(
   driver: GameDriver,
   id: string,
   seats: string[],
+  teams?: readonly TeamRun[],
 ): unknown {
   const settings = config.settings ?? {};
   return driver.init({
@@ -185,6 +186,14 @@ export function initTable(
     mode: config.mode,
     levels,
     settings,
+    ...(teams && driver.team?.each
+      ? {
+          teams: teams.map((t) => ({
+            id: t.id,
+            members: t.members.map((m) => seatInfo(ctx.catalog, m, seatLevels[m] ?? {})),
+          })),
+        }
+      : {}),
     ...(settings.source === "printed" && isHosted(config.gameId)
       ? { deck: ctx.decks?.[config.gameId] }
       : {}),
@@ -212,16 +221,22 @@ export function buildHosted(
   // A team plays at the middle of its members' levels, so no one member's rating sets the questions.
   const skills = [...new Set([...config.skills, ...(driver.rated ?? [])])];
   const seatLevels = teams
-    ? Object.fromEntries(
-        teams.map((t) => [
-          t.id,
-          medianLevels(
-            ctx.catalog,
-            skills,
-            t.members.map((m) => (players[m] as HostPlayer).levels),
-          ),
-        ]),
-      )
+    ? {
+        // Each member's own levels too, for a game in which every member plays at their own level.
+        ...Object.fromEntries(
+          teams.flatMap((t) => t.members.map((m) => [m, (players[m] as HostPlayer).levels])),
+        ),
+        ...Object.fromEntries(
+          teams.map((t) => [
+            t.id,
+            medianLevels(
+              ctx.catalog,
+              skills,
+              t.members.map((m) => (players[m] as HostPlayer).levels),
+            ),
+          ]),
+        ),
+      }
     : Object.fromEntries(seating.flat().map((id) => [id, (players[id] as HostPlayer).levels]));
   return {
     seatLevels,
@@ -231,7 +246,7 @@ export function buildHosted(
       return {
         id,
         seats,
-        state: initTable(ctx, config, seed, levels, seatLevels, driver, id, seats),
+        state: initTable(ctx, config, seed, levels, seatLevels, driver, id, seats, teams),
         rev: 0,
         deadlines: {},
         shownAt: {},
@@ -282,7 +297,7 @@ export function viewEffects(
       if (only !== undefined && id !== only) continue;
       const p = s.players[id];
       if (p?.slot == null || !p.admitted) continue;
-      const view = driver.view(table.state, seat);
+      const view = driver.view(table.state, seat, team ? id : undefined);
       const msg: ViewMsg = {
         type: "view",
         roundId: round.roundId,
@@ -477,6 +492,20 @@ function teamAction(
       effects: [...viewEffects(ctx, state, state.round, shown), { type: "persist" }],
     };
   };
+  if (rules.each) {
+    const result = applyToTable(ctx, round, table, id, action, now);
+    if (!result.changed) return no();
+    const right = rules.right(table.state, result.table.state, id);
+    const mine = team.stats[id] ?? { right: 0, wrong: 0 };
+    const counted = replace({
+      ...team,
+      stats: {
+        ...team.stats,
+        [id]: { right: mine.right + (right ? 1 : 0), wrong: mine.wrong + (right ? 0 : 1) },
+      },
+    });
+    return moved(withTable(counted, result.table), result.table);
+  }
   if (need === "direct") {
     if (!isChooser) return no();
     const result = applyToTable(ctx, round, table, team.id, action, now);

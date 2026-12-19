@@ -9,6 +9,8 @@ import {
   MINIGAME_DEFAULTS,
   type SkillSpec,
   scoreAnswer,
+  TUG_BELL_MS,
+  TUG_NOTCHES,
   WARMUP_QUESTIONS,
   warmupPool,
 } from "@getsmartr/core";
@@ -33,6 +35,7 @@ import {
   sprintArt,
   survivalArt,
   tricksArt,
+  tugArt,
   warmupArt,
 } from "./help-art.ts";
 import { mathsPaths } from "./help-paths.ts";
@@ -67,6 +70,7 @@ const SECTIONS = [
   "balance",
   "pyramid",
   "product4",
+  "tug",
   "maths",
   "arena",
   "soon",
@@ -75,7 +79,7 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number];
 /** How much of the Sprint clock is left on the mock screen and in the Sprint drawing. */
 const MOCK_LEFT = 0.63;
-const SOON = ["tug", "target", "zoo"] as const;
+const SOON = ["target", "zoo"] as const;
 type GameSection = keyof HelpText["games"];
 /** Games played only alone; every other game also runs in a Brain Arena. */
 const SOLO_ONLY: readonly GameSection[] = ["warmup", "bingo"];
@@ -162,6 +166,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       balance: gameName("balance"),
       pyramid: gameName("pyramid"),
       product4: gameName("product4"),
+      tug: gameName("tug"),
       maths: tx.maths.nav,
       arena: tx.arena.nav,
       soon: tx.soon.nav,
@@ -275,6 +280,10 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
         shared("product4", tx.where.pair, tx.games.product4.maths),
         { minutes: minutes(CONFIG.product4.durationMs) },
       ),
+      game("tug", tugArt(tx.games.tug.art, TUG_NOTCHES, 2), shared("tug", tx.where.teams), {
+        minutes: minutes(TUG_BELL_MS),
+        notches: TUG_NOTCHES,
+      }),
     ].join("");
 
     const columns = 2 + Math.ceil(p.maxStreakBonus / p.streakStep);

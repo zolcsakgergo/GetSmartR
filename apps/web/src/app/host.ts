@@ -37,8 +37,11 @@ const GAMES: GameKey[] = [
   "balance",
   "pyramid",
   "product4",
+  "tug",
 ];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
+/** Tug of War rounds are short, so the host's choices add three minutes to the arena's. */
+const MINUTE_CHOICES = [3, ...MINUTES];
 
 /** What the host sets before a game it runs for the kids (tables, question source, game options). */
 interface HostedSetup {
@@ -58,7 +61,14 @@ interface HostedSetup {
 }
 
 /** The games a host can seat teams at, and how many teams each takes. */
-const TEAM_GAMES: Partial<Record<GameKey, number>> = { conquest: 5, tricks: 4, detectives: 5 };
+const TEAM_GAMES: Partial<Record<GameKey, number>> = {
+  conquest: 5,
+  tricks: 4,
+  detectives: 5,
+  tug: 2,
+};
+/** Tug of War is only ever played as two teams, and nobody waits for a turn in it. */
+const TEAMS_ONLY: GameKey = "tug";
 const canTeam = (id: GameKey): boolean => id in TEAM_GAMES;
 const maxTeams = (id: GameKey): number => TEAM_GAMES[id] ?? 2;
 
@@ -201,8 +211,8 @@ export function hostScreen(ctx: Ctx): Screen {
   }
 
   function hostedConfig(id: MaterialGame): Pick<RoundConfig, "durationMs" | "settings"> {
-    const table = TABLE_SIZES[id].max > 1;
-    const teams = canTeam(id) && setup.play === "teams";
+    const table = TABLE_SIZES[id].max > 1 && id !== TEAMS_ONLY;
+    const teams = canTeam(id) && (setup.play === "teams" || id === TEAMS_ONLY);
     const printed = setup.source === "printed";
     return {
       durationMs: setup.minutes * 60_000,
@@ -235,21 +245,21 @@ export function hostScreen(ctx: Ctx): Screen {
   /** The options of the game picked, shown under the game and the way it asks questions. */
   function setupHtml(): string {
     if (!isMaterial(game)) return "";
-    const table = TABLE_SIZES[game].max > 1;
+    const table = TABLE_SIZES[game].max > 1 && game !== TEAMS_ONLY;
     const sel = (id: string, label: string, options: [string, string][], value: string) =>
       `<div class="field"><label class="lbl" for="${id}">${esc(label)}</label><select id="${id}" data-set="${id}" data-fid="${id}">${options.map(([v, t]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>`;
     const check = (id: string, label: string, on: boolean) =>
       `<label class="check"><input type="checkbox" data-flag="${id}" data-fid="${id}"${on ? " checked" : ""}><span>${esc(label)}</span></label>`;
     const max = Math.min(5, TABLE_SIZES[game].max);
     const teamGame = canTeam(game);
-    const teams = teamGame && setup.play === "teams";
+    const teams = teamGame && (setup.play === "teams" || game === TEAMS_ONLY);
     return `<div class="field"><span class="lbl">${esc(ui("hostedSetup"))}</span><div class="setgrid">${sel(
       "minutes",
       ui("setMinutes"),
-      MINUTES.map((m) => [String(m), ui("minutesN", { n: m })]),
+      MINUTE_CHOICES.map((m) => [String(m), ui("minutesN", { n: m })]),
       String(setup.minutes),
     )}${
-      teamGame
+      teamGame && game !== TEAMS_ONLY
         ? sel(
             "play",
             ui("setPlay"),
@@ -475,6 +485,9 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       const id = el.dataset.id as string;
       if (name === "game") {
         game = el.dataset.v as GameKey;
+        // Tug of War is a three-minute round; the other games keep the host's own length.
+        if (game === TEAMS_ONLY) setup.minutes = 3;
+        else if (setup.minutes === 3) setup.minutes = 10;
         packs = [];
         prepare(game);
         if (game === "product4" && !p4Loaded)

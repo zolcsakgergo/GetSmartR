@@ -8,6 +8,9 @@ import {
   type DetectiveState,
   type Learner,
   type TricksState,
+  TUG_BELL_MS,
+  type TugState,
+  tugQuestion,
 } from "@getsmartr/core";
 import { AVATARS, levelsFromLearner, loadGame } from "@getsmartr/rooms";
 import type { Action, MaterialGame, Person } from "./table.ts";
@@ -48,6 +51,10 @@ export interface Solo {
   act(action: Action): void;
   stats(): SoloStats;
   over(): boolean;
+  /** Tug of War: when the bell rings, in this tab's clock. */
+  endsAt: number | null;
+  /** Lets the pacer pull when its time has come; true when the table changed. */
+  tick(now: number): boolean;
   /** Detectives: the highest mission unlocked for each colour so far in this run. */
   progress(): DetectiveProgress;
 }
@@ -67,6 +74,17 @@ function value(a: AnswerSpec, right: boolean): AnswerValue {
     case "code":
       return a.digits;
   }
+}
+
+/**
+ * How long the pacer takes over a right answer: the gap the kid has been keeping over their last few, so it pulls at
+ * the kid's recent rate. Before the kid has two right answers it keeps a steady middling pace.
+ */
+export function paceGap(rightAt: readonly number[]): number {
+  const last = rightAt.slice(-5);
+  const gap =
+    last.length < 2 ? 9000 : ((last.at(-1) as number) - (last[0] as number)) / (last.length - 1);
+  return Math.max(4000, Math.min(20000, gap));
 }
 
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)] as T;
@@ -126,6 +144,11 @@ export async function startSolo(o: SoloOptions): Promise<Solo> {
     }
   }
   settle();
+  const tug = o.game === "tug";
+  const startedAt = Date.now();
+  const rightAt: number[] = [];
+  let lastPace = startedAt;
+  const over = () => driver.finished(state) || (tug && Date.now() >= startedAt + TUG_BELL_MS);
 
   const people: Record<string, Person> = {
     [ME]: { nickname: o.name, avatar: o.avatar },
@@ -135,10 +158,22 @@ export async function startSolo(o: SoloOptions): Promise<Solo> {
     people,
     view: () => driver.view(state, ME),
     act(action) {
+      if (over()) return;
       const next = driver.act(state, ME, action, 1000);
       if (next === state) return;
+      if (tug && (next as TugState).right[ME] !== (state as TugState).right[ME])
+        rightAt.push(Date.now());
       state = next;
       settle();
+    },
+    endsAt: tug ? startedAt + TUG_BELL_MS : null,
+    tick(now) {
+      if (!tug || over() || now - lastPace < paceGap(rightAt)) return false;
+      lastPace = now;
+      const q = tugQuestion(state as TugState, COMPUTER);
+      if (!q) return false;
+      state = driver.act(state, COMPUTER, { kind: "answer", value: value(q.answer, true) }, 1000);
+      return true;
     },
     stats() {
       const r = driver.result(state, ME, { finishMs: null });
@@ -151,7 +186,7 @@ export async function startSolo(o: SoloOptions): Promise<Solo> {
         learner: r.learner,
       };
     },
-    over: () => driver.finished(state),
+    over,
     progress: () => (o.game === "detectives" ? (state as DetectiveState).progress : {}),
   };
 }
