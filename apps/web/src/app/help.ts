@@ -14,6 +14,7 @@ import {
 } from "@getsmartr/core";
 import { CODE_LENGTH, COUNTDOWN_MS, MAX_PLAYERS, TABLE_SIZES } from "@getsmartr/rooms";
 import { DEFAULT_HUB_OPTIONS } from "@getsmartr/rooms/hub";
+import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import "./help.css";
 import { crossIcon, esc, render, tickIcon } from "./dom.ts";
 import {
@@ -34,7 +35,6 @@ import {
   warmupArt,
 } from "./help-art.ts";
 import { mathsPaths } from "./help-paths.ts";
-import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./host.ts";
 import { gameName, lang, modeName, skillName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { PlayView } from "./play.ts";

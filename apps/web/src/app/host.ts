@@ -10,6 +10,7 @@ import {
   type RoundConfig,
   TABLE_SIZES,
 } from "@getsmartr/rooms";
+import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
 import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
@@ -38,9 +39,6 @@ const GAMES: GameKey[] = [
   "product4",
 ];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
-/** Minutes a round of a game the host runs may last, and seconds a seat may take over one move. */
-export const MINUTES = [5, 10, 15];
-export const TURN_SECONDS = [30, 60, 90];
 
 /** What the host sets before a game it runs for the kids (tables, question source, game options). */
 interface HostedSetup {
@@ -58,20 +56,6 @@ interface HostedSetup {
   mission: string;
   hostCheck: boolean;
 }
-export const MAX_SKILLS = 8;
-/** Each game's round in an arena; the help screen quotes these. */
-export const CONFIG = {
-  sprint: { durationMs: 60_000 },
-  race: { durationMs: 180_000, target: 10 },
-  survival: { durationMs: 300_000, lives: 3 },
-  pinit: { durationMs: 300_000 },
-  balance: { durationMs: 600_000 },
-  pyramid: { durationMs: 240_000 },
-  product4: { durationMs: 600_000 },
-} satisfies Record<
-  LegacyGameId | "pinit" | "balance" | "pyramid" | "product4",
-  Pick<RoundConfig, "durationMs" | "target" | "lives">
->;
 
 /** The games a host can seat teams at, and how many teams each takes. */
 const TEAM_GAMES: Partial<Record<GameKey, number>> = { conquest: 5, tricks: 4, detectives: 5 };
