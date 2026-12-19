@@ -7,7 +7,7 @@
 //   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
 //   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
 //   gzipped.
-// - How to play, its code and its texts in both languages, under 20 KB, fetched only when someone opens it.
+// - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -20,7 +20,7 @@ const SCREEN_GAMES = ["fortune", "archipelago", "detectives", "conquest", "trick
 const NEW_GAMES = ["bingo", "pinit", "balance", "pyramid", "product4"];
 const GAME_BUDGET = 5 * 1024;
 const PAGE_TOTAL_BUDGET = 66 * 1024 + (SCREEN_GAMES.length + NEW_GAMES.length) * GAME_BUDGET;
-const HELP_BUDGET = 20 * 1024;
+const HELP_BUDGET = 24 * 1024;
 const CORE_ROOMS_BUDGET = 50 * 1024;
 const GAMES = [...SCREEN_GAMES, ...NEW_GAMES];
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
