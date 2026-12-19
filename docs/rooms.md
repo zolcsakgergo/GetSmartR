@@ -87,4 +87,6 @@ The teacher chooses addition, subtraction, multiplication or exact division in e
 
 The third **total** wrong answer ends scoring. Earlier boosts stay earned. A child can retry missed facts privately on the return buggy. The projector and final standings show boosts and place, not missed facts or capture. Ten boosts reach the waterfall; equal host-observed finish times tie. Other children rank by boosts. The round ends when every seat finishes or is caught, or after three minutes; expiry is not capture or escape. Starting again clears the trail.
 
+Alone, from the practice menu, a child plays the same game with no room: the tab runs the room's own Zoo Escape driver (`zooSoloScreen` in `apps/web/src/app/zoo.ts`) at the child's own level on the arithmetic skills they have opened, with the same three total misses, ten boosts, one-second boost, private practice and three-minute round. There is no host, relay connection, simulated classmate, public board or place, and nothing is saved: a reload returns to the home page. Play again starts a new trail with every counter at zero.
+
 Rendering is independent of the maths form. The browser fetches local geometry and still artwork only for a Zoo Escape player. Reduced motion, unavailable WebGL or a lost context leaves the ordinary controls and private feedback available.

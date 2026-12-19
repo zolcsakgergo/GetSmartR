@@ -257,14 +257,14 @@
     "zoo": {
       "goal": "Answer maths facts to help your zoo animal run out of the gate, along the forest trail and on to the waterfall.",
       "steps": [
-        "The host starts the race. Every animal runs at the same speed, and nobody steers.",
+        "Alone you start at once; in a Brain Arena the host starts the race. Every animal runs at the same speed, and nobody steers.",
         "Type the answer and press Enter. A right answer gives your animal a boost: a second of extra speed and one of the trail's 10 sections.",
         "A wrong answer shows the right one, and only you see it. After 3 wrong answers in total, your animal is caught: it earns no more boosts but keeps the ones it has, and you can ride back and practise the facts you missed.",
         "Earn 10 boosts to reach the waterfall and escape. The quickest escape wins; everyone else is ranked by the boosts they earned."
       ],
-      "time": "Up to {minutes} minutes in a Brain Arena",
+      "time": "Up to {minutes} minutes, alone or in a Brain Arena",
       "ends": "You reach the waterfall, you are caught, or the time runs out",
-      "maths": "Adding, subtracting, multiplying and dividing, from the maths the host picks",
+      "maths": "Adding, subtracting, multiplying and dividing, at your level or from the maths the host picks",
       "tip": "Take care over each answer: 3 misses end your run, but a slow right answer still moves you on.",
       "art": "The zoo gate, a forest trail of 10 sections with an animal on the fourth, and a waterfall at the end."
     }
@@ -276,8 +276,7 @@
     "solo": "Just you",
     "mine": "The maths you have opened",
     "pair": "Alone against the computer, or in pairs in a Brain Arena",
-    "teams": "Two teams in a Brain Arena",
-    "arena": "Up to {players} in a Brain Arena"
+    "teams": "Two teams in a Brain Arena"
   },
   "points": {
     "nav": "Points",

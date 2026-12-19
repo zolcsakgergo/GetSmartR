@@ -42,6 +42,10 @@ Five rounds: the child joins every tile with + − × ÷ (usual precedence, ever
 
 Tug of War is in `packages/core/src/tug.ts`: two sides pull one rope, and every member of a side answers their own stream of questions (at their own level in own-level mode, the shared level in same-questions mode). A side's pull is its right answers per member, so teams of different sizes pull fairly. The knot moves one notch for each half answer of lead, from −10 to 10, and a side that reaches 10 notches wins at once; otherwise the side with the furthest pull wins at the bell (3 minutes by default). A wrong answer pulls nothing and moves the member on to their next question. The arena driver is `packages/rooms/src/games/tug.ts`: the host plays it as two teams (`TeamRules.each` lets every member's answer act on the team's seat on its own), and its screen is `apps/web/src/app/games/tug.ts`, whose rope the host's board draws. Solo practice pulls against a pacer that answers at the kid's recent rate.
 
+## Zoo Escape
+
+A race in which a right answer is a one-second boost and one of ten trail sections, the third total miss catches the animal (it keeps its boosts and can practise privately) and a round lasts three minutes; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena and, alone, from the practice menu (`zooSoloScreen`, which runs the room's driver in the tab). Its code, scene and pictures are lazy chunks held to 5 KB by `pnpm size`.
+
 ## Privacy rules
 
 No cookies, no `localStorage`, no network calls and no third-party requests from the engine. The only thing kept on a device is in `sessionStorage`, which the browser clears when the tab closes.

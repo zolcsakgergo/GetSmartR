@@ -84,8 +84,6 @@ const MOCK_LEFT = 0.63;
 type GameSection = keyof HelpText["games"];
 /** Games played only alone; every other game also runs in a Brain Arena. */
 const SOLO_ONLY: readonly GameSection[] = ["warmup", "bingo"];
-/** Games played only in a Brain Arena. */
-const ARENA_ONLY: readonly GameSection[] = ["zoo"];
 
 /** What each Fortune risk wins and loses, as the game's rules set them; the drawing shows them beside the text. */
 const FORTUNE_STAKES = [
@@ -197,7 +195,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       const g = tx.games[id];
       const fact = (label: string, value: string) =>
         `<div><dt>${esc(label)}</dt><dd>${f(value, more)}</dd></div>`;
-      return `<section class="panel hsec" aria-labelledby="h-${id}">${head(id, navName[id], SOLO_ONLY.includes(id) ? tags("solo") : ARENA_ONLY.includes(id) ? tags("arena") : tags("solo", "arena"))}<p class="lead">${f(g.goal, more)}</p><div class="hgrid"><figure class="hfig">${art}</figure><div><h3>${esc(tx.labels.howTo)}</h3>${list(g.steps, "steps", more)}</div></div><dl class="facts">${fact(tx.labels.time, facts.time)}${fact(tx.labels.players, facts.players)}${fact(tx.labels.ends, facts.ends)}${fact(tx.labels.maths, facts.maths)}</dl><p class="tip"><b>${esc(tx.labels.tip)}:</b> ${f(g.tip, more)}</p></section>`;
+      return `<section class="panel hsec" aria-labelledby="h-${id}">${head(id, navName[id], SOLO_ONLY.includes(id) ? tags("solo") : tags("solo", "arena"))}<p class="lead">${f(g.goal, more)}</p><div class="hgrid"><figure class="hfig">${art}</figure><div><h3>${esc(tx.labels.howTo)}</h3>${list(g.steps, "steps", more)}</div></div><dl class="facts">${fact(tx.labels.time, facts.time)}${fact(tx.labels.players, facts.players)}${fact(tx.labels.ends, facts.ends)}${fact(tx.labels.maths, facts.maths)}</dl><p class="tip"><b>${esc(tx.labels.tip)}:</b> ${f(g.tip, more)}</p></section>`;
     };
     const shared = (
       id: GameSection,
@@ -297,7 +295,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       game(
         "zoo",
         zooArt(tx.games.zoo.art, 4, 10),
-        shared("zoo", tx.where.arena, tx.games.zoo.maths),
+        shared("zoo", tx.where.both, tx.games.zoo.maths),
         {
           minutes: minutes(CONFIG.zoo.durationMs),
         },

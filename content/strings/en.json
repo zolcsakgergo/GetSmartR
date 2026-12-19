@@ -247,5 +247,6 @@
   "ui.balance.grade": "Grade",
   "ui.help": "How to play",
   "game.target": "Hit the Target",
+  "ui.gameInfo.zoo": "Race a zoo animal to the waterfall. Each right answer is a speed boost.",
   "ui.gameInfo.target": "Hit the number with + − × ÷."
 }

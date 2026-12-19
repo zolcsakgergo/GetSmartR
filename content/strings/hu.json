@@ -247,5 +247,6 @@
   "ui.balance.grade": "Évfolyam",
   "ui.help": "Így játssz",
   "game.target": "Célba találás",
+  "ui.gameInfo.zoo": "Versenyezz egy állatkerti állattal a vízesésig. Minden jó válasz gyorsítás.",
   "ui.gameInfo.target": "Told ki a számot + − × ÷ jelekkel."
 }
