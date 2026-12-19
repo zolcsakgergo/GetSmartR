@@ -151,7 +151,6 @@ const hexPath = (cx: number, cy: number, r: number): string =>
     return `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
   }).join("L")}z`;
 
-/** Small pictures for what is not playable yet; their names sit beside them, so they are decoration. */
 /** Three stacks of tokens, taller for the bigger risks, each with what it wins and loses. */
 export function fortuneArt(label: string, stakes: readonly (readonly [number, number])[]): string {
   const body = stakes
