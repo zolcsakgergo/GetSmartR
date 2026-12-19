@@ -8,37 +8,37 @@ const pin = async (page: Page, at: number) => {
 };
 
 /**
- * The line fills its card and each end and middle label sits centred on its long tick, apart from the others.
- * Guards a reported defect: with the Pin It rules lost from the stylesheet, the labels ran together as "05001000"
- * above a narrow browser-default slider.
+ * The end and middle labels sit on their long ticks, apart from each other, and a press on a tick puts the pin on
+ * that tick's value. Guards two reported defects: the labels ran together as "05001000" above a narrow
+ * browser-default slider, and later the slider's own box moved the pin up to 11px off the ticks near the line's ends.
  */
 const expectLineLaidOut = async (page: Page) => {
-  const box = async (selector: string) => {
-    const b = await page.locator(selector).boundingBox();
-    if (!b) throw new Error(`${selector} is not on screen`);
-    return b;
-  };
-  const line = await box(".pinline");
-  const range = await box("[data-range]");
-  expect(Math.abs(range.x - line.x)).toBeLessThan(1);
-  expect(Math.abs(range.width - line.width)).toBeLessThan(1);
-  const centres = (selector: string) =>
+  const range = page.locator("[data-range]");
+  const line = await range.boundingBox();
+  if (!line) throw new Error("the number line is not on screen");
+  const boxes = (selector: string) =>
     page.locator(selector).evaluateAll((els) =>
       els.map((e) => {
         const r = e.getBoundingClientRect();
         return { left: r.left, right: r.right, centre: r.left + r.width / 2, top: r.top };
       }),
     );
-  const ticks = await centres(".pinline .tk.big");
-  const labels = await centres(".pinline b");
+  const ticks = await boxes(".pinline .tk");
+  const labels = await boxes(".pinline b");
+  expect(ticks).toHaveLength(11);
   expect(labels).toHaveLength(3);
-  expect(ticks).toHaveLength(3);
   labels.forEach((label, i) => {
-    expect(Math.abs(label.centre - (ticks[i]?.centre ?? Number.NaN))).toBeLessThan(1);
-    expect(label.top).toBeGreaterThan(ticks[i]?.top ?? Number.POSITIVE_INFINITY);
+    const tick = ticks[i * 5];
+    expect(Math.abs(label.centre - (tick?.centre ?? Number.NaN))).toBeLessThan(1);
+    expect(label.top).toBeGreaterThan(tick?.top ?? Number.POSITIVE_INFINITY);
     if (i > 0) expect(label.left).toBeGreaterThan(labels[i - 1]?.right ?? Number.POSITIVE_INFINITY);
   });
-  expect((ticks[2]?.centre ?? 0) - (ticks[0]?.centre ?? 0)).toBeGreaterThan(line.width * 0.8);
+  expect((ticks[10]?.centre ?? 0) - (ticks[0]?.centre ?? 0)).toBeGreaterThan(line.width * 0.8);
+  // Tick i marks i tenths of the line, 100 * i thousandths; the slider snaps to steps of 5.
+  for (const i of [1, 9]) {
+    await page.mouse.click(ticks[i]?.centre ?? 0, line.y + line.height / 2);
+    expect(Math.abs(Number(await range.inputValue()) - i * 100)).toBeLessThanOrEqual(5);
+  }
 };
 
 for (const lang of ["en", "hu"] as const) {
@@ -55,11 +55,10 @@ for (const lang of ["en", "hu"] as const) {
       await answer(page, true, lang);
     }
     await page.locator("[data-act=pinit]").click();
-    await expect(page.locator("[data-range]")).toBeVisible();
-    await expectLineLaidOut(page);
     // The slider steps by 5 thousandths, so one arrow press moves the pin from the middle (500) to 505.
     await page.locator("[data-range]").press("ArrowRight");
     await expect(page.locator("[data-range]")).toHaveValue("505");
+    await expectLineLaidOut(page);
     for (let i = 0; i < 10; i++) {
       await expect(page.locator(".pinit .chip").first()).toContainText(String(i + 1));
       await pin(page, 500);
