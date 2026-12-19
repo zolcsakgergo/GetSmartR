@@ -100,6 +100,8 @@
   "ui.gameInfo.race": "Be first to get 10 answers right.",
   "ui.gameInfo.survival": "3 lives. Every wrong answer costs one.",
   "game.pyramid": "Number Pyramid",
+  "game.product4": "Product Four",
+  "ui.gameInfo.product4": "Move a clip, name the product and claim it. Make four in a row.",
   "ui.gameInfo.pyramid": "Each brick adds the two below it.",
   "ui.gameInfo.bingo": "Tap each answer on your card. 3 minutes.",
   "ui.play": "Play",

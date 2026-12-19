@@ -4,7 +4,7 @@ import { isLive, META_CSP, renderHeaders } from "./headers.ts";
 export default defineConfig({
   build: {
     target: "es2022",
-    modulePreload: { polyfill: false },
+    modulePreload: false,
     rollupOptions: {
       output: {
         // Printed decks are content fetched only for printed play; naming them apart keeps them out of a game's code chunk.

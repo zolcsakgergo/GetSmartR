@@ -20,6 +20,7 @@ export const TABLE_SIZES: Record<HostedGameId, { min: number; max: number }> = {
   pinit: { min: 1, max: 1 },
   balance: { min: 1, max: 1 },
   pyramid: { min: 1, max: 1 },
+  product4: { min: 2, max: 2 },
 };
 
 /** Each game is its own chunk: the build splits at these dynamic imports. */
@@ -33,6 +34,7 @@ const loaders: Record<HostedGameId, () => Promise<{ driver: GameDriver }>> = {
   pinit: () => import("./pinit.ts"),
   balance: () => import("./balance.ts"),
   pyramid: () => import("./pyramid.ts"),
+  product4: () => import("./product4.ts"),
 };
 
 export async function loadGame(id: HostedGameId): Promise<GameDriver> {

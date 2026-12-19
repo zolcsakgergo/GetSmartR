@@ -46,3 +46,6 @@ export function announce(text: string): void {
     if (live) live.textContent = text;
   }, 30);
 }
+
+/** Product Four's screen and words, fetched the first time a host, a kid or a practising child needs them. */
+export const loadProduct4 = () => import("./product4.ts");

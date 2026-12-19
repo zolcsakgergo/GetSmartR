@@ -100,6 +100,8 @@
   "ui.gameInfo.race": "Te érj először 10 jó válaszhoz.",
   "ui.gameInfo.survival": "3 élet. Minden rossz válasz egyet elvesz.",
   "game.pyramid": "Számpiramis",
+  "game.product4": "Négyes szorzat",
+  "ui.gameInfo.product4": "Mozgass egy kapcsot, nevezd meg a szorzatot és szerezd meg. Köss négyet egy sorba.",
   "ui.gameInfo.pyramid": "Minden tégla az alatta lévő kettő összege.",
   "ui.gameInfo.bingo": "Koppints a válaszokra a lapodon. 3 perc.",
   "ui.play": "Játék",

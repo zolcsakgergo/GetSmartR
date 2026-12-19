@@ -11,8 +11,10 @@ import {
   nextFortune,
   nextPinIt,
   type PinItState,
+  type Product4State,
   type PyramidState,
   pinPosition,
+  product4Computer,
   pyramidOver,
   pyramidPuzzle,
   type TricksState,
@@ -74,6 +76,12 @@ export function nextAction(
         return { type: "answer", value: right ? v : wrong(v) };
       }
       return legal.find((m) => m.type === "claim") ?? legal.find((m) => m.type !== "pass") ?? first;
+    }
+    case "product4": {
+      const s = state as Product4State;
+      if (s.turn !== seat) return null;
+      const move = product4Computer(s);
+      return right || move.type !== "move" ? move : { ...move, square: (move.square + 1) % 36 };
     }
     case "bingo": {
       const s = state as BingoState;
