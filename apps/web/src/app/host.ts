@@ -427,7 +427,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       .map((t) => ({ t, row: rows.find((r) => t.seats.includes(r.id)) }))
       .sort((a, b) => (a.row?.rank ?? 99) - (b.row?.rank ?? 99));
     const squads = teams.length
-      ? `<section class="panel"><h2>${esc(ui("team.standings"))}</h2><ul class="crowd">${standing.map(({ t, row }) => `<li><span class="name">${esc(teamName(t.id))} <small>${esc(t.seats.map((id) => names[id] ?? id).join(", "))}</small></span><b>${row?.score ?? 0}</b></li>`).join("")}</ul></section>`
+      ? `<section class="panel"><h2>${esc(ui("team.standings"))}</h2><ul class="crowd">${standing.map(({ t, row }) => `<li><span class="name">${esc(teamName(t.id))}<br><small>${esc(t.seats.map((id) => names[id] ?? id).join(", "))}</small></span><b>${row?.score ?? 0}</b></li>`).join("")}</ul></section>`
       : "";
     const approve = checks.length
       ? `<section class="panel checkcard"><h2>${esc(ui("detectives.approveTitle"))}</h2><ul class="knocks">${checks.map((t) => `<li><span class="name">${esc(names[t.seats[0] as string] ?? t.seats[0] ?? "")}</span><button class="btn yes" type="button" data-act="approve" data-id="${esc(t.seats[0] as string)}" data-fid="ok-${esc(t.seats[0] as string)}">${esc(ui("detectives.approve"))}</button></li>`).join("")}</ul></section>`
