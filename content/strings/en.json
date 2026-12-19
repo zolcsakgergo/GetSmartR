@@ -94,6 +94,8 @@
   "ui.gameInfo.sprint": "Answer as many as you can in 60 seconds.",
   "ui.gameInfo.race": "Be first to get 10 answers right.",
   "ui.gameInfo.survival": "3 lives. Every wrong answer costs one.",
+  "game.zoo": "Zoo Escape",
+  "ui.unit.boosts": "boosts",
   "game.pyramid": "Number Pyramid",
   "game.product4": "Product Four",
   "ui.gameInfo.product4": "Move a clip, name the product and claim it. Make four in a row.",

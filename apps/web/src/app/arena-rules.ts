@@ -17,8 +17,9 @@ export const CONFIG = {
   balance: { durationMs: 600_000 },
   pyramid: { durationMs: 240_000 },
   target: { durationMs: 300_000 },
+  zoo: { durationMs: 180_000 },
   product4: { durationMs: 600_000 },
 } satisfies Record<
-  LegacyGameId | "pinit" | "balance" | "pyramid" | "product4" | "target",
+  LegacyGameId | "pinit" | "balance" | "pyramid" | "product4" | "target" | "zoo",
   Pick<RoundConfig, "durationMs" | "target" | "lives">
 >;

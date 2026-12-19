@@ -24,7 +24,7 @@ import { teamName } from "./teams.ts";
 import { formatClock } from "./view.ts";
 
 type GameKey =
-  LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4" | "target";
+  LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4" | "target" | "zoo";
 const GAMES: GameKey[] = [
   "sprint",
   "race",
@@ -40,6 +40,7 @@ const GAMES: GameKey[] = [
   "product4",
   "tug",
   "target",
+  "zoo",
 ];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Tug of War rounds are short, so the host's choices add three minutes to the arena's. */
@@ -107,6 +108,7 @@ export function hostScreen(ctx: Ctx): Screen {
   let mode: RoomMode | null = null;
   let skills = new Set(warmupPool(defaultCatalog));
   let level = "";
+  let previousSkills: Set<string> | null = null;
   let skillsOpen = false;
   let showAll = false;
   let drawn = "";
@@ -385,6 +387,7 @@ export function hostScreen(ctx: Ctx): Screen {
       `<button class="btn" type="button" aria-pressed="${on}" data-act="${act}" data-v="${value}" data-fid="${id}">${esc(label)}</button>`;
     const modes: RoomMode[] = ["own-level", "same-questions"];
     const skillList = defaultCatalog.skills
+      .filter((sk) => game !== "zoo" || /^(add|sub|mul|div)$/.test(sk.gen))
       .map(
         (sk) =>
           `<label class="check"><input type="checkbox" data-skill="${esc(sk.id)}" data-fid="sk-${esc(sk.id)}"${skills.has(sk.id) ? " checked" : ""}${!skills.has(sk.id) && skills.size >= MAX_SKILLS ? " disabled" : ""}><span>${esc(skillName(sk.id))}</span></label>`,
@@ -438,7 +441,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     const approve = checks.length
       ? `<section class="panel checkcard"><h2>${esc(ui("detectives.approveTitle"))}</h2><ul class="knocks">${checks.map((t) => `<li><span class="name">${esc(names[t.seats[0] as string] ?? t.seats[0] ?? "")}</span><button class="btn yes" type="button" data-act="approve" data-id="${esc(t.seats[0] as string)}" data-fid="ok-${esc(t.seats[0] as string)}">${esc(ui("detectives.approve"))}</button></li>`).join("")}</ul></section>`
       : "";
-    return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
+    return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
 
   function roundHeader(s: HostState, title: string, clock: boolean): string {
@@ -486,10 +489,18 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     act(name, el) {
       const id = el.dataset.id as string;
       if (name === "game") {
+        if (game === "zoo" && previousSkills) skills = previousSkills;
         game = el.dataset.v as GameKey;
         // Tug of War is a three-minute round; the other games keep the host's own length.
         if (game === TEAMS_ONLY) setup.minutes = 3;
         else if (setup.minutes === 3) setup.minutes = 10;
+        previousSkills = game === "zoo" ? skills : null;
+        if (game === "zoo")
+          skills = new Set(
+            [...skills].filter((id) =>
+              /^(add|sub|mul|div)$/.test(defaultCatalog.byId.get(id)?.gen ?? ""),
+            ),
+          );
         packs = [];
         prepare(game);
         if (game === "product4" && !p4Loaded)

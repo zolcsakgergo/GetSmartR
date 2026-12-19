@@ -80,3 +80,11 @@ While a room is open, the relay passes sealed messages between the devices in it
 ## Relay and hibernation
 
 The relay keeps a room's seats, host token and the two room timers (2 minutes after the host leaves, 3 hours at most) in memory and never writes storage; alarms would be stored, so they are not used. Cloudflare keeps an object with a pending timer awake, and hibernation would only keep sockets and their attachments, so the 3-hour close would have to wait for the next message. Classroom rooms are short and mostly busy, so hibernation would save little and cost exact closing; the sockets use the ordinary WebSocket API and the object stays awake while a room is open. Idle open rooms are therefore billed for their open time.
+
+## Zoo Escape
+
+The teacher chooses addition, subtraction, multiplication or exact division in either question mode. Each child has an independent trail, a generated identity and a fox, panda or rabbit assigned by seat. All animals move by the same rules: a right answer earns one of ten sections and a one-second dash. There is no steering, passive progress, question timer or rating change.
+
+The third **total** wrong answer ends scoring. Earlier boosts stay earned. A child can retry missed facts privately on the return buggy. The projector and final standings show boosts and place, not missed facts or capture. Ten boosts reach the waterfall; equal host-observed finish times tie. Other children rank by boosts. The round ends when every seat finishes or is caught, or after three minutes; expiry is not capture or escape. Starting again clears the trail.
+
+Rendering is independent of the maths form. The browser fetches local geometry and still artwork only for a Zoo Escape player. Reduced motion, unavailable WebGL or a lost context leaves the ordinary controls and private feedback available.

@@ -451,7 +451,7 @@ function startHosted(
     levels,
     seed,
     startAt,
-    endsAt: startAt + config.durationMs + END_GRACE_MS,
+    endsAt: startAt + config.durationMs + (config.gameId === "zoo" ? 0 : END_GRACE_MS),
     participants: participants.map((p) => p.id),
     games: {},
     log: {},
@@ -863,7 +863,7 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
       score: r.score,
       total,
       right: r.result.right,
-      wrong: r.result.wrong,
+      ...(round.config.gameId === "zoo" ? {} : { wrong: r.result.wrong }),
       bestStreak: 0,
       fastestRightMs: null,
       levels,
@@ -880,7 +880,7 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
     roundId: round.roundId,
     results: rows,
     awards: { bestStreak: null, fastestRight: null, mostImproved: null },
-    seed: round.seed,
+    ...(round.config.gameId === "zoo" ? {} : { seed: round.seed }),
   };
   return {
     state: {

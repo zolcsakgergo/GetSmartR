@@ -21,7 +21,7 @@ export function resultsHtml(r: {
   /** The unit the score counts in; the legacy games count points. */
   unit?: string;
   right: number;
-  wrong: number;
+  wrong?: number | undefined;
   /** Solo practice of the hosted games has no streak or answer time to show. */
   bestStreak?: number;
   fastestRightMs?: number | null;
@@ -35,7 +35,7 @@ export function resultsHtml(r: {
     r.bestStreak === undefined
       ? ""
       : `<div><dt>${esc(ui("bestStreak"))}</dt><dd>${r.bestStreak}</dd></div><div><dt>${esc(ui("fastest"))}</dt><dd>${esc(fastest)}</dd></div>`;
-  return `<section class="panel result"><div class="who">${stickerHtml(r.avatar, r.seat)}<strong class="name">${esc(r.name)}</strong></div>${r.rank ? `<p class="rank">${esc(ui(r.rank.tied ? "placeTied" : "place", { rank: r.rank.rank, total: r.rank.total }))}</p>` : ""}<p class="bigscore"><b>${r.score}</b> <span>${esc(ui(r.unit ? `unit.${r.unit}` : scoreUnitKey("sprint")))}</span></p><dl class="facts"><div><dt>${esc(ui("rightCount"))}</dt><dd>${r.right}</dd></div><div><dt>${esc(ui("wrongCount"))}</dt><dd>${r.wrong}</dd></div>${timed}</dl></section>`;
+  return `<section class="panel result"><div class="who">${stickerHtml(r.avatar, r.seat)}<strong class="name">${esc(r.name)}</strong></div>${r.rank ? `<p class="rank">${esc(ui(r.rank.tied ? "placeTied" : "place", { rank: r.rank.rank, total: r.rank.total }))}</p>` : ""}<p class="bigscore"><b>${r.score}</b> <span>${esc(ui(r.unit ? `unit.${r.unit}` : scoreUnitKey("sprint")))}</span></p><dl class="facts"><div><dt>${esc(ui("rightCount"))}</dt><dd>${r.right}</dd></div>${r.wrong === undefined ? "" : `<div><dt>${esc(ui("wrongCount"))}</dt><dd>${r.wrong}</dd></div>`}${timed}</dl></section>`;
 }
 
 /**
