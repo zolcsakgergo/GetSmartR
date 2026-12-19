@@ -46,10 +46,10 @@ export function mountPin(root: HTMLElement, hooks: PinHooks) {
     const line = PIN_LINES[v.level] as { min: number; max: number };
     const num = (n: number) => formatNumber(n, lang());
     const at = (thousandths: number) =>
-      `left:calc(14px + (100% - 28px) * ${thousandths / PIN_STEPS})`;
+      `left:calc(var(--pin-half) + (100% - 2 * var(--pin-half)) * ${thousandths / PIN_STEPS})`;
     const ticks = Array.from(
       { length: 11 },
-      (_, i) => `<i class="tk" style="${at(i * 100)}"></i>`,
+      (_, i) => `<i class="tk${i % 5 ? "" : " big"}" style="${at(i * 100)}"></i>`,
     ).join("");
     const names = [line.min, (line.min + line.max) / 2, line.max]
       .map((n, i) => `<b style="${at(i * 500)}">${num(n)}</b>`)
