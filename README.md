@@ -33,6 +33,9 @@ Maths Conquest takes 2–5 distinct seat IDs, a host-held seed and a pack of at 
 ## Product Four
 
 Product Four is a two-seat `TableGame` in `packages/core/src/product4.ts`. The 36 products of 1–9 (or, with `negatives`, 36 of the products of −9 to 9 without 0, for grades 6–8) are shuffled by the seed into a 6×6 grid. A move puts either clip on another factor, and the mover names the product by tapping its square. A right answer claims it and a wrong one passes the turn with the clip left where it was put. Four in a row wins; a grid with no square left to reach goes to the seat with more squares. A win scores 3 points, a tie 1 each, and squares claimed break ties. Everything is public, so the view has no hidden part. `product4Computer` plays the solo opponent: it wins if it can, blocks if it must, and otherwise builds the longest line. The arena driver is `packages/rooms/src/games/product4.ts` (tables of exactly 2, so a round needs an even number of kids) and the screen is `apps/web/src/app/product4.ts`, loaded as its own chunk. Team mode is not built.
+## Hit the Target
+
+Five rounds: the child joins every tile with + − × ÷ (usual precedence, every division whole) to reach the target; an exact hit is 3 stars, within 5 is 2, within 10 is 1. The tiles come from `targetRound(seed, level, round)` in `packages/core/src/target.ts`, the level from the kid's `expr.steps` rating. In a room the host holds the state and a kid's view carries the tiles and target but no solution. The game's code (engine, driver and screen) is lazy chunks named `target-*`, held to 5 KB by `pnpm size`.
 
 ## Tug of War
 

@@ -1,4 +1,4 @@
-import { defaultCatalog } from "@getsmartr/core";
+import { defaultCatalog, newLearner } from "@getsmartr/core";
 import { describe, expect, it } from "vitest";
 import { restoreHost, snapshotHost } from "../src/host.ts";
 import { HostSession, MemoryNetwork, PlayerSession, type RoundConfig } from "../src/index.ts";
@@ -29,6 +29,25 @@ const round = (gameId: RoundConfig["gameId"], extra: Partial<RoundConfig> = {}):
   mode: "own-level",
   durationMs: 60_000,
   ...extra,
+});
+
+describe("Hit the Target's view", () => {
+  it("shows a kid the tiles and target of the round but never its solution", async () => {
+    const { loadGame } = await import("../src/games/index.ts");
+    const driver = await loadGame("target");
+    const state = driver.init({
+      seats: [{ id: "p1", levels: {}, learner: newLearner() }],
+      seed: "s",
+      catalog: defaultCatalog,
+      skills: ["expr.steps"],
+      mode: "same-questions",
+      levels: {},
+      settings: {},
+    });
+    const view = driver.view(state, "p1");
+    expect(JSON.stringify(view)).not.toContain("solution");
+    expect(view.step).toMatchObject({ kind: "round", tiles: expect.any(Array) });
+  });
 });
 
 describe("the five games on the rooms", () => {
@@ -107,6 +126,19 @@ describe("the five games on the rooms", () => {
     expect(rows[0]?.unit).toBe("missions");
     expect(rows[0]?.score).toBeGreaterThan(0);
     expect(rows[1]?.score).toBe(0);
+    await host.endRoom();
+  });
+
+  it("runs Hit the Target for two kids, ranking them by stars", async () => {
+    const { host, players } = await arena(2);
+    await host.startRound(round("target", { durationMs: 120_000 }), 50);
+    await playHosted(host, players, "target", { right: (k) => k === players[0] });
+    const rows = players[0]?.current.results?.results ?? [];
+    expect(rows.map((r) => [r.id, r.unit, r.score])).toEqual([
+      [players[0]?.current.id, "stars", 15],
+      [players[1]?.current.id, "stars", expect.any(Number)],
+    ]);
+    expect(rows[0]?.right).toBe(5);
     await host.endRoom();
   });
 

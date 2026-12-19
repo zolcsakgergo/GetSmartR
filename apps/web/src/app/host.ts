@@ -23,7 +23,7 @@ import { type GameUi, isMaterial, loadScreen, type MaterialGame } from "./table.
 import { teamName } from "./teams.ts";
 import { formatClock } from "./view.ts";
 
-type GameKey = LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4";
+type GameKey = LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4" | "target";
 const GAMES: GameKey[] = [
   "sprint",
   "race",
@@ -38,6 +38,7 @@ const GAMES: GameKey[] = [
   "pyramid",
   "product4",
   "tug",
+  "target",
 ];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Tug of War rounds are short, so the host's choices add three minutes to the arena's. */

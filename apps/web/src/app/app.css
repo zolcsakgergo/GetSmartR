@@ -552,6 +552,14 @@ h2 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.tgt .tiles {
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 8px;
+}
+.tgt .btn {
+  min-height: 52px;
+  font-size: 1.6rem;
+}
 .typed {
   display: block;
   min-height: 64px;

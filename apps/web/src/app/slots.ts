@@ -42,6 +42,7 @@ export const SCORE_UNITS: Record<string, string> = {
   detectives: "unit.missions",
   conquest: "unit.points",
   tricks: "unit.cards",
+  target: "unit.stars",
 };
 export const scoreUnitKey = (gameId: string): string => SCORE_UNITS[gameId] ?? "unit.points";
 

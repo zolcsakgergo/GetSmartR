@@ -90,9 +90,9 @@ describe("table games on the shared screens", () => {
     const { gameName, setLang, ui } = await import("../src/app/i18n.ts");
     for (const lang of ["en", "hu"] as const) {
       setLang(lang);
-      for (const id of ["fortune", "archipelago", "detectives", "conquest", "tricks"])
+      for (const id of ["fortune", "archipelago", "detectives", "conquest", "tricks", "target"])
         expect(gameName(id)).not.toBe("");
-      for (const unit of ["points", "tokens", "squares", "missions", "cards"])
+      for (const unit of ["points", "tokens", "squares", "missions", "cards", "stars"])
         expect(ui(`unit.${unit}`)).not.toBe("");
     }
   });

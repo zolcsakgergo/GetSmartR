@@ -18,6 +18,7 @@ export * from "./product4.ts";
 export * from "./pyramid.ts";
 export * from "./rating.ts";
 export * from "./tablegame.ts";
+export * from "./target.ts";
 export * from "./text.ts";
 export * from "./tricks.ts";
 export * from "./tug.ts";
