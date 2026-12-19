@@ -284,6 +284,52 @@ h2 {
   flex: none;
 }
 
+@media (max-width: 480px) {
+  .home {
+    gap: 24px;
+    padding-top: 0;
+  }
+  .hero {
+    gap: 10px;
+    min-height: 0;
+    padding: 38px 20px 24px;
+  }
+  .hero h1 {
+    font-size: 1.8rem;
+  }
+  .hero p {
+    font-size: 1rem;
+  }
+  .sym {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    font-size: 28px;
+  }
+  .s1,
+  .s3 {
+    top: -15px;
+  }
+  .s2 {
+    bottom: -14px;
+    right: 36px;
+  }
+  .home .actions,
+  .home .me {
+    gap: 12px;
+  }
+  .home .me {
+    padding: 12px;
+  }
+  .home .me .name {
+    font-size: 22px;
+  }
+  .home .btn.big {
+    min-height: 56px;
+    font-size: 20px;
+  }
+}
+
 /* Join */
 .codefield {
   display: flex;
@@ -595,6 +641,44 @@ h2 {
     sans-serif;
 }
 
+@media (max-width: 480px) {
+  .play[data-game],
+  .play[data-game] :is(.statbar, .qside, .qa, .answers, .who) {
+    gap: 8px;
+  }
+  .play[data-game] .who .sticker {
+    width: 40px;
+    height: 40px;
+  }
+  .play[data-game] .who .name {
+    font-size: 18px;
+  }
+  .play[data-game] .chip {
+    min-height: 38px;
+    gap: 4px;
+    padding: 4px 8px;
+    font-size: 17px;
+  }
+  .play[data-game] .chip .mark {
+    width: 16px;
+    height: 16px;
+  }
+  .play[data-game] .qcard {
+    min-height: 80px;
+    padding: 12px;
+  }
+  .play[data-game] .fb {
+    min-height: 36px;
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+  .play[data-game] .typed {
+    min-height: 52px;
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Results and boards */
 .scores {
   list-style: none;
@@ -720,6 +804,22 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+@media (max-width: 480px) {
+  .result {
+    padding: 16px;
+  }
+  .result .facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr));
+    gap: 8px;
+  }
+  .result .facts div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
 }
 .slot:empty {
   display: none;

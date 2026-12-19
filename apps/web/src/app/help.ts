@@ -305,7 +305,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
     const columns = 2 + Math.ceil(p.maxStreakBonus / p.streakStep);
     const streakBars = Array.from({ length: columns }, (_, i) => {
       const bonus = quick(i).streakBonus;
-      return `<li><b>${bonus > 0 ? `+${bonus}` : "0"}</b><span class="col" style="height:${Math.round((bonus / p.maxStreakBonus) * 100)}%"></span><small>${i + 1}${i === columns - 1 ? "+" : ""}</small></li>`;
+      return `<li><b>${bonus > 0 ? `+${bonus}` : "0"}</b><span class="col" style="--bonus:${Math.round((bonus / p.maxStreakBonus) * 100)}%"></span><small>${i + 1}${i === columns - 1 ? "+" : ""}</small></li>`;
     }).join("");
     const seg = (cls: string, value: number, text: string) =>
       `<span class="seg ${cls}" style="flex-grow:${value}">${text}</span>`;
