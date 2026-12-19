@@ -1427,12 +1427,21 @@ button.hex:disabled {
   height: 100%;
   object-fit: cover;
 }
-.zoo-stage img.sprite {
-  inset: auto;
-  height: auto;
-  object-fit: contain;
+.zoo-stage .sprite {
+  position: absolute;
+  aspect-ratio: 320 / 337;
+  background: center / contain no-repeat;
   transform-origin: 50% 100%;
   pointer-events: none;
+}
+.sprite.fox {
+  background-image: url(/zoo/fox.webp);
+}
+.sprite.panda {
+  background-image: url(/zoo/panda.webp);
+}
+.sprite.rabbit {
+  background-image: url(/zoo/rabbit.webp);
 }
 .zoo progress {
   width: 100%;

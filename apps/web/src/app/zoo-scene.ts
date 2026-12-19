@@ -44,21 +44,18 @@ export function course(
     gl.uniform3f(col, (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
     gl.drawArrays(gl.TRIANGLES, 0, count);
   }
-  const sprites: HTMLImageElement[] = [];
+  const sprites: HTMLElement[] = [];
   const names = ["fox", "panda", "rabbit"];
   // The same projection as the vertex shader below, so a runner stands where its box once did: the feet at world
   // height 0.05 and the sprite 1.9 units tall; its width follows from the picture's own proportions.
   function animal(i: number, a: number, x: number, z: number, t: number) {
     let img = sprites[i];
     if (!img) {
-      img = new Image();
-      img.alt = "";
-      img.className = "sprite";
+      img = document.createElement("i");
       canvas.after(img);
       sprites[i] = img;
     }
-    const src = `/zoo/${names[a] ?? "fox"}.webp`;
-    if (!img.src.endsWith(src)) img.src = src;
+    img.className = `sprite ${names[a] ?? "fox"}`;
     const d = z + 6,
       high = 254 / d,
       bob = Math.abs(Math.sin(t)) * 0.075;
