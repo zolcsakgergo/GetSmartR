@@ -32,6 +32,7 @@ export const MATERIAL_GAMES = [
   "detectives",
   "conquest",
   "tricks",
+  "tug",
 ] as const;
 export type MaterialGame = (typeof MATERIAL_GAMES)[number];
 export const isMaterial = (id: string): id is MaterialGame =>
@@ -81,6 +82,7 @@ const loaders: Record<string, () => Promise<{ screen: GameUi }>> = {
   detectives: () => import("./games/screen-detectives.ts"),
   conquest: () => import("./games/screen-conquest.ts"),
   tricks: () => import("./games/screen-tricks.ts"),
+  tug: () => import("./games/tug.ts"),
 };
 const loaded = new Map<string, Promise<GameUi>>();
 /** The game's screen code, fetched once on first use. */

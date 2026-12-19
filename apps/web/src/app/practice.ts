@@ -31,6 +31,7 @@ const GAMES: (LegacyGameId | MaterialGame)[] = [
   "detectives",
   "conquest",
   "tricks",
+  "tug",
 ];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Longest a solo Race or Survival may run, as in a room. */
@@ -145,10 +146,17 @@ export function practiceScreen(ctx: Ctx): Screen {
         locale: ctx.lang(),
         name: me.nickname,
         avatar: me.avatar,
-        computerName: ui("computer"),
+        computerName: ui(id === "tug" ? "tug.pacer" : "computer"),
         ...(id === "detectives" ? { colour, mission } : {}),
       });
       stage = "table";
+      stop();
+      timer = setInterval(() => {
+        if (solo?.tick(Date.now())) syncTable();
+        else tview?.tick();
+        const label = ctx.root.querySelector<HTMLElement>("[data-act=stopTable]");
+        if (label && solo?.over()) label.textContent = ui("seeResults");
+      }, 250);
     } catch {
       failed = true;
       stage = "menu";
@@ -185,16 +193,17 @@ export function practiceScreen(ctx: Ctx): Screen {
         seat: avatarSeat(me.avatar),
         score: stats.score,
         unit: stats.unit,
-        endsAt: null,
+        endsAt: solo.endsAt,
       }),
-      endsAt: 0,
-      wait: false,
+      endsAt: solo.endsAt ?? 0,
+      wait: solo.over(),
       idle: "tableSeat",
     });
   }
 
   function finishTable(): void {
     if (!solo) return;
+    stop();
     const r = solo.stats();
     if (r.learner) {
       learner = r.learner;

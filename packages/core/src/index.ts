@@ -20,4 +20,5 @@ export * from "./rating.ts";
 export * from "./tablegame.ts";
 export * from "./text.ts";
 export * from "./tricks.ts";
+export * from "./tug.ts";
 export * from "./types.ts";

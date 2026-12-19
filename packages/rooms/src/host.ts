@@ -1122,6 +1122,7 @@ export function restoreHost(snap: HostSnapshot, ctx: HostContext, now: number): 
         driver,
         t.id,
         t.seats,
+        hosted.teams,
       );
       for (const a of t.log) state = driver.act(state, a.seat, a.action, a.elapsedMs);
       return { ...t, state };

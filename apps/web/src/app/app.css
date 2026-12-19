@@ -1339,3 +1339,70 @@ button.hex:disabled {
   outline: 4px solid var(--brand);
   outline-offset: 2px;
 }
+
+/* Tug of War: the rope with its two posts. Team 1 is the coral fill with a circle, team 2 the aqua fill with a square, so colour is never the only cue. */
+.tug {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.tug-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font:
+    800 20px / 1.2 "Baloo 2",
+    sans-serif;
+}
+.tug-s {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 12px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+.tug-s.mine {
+  border-color: var(--ink);
+}
+.tug-s.q0,
+.tug-post.q0 {
+  background: var(--player-1);
+  fill: var(--player-1);
+}
+.tug-s.q1,
+.tug-post.q1 {
+  background: var(--player-4);
+  fill: var(--player-4);
+}
+.tug-s i {
+  font-style: normal;
+}
+.tug svg {
+  width: 100%;
+  height: auto;
+  max-height: 110px;
+}
+.tug-ticks line,
+.tug-line,
+.tug-post {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.tug-line {
+  stroke-width: 4;
+}
+.tug-knot {
+  fill: var(--sun);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.tug figcaption {
+  min-height: 1.45em;
+  text-align: center;
+  font-weight: 700;
+}

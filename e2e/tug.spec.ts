@@ -1,0 +1,123 @@
+import { expect, type Page, test } from "@playwright/test";
+import { answer, open, type Screen, solve } from "./support/screens.ts";
+
+/** One answer as a child gives it, through the screen's own controls: a comparison by its tiles, anything else on the keypad. */
+async function respond(page: Page, right = true): Promise<void> {
+  await page.waitForSelector(".eq", { timeout: 5000 });
+  const line = ((await page.locator(".eq").first().textContent()) ?? "").trim();
+  const cmp = /^(\S+) \? (\S+)$/.exec(line);
+  if (cmp) {
+    const [x, y] = [Number(cmp[1]), Number(cmp[2])];
+    const truth = x < y ? 0 : x === y ? 1 : 2;
+    const names = ["less than", "equal to", "greater than"];
+    await page
+      .getByRole("button", { name: names[right ? truth : (truth + 1) % 3] as string, exact: true })
+      .click({ timeout: 5000 });
+    return;
+  }
+  // A sum the helper cannot read, or whose answer the keypad cannot type, is sent as 0, which only costs the child that question.
+  const solved = solve(line);
+  const value = solved !== null && Number.isInteger(solved) && solved >= 0 ? solved : 0;
+  for (const ch of String(value + (right ? 0 : 1)))
+    await page.locator(`[data-key="${ch}"]`).click({ timeout: 5000 });
+  await page.locator("[data-act=submit]").click({ timeout: 5000 });
+}
+
+const knot = async (page: Page) => (await page.locator(".tug figcaption").textContent()) ?? "";
+
+test("a child pulls the rope against the pacer in Tug of War to the end", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const kid = await open(browser, { width: 390, height: 844 });
+  const { page } = kid;
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.locator("[data-act=practise]").click();
+  await page.locator("[data-act=warmup]").click();
+  for (let i = 0; i < 8; i++) {
+    await page.waitForSelector(".eq", { timeout: 5000 });
+    await answer(page, true, "en");
+  }
+  await page.locator('[data-act=game][data-game="tug"]').click();
+  await expect(page.locator(".tug")).toBeVisible();
+  await expect(page.locator(".tug-s")).toHaveCount(2);
+  await expect(page.locator(".tug-s").nth(1)).toContainText("Pacer");
+  expect(await knot(page)).toContain("level");
+  // A wrong answer moves on without pulling; a right one pulls the rope toward the child's side.
+  await respond(page, false);
+  await expect(page.locator(".fb.bad")).toBeVisible();
+  expect(await knot(page)).toContain("level");
+  await respond(page);
+  await expect(page.locator(".tug figcaption")).toContainText(/ leads by/);
+  if (process.env.GAME_SHOTS)
+    await page.screenshot({ path: `${process.env.GAME_SHOTS}/tug-solo.png` });
+  // The pacer follows the child's own rate, so either side may win; the rope ends the game.
+  const won = async () => /all the way/.test(await knot(page));
+  for (let i = 0; i < 40 && !(await won()); i++) {
+    try {
+      await respond(page);
+    } catch (e) {
+      // The pacer may win while a key is being pressed; then the sum is gone and the game is over.
+      if (!(await won())) throw e;
+    }
+  }
+  expect(await knot(page)).toMatch(/pulled the rope all the way over/);
+  await expect(page.locator("[data-act=stopTable]")).toHaveText(/results/i);
+  await page.locator("[data-act=stopTable]").click();
+  await expect(page.locator("h1")).toBeVisible();
+  expect(errors).toEqual([]);
+  await kid.context.close();
+});
+
+test("four kids pull as two teams: every member answers, and the host's board draws the rope", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const host = await open(browser, { width: 1280, height: 800 });
+  const errors: string[] = [];
+  host.page.on("pageerror", (e) => errors.push(String(e)));
+  await host.page.locator("[data-act=host]").click();
+  await host.page.waitForSelector(".bigcode");
+  const code = ((await host.page.locator(".bigcode").getAttribute("aria-label")) ?? "")
+    .split(": ")[1]
+    ?.replace(/ /g, "") as string;
+  const kids: Screen[] = [];
+  for (let i = 0; i < 4; i++) {
+    const kid = await open(browser, { width: 390, height: 800 });
+    kid.page.on("pageerror", (e) => errors.push(String(e)));
+    await kid.page.locator("[data-act=join]").click();
+    await kid.page.locator("[data-code]").fill(code);
+    await kid.page.locator("[data-act=knock]").click();
+    kids.push(kid);
+  }
+  await expect(host.page.locator(".knocks li")).toHaveCount(4);
+  await host.page.locator("[data-act=admitAll]").click();
+  for (const k of kids) await expect(k.page.locator(".sticker").first()).toBeVisible();
+
+  await host.page.locator('[data-act=game][data-v="tug"]').click();
+  await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
+  // Tug of War is only played as teams, so the way to play is not asked.
+  await expect(host.page.locator("#play")).toHaveCount(0);
+  await expect(host.page.locator("#minutes")).toHaveValue("3");
+  await host.page.locator("[data-act=start]").click();
+
+  for (const k of kids) await expect(k.page.locator(".tug")).toBeVisible({ timeout: 60_000 });
+  await expect(host.page.locator(".tug")).toBeVisible();
+
+  const shots = process.env.GAME_SHOTS;
+  // Both members of one team answer on their own phones; each right answer pulls at once, no waiting for the other.
+  const names = await Promise.all(kids.map((k) => k.page.locator(".teamcard h2").textContent()));
+  const mates = kids.filter((_, i) => names[i] === names[0]);
+  expect(mates).toHaveLength(2);
+  await respond((mates[0] as Screen).page);
+  await expect(host.page.locator(".tug-s b").first()).toHaveText(/^[01]$/);
+  await expect(host.page.locator(".tug figcaption")).toContainText(/leads by|level/);
+  await respond((mates[1] as Screen).page);
+  await expect(host.page.locator(".tug figcaption")).toContainText(/leads by/);
+  if (shots) {
+    await host.page.screenshot({ path: `${shots}/tug-host.png` });
+    await (mates[0] as Screen).page.screenshot({ path: `${shots}/tug-kid.png` });
+  }
+  expect(errors).toEqual([]);
+  for (const k of kids) await k.context.close();
+  await host.context.close();
+});

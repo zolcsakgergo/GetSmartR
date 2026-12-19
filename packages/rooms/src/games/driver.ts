@@ -26,6 +26,8 @@ export interface HostedInit {
   settings: RoundSettings;
   /** The printed deck of this game, loaded when the host chose printed play; absent for generated play. */
   deck?: unknown;
+  /** Team play: who is on each seat's team and at what level, for a game whose members each play for themselves. */
+  teams?: { id: string; members: SeatInfo[] }[];
 }
 
 export interface SeatResult {
@@ -46,6 +48,11 @@ export interface SeatResult {
 export interface TeamRules {
   /** The most teams the game seats. */
   maxTeams: number;
+  /**
+   * Every member's own action is played for the seat as it comes, with the member's id as the acting seat, and no
+   * ballots or choices are held. `need` is then always null.
+   */
+  each?: boolean;
   /**
    * What the seat needs now: `direct` is a choice its chooser makes (a risk, a difficulty, a map move), `stage` is a
    * choice that members' answers then settle (Tricks' cards), `answer` needs every member's answer, null is nothing.
@@ -86,8 +93,8 @@ export interface GameDriver {
   init(input: HostedInit): unknown;
   /** Returns the same state object when the action is not legal, so the host can tell a refusal from a move. */
   act(state: unknown, seat: string, action: Record<string, unknown>, elapsedMs: number): unknown;
-  /** What this kid may see: the table's public state and their own private part, with no answers in it. */
-  view(state: unknown, seat: string): Record<string, unknown>;
+  /** What this kid may see: the table's public state and their own private part, with no answers in it. `member` is the kid on a team's seat. */
+  view(state: unknown, seat: string, member?: string): Record<string, unknown>;
   /** Table games: the seats the table is waiting on now, empty once the game is over. The turn timer reads it. */
   waiting?(state: unknown): string[];
   /** Table games: the action the host plays for a seat that ran out of time, or null when there is nothing to pass. */
