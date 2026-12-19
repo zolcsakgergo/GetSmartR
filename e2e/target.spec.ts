@@ -61,7 +61,7 @@ for (const lang of ["en", "hu"] as const) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
     }
-    await page.locator('[data-act=game][data-game="target"]').click();
+    await page.locator("[data-act=target]").click();
     for (let i = 0; i < 5; i++) await playRound(page);
     await expect(page.locator(".result .bigscore b")).toHaveText("15");
     expect(errors).toEqual([]);

@@ -244,9 +244,5 @@
   "ui.balance.grade": "Grade",
   "ui.help": "How to play",
   "game.target": "Hit the Target",
-  "ui.gameInfo.target": "Join the tiles with + − × ÷ to land on the target.",
-  "ui.target.goal": "Target: {n}",
-  "ui.target.round": "Round {n} of {total}",
-  "ui.target.undo": "Undo",
-  "ui.target.last": "You made {v}: +{n} stars. One way: {s}"
+  "ui.gameInfo.target": "Hit the number with + − × ÷."
 }

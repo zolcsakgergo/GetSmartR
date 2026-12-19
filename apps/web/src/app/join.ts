@@ -15,7 +15,6 @@ import type { Ctx, Screen } from "./screen.ts";
 import { scoreUnitKey, slotHtml } from "./slots.ts";
 import { isMaterial, TableView, tableHead } from "./table.ts";
 import { teamName, withTeams } from "./teams.ts";
-import type { TargetSnap } from "./target.ts";
 import { seatFill } from "./view.ts";
 
 const CODE_CHARS = 6;
@@ -167,7 +166,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       view?.sync(snapshot(s));
       pin?.sync(s.round.hosted?.view as never);
       syncBalance(s);
-      syncTarget(s);
+      tgt?.syncHosted(s.round?.hosted?.view);
       if (tview) syncTable(s);
     }
   }
@@ -179,33 +178,6 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       pyramid?.sync(v as never);
       p4?.set(v as never);
     }
-  }
-
-  /** Hit the Target: the host sends the tiles and target; its screen is fetched the first time it is played. */
-  function syncTarget(s: PlayerState): void {
-    const v = s.round?.hosted?.view as
-      | {
-          round: number;
-          stars: number;
-          last: TargetSnap["last"];
-          step: { kind: string; tiles: number[]; target: number };
-        }
-      | undefined;
-    const el = ctx.root.querySelector<HTMLElement>("[data-play]");
-    if (!tgt || !v || !el) return;
-    if (v.step.kind === "round")
-      tgt.sync({
-        tiles: v.step.tiles,
-        target: v.step.target,
-        round: v.round,
-        stars: v.stars,
-        last: v.last,
-      });
-    else
-      render(
-        el,
-        `<div class="panel center"><h2>${esc(ui("roundOver"))}</h2><p class="bigscore"><b>${v.stars}</b> ${esc(ui("unit.stars"))}</p></div>`,
-      );
   }
 
   function syncTable(s: PlayerState): void {
@@ -357,10 +329,8 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           const at = ctx.root.querySelector("[data-play]") as HTMLElement;
           void import("./target.ts").then((m) => {
             if (!at.isConnected) return;
-            tgt = new m.TargetView(at, (order, ops) =>
-              session?.act({ kind: "answer", order, ops }),
-            );
-            if (ps) syncTarget(ps);
+            tgt = new m.TargetView(at, (a) => session?.act(a));
+            tgt.syncHosted(ps?.round?.hosted?.view);
           });
           break;
         }

@@ -244,9 +244,5 @@
   "ui.balance.grade": "Évfolyam",
   "ui.help": "Így játssz",
   "game.target": "Célba találás",
-  "ui.gameInfo.target": "Kösd össze a lapokat + − × ÷ jelekkel, hogy a célszámot kapd.",
-  "ui.target.goal": "Cél: {n}",
-  "ui.target.round": "{n}. kör / {total}",
-  "ui.target.undo": "Vissza",
-  "ui.target.last": "Ennyi lett: {v}: +{n} csillag. Egy megoldás: {s}"
+  "ui.gameInfo.target": "Told ki a számot + − × ÷ jelekkel."
 }

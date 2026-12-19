@@ -7,6 +7,7 @@ import {
   newLearner,
   nextTarget,
   TARGET_ROUNDS,
+  type TargetAction,
   type TargetOp,
   type TargetState,
   targetText,
@@ -28,6 +29,24 @@ export interface TargetSnap {
   last: { value: number; stars: number; solution: string } | null;
 }
 
+const TEXT = {
+  en: {
+    goal: "Target: {n}",
+    round: "Round {n} of {total}",
+    undo: "Undo",
+    last: "You made {v}: +{n} stars. One way: {s}",
+  },
+  hu: {
+    goal: "Cél: {n}",
+    round: "{n}. kör / {total}",
+    undo: "Vissza",
+    last: "Ennyi lett: {v}: +{n} csillag. Egy megoldás: {s}",
+  },
+};
+/** This screen's own words live in its chunk, so the first load does not carry them. */
+const say = (key: keyof (typeof TEXT)["en"], vars: Record<string, string | number> = {}): string =>
+  TEXT[lang()][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k]));
+
 const SIGNS: Record<TargetOp, string> = { "+": "+", "-": "−", "*": "×", "/": "÷" };
 
 /** Draws a round and builds the kid's expression tile by tile: a tile, a sign, a tile, until every tile is used. */
@@ -39,7 +58,7 @@ export class TargetView {
 
   constructor(
     private readonly root: HTMLElement,
-    private readonly submit: (order: number[], ops: TargetOp[]) => void,
+    private readonly send: (action: Record<string, unknown>) => void,
   ) {}
 
   sync(snap: TargetSnap): void {
@@ -50,6 +69,20 @@ export class TargetView {
     this.order = [];
     this.ops = [];
     this.draw();
+  }
+
+  /** The host's view of a seat: a round to play, or the stars once the five rounds are done. */
+  syncHosted(view: Record<string, unknown> | null | undefined): void {
+    if (!view) return;
+    const v = view as unknown as TargetSnap & {
+      step: { kind: string; tiles: number[]; target: number };
+    };
+    if (v.step.kind === "round") this.sync({ ...v, tiles: v.step.tiles, target: v.step.target });
+    else
+      render(
+        this.root,
+        `<div class="panel center"><h2>${esc(ui("roundOver"))}</h2><p class="bigscore"><b>${v.stars}</b> ${esc(ui("unit.stars"))}</p></div>`,
+      );
   }
 
   private text(): string {
@@ -75,11 +108,11 @@ export class TargetView {
       )
       .join("");
     const last = s.last
-      ? `<p class="fb ${s.last.stars === 3 ? "good" : ""}">${esc(ui("target.last", { v: s.last.value, n: s.last.stars, s: s.last.solution }))}</p>`
+      ? `<p class="fb ${s.last.stars === 3 ? "good" : ""}">${esc(say("last", { v: s.last.value, n: s.last.stars, s: s.last.solution }))}</p>`
       : `<p class="fb"></p>`;
     render(
       this.root,
-      `<div class="play" data-game="target"><div class="statbar"><div class="chips"><span class="chip sun">★ <b>${s.stars}</b></span><span class="chip">${esc(ui("target.round", { n: Math.min(s.round + 1, TARGET_ROUNDS), total: TARGET_ROUNDS }))}</span></div></div><div class="qa"><div class="qside"><p class="kind">${esc(gameName("target"))}</p><div class="panel qcard"><div class="eq">${esc(ui("target.goal", { n: s.target }))}</div></div><output class="typed" data-fid="expr" aria-live="polite">${esc(this.text())}${live === null ? "" : ` = ${live}`}</output>${last}</div><div class="answers tgt"><div class="tiles">${tiles}</div><div class="tiles">${signs}</div><div class="tiles"><button class="btn" type="button" data-act="undo" data-fid="undo"${this.order.length ? "" : " disabled"}>${esc(ui("target.undo"))}</button><button class="btn primary" type="button" data-act="go" data-fid="go"${live === null ? " disabled" : ""}>${esc(ui("submit"))}</button></div></div></div></div>`,
+      `<div class="play" data-game="target"><div class="statbar"><div class="chips"><span class="chip sun">★ <b>${s.stars}</b></span><span class="chip">${esc(say("round", { n: Math.min(s.round + 1, TARGET_ROUNDS), total: TARGET_ROUNDS }))}</span></div></div><div class="qa"><div class="qside"><p class="kind">${esc(gameName("target"))}</p><div class="panel qcard"><div class="eq">${esc(say("goal", { n: s.target }))}</div></div><output class="typed" data-fid="expr" aria-live="polite">${esc(this.text())}${live === null ? "" : ` = ${live}`}</output>${last}</div><div class="answers tgt"><div class="tiles">${tiles}</div><div class="tiles">${signs}</div><div class="tiles"><button class="btn" type="button" data-act="undo" data-fid="undo"${this.order.length ? "" : " disabled"}>${esc(say("undo"))}</button><button class="btn primary" type="button" data-act="go" data-fid="go"${live === null ? " disabled" : ""}>${esc(ui("submit"))}</button></div></div></div></div>`,
     );
   }
 
@@ -99,7 +132,7 @@ export class TargetView {
       const ops = this.ops;
       this.order = [];
       this.ops = [];
-      this.submit(order, ops);
+      this.send({ kind: "answer", order, ops });
       return true;
     } else return false;
     this.draw();
@@ -142,14 +175,14 @@ export function targetSoloScreen(ctx: Ctx): Screen {
       const me = ctx.me();
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${esc(ui("target.last", { v: (state.last as NonNullable<typeof state.last>).value, n: (state.last as NonNullable<typeof state.last>).stars, s: (state.last as NonNullable<typeof state.last>).solution }))}</p><button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${esc(say("last", { v: (state.last as NonNullable<typeof state.last>).value, n: (state.last as NonNullable<typeof state.last>).stars, s: (state.last as NonNullable<typeof state.last>).solution }))}</p><button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
       );
       view = null;
       return;
     }
     render(ctx.root, `<div data-play></div>`);
-    view = new TargetView(ctx.root.querySelector("[data-play]") as HTMLElement, (order, ops) => {
-      state = actTarget(state, { kind: "answer", order, ops }, Date.now() - shownAt);
+    view = new TargetView(ctx.root.querySelector("[data-play]") as HTMLElement, (action) => {
+      state = actTarget(state, action as unknown as TargetAction, Date.now() - shownAt);
       shownAt = Date.now();
       save();
       if (nextTarget(state).kind === "done") draw();
