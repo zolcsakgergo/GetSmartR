@@ -584,8 +584,8 @@ ol.chain .skill + .skill::after {
   margin: 4px 0 0;
 }
 
-/* Coming soon */
-.soon {
+/* Coming soon: the list only, as its tags carry the soon class too. */
+ul.soon {
   display: grid;
   gap: 16px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -593,18 +593,28 @@ ol.chain .skill + .skill::after {
   margin: 0;
   padding: 0;
 }
+/* The tag sits above the name, so it lines up across cards whatever the text's length. */
 .soon li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "icon tag" "icon text";
+  gap: 8px 12px;
+  align-items: start;
   border: 3px dashed var(--ink);
   border-radius: 16px;
   padding: 14px;
 }
+.soon li > svg {
+  grid-area: icon;
+}
 .soon li > div {
-  flex: 1 1 10em;
+  grid-area: text;
   min-width: 0;
+}
+.soon li > .tag {
+  grid-area: tag;
+  justify-self: start;
 }
 .soon h3 {
   margin: 0 0 4px;
