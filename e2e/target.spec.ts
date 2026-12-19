@@ -3,6 +3,8 @@ import { evalTarget, type TargetOp } from "../packages/core/src/index.ts";
 import { answer, open } from "./support/screens.ts";
 
 const OPS: TargetOp[] = ["+", "-", "*", "/"];
+/** The "Round N of 5" chip. The next round is told by it, not by the target: two rounds in a row can share a target. */
+const ROUND = "[data-game=target] .statbar .chip:not(.sun)";
 
 /** Finds any tile order and signs that hit the target, as a kid at the screen would work it out. */
 function find(tiles: number[], target: number): { order: number[]; ops: TargetOp[] } {
@@ -35,14 +37,14 @@ async function playRound(page: Page): Promise<void> {
     if (k > 0) await page.locator(`[data-act=sign][data-op="${ops[k - 1]}"]`).click();
     await page.locator(`[data-act=tile][data-i="${i}"]`).click();
   }
-  const before = await page.locator(".eq").first().textContent();
+  const before = await page.locator(ROUND).textContent();
   await page.locator("[data-act=go]").click();
   // In a room the next round arrives from the host; acting on the old screen would answer the same round twice.
   await page.waitForFunction(
-    (was) =>
-      document.querySelector(".eq")?.textContent !== was ||
+    ([round, was]) =>
+      document.querySelector(round)?.textContent !== was ||
       !document.querySelector("[data-act=go]"),
-    before,
+    [ROUND, before] as const,
   );
 }
 
