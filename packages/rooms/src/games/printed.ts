@@ -5,7 +5,7 @@ import type { HostedGameId } from "./index.ts";
  * build keeps them out of the game chunks.
  */
 const loaders: Record<
-  Exclude<HostedGameId, "bingo" | "pinit" | "balance">,
+  Exclude<HostedGameId, "bingo" | "pinit" | "balance" | "pyramid">,
   () => Promise<{ default: unknown }>
 > = {
   fortune: () => import("@getsmartr/content/decks/fortune.json", { with: { type: "json" } }),
@@ -17,8 +17,8 @@ const loaders: Record<
 };
 
 export async function loadDeck(id: HostedGameId): Promise<unknown> {
-  // Bingo, Pin It and Balance Scales have no printed deck: their cards, targets and scales are drawn from the room seed.
-  return id === "bingo" || id === "pinit" || id === "balance"
+  // Bingo, Pin It, Balance Scales and Number Pyramid have no printed deck: their cards, targets, scales and towers are drawn from the room seed.
+  return id === "bingo" || id === "pinit" || id === "balance" || id === "pyramid"
     ? undefined
     : (await loaders[id]()).default;
 }
