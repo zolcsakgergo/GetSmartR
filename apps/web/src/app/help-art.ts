@@ -151,20 +151,137 @@ const hexPath = (cx: number, cy: number, r: number): string =>
     return `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
   }).join("L")}z`;
 
-/** Small pictures for the games that are not playable yet; their names sit beside them, so they are decoration. */
+/** Small pictures for what is not playable yet; their names sit beside them, so they are decoration. */
 export const soonIcons: Record<string, string> = {
-  fortune:
-    '<ellipse class="sun" cx="32" cy="46" rx="20" ry="8"/><ellipse class="sun" cx="32" cy="36" rx="20" ry="8"/><ellipse class="sun" cx="32" cy="26" rx="20" ry="8"/>',
-  archipelago:
-    '<path class="brand" d="M4 44q7-6 14 0t14 0 14 0 14 0v14H4z"/><path class="yes" d="M14 44q18-30 36 0z"/><circle class="sun" cx="48" cy="14" r="7"/>',
-  detectives:
-    '<circle class="paper" cx="26" cy="26" r="16"/><path class="line wide" d="M38 38l18 18"/><text x="26" y="33" class="s">?</text>',
-  conquest: `<path class="p1" d="${hexPath(20, 22, 13)}"/><path class="p3" d="${hexPath(43, 22, 13)}"/><path class="p5" d="${hexPath(31.5, 42, 13)}"/>`,
-  tricks:
-    '<rect class="paper" x="10" y="14" width="26" height="38" rx="4" transform="rotate(-14 23 33)"/><rect class="paper" x="20" y="10" width="26" height="38" rx="4"/><rect class="sun" x="30" y="14" width="26" height="38" rx="4" transform="rotate(14 43 33)"/>',
   teams:
     '<circle class="brand" cx="20" cy="24" r="12"/><circle class="sun" cx="44" cy="24" r="12"/><circle class="yes" cx="32" cy="44" r="12"/>',
+  pyramid:
+    '<rect class="sun" x="22" y="8" width="20" height="14" rx="2"/><rect class="paper" x="12" y="24" width="20" height="14" rx="2"/><rect class="paper" x="32" y="24" width="20" height="14" rx="2"/><rect class="brand" x="2" y="40" width="20" height="14" rx="2"/><rect class="paper" x="22" y="40" width="20" height="14" rx="2"/><rect class="brand" x="42" y="40" width="20" height="14" rx="2"/>',
+  product:
+    '<rect class="frame" x="6" y="6" width="52" height="52" rx="4"/><circle class="p1" cx="18" cy="46" r="6"/><circle class="p1" cx="28" cy="36" r="6"/><circle class="p1" cx="38" cy="26" r="6"/><circle class="p1" cx="48" cy="16" r="6"/><circle class="p3" cx="18" cy="18" r="6"/>',
+  tug: '<path class="line wide" d="M4 34h56"/><rect class="sun" x="28" y="24" width="8" height="20" rx="2"/><circle class="p1" cx="10" cy="22" r="7"/><circle class="p5" cx="54" cy="22" r="7"/>',
+  target:
+    '<circle class="paper" cx="32" cy="32" r="26"/><circle class="brand" cx="32" cy="32" r="16"/><circle class="sun" cx="32" cy="32" r="7"/>',
 };
 
 export const soonIcon = (id: string): string =>
   `<svg class="hart icon" viewBox="0 0 64 64" aria-hidden="true">${soonIcons[id] ?? ""}</svg>`;
+
+/** Three stacks of tokens, taller for the bigger risks, each with what it wins and loses. */
+export function fortuneArt(label: string, stakes: readonly (readonly [number, number])[]): string {
+  const body = stakes
+    .map(([win, loss], i) => {
+      const x = 60 + i * 110;
+      const coins = Array.from(
+        { length: 2 + i * 2 },
+        (_, j) => `<ellipse class="sun" cx="${x}" cy="${96 - j * 10}" rx="28" ry="9"/>`,
+      ).join("");
+      return `${coins}<text x="${x}" y="126" class="n">+${win}</text><text x="${x}" y="146" class="n">−${loss}</text>`;
+    })
+    .join("");
+  return svg("0 0 340 150", label, body);
+}
+
+/** A dotted sea route of squares, some of them challenge squares, a boat on it and a die. */
+export function archipelagoArt(label: string): string {
+  const squares = Array.from({ length: 9 }, (_, i) => {
+    const x = 20 + i * 30;
+    const y = 96 + Math.round(Math.sin(i / 1.4) * 14);
+    return `<rect class="${i === 2 || i === 7 ? "sun" : "paper"}" x="${x}" y="${y}" width="24" height="24" rx="5"/>`;
+  }).join("");
+  const islands =
+    '<path class="yes" d="M6 70q20-40 44 0z"/><path class="yes" d="M286 72q24-48 50 0z"/><path class="line thin dash" d="M6 136q160 18 330 0"/>';
+  const boat =
+    '<path class="brand" d="M126 84h30l-6 10h-18z"/><path class="line thin" d="M141 84V62"/><path class="paper" d="M143 64l14 16h-14z"/>';
+  const die =
+    '<rect class="paper" x="196" y="14" width="44" height="44" rx="8"/><circle class="ink" cx="208" cy="26" r="4"/><circle class="ink" cx="228" cy="26" r="4"/><circle class="ink" cx="208" cy="46" r="4"/><circle class="ink" cx="228" cy="46" r="4"/>';
+  return svg("0 0 340 150", label, `${islands}${squares}${boat}${die}`);
+}
+
+/** Six sums, each giving one digit of the code, and a magnifying glass. */
+export function detectivesArt(label: string, digits: readonly number[]): string {
+  const boxes = digits
+    .map(
+      (d, i) =>
+        `<rect class="${i < 4 ? "yes" : "paper"}" x="${14 + i * 42}" y="78" width="36" height="48" rx="8"/><text x="${32 + i * 42}" y="110">${d}</text>`,
+    )
+    .join("");
+  const sums = digits
+    .map((_, i) => `<rect class="paper" x="${20 + i * 42}" y="24" width="24" height="16" rx="4"/><path class="line thin" d="M${32 + i * 42} 44v26"/>`)
+    .join("");
+  const glass = '<circle class="paper" cx="292" cy="58" r="26"/><path class="line wide" d="M310 78l20 22"/><text x="292" y="66">?</text>';
+  return svg("0 0 340 150", label, `${sums}${boxes}${glass}`);
+}
+
+/** A small map of hexagon tiles in two players' colours, one gold tile and one castle. */
+export function conquestArt(label: string): string {
+  const owners = ["p1", "p1", "paper", "p3", "p1", "sun", "paper", "p3", "paper", "p1", "paper", "p3"];
+  const tiles = owners
+    .map((cls, i) => {
+      const row = Math.floor(i / 4);
+      const col = i % 4;
+      const cx = 70 + col * 52 + (row % 2) * 26;
+      const cy = 32 + row * 44;
+      return `<path class="${cls}" d="${hexPath(cx, cy, 28)}"/>`;
+    })
+    .join("");
+  const castle =
+    '<path class="paper" d="M248 18h28v-6h6v6h4v-6h6v6h6v34h-50z" transform="translate(-60 2)"/>';
+  return svg("0 0 340 150", label, `${tiles}${castle}`);
+}
+
+/** Three played cards; the biggest right answer wins the trick and gets a crown. */
+export function tricksArt(label: string, answers: readonly number[]): string {
+  const best = Math.max(...answers);
+  const cards = answers
+    .map(
+      (a, i) =>
+        `<rect class="${a === best ? "sun" : "paper"}" x="${40 + i * 96}" y="40" width="70" height="98" rx="10"/><text x="${75 + i * 96}" y="98">${a}</text>`,
+    )
+    .join("");
+  const x = 75 + answers.indexOf(best) * 96;
+  const crown = `<path class="sun" d="M${x - 20} 30l4-22 9 12 7-16 7 16 9-12 4 22z"/>`;
+  return svg("0 0 340 150", label, `${cards}${crown}`);
+}
+
+/** A bingo card with some answers marked and the second row full. */
+export function bingoArt(label: string, numbers: readonly number[]): string {
+  const marked = new Set([1, 4, 5, 6, 7, 10, 15]);
+  const cells = numbers
+    .map((n, i) => {
+      const x = 90 + (i % 4) * 40;
+      const y = 4 + Math.floor(i / 4) * 36;
+      return `<rect class="${marked.has(i) ? "yes" : "paper"}" x="${x}" y="${y}" width="36" height="32" rx="6"/><text x="${x + 18}" y="${y + 22}" class="n">${n}</text>`;
+    })
+    .join("");
+  return svg("0 0 340 150", label, `${cells}<path class="line wide" d="M84 56h172"/>`);
+}
+
+/** A number line from 0 to `max` with a pin a little short of the number, and the stars it earned. */
+export function pinitArt(label: string, max: number, pin: number, target: number, stars: number): string {
+  const at = (v: number) => 30 + (v / max) * 280;
+  const ticks = Array.from({ length: 11 }, (_, i) => {
+    const x = 30 + i * 28;
+    return `<path class="line thin" d="M${x} 92v${i % 5 === 0 ? 16 : 8}"/>`;
+  }).join("");
+  const ends = `<text x="30" y="132" class="n">0</text><text x="310" y="132" class="n">${max}</text>`;
+  const pinMark = `<path class="brand" d="M${at(pin)} 92l-10-22a11 11 0 1 1 20 0z"/>`;
+  const truth = `<path class="line thin dash" d="M${at(target)} 60v40"/><text x="${at(target) + 4}" y="54" class="n">${target}</text>`;
+  const starRow = Array.from(
+    { length: 3 },
+    (_, i) =>
+      `<path class="${i < stars ? "sun" : "paper"}" transform="translate(${36 + i * 30} 14)" d="M12 0l3.5 8 8.5.8-6.4 5.6 1.9 8.4L12 18.5 4.5 22.8l1.9-8.4L0 8.8 8.5 8z"/>`,
+  ).join("");
+  return svg("0 0 340 150", label, `<path class="line" d="M30 100h280"/>${ticks}${ends}${truth}${pinMark}${starRow}`);
+}
+
+/** A scale tipped toward the sum whose number is too big. */
+export function balanceArt(label: string, left: string, right: string): string {
+  const pan = (x: number, y: number, text: string) =>
+    `<path class="line thin" d="M${x} ${y}l-34 34M${x} ${y}l34 34"/><path class="paper" d="M${x - 44} ${y + 34}h88q-6 22-44 22t-44-22z"/><text x="${x}" y="${y + 30}" class="s">${esc(text)}</text>`;
+  return svg(
+    "0 0 340 150",
+    label,
+    `<path class="line" d="M170 36v104M130 140h80"/><path class="line wide" d="M80 52L260 20"/>${pan(80, 52, left)}${pan(260, 20, right)}<circle class="sun" cx="170" cy="36" r="7"/>`,
+  );
+}

@@ -39,8 +39,8 @@ const GAMES: GameKey[] = [
 ];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Minutes a round of a game the host runs may last, and seconds a seat may take over one move. */
-const MINUTES = [5, 10, 15];
-const TURN_SECONDS = [30, 60, 90];
+export const MINUTES = [5, 10, 15];
+export const TURN_SECONDS = [30, 60, 90];
 
 /** What the host sets before a game it runs for the kids (tables, question source, game options). */
 interface HostedSetup {

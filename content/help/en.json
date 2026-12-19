@@ -13,12 +13,13 @@
     "players": "Players",
     "ends": "Ends when",
     "maths": "Maths",
-    "tip": "Tip"
+    "tip": "Tip",
+    "or": "or"
   },
   "basics": {
     "nav": "Basics",
     "title": "How every game works",
-    "lead": "All the games share one screen. You answer one question at a time, as quickly and as carefully as you can.",
+    "lead": "{sprint}, {race} and {survival} share one screen. You answer one question at a time, as quickly and as carefully as you can. The other games have screens of their own, explained further down.",
     "mock": "The play screen in the middle of a Sprint.",
     "parts": [
       "Your sticker and your name. There is no sign-up: the name is made up for you, and the die on the home screen rolls a new one.",
@@ -91,16 +92,125 @@
       "ends": "Your last heart is gone",
       "tip": "Survival rewards care more than speed: you keep scoring for as long as you keep your hearts.",
       "art": "{lives} hearts with one lost, beside steps that climb a level after every {every} right answers."
+    },
+    "fortune": {
+      "goal": "Choose how much to risk on each question, and finish 10 rounds with as many tokens as you can.",
+      "steps": [
+        "You start with 22 tokens.",
+        "Each round, choose a risk before you see the question. Low risk wins 2 tokens or loses 2, medium wins 6 or loses 4, and high wins 12 or loses 6.",
+        "Answer the question. A risk you could not afford to lose is not offered.",
+        "After each of the first nine rounds you also get 2 tokens. After round 10, the tokens you hold are your score."
+      ],
+      "time": "10 rounds",
+      "ends": "All 10 rounds are played",
+      "tip": "Take the high risk on maths you know well, and the low risk when you are unsure.",
+      "art": "Three stacks of tokens for low, medium and high risk, with what each wins and loses."
+    },
+    "archipelago": {
+      "goal": "Roll the die and answer questions to sail across the islands to square 60.",
+      "steps": [
+        "Roll the die and sail forward that many squares.",
+        "Answer the question where you land. A wrong answer sends you back to where the turn began.",
+        "On a challenge square (6, 16, 28, 42 and 54), a right answer moves you 2 squares on and a wrong one 1 back.",
+        "Roll a 6 and you also draw a risk card, which moves you up to 4 squares forward or back."
+      ],
+      "time": "Until you reach the finish",
+      "ends": "You reach square 60",
+      "tip": "Only right answers keep the squares you sailed, so take a moment over each one.",
+      "art": "A route of squares between islands, with challenge squares, a boat on the route and a die showing 4."
+    },
+    "detectives": {
+      "goal": "Solve six sums to crack each mission's code, and collect the letters of a secret word.",
+      "steps": [
+        "Pick a case colour. Each case has 10 missions, which open one after another.",
+        "A mission has six sums. Each answer is one digit, and the six digits in order make the code.",
+        "Type the code. If it is wrong, check each sum and try again; wrong codes are counted.",
+        "Each cracked mission adds a letter to the secret word. In a Brain Arena, the host may check each code before it counts."
+      ],
+      "time": "No clock",
+      "ends": "You crack all 10 missions",
+      "tip": "Note each digit as you solve its sum, so one slip is easy to find.",
+      "art": "Six sums give the six digits of a mission's code, under a magnifying glass."
+    },
+    "conquest": {
+      "goal": "Answer question cards to claim tiles on a shared map, and hold the most land after 15 rounds.",
+      "steps": [
+        "Each round, pick an easy, medium or hard card and answer it, or skip the round.",
+        "A right answer earns a move. Easy claims a free tile next to your land. Medium claims a tile or builds a castle. Hard claims and builds at once, claims two tiles, or attacks a neighbour's tile.",
+        "A castle guards its tile: the first attack only knocks the castle down and lays siege, and the next one takes the tile. Home tiles cannot be taken.",
+        "A tile scores 1, a gold tile 3, and a castle 1 more. After 15 rounds the most points wins; on a tie, the most right answers."
+      ],
+      "time": "15 rounds",
+      "ends": "All 15 rounds are played",
+      "tip": "A gold tile is worth three plain ones, so head for the gold early.",
+      "art": "A map of hexagon tiles in two players' colours, with a gold tile and a castle."
+    },
+    "tricks": {
+      "goal": "Play your cards against the others: the best right answer wins the trick and its cards.",
+      "steps": [
+        "You hold four cards and draw more from your own pile. Each card is a question with a number for an answer.",
+        "On your turn, pick a card and answer it, or sit the trick out.",
+        "When everyone has played, the biggest right answer wins the trick and takes all its cards. A wrong answer cannot win.",
+        "Power cards change the rule for one trick: for example, the lowest answer wins, or the one closest to 50. When the cards run out, the most cards won wins."
+      ],
+      "time": "Until the cards run out",
+      "ends": "Every card is played",
+      "tip": "Keep your card with the biggest answer for a trick worth winning.",
+      "art": "Three played cards with the answers 42, 56 and 63. The 63 wins the trick."
+    },
+    "bingo": {
+      "goal": "Mark the answers on your bingo card as the questions are called.",
+      "steps": [
+        "Your card has 16 answers in a grid of 4 by 4.",
+        "A question is called. Work it out and tap the cell that holds its answer.",
+        "A tap on the wrong cell uses up the question with no mark, so be sure first.",
+        "Each mark scores 1, and every full row, column or diagonal adds 3 more."
+      ],
+      "time": "3 minutes",
+      "ends": "All 16 questions are called, or the time runs out",
+      "tip": "A full line is worth three marks, so keep an eye on the line you are close to finishing.",
+      "art": "A bingo card of 4 by 4 answers with marked cells and one full row."
+    },
+    "pinit": {
+      "goal": "Pin each number where it sits on the number line. The closer the pin, the more stars.",
+      "steps": [
+        "A number appears above the line. Drag the pin, or use the arrow keys, to where the number belongs, then press Pin it.",
+        "A pin within 2% of the line's length from the number earns 3 stars, within 5% earns 2, and within 10% earns 1.",
+        "After each pin you see where the number really was. You place 10 pins.",
+        "The line follows your level: 0 to 10, 0 to 100, 0 to 1000, 0 to 1 with fractions and decimals, or −10 to 10."
+      ],
+      "time": "10 pins",
+      "ends": "All 10 pins are placed",
+      "maths": "Number lines with whole numbers, fractions, decimals and negative numbers",
+      "tip": "Find the middle of the line first, and judge the number from there.",
+      "art": "A number line from 0 to 100. The pin sits at 70, the number was 72, and the pin earns 3 stars."
+    },
+    "balance": {
+      "goal": "Find the number that makes the scale hang level.",
+      "steps": [
+        "Pick your grade, from 1 to 8. Higher grades bring bigger numbers and multiplying.",
+        "The left pan holds a sum with a box, such as 3 × □ + 5. The right pan holds a number.",
+        "Type a number for the box and try it. If the left pan sinks, your number is too big; if it rises, it is too small.",
+        "Try again until the scale hangs level, then go on to the next one. There are 10 scales."
+      ],
+      "time": "10 scales",
+      "ends": "All 10 scales hang level",
+      "maths": "Missing numbers in sums, from grade 1 to grade 8",
+      "tip": "Use the tilt: when one number was too big and another too small, the answer lies between them.",
+      "art": "A scale tipped to the left: 3 × □ + 5 against 20, so the number in the box is too big."
     }
   },
   "where": {
     "both": "Alone, or up to {players} in a Brain Arena",
-    "maths": "The maths you have opened, or what the host picks"
+    "maths": "The maths you have opened, or what the host picks",
+    "table": "Alone against the computer, or {min} to {max} at a table in a Brain Arena",
+    "solo": "Just you",
+    "mine": "The maths you have opened"
   },
   "points": {
     "nav": "Points",
     "title": "How points work",
-    "lead": "Every right answer is worth {base} points, plus two bonuses. A wrong answer scores nothing.",
+    "lead": "In {sprint}, {race} and {survival}, every right answer is worth {base} points, plus two bonuses. A wrong answer scores nothing. The other games keep their own score, such as tokens, tiles, cards or stars.",
     "base": "Right answer",
     "speed": "Speed bonus",
     "streak": "Streak bonus",
@@ -150,7 +260,7 @@
     "modesTitle": "Two ways to ask questions",
     "ownLevel": "Each player gets questions at their own level, so everyone is challenged and anyone can win.",
     "same": "Everyone gets the same questions at one level, chosen by the host or set to the middle of the class. In Survival, everyone moves up a level together every {every} questions.",
-    "awardsTitle": "Awards after each round",
+    "awardsTitle": "Awards after {sprint}, {race} and {survival}",
     "bestStreak": "The longest run of right answers.",
     "fastest": "The quickest right answer.",
     "improved": "The biggest rise in points since the player's last round.",
@@ -158,6 +268,9 @@
     "rules": [
       "An arena holds up to {players} players.",
       "A player who joins after a round has started watches the board and plays from the next round.",
+      "Besides {sprint}, {race} and {survival}, every game's round lasts as long as the host sets: {roundMinutes} minutes.",
+      "{conquest} and {tricks} seat players at tables, at random or by level, with {turnSeconds} seconds for each move.",
+      "Some games can use a printed card pack the class holds instead of questions made by the game.",
       "Names are made up, and every message in the arena is sealed, so only the devices in the arena can read it.",
       "An arena closes when the host closes it, or after {hours} hours."
     ]
@@ -165,16 +278,21 @@
   "soon": {
     "nav": "Coming soon",
     "title": "Coming soon",
-    "lead": "These games are being built for Brain Arenas. You cannot play them yet.",
-    "ideas": {
-      "fortune": "Risk tokens on your answers: the braver the risk, the bigger the win.",
-      "archipelago": "A dice race across a map of islands.",
-      "detectives": "Answer questions to crack secret codes, mission by mission.",
-      "conquest": "Players at one table share a map and answer to claim land.",
-      "tricks": "A card game for small tables, with power cards.",
-      "teams": "The class splits into teams, and each team plays as one player."
+    "lead": "These are being built. You cannot play them yet.",
+    "names": {
+      "teams": "Team play",
+      "pyramid": "Number Pyramid",
+      "product": "Product Four",
+      "tug": "Tug of War",
+      "target": "Hit the Target"
     },
-    "teams": "Team play"
+    "ideas": {
+      "teams": "The class splits into teams, and each team plays as one player.",
+      "pyramid": "Fill in the missing bricks of a number pyramid.",
+      "product": "A board game of multiplying: claim four products in a row.",
+      "tug": "Two teams answer questions to pull the rope to their side.",
+      "target": "Make a target number from the numbers you are given."
+    }
   },
   "progress": {
     "nav": "Your progress",

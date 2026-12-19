@@ -13,12 +13,13 @@
     "players": "Játékosok",
     "ends": "Vége, ha",
     "maths": "Matek",
-    "tip": "Tipp"
+    "tip": "Tipp",
+    "or": "vagy"
   },
   "basics": {
     "nav": "Alapok",
     "title": "Így működik minden játék",
-    "lead": "Minden játék ugyanazt a képernyőt használja. Egyszerre egy kérdésre válaszolsz, olyan gyorsan és figyelmesen, ahogy csak tudsz.",
+    "lead": "A {sprint}, a {race} és a {survival} ugyanazt a képernyőt használja. Egyszerre egy kérdésre válaszolsz, olyan gyorsan és figyelmesen, ahogy csak tudsz. A többi játéknak saját képernyője van, ezeket lejjebb mutatjuk be.",
     "mock": "A játékképernyő egy Sprint közepén.",
     "parts": [
       "A matricád és a neved. Nincs regisztráció: a nevet a játék találja ki neked, és a kezdőképernyőn a dobókockával újat dobhatsz.",
@@ -91,16 +92,125 @@
       "ends": "Elfogy az utolsó szíved",
       "tip": "Túlélésben a figyelem többet ér a gyorsaságnál: addig gyűjtöd a pontokat, amíg megvannak a szíveid.",
       "art": "{lives} szív, egy közülük elveszett, mellettük lépcső, amely minden {every} jó válasz után egy szinttel feljebb visz."
+    },
+    "fortune": {
+      "goal": "Döntsd el, mennyit kockáztatsz minden kérdésnél, és fejezd be a 10 kört minél több zsetonnal.",
+      "steps": [
+        "22 zsetonnal kezdesz.",
+        "Minden körben előbb kockázatot választasz, csak utána látod a kérdést. A kis kockázat 2 zsetont nyer vagy veszít, a közepes 6-ot nyer vagy 4-et veszít, a nagy 12-t nyer vagy 6-ot veszít.",
+        "Válaszolj a kérdésre. Olyan kockázatot nem kapsz, amelynek a veszteségét nem bírnád el.",
+        "Az első kilenc kör mindegyike után 2 zsetont is kapsz. A 10. kör után a zsetonjaid száma a pontszámod."
+      ],
+      "time": "10 kör",
+      "ends": "Mind a 10 kör lement",
+      "tip": "A nagy kockázatot olyan matekra vállald, amit jól tudsz, a kicsit pedig akkor, ha bizonytalan vagy.",
+      "art": "Három zsetonoszlop a kis, a közepes és a nagy kockázathoz, mindegyiknél azzal, amit nyer és veszít."
+    },
+    "archipelago": {
+      "goal": "Dobj a kockával, és válaszolj a kérdésekre, hogy a szigetek között eljuss a 60. mezőig.",
+      "steps": [
+        "Dobj a kockával, és hajózz előre annyi mezőt.",
+        "Válaszolj a kérdésre ott, ahová érkeztél. Rossz válasznál visszakerülsz oda, ahonnan a lépés indult.",
+        "Kihívás mezőn (6, 16, 28, 42 és 54) a jó válasz még 2 mezővel előre visz, a rossz 1-gyel vissza.",
+        "Ha 6-ot dobsz, egy kockázatkártyát is húzol, amely legfeljebb 4 mezővel visz előre vagy hátra."
+      ],
+      "time": "Amíg célba nem érsz",
+      "ends": "Eléred a 60. mezőt",
+      "tip": "Csak a jó válasz tartja meg a lehajózott mezőket, ezért gondold át mindegyiket.",
+      "art": "Szigetek közötti mezősor kihívás mezőkkel, rajta egy hajó, mellette egy 4-est mutató kocka."
+    },
+    "detectives": {
+      "goal": "Oldj meg hat feladatot, hogy feltörd minden küldetés kódját, és gyűjtsd össze egy titkos szó betűit.",
+      "steps": [
+        "Válassz egy ügyszínt. Minden ügyben 10 küldetés van, egymás után nyílnak meg.",
+        "Egy küldetésben hat feladat van. Mindegyik eredménye egy számjegy, és a hat számjegy sorban adja a kódot.",
+        "Írd be a kódot. Ha nem jó, nézd át a feladatokat, és próbáld újra; a rossz kódokat számoljuk.",
+        "Minden feltört küldetés egy betűvel bővíti a titkos szót. Agyarénában a házigazda ellenőrizheti a kódot, mielőtt beszámít."
+      ],
+      "time": "Nincs óra",
+      "ends": "Mind a 10 küldetést feltöröd",
+      "tip": "Írd fel minden számjegyet, amint kiszámoltad, így egy elírást könnyű megtalálni.",
+      "art": "Hat feladat adja egy küldetés kódjának hat számjegyét, egy nagyító alatt."
+    },
+    "conquest": {
+      "goal": "Válaszolj a kérdéskártyákra, foglalj mezőket a közös térképen, és 15 kör után neked legyen a legtöbb földed.",
+      "steps": [
+        "Minden körben válassz egy könnyű, közepes vagy nehéz kártyát, és válaszolj rá, vagy hagyd ki a kört.",
+        "A jó válasz egy lépést ér. A könnyű egy szabad mezőt foglal a földed mellett. A közepes mezőt foglal vagy várat épít. A nehéz egyszerre foglal és épít, két mezőt foglal, vagy megtámadja egy szomszéd mezőjét.",
+        "A vár védi a mezőjét: az első támadás csak lerombolja a várat és ostrom alá veszi, a következő foglalja el a mezőt. A kezdőmezőt nem lehet elfoglalni.",
+        "Egy mező 1 pontot ér, egy arany mező 3-at, egy vár még 1-et. 15 kör után a legtöbb pont nyer; döntetlennél a több jó válasz."
+      ],
+      "time": "15 kör",
+      "ends": "Mind a 15 kör lement",
+      "tip": "Egy arany mező három sima mezőt ér, ezért korán indulj felé.",
+      "art": "Hatszögletű mezőkből álló térkép két játékos színeivel, egy arany mezővel és egy várral."
+    },
+    "tricks": {
+      "goal": "Játszd ki a lapjaidat a többiek ellen: a legjobb jó válasz nyeri a kört és a lapjait.",
+      "steps": [
+        "Négy lap van a kezedben, és a saját paklidból húzol újakat. Minden lap egy kérdés, amelynek a válasza egy szám.",
+        "Amikor rád kerül a sor, válassz egy lapot, és válaszolj rá, vagy hagyd ki a kört.",
+        "Ha mindenki játszott, a legnagyobb jó válasz nyeri a kört, és viszi az összes kijátszott lapot. Rossz válasz nem nyerhet.",
+        "Az erőkártyák egy körre megváltoztatják a szabályt: például a legkisebb válasz nyer, vagy az, amelyik a legközelebb van az 50-hez. Ha elfogynak a lapok, az nyer, aki a legtöbb lapot gyűjtötte."
+      ],
+      "time": "Amíg el nem fogynak a lapok",
+      "ends": "Minden lapot kijátszottak",
+      "tip": "A legnagyobb válaszú lapodat tartsd meg egy olyan körre, amelyet megéri megnyerni.",
+      "art": "Három kijátszott lap 42, 56 és 63 válasszal. A 63 nyeri a kört."
+    },
+    "bingo": {
+      "goal": "Jelöld meg a bingókártyádon a válaszokat, ahogy a kérdések elhangzanak.",
+      "steps": [
+        "A kártyádon 16 válasz van, 4-szer 4-es rácsban.",
+        "Elhangzik egy kérdés. Számold ki, és koppints arra a mezőre, amelyen a válasza áll.",
+        "Ha rossz mezőre koppintasz, a kérdés jelölés nélkül elúszik, ezért előbb légy biztos benne.",
+        "Minden jelölés 1 pontot ér, és minden teli sor, oszlop vagy átló még 3-at."
+      ],
+      "time": "3 perc",
+      "ends": "Mind a 16 kérdés elhangzott, vagy lejár az idő",
+      "tip": "Egy teli vonal három jelölést ér, ezért figyeld azt a sort, amelyik majdnem kész.",
+      "art": "4-szer 4-es bingókártya megjelölt mezőkkel és egy teli sorral."
+    },
+    "pinit": {
+      "goal": "Tűzd ki minden számot oda, ahol a számegyenesen van. Minél közelebb a tű, annál több a csillag.",
+      "steps": [
+        "A számegyenes fölött megjelenik egy szám. Húzd a tűt, vagy használd a nyílbillentyűket, oda, ahová a szám tartozik, majd nyomd meg a Kitűzöm gombot.",
+        "Ha a tű a számegyenes hosszának 2%-án belül van a számtól, 3 csillagot ér, 5%-on belül 2-t, 10%-on belül 1-et.",
+        "Minden tű után látod, hol volt valójában a szám. 10 tűt tűzöl ki.",
+        "A számegyenes a szintedhez igazodik: 0-tól 10-ig, 0-tól 100-ig, 0-tól 1000-ig, 0-tól 1-ig törtekkel és tizedes törtekkel, vagy −10-től 10-ig."
+      ],
+      "time": "10 tű",
+      "ends": "Mind a 10 tű a helyén",
+      "maths": "Számegyenes egész számokkal, törtekkel, tizedes törtekkel és negatív számokkal",
+      "tip": "Először keresd meg a számegyenes közepét, és onnan becsüld meg a számot.",
+      "art": "Számegyenes 0-tól 100-ig. A tű a 70-nél áll, a szám a 72 volt, a tű 3 csillagot ér."
+    },
+    "balance": {
+      "goal": "Keresd meg azt a számot, amelytől a mérleg vízszintes lesz.",
+      "steps": [
+        "Válaszd ki az évfolyamodat 1 és 8 között. A magasabb évfolyamon nagyobbak a számok, és szorozni is kell.",
+        "A bal serpenyőben egy műveletsor van egy üres dobozzal, például 3 × □ + 5. A jobb serpenyőben egy szám.",
+        "Írj egy számot a dobozba, és próbáld ki. Ha a bal serpenyő lesüllyed, a számod túl nagy; ha felemelkedik, túl kicsi.",
+        "Próbálkozz, amíg a mérleg vízszintes nem lesz, aztán jöhet a következő. 10 mérleg van."
+      ],
+      "time": "10 mérleg",
+      "ends": "Mind a 10 mérleg vízszintes",
+      "maths": "Hiányzó számok műveletsorokban, 1. és 8. évfolyam között",
+      "tip": "Használd a dőlést: ha az egyik szám túl nagy volt, a másik túl kicsi, a válasz a kettő között van.",
+      "art": "Balra dőlő mérleg: 3 × □ + 5 a 20 ellen, tehát a dobozban lévő szám túl nagy."
     }
   },
   "where": {
     "both": "Egyedül, vagy legfeljebb {players} játékossal egy Agyarénában",
-    "maths": "A már megnyitott matek, vagy amit a házigazda választ"
+    "maths": "A már megnyitott matek, vagy amit a házigazda választ",
+    "table": "Egyedül a számítógép ellen, vagy {min}–{max} játékos egy asztalnál egy Agyarénában",
+    "solo": "Csak te",
+    "mine": "A már megnyitott matek"
   },
   "points": {
     "nav": "Pontok",
     "title": "Így működnek a pontok",
-    "lead": "Minden jó válasz {base} pontot ér, és két bónusz jöhet hozzá. A rossz válasz nem ér pontot.",
+    "lead": "A {sprint}, a {race} és a {survival} játékban minden jó válasz {base} pontot ér, és két bónusz jöhet hozzá. A rossz válasz nem ér pontot. A többi játék a saját módján számol, például zsetonnal, mezővel, lappal vagy csillaggal.",
     "base": "Jó válasz",
     "speed": "Gyorsasági bónusz",
     "streak": "Sorozatbónusz",
@@ -150,7 +260,7 @@
     "modesTitle": "Kétféle kérdezés",
     "ownLevel": "Mindenki a saját szintjén kap kérdéseket, így mindenkinek kihívás, és bárki nyerhet.",
     "same": "Mindenki ugyanazokat a kérdéseket kapja egy szinten, amelyet a házigazda választ, vagy amely az osztály közepéhez igazodik. Túlélésben mindenki együtt lép egy szinttel feljebb minden {every} kérdés után.",
-    "awardsTitle": "Díjak minden kör után",
+    "awardsTitle": "Díjak a {sprint}, a {race} és a {survival} körei után",
     "bestStreak": "A leghosszabb sorozat jó válaszokból.",
     "fastest": "A leggyorsabb jó válasz.",
     "improved": "A legnagyobb pontnövekedés a játékos előző köréhez képest.",
@@ -158,6 +268,9 @@
     "rules": [
       "Egy arénába legfeljebb {players} játékos fér.",
       "Aki egy már elindult kör közben csatlakozik, az a táblát nézi, és a következő körtől játszik.",
+      "A {sprint}, a {race} és a {survival} játékon kívül minden játék köre addig tart, ameddig a házigazda beállítja: {roundMinutes} percig.",
+      "A {conquest} és a {tricks} játékosai asztaloknál ülnek, véletlenszerűen vagy szint szerint, és minden lépésre {turnSeconds} másodpercük van.",
+      "Néhány játék a játék által készített kérdések helyett az osztály nyomtatott kártyacsomagját is használhatja.",
       "A nevek kitaláltak, és az arénában minden üzenet le van zárva, így csak az aréna eszközei tudják elolvasni.",
       "Az aréna akkor zárul be, amikor a házigazda bezárja, vagy {hours} óra után."
     ]
@@ -165,16 +278,21 @@
   "soon": {
     "nav": "Hamarosan",
     "title": "Hamarosan",
-    "lead": "Ezek a játékok most készülnek az Agyarénákhoz. Még nem lehet velük játszani.",
-    "ideas": {
-      "fortune": "Tegyél zsetonokat a válaszaidra: minél bátrabb a tét, annál nagyobb a nyeremény.",
-      "archipelago": "Kockás verseny egy szigetekből álló térképen.",
-      "detectives": "Válaszolj a kérdésekre, és törd fel a titkos kódokat küldetésről küldetésre.",
-      "conquest": "Egy asztal játékosai közös térképen válaszokkal foglalnak területet.",
-      "tricks": "Kártyajáték kis asztaloknak, különleges erejű lapokkal.",
-      "teams": "Az osztály csapatokra oszlik, és minden csapat egy játékosként játszik."
+    "lead": "Ezek most készülnek. Még nem lehet velük játszani.",
+    "names": {
+      "teams": "Csapatjáték",
+      "pyramid": "Számpiramis",
+      "product": "Szorzatnégyes",
+      "tug": "Kötélhúzás",
+      "target": "Célba talál"
     },
-    "teams": "Csapatjáték"
+    "ideas": {
+      "teams": "Az osztály csapatokra oszlik, és minden csapat egy játékosként játszik.",
+      "pyramid": "Töltsd ki a számpiramis hiányzó tégláit.",
+      "product": "Szorzós táblajáték: foglalj el négy szorzatot egy sorban.",
+      "tug": "Két csapat válaszokkal húzza a kötelet a maga oldalára.",
+      "target": "Hozd ki a célszámot a kapott számokból."
+    }
   },
   "progress": {
     "nav": "A haladásod",

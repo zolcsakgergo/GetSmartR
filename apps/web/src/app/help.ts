@@ -12,13 +12,28 @@ import {
   WARMUP_QUESTIONS,
   warmupPool,
 } from "@getsmartr/core";
-import { CODE_LENGTH, COUNTDOWN_MS, MAX_PLAYERS } from "@getsmartr/rooms";
+import { CODE_LENGTH, COUNTDOWN_MS, MAX_PLAYERS, TABLE_SIZES } from "@getsmartr/rooms";
 import { DEFAULT_HUB_OPTIONS } from "@getsmartr/rooms/hub";
 import "./help.css";
 import { crossIcon, esc, render, tickIcon } from "./dom.ts";
-import { arenaArts, raceArt, soonIcon, sprintArt, survivalArt, warmupArt } from "./help-art.ts";
+import {
+  archipelagoArt,
+  arenaArts,
+  balanceArt,
+  bingoArt,
+  conquestArt,
+  detectivesArt,
+  fortuneArt,
+  pinitArt,
+  raceArt,
+  soonIcon,
+  sprintArt,
+  survivalArt,
+  tricksArt,
+  warmupArt,
+} from "./help-art.ts";
 import { mathsPaths } from "./help-paths.ts";
-import { CONFIG, MAX_SKILLS } from "./host.ts";
+import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./host.ts";
 import { gameName, lang, modeName, skillName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { PlayView } from "./play.ts";
@@ -40,6 +55,14 @@ const SECTIONS = [
   "race",
   "survival",
   "points",
+  "fortune",
+  "archipelago",
+  "detectives",
+  "conquest",
+  "tricks",
+  "bingo",
+  "pinit",
+  "balance",
   "maths",
   "arena",
   "soon",
@@ -48,7 +71,17 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number];
 /** How much of the Sprint clock is left on the mock screen and in the Sprint drawing. */
 const MOCK_LEFT = 0.63;
-const SOON = ["fortune", "archipelago", "detectives", "conquest", "tricks", "teams"] as const;
+const SOON = ["teams", "pyramid", "product", "tug", "target"] as const;
+type GameSection = keyof HelpText["games"];
+/** Games played only alone; every other game also runs in a Brain Arena. */
+const SOLO_ONLY: readonly GameSection[] = ["warmup", "bingo"];
+
+/** What each Fortune risk wins and loses, as the game's rules set them; the drawing shows them beside the text. */
+const FORTUNE_STAKES = [
+  [2, 2],
+  [6, 4],
+  [12, 6],
+] as const;
 
 /** The mock screen and the Sprint drawing use one real question, so its time limit sets their example points. */
 const SAMPLE = generateQuestion(defaultCatalog, "help", "add.within20.carry", 0, 5);
@@ -67,6 +100,8 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
     const sec = (ms: number) => formatNumber(ms / 1000, lang());
     const minutes = (ms: number) => formatNumber(ms / 60_000, lang());
     const p = DEFAULT_POINTS;
+    const choices = (list: readonly number[]) =>
+      `${list.slice(0, -1).join(", ")} ${tx.labels.or} ${list.at(-1)}`;
     const limits = defaultCatalog.skills.flatMap((s) => s.levels.map((l) => l.timeLimitMs));
     const levels = defaultCatalog.skills.map((s) => s.levels.length);
     const grades = defaultCatalog.skills.flatMap((s) => s.grades);
@@ -94,6 +129,13 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       every: MINIGAME_DEFAULTS.levelEvery,
       codeLength: CODE_LENGTH,
       hours: formatNumber(DEFAULT_HUB_OPTIONS.maxLifeMs / 3_600_000, lang()),
+      roundMinutes: choices(MINUTES),
+      turnSeconds: choices(TURN_SECONDS),
+      sprint: gameName("sprint"),
+      race: gameName("race"),
+      survival: gameName("survival"),
+      conquest: gameName("conquest"),
+      tricks: gameName("tricks"),
     };
     const f = (text: string, more: Vars = {}) => esc(fill(text, { ...vars, ...more }));
     const navName: Record<Section, string> = {
@@ -103,6 +145,14 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       race: gameName("race"),
       survival: gameName("survival"),
       points: tx.points.nav,
+      fortune: gameName("fortune"),
+      archipelago: gameName("archipelago"),
+      detectives: gameName("detectives"),
+      conquest: gameName("conquest"),
+      tricks: gameName("tricks"),
+      bingo: gameName("bingo"),
+      pinit: gameName("pinit"),
+      balance: gameName("balance"),
       maths: tx.maths.nav,
       arena: tx.arena.nav,
       soon: tx.soon.nav,
@@ -121,7 +171,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
 
     const warmSkills = warmupPool(defaultCatalog).map(skillName).join(", ");
     const game = (
-      id: "warmup" | "sprint" | "race" | "survival",
+      id: GameSection,
       art: string,
       facts: { time: string; players: string; ends: string; maths: string },
       more: Vars = {},
@@ -129,14 +179,20 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       const g = tx.games[id];
       const fact = (label: string, value: string) =>
         `<div><dt>${esc(label)}</dt><dd>${f(value, more)}</dd></div>`;
-      return `<section class="panel hsec" aria-labelledby="h-${id}">${head(id, navName[id], id === "warmup" ? tags("solo") : tags("solo", "arena"))}<p class="lead">${f(g.goal, more)}</p><div class="hgrid"><figure class="hfig">${art}</figure><div><h3>${esc(tx.labels.howTo)}</h3>${list(g.steps, "steps", more)}</div></div><dl class="facts">${fact(tx.labels.time, facts.time)}${fact(tx.labels.players, facts.players)}${fact(tx.labels.ends, facts.ends)}${fact(tx.labels.maths, facts.maths)}</dl><p class="tip"><b>${esc(tx.labels.tip)}:</b> ${f(g.tip, more)}</p></section>`;
+      return `<section class="panel hsec" aria-labelledby="h-${id}">${head(id, navName[id], SOLO_ONLY.includes(id) ? tags("solo") : tags("solo", "arena"))}<p class="lead">${f(g.goal, more)}</p><div class="hgrid"><figure class="hfig">${art}</figure><div><h3>${esc(tx.labels.howTo)}</h3>${list(g.steps, "steps", more)}</div></div><dl class="facts">${fact(tx.labels.time, facts.time)}${fact(tx.labels.players, facts.players)}${fact(tx.labels.ends, facts.ends)}${fact(tx.labels.maths, facts.maths)}</dl><p class="tip"><b>${esc(tx.labels.tip)}:</b> ${f(g.tip, more)}</p></section>`;
     };
-    const shared = (id: "sprint" | "race" | "survival") => ({
+    const shared = (
+      id: GameSection,
+      players: string = tx.where.both,
+      maths: string = tx.where.maths,
+    ) => ({
       time: tx.games[id].time,
-      players: tx.where.both,
+      players,
       ends: tx.games[id].ends,
-      maths: tx.where.maths,
+      maths,
     });
+    const table = (id: "conquest" | "tricks") =>
+      fill(tx.where.table, { min: TABLE_SIZES[id].min, max: TABLE_SIZES[id].max });
     const seconds = (ms: number) => ui("seconds", { n: sec(ms) });
     const games = [
       game("warmup", warmupArt(fill(tx.games.warmup.art, vars), WARMUP_QUESTIONS), {
@@ -167,6 +223,34 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
         {
           minutes: minutes(CONFIG.survival.durationMs),
         },
+      ),
+      game("fortune", fortuneArt(tx.games.fortune.art, FORTUNE_STAKES), shared("fortune")),
+      game("archipelago", archipelagoArt(tx.games.archipelago.art), shared("archipelago")),
+      game(
+        "detectives",
+        detectivesArt(tx.games.detectives.art, [4, 0, 7, 1, 9, 3]),
+        shared("detectives", tx.where.both, skillName("expr.target")),
+      ),
+      game("conquest", conquestArt(tx.games.conquest.art), shared("conquest", table("conquest"))),
+      game(
+        "tricks",
+        tricksArt(tx.games.tricks.art, [42, 56, 63]),
+        shared("tricks", table("tricks"), skillName("expr.target")),
+      ),
+      game(
+        "bingo",
+        bingoArt(tx.games.bingo.art, [12, 7, 30, 18, 9, 24, 15, 40, 6, 21, 36, 11, 27, 8, 16, 45]),
+        shared("bingo", tx.where.solo, tx.where.mine),
+      ),
+      game(
+        "pinit",
+        pinitArt(tx.games.pinit.art, 100, 70, 72, 3),
+        shared("pinit", tx.where.both, tx.games.pinit.maths),
+      ),
+      game(
+        "balance",
+        balanceArt(tx.games.balance.art, "3 × □ + 5", "20"),
+        shared("balance", tx.where.both, tx.games.balance.maths),
       ),
     ].join("");
 
@@ -210,13 +294,13 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
         [modeName("own-level"), tx.arena.ownLevel],
         [modeName("same-questions"), tx.arena.same],
       ],
-    )}</div><div><h3>${esc(tx.arena.awardsTitle)}</h3>${defs([
+    )}</div><div><h3>${f(tx.arena.awardsTitle)}</h3>${defs([
       [ui("bestStreak"), tx.arena.bestStreak],
       [ui("fastest"), tx.arena.fastest],
       [ui("improved"), tx.arena.improved],
     ])}</div></div><h3>${esc(tx.arena.rulesTitle)}</h3>${bullets(tx.arena.rules)}</section>`;
 
-    const soon = `<section class="panel hsec" aria-labelledby="h-soon">${head("soon", tx.soon.title)}<p class="lead">${f(tx.soon.lead)}</p><ul class="soon">${SOON.map((id) => `<li data-soon="${id}">${soonIcon(id)}<div><h3>${esc(id === "teams" ? tx.soon.teams : gameName(id))}</h3><p>${f(tx.soon.ideas[id])}</p></div><span class="tag soon">${esc(tx.tags.soon)}</span></li>`).join("")}</ul></section>`;
+    const soon = `<section class="panel hsec" aria-labelledby="h-soon">${head("soon", tx.soon.title)}<p class="lead">${f(tx.soon.lead)}</p><ul class="soon">${SOON.map((id) => `<li data-soon="${id}">${soonIcon(id)}<div><h3>${esc(tx.soon.names[id])}</h3><p>${f(tx.soon.ideas[id])}</p></div><span class="tag soon">${esc(tx.tags.soon)}</span></li>`).join("")}</ul></section>`;
 
     const progress = `<section class="panel hsec" aria-labelledby="h-progress">${head("progress", tx.progress.title)}<p>${f(tx.progress.text)}</p></section>`;
 
