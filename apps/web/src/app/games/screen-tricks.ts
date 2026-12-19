@@ -12,6 +12,8 @@ import {
   questionLine,
   typedValue,
 } from "../table.ts";
+import { teamOf } from "../teams.ts";
+import "../teams-banner.ts";
 
 interface View extends TricksPublicView {
   hand: HiddenQuestion[];
@@ -60,6 +62,25 @@ export const screen: GameUi = {
         : ui("conquest.waiting");
       return `<div class="panel center"><h2>${esc(text)}</h2></div>${power}${last}${table}`;
     }
+    const team = teamOf(view);
+    const staged = team?.need === "answer" ? team.staged : null;
+    if (staged) {
+      // The chooser has picked: every member answers the same cards, and the team plays them together.
+      const cards = staged.cards as number[];
+      const how = staged.power as string | undefined;
+      fields(cx, cards.length, "number");
+      const ready = l.typed.every((_, i) => typedValue(cx, i) !== null);
+      const rows = cards
+        .map(
+          (c, i) =>
+            `<li><button class="btn sumline${i === l.cur ? " on" : ""}" type="button" data-act="g:field" data-i="${i}" data-fid="f${i}" aria-pressed="${i === l.cur}"><span class="sum">${esc(questionLine(v.hand[c] as HiddenQuestion))}</span><b class="digit">${esc(l.typed[i] || "?")}</b></button></li>`,
+        )
+        .join("");
+      const chosen = how
+        ? `<p class="note"><b>${esc(ui(`tricks.power.${how}`))}</b> · ${esc(ui(`tricks.power.${how}.info`))}</p>`
+        : "";
+      return `<h2>${esc(ui("tricks.teamAnswer"))}</h2>${chosen}<ol class="sums">${rows}</ol>${keysHtml(cx, ready)}${last}${table}`;
+    }
     const lead = v.leader === me;
     const count = need(l.power);
     const picks = l.sel.slice(0, count);
@@ -67,7 +88,7 @@ export const screen: GameUi = {
       ? `<div class="segs" role="group" aria-label="${esc(ui("tricks.powers"))}">${v.powers
           .map(
             (p) =>
-              `<button class="btn" type="button" data-act="g:power" data-p="${p}" data-fid="p-${p}" aria-pressed="${l.power === p}" title="${esc(ui(`tricks.power.${p}.info`))}">${esc(ui(`tricks.power.${p}`))}</button>`,
+              `<button class="btn" type="button" data-act="g:power" data-p="${p}" data-fid="p-${p}" aria-pressed="${l.power === p}"${cx.wait ? " disabled" : ""} title="${esc(ui(`tricks.power.${p}.info`))}">${esc(ui(`tricks.power.${p}`))}</button>`,
           )
           .join(
             "",
@@ -76,13 +97,14 @@ export const screen: GameUi = {
     const hand = `<div class="hand" role="group" aria-label="${esc(ui("tricks.hand"))}">${v.hand
       .map(
         (q, i) =>
-          `<button class="btn card" type="button" data-act="g:card" data-i="${i}" data-fid="h${i}" aria-pressed="${picks.includes(i)}"><span class="eq">${esc(questionLine(q))}</span></button>`,
+          `<button class="btn card" type="button" data-act="g:card" data-i="${i}" data-fid="h${i}" aria-pressed="${picks.includes(i)}"${cx.wait ? " disabled" : ""}><span class="eq">${esc(questionLine(q))}</span></button>`,
       )
       .join("")}</div>`;
     fields(cx, Math.max(1, picks.length), "number");
     const ready = picks.length === count && l.typed.every((_, i) => typedValue(cx, i) !== null);
-    const answers =
-      picks.length > 0
+    const answers = team
+      ? `<button class="btn primary" type="button" data-act="g:pick" data-fid="pick"${picks.length === count && !cx.wait ? "" : " disabled"}>${esc(ui("tricks.pickTeam"))}</button>`
+      : picks.length > 0
         ? `<ol class="sums">${picks
             .map(
               (c, i) =>
@@ -114,7 +136,16 @@ export const screen: GameUi = {
       l.cur = 0;
       return null;
     }
-    if (name === "submit" && v.turn === cx.me && l.sel.length === need(l.power)) {
+    const team = teamOf(view);
+    if (name === "g:pick" && l.sel.length === need(l.power))
+      return { type: "pick", cards: l.sel, ...(l.power ? { power: l.power } : {}) };
+    if (name === "submit" && team?.need === "answer" && team.staged) {
+      const cards = team.staged.cards as number[];
+      const answers = cards.map((_, i) => typedValue(cx, i));
+      if (answers.some((a) => a === null)) return null;
+      return { type: "play", cards, answers };
+    }
+    if (name === "submit" && !team && v.turn === cx.me && l.sel.length === need(l.power)) {
       const answers = l.sel.map((_, i) => typedValue(cx, i));
       if (answers.some((a) => a === null)) return null;
       return { type: "play", cards: l.sel, answers, ...(l.power ? { power: l.power } : {}) };

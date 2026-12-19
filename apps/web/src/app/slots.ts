@@ -1,4 +1,5 @@
 import type { BoardRow } from "@getsmartr/rooms";
+import { withTeams } from "./teams.ts";
 
 /**
  * Places the layout keeps for game-specific parts that other game work supplies later: an action row under the
@@ -14,6 +15,8 @@ export interface SlotContext {
   rows: readonly BoardRow[];
   /** The public part of each table a game the host runs has: who sits there and what everyone at it may see. */
   tables?: readonly { id: string; seats: readonly string[]; pub: unknown }[];
+  /** Team play: each team's id and members, whose id is the seat the table holds. */
+  teams?: readonly { id: string; seats: readonly string[] }[];
 }
 
 type Renderer = (ctx: SlotContext) => string;
@@ -52,8 +55,9 @@ export function tableCards(
   title: (n: string) => string,
 ): Renderer {
   return (ctx) => {
-    const people = Object.fromEntries(
-      ctx.rows.map((r) => [r.id, { nickname: r.nickname, avatar: r.avatar }]),
+    const people = withTeams(
+      Object.fromEntries(ctx.rows.map((r) => [r.id, { nickname: r.nickname, avatar: r.avatar }])),
+      ctx.teams,
     );
     return (ctx.tables ?? [])
       .map(

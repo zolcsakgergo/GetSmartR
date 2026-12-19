@@ -14,6 +14,7 @@ import { awardsHtml, boardHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { scoreUnitKey, slotHtml } from "./slots.ts";
 import { isMaterial, TableView, tableHead } from "./table.ts";
+import { teamName, withTeams } from "./teams.ts";
 import { seatFill } from "./view.ts";
 
 const CODE_CHARS = 6;
@@ -186,15 +187,19 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     const endsAt = r.startsAtLocal + r.start.durationMs;
     tview.sync({
       view: h.view,
-      me: id,
-      people: Object.fromEntries(
-        [...s.lobby, { id, nickname: s.nickname, avatar: s.identity.avatar }].map((p) => [
-          p.id,
-          { nickname: p.nickname, avatar: p.avatar },
-        ]),
+      // On a team the table's seat is the team, so the game compares its own seat with the team's id.
+      me: h.team?.id ?? id,
+      people: withTeams(
+        Object.fromEntries(
+          [...s.lobby, { id, nickname: s.nickname, avatar: s.identity.avatar }].map((p) => [
+            p.id,
+            { nickname: p.nickname, avatar: p.avatar },
+          ]),
+        ),
+        r.start.teams,
       ),
       head: tableHead({
-        name: s.nickname,
+        name: h.team ? `${teamName(h.team.id)} · ${s.nickname}` : s.nickname,
         avatar: s.identity.avatar,
         seat: id,
         score: row?.score ?? null,

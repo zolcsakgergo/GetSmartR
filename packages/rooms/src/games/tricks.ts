@@ -19,6 +19,12 @@ const schema = z.discriminatedUnion("type", [
     answers: z.array(answerValue).check(z.minLength(1), z.maxLength(2)),
     power: z.optional(z.enum(TRICKS_POWERS)),
   }),
+  // A team's chooser picks the cards; the members' answers then play them.
+  z.object({
+    type: z.literal("pick"),
+    cards: z.array(z.int().check(z.gte(0), z.lte(3))).check(z.minLength(1), z.maxLength(2)),
+    power: z.optional(z.enum(TRICKS_POWERS)),
+  }),
   // No pass here: only the host passes, for a seat that ran out of time.
 ]);
 
@@ -98,6 +104,43 @@ export const driver: GameDriver = {
     return s.finished || s.turn === null ? [] : [s.turn];
   },
   pass: () => ({ type: "pass" }),
+  team: {
+    maxTeams: 4,
+    need(state, seat, staged) {
+      const s = state as TricksState;
+      if (s.finished || s.turn !== seat) return null;
+      return staged ? "answer" : "stage";
+    },
+    stage(state, seat, action) {
+      const s = state as TricksState;
+      const hand = s.players[seat]?.hand.length ?? 0;
+      const cards = action.cards as number[] | undefined;
+      const power = action.power as (typeof TRICKS_POWERS)[number] | undefined;
+      if (action.type !== "pick" || !cards) return null;
+      const allowed = tricks
+        .legal(s, seat)
+        .some(
+          (l) => l.cardCount === cards.length && (power === undefined || l.powers.includes(power)),
+        );
+      const fits = new Set(cards).size === cards.length && cards.every((i) => i < hand);
+      const count = power === "doubleTrouble" ? 2 : 1;
+      return allowed && fits && cards.length === count
+        ? { cards, ...(power ? { power } : {}) }
+        : null;
+    },
+    compose: (staged, action) =>
+      staged && action.type === "play"
+        ? {
+            type: "play",
+            cards: staged.cards,
+            answers: action.answers,
+            ...(staged.power ? { power: staged.power } : {}),
+          }
+        : null,
+    right: (before, after, seat) =>
+      ((after as TricksState).players[seat]?.right ?? 0) >
+      ((before as TricksState).players[seat]?.right ?? 0),
+  },
   result(state, seat) {
     const s = state as TricksState;
     const p = s.players[seat];

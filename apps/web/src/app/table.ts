@@ -8,6 +8,7 @@ import {
 import { crossIcon, esc, render, stickerHtml, tickIcon } from "./dom.ts";
 import { lang, ui } from "./i18n.ts";
 import { optionLabel } from "./play.ts";
+import { teamLocked, teamOf } from "./teams.ts";
 import { formatClock, keypadKeys, pressKey } from "./view.ts";
 
 /**
@@ -198,6 +199,8 @@ export interface TableHooks {
 }
 
 /** Draws one seat of a hosted game and turns its taps into moves. The whole play area is redrawn on every change, which is cheap for a view this small. */
+let banner: typeof import("./teams-banner.ts").teamBanner | null = null;
+
 export class TableView {
   private snap: TableSnap | null = null;
   private screen: GameUi | null = null;
@@ -243,13 +246,19 @@ export class TableView {
 
   private cx(): PlayCx {
     const s = this.snap as TableSnap;
-    return { me: s.me, people: s.people, local: this.local, wait: s.wait };
+    return {
+      me: s.me,
+      people: s.people,
+      local: this.local,
+      wait: s.wait || teamLocked(teamOf(s.view)),
+    };
   }
 
   private watch(): void {
     const s = this.snap;
     if (!s || !this.screen || s.view === null) return;
-    const key = this.screen.key(s.view);
+    const team = teamOf(s.view);
+    const key = `${this.screen.key(s.view)}|${team?.need ?? ""}|${JSON.stringify(team?.staged ?? null)}`;
     if (key !== this.key) {
       this.key = key;
       this.local = { ...freshLocal(), typed: [""] };
@@ -275,12 +284,20 @@ export class TableView {
         : s.view === null
           ? `<div class="panel center"><h2>${esc(ui(s.idle))}</h2></div>`
           : this.screen.play(s.view, this.cx());
+    const team = teamOf(s.view);
+    // The banner's code and strings load with the first team view, so classes without teams never fetch them.
+    const squad = team && banner ? banner(team, s.people) : "";
+    if (team && !banner)
+      void import("./teams-banner.ts").then((m) => {
+        banner = m.teamBanner;
+        this.draw();
+      });
     const fb = this.feedback
       ? `<p class="fb ${this.feedback.good ? "good" : "bad"}">${this.feedback.good ? tickIcon : crossIcon}<span>${esc(this.feedback.text)}</span></p>`
       : "";
     render(
       this.root,
-      `<div class="play tbl" data-game="${esc(this.game)}"><div class="statbar">${s.head}</div>${fb}${body}</div>`,
+      `<div class="play tbl" data-game="${esc(this.game)}"><div class="statbar">${s.head}</div>${squad}${fb}${body}</div>`,
     );
   }
 
@@ -289,7 +306,7 @@ export class TableView {
     const mine = ["key", "delete", "pick", "submit"].includes(name) || name.startsWith("g:");
     const s = this.snap;
     if (!mine) return false;
-    if (!s || !this.screen || s.view === null || s.wait) return true;
+    if (!s || !this.screen || s.view === null || this.cx().wait) return true;
     if (name === "key") return this.typeKey(el.dataset.key as string);
     if (name === "delete") return this.erase();
     const action = this.screen.act(name, el, s.view, this.cx());
@@ -320,7 +337,7 @@ export class TableView {
 
   /** Hardware keyboard: digits and the decimal key type, Backspace deletes, Enter sends. */
   keydown(ev: KeyboardEvent): void {
-    if (!this.screen || !this.snap || this.snap.view === null || this.snap.wait) return;
+    if (!this.screen || !this.snap || this.snap.view === null || this.cx().wait) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const target = ev.target as HTMLElement;
     if (ev.key === "Enter") {

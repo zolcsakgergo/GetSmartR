@@ -29,6 +29,7 @@ import {
   seatRound,
   type TableRun,
   tableOf,
+  teamRound,
   validSettings,
   viewEffects,
 } from "./hosted.ts";
@@ -261,6 +262,7 @@ function roundStartFor(s: HostState, round: RoundRun, id: string): HostMsg {
     levels: round.levels,
     playerLevels: own ? { [id]: own } : {},
     tables: hosted.tables.map((t) => ({ id: t.id, seats: t.seats })),
+    ...(hosted.teams ? { teams: hosted.teams.map((t) => ({ id: t.id, seats: t.members })) } : {}),
     ...(round.config.settings ? { settings: round.config.settings } : {}),
   };
 }
@@ -428,10 +430,19 @@ function startHosted(
     ...sanitizeLevels(ctx.catalog, config.levels ?? {}),
   };
   // A table game needs at least two kids; with fewer the host does not start rather than seat a kid alone.
-  const seating = seatRound(ctx.catalog, config, seed, participants, levels, driver);
+  if (settings.play !== undefined && settings.play !== "tables" && settings.play !== "teams")
+    throw new RangeError("Unknown way to play");
+  const grouped =
+    settings.play === "teams"
+      ? teamRound(ctx.catalog, { ...config, settings }, seed, participants, levels, driver)
+      : null;
+  const seating =
+    settings.play === "teams"
+      ? (grouped?.seating ?? null)
+      : seatRound(ctx.catalog, config, seed, participants, levels, driver);
   if (!seating) return same(s);
   const run = { ...config, settings };
-  const hosted = buildHosted(ctx, run, seed, levels, s.players, driver, seating);
+  const hosted = buildHosted(ctx, run, seed, levels, s.players, driver, seating, grouped?.groups);
   const startAt = now + countdownMs;
   const roundId = s.nextRound;
   const round: RoundRun = {
@@ -604,14 +615,31 @@ function hostedStandings(ctx: HostContext, s: HostState, round: RoundRun) {
   const hosted = round.hosted as HostedRun;
   const items = hosted.tables.flatMap((t) =>
     t.seats
-      .filter((id) => s.players[id] && round.participants.includes(id))
+      .filter((id) => hosted.teams || (s.players[id] && round.participants.includes(id)))
       .map((id) => {
         const r = driver.result(t.state, id, { finishMs: t.finishMs ?? null });
         return { id, score: r.score, tiebreak: r.tiebreak, unit: r.unit, tableId: t.id, result: r };
       }),
   );
   const byId = new Map(items.map((i) => [i.id, i.result]));
-  return rankHosted(items).map((r) => ({ ...r, result: byId.get(r.id) as SeatResult }));
+  const ranked = rankHosted(items).map((r) => ({ ...r, result: byId.get(r.id) as SeatResult }));
+  if (!hosted.teams) return ranked;
+  // Every member stands where their team stands and takes its score; the answers they gave are their own.
+  return ranked.flatMap((r) => {
+    const team = (hosted.teams ?? []).find((t) => t.id === r.id);
+    return (team?.members ?? [])
+      .filter((id) => s.players[id] && round.participants.includes(id))
+      .map((id) => ({
+        ...r,
+        id,
+        result: {
+          ...r.result,
+          right: team?.stats[id]?.right ?? 0,
+          wrong: team?.stats[id]?.wrong ?? 0,
+          learner: null,
+        },
+      }));
+  });
 }
 
 function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {
@@ -809,11 +837,12 @@ function tickHosted(s: HostState, ctx: HostContext, round: RoundRun, now: number
 
 function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
   const standings = hostedStandings(ctx, s, round);
+  const hosted = round.hosted as HostedRun;
   const players = { ...s.players };
   const rows: ResultRow[] = [];
   for (const r of standings) {
     const p = s.players[r.id] as HostPlayer;
-    const placement = placementPoints(r.rank, standings.length);
+    const placement = placementPoints(r.rank, hosted.teams?.length ?? standings.length);
     const driver = driverOf(ctx, round.config.gameId);
     const levels = r.result.learner
       ? levelsFromLearner(
@@ -937,7 +966,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       if (
         s.phase !== "round" ||
         !round?.hosted ||
-        !round.participants.includes(e.id) ||
+        !(round.participants.includes(e.id) || round.hosted.teams?.some((t) => t.id === e.id)) ||
         e.now >= round.endsAt
       )
         return same(s);

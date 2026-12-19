@@ -96,6 +96,13 @@ export const driver: GameDriver = {
           : step,
     };
   },
+  team: {
+    maxTeams: 5,
+    need: (state) => ((state as DetectiveState).phase === "question" ? "answer" : null),
+    compose: (_staged, action) => (action.kind === "answer" ? action : null),
+    right: (before, after) =>
+      (after as DetectiveState).completed > (before as DetectiveState).completed,
+  },
   result(state) {
     const s = state as DetectiveState;
     return {

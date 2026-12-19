@@ -19,6 +19,7 @@ import { awardsHtml, boardHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { slotHtml } from "./slots.ts";
 import { type GameUi, isMaterial, loadScreen, type MaterialGame } from "./table.ts";
+import { teamName } from "./teams.ts";
 import { formatClock } from "./view.ts";
 
 type GameKey = LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4";
@@ -46,6 +47,8 @@ interface HostedSetup {
   source: "generated" | "printed";
   pack: string;
   tableSize: number;
+  play: "tables" | "teams";
+  teams: number;
   seating: "random" | "level";
   minutes: number;
   turn: number;
@@ -69,6 +72,11 @@ const CONFIG: Record<
   product4: { durationMs: 600_000 },
 };
 
+/** The games a host can seat teams at, and how many teams each takes. */
+const TEAM_GAMES: Partial<Record<GameKey, number>> = { conquest: 5, tricks: 4, detectives: 5 };
+const canTeam = (id: GameKey): boolean => id in TEAM_GAMES;
+const maxTeams = (id: GameKey): number => TEAM_GAMES[id] ?? 2;
+
 /** The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen. */
 export function hostScreen(ctx: Ctx): Screen {
   let host: HostSession | null = null;
@@ -79,6 +87,8 @@ export function hostScreen(ctx: Ctx): Screen {
     source: "generated",
     pack: "",
     tableSize: 5,
+    play: "tables",
+    teams: 2,
     seating: "random",
     minutes: 10,
     turn: 60,
@@ -207,15 +217,23 @@ export function hostScreen(ctx: Ctx): Screen {
 
   function hostedConfig(id: MaterialGame): Pick<RoundConfig, "durationMs" | "settings"> {
     const table = TABLE_SIZES[id].max > 1;
+    const teams = canTeam(id) && setup.play === "teams";
     const printed = setup.source === "printed";
     return {
       durationMs: setup.minutes * 60_000,
       settings: {
         source: setup.source,
         ...(printed ? { pack: setup.pack || (packs[0] ?? "") } : {}),
-        ...(table
-          ? { tableSize: setup.tableSize, seating: setup.seating, turnMs: setup.turn * 1000 }
-          : {}),
+        ...(teams
+          ? {
+              play: "teams",
+              teams: Math.min(setup.teams, maxTeams(id)),
+              seating: setup.seating,
+              ...(table ? { turnMs: setup.turn * 1000 } : {}),
+            }
+          : table
+            ? { tableSize: setup.tableSize, seating: setup.seating, turnMs: setup.turn * 1000 }
+            : {}),
         ...(id === "tricks" ? { deckSize: setup.deck, powers: setup.powers } : {}),
         ...(id === "detectives"
           ? {
@@ -238,21 +256,35 @@ export function hostScreen(ctx: Ctx): Screen {
     const check = (id: string, label: string, on: boolean) =>
       `<label class="check"><input type="checkbox" data-flag="${id}" data-fid="${id}"${on ? " checked" : ""}><span>${esc(label)}</span></label>`;
     const max = Math.min(5, TABLE_SIZES[game].max);
+    const teamGame = canTeam(game);
+    const teams = teamGame && setup.play === "teams";
     return `<div class="field"><span class="lbl">${esc(ui("hostedSetup"))}</span><div class="setgrid">${sel(
       "minutes",
       ui("setMinutes"),
       MINUTES.map((m) => [String(m), ui("minutesN", { n: m })]),
       String(setup.minutes),
     )}${
-      table
+      teamGame
         ? sel(
-            "tableSize",
-            ui("setTableSize"),
+            "play",
+            ui("setPlay"),
+            [
+              ["tables", ui("playTables")],
+              ["teams", ui("playTeams")],
+            ],
+            setup.play,
+          )
+        : ""
+    }${
+      table || teams
+        ? sel(
+            teams ? "teams" : "tableSize",
+            ui(teams ? "setTeams" : "setTableSize"),
             Array.from(
-              { length: max - 1 },
+              { length: (teams ? maxTeams(game) : max) - 1 },
               (_, i) => [String(i + 2), String(i + 2)] as [string, string],
             ),
-            String(Math.min(setup.tableSize, max)),
+            String(Math.min(teams ? setup.teams : setup.tableSize, teams ? maxTeams(game) : max)),
           ) +
           sel(
             "seating",
@@ -263,11 +295,15 @@ export function hostScreen(ctx: Ctx): Screen {
             ],
             setup.seating,
           ) +
-          sel(
-            "turn",
-            ui("setTurn"),
-            TURN_SECONDS.map((t) => [String(t), ui("secondsN", { n: t })]),
-            String(setup.turn),
+          (
+            table
+              ? sel(
+                  "turn",
+                  ui("setTurn"),
+                  TURN_SECONDS.map((t) => [String(t), ui("secondsN", { n: t })]),
+                  String(setup.turn),
+                )
+              : ""
           )
         : ""
     }${sel(
@@ -391,11 +427,21 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       (t) =>
         id === "detectives" && (t.state as { phase?: string }).phase === "host-check" && !t.done,
     );
-    const names = Object.fromEntries(rows.map((r) => [r.id, r.nickname]));
+    const teams = (s.round?.hosted?.teams ?? []).map((t) => ({ id: t.id, seats: t.members }));
+    const names = Object.fromEntries([
+      ...rows.map((r) => [r.id, r.nickname]),
+      ...teams.map((t) => [t.id, teamName(t.id)]),
+    ]);
+    const standing = teams
+      .map((t) => ({ t, row: rows.find((r) => t.seats.includes(r.id)) }))
+      .sort((a, b) => (a.row?.rank ?? 99) - (b.row?.rank ?? 99));
+    const squads = teams.length
+      ? `<section class="panel"><h2>${esc(ui("team.standings"))}</h2><ul class="crowd">${standing.map(({ t, row }) => `<li><span class="name">${esc(teamName(t.id))}<br><small>${esc(t.seats.map((id) => names[id] ?? id).join(", "))}</small></span><b>${row?.score ?? 0}</b></li>`).join("")}</ul></section>`
+      : "";
     const approve = checks.length
       ? `<section class="panel checkcard"><h2>${esc(ui("detectives.approveTitle"))}</h2><ul class="knocks">${checks.map((t) => `<li><span class="name">${esc(names[t.seats[0] as string] ?? t.seats[0] ?? "")}</span><button class="btn yes" type="button" data-act="approve" data-id="${esc(t.seats[0] as string)}" data-fid="ok-${esc(t.seats[0] as string)}">${esc(ui("detectives.approve"))}</button></li>`).join("")}</ul></section>`
       : "";
-    return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id })}${slotHtml("table", { gameId: id, rows, tables })}</section></div>`;
+    return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
 
   function roundHeader(s: HostState, title: string, clock: boolean): string {
@@ -500,6 +546,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         else if (k === "mission") setup.mission = el.value;
         else if (k === "minutes") setup.minutes = Number(el.value);
         else if (k === "tableSize") setup.tableSize = Number(el.value);
+        else if (k === "play") setup.play = el.value === "teams" ? "teams" : "tables";
+        else if (k === "teams") setup.teams = Number(el.value);
         else if (k === "turn") setup.turn = Number(el.value);
         else if (k === "deck") setup.deck = Number(el.value);
         draw();

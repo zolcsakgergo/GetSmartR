@@ -144,7 +144,7 @@ export const screen: GameUi = {
         types.length > 1
           ? `<div class="segs" role="group" aria-label="${esc(ui("conquest.move"))}">${types.map((t) => `<button class="btn" type="button" data-act="g:mode" data-m="${t}" data-fid="m-${t}" aria-pressed="${t === mode}">${esc(ui(`conquest.do.${t}`))}</button>`).join("")}</div>`
           : "";
-      return `${head}<h2>${esc(ui(types.length ? "conquest.yourMove" : "conquest.noMove"))}</h2>${kinds}${mapHtml(v.tiles, people, picks, first)}<button class="btn" type="button" data-act="g:pass" data-fid="pass">${esc(ui("conquest.pass"))}</button>${scores}`;
+      return `${head}<h2>${esc(ui(types.length ? "conquest.yourMove" : "conquest.noMove"))}</h2>${kinds}${mapHtml(v.tiles, people, cx.wait ? new Set() : picks, first)}<button class="btn" type="button" data-act="g:pass" data-fid="pass"${cx.wait ? " disabled" : ""}>${esc(ui("conquest.pass"))}</button>${scores}`;
     }
     const text =
       v.phase === "move" && v.current

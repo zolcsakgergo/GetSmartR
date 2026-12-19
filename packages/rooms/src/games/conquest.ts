@@ -108,6 +108,19 @@ export const driver: GameDriver = {
     return [];
   },
   pass: () => ({ type: "pass" }),
+  team: {
+    maxTeams: 5,
+    need(state, seat) {
+      const s = state as ConquestState;
+      const p = s.players[seat];
+      if (!p) return null;
+      if (s.phase === "choose") return !p.difficulty && !p.answered ? "direct" : null;
+      if (s.phase === "answer") return p.card && !p.answered ? "answer" : null;
+      return s.phase === "move" && s.order[s.turn] === seat ? "direct" : null;
+    },
+    compose: (_staged, action) => (action.type === "answer" ? action : null),
+    right: (_before, after, seat) => (after as ConquestState).players[seat]?.right === true,
+  },
   result(state, seat) {
     const s = state as ConquestState;
     const { correct, wrong } = conquest.publicView(s);

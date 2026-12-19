@@ -159,6 +159,61 @@ export async function playHosted(
   }
 }
 
+/**
+ * Drives kids who play in teams through their real sessions: the chooser makes the team's choice and every member
+ * answers right, reading the table's answers from the host as the bots above do.
+ */
+export async function playTeams(
+  host: HostSession,
+  kids: PlayerSession[],
+  game: string,
+  opts: { ms?: number } = {},
+): Promise<void> {
+  let stop = false;
+  const last = new Map<PlayerSession, number>();
+  const loop = (async () => {
+    while (!stop) {
+      const hosted = host.current.round?.hosted;
+      for (const kid of kids) {
+        const me = kid.current.id;
+        const h = kid.current.round?.hosted;
+        const team = h?.view?.team as
+          | { id: string; need: string | null; chooser: string; voted: string[] }
+          | undefined;
+        if (
+          !me ||
+          !h ||
+          !team ||
+          !hosted ||
+          h.ack < h.seq ||
+          Date.now() - (last.get(kid) ?? 0) < 80
+        )
+          continue;
+        const table = hosted.tables.find((t) => t.id === h.tableId);
+        if (!table || table.state === undefined) continue;
+        let action: Record<string, unknown> | null = null;
+        if (team.need === "answer" && !team.voted.includes(me))
+          action = nextAction(game, table.state, team.id);
+        else if (team.need === "stage" && team.chooser === me)
+          action = { type: "pick", cards: [0] };
+        else if (team.need === "direct" && team.chooser === me)
+          action = nextAction(game, table.state, team.id);
+        if (action) {
+          last.set(kid, Date.now());
+          kid.act(action);
+        }
+      }
+      await new Promise((r) => setTimeout(r, 4));
+    }
+  })();
+  try {
+    await until(() => kids.every((k) => k.current.phase === "results"), opts.ms ?? 30_000);
+  } finally {
+    stop = true;
+    await loop;
+  }
+}
+
 export interface Tap {
   /** What each seat's own socket carried to the host. */
   sent: Frame[];
