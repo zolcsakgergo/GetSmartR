@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { strings } from "../apps/web/src/app/games/strings.ts";
 import { answer, open, solve } from "./support/screens.ts";
 
 const SHOTS = process.env.GAME_SHOTS;
@@ -148,10 +149,14 @@ test("a host runs Maths Conquest for two kids and sees their table on the shared
     await kids[0]?.page.screenshot({ path: `${SHOTS}/arena-kid.png` });
     await host.page.screenshot({ path: `${SHOTS}/arena-host.png` });
   }
-  // Both children pick a card at the same time; the first one waits until the other has picked.
+  // The first child to pick a card waits until the other has picked. Its cards are disabled only until the host
+  // acknowledges the pick, so the check reads the waiting view that replaces them.
   const [first, second] = kids.map((k) => k.page) as [Page, Page];
   await first.locator('[data-act="g:level"][data-d="easy"]').click();
-  await expect(first.locator('[data-act="g:level"]:disabled').first()).toBeVisible();
+  await expect(
+    first.getByRole("heading", { name: strings.en["conquest.waiting"], exact: true }),
+  ).toBeVisible();
+  await expect(first.locator('[data-act="g:level"]')).toHaveCount(0);
   await second.locator('[data-act="g:level"][data-d="easy"]').click();
   for (const k of kids) await expect(k.page.locator(".eq").first()).toBeVisible();
   await expect(host.page.locator(".tcard")).toHaveCount(1);
