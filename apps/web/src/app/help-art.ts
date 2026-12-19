@@ -274,7 +274,7 @@ export function bingoArt(label: string, numbers: readonly number[]): string {
   );
 }
 
-/** A number line from 0 to `max` with a pin a little short of the number, and the stars it earned. */
+/** A number line from 0 to `max` with a coral pin, as the game draws it, a little short of the number, and the stars it earned. */
 export function pinitArt(
   label: string,
   max: number,
@@ -288,7 +288,7 @@ export function pinitArt(
     return `<path class="line thin" d="M${x} 92v${i % 5 === 0 ? 16 : 8}"/>`;
   }).join("");
   const ends = `<text x="30" y="132" class="n">0</text><text x="310" y="132" class="n">${max}</text>`;
-  const pinMark = `<path class="brand" d="M${at(pin)} 92l-10-22a11 11 0 1 1 20 0z"/>`;
+  const pinMark = `<path class="p1" d="M${at(pin)} 92l-10-22a11 11 0 1 1 20 0z"/>`;
   const truth = `<circle class="sun" cx="${at(target)}" cy="114" r="6"/><text x="${at(target)}" y="140" class="n">${target}</text>`;
   const starRow = Array.from(
     { length: 3 },
