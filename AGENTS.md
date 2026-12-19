@@ -1,0 +1,26 @@
+# Agent instructions
+
+## Where the full suite runs
+
+The full suite runs in GitHub Actions, not on a developer's machine. `.github/workflows/ci.yml` runs two jobs on every pull request to `main`:
+
+- `pnpm check` (lint, typecheck, unit and relay tests, build, bundle size, address check)
+- `pnpm e2e` (Playwright in Chromium against the local Worker)
+
+Read the result with `check_change` on the pull request. Do not run `pnpm check` or `pnpm e2e` on the Mac to confirm a change; each run is slow and its output costs tokens. The Cloudflare Workers Builds check is separate and runs alongside these; leave it alone.
+
+## What to run locally
+
+Run only what your change touches, and read only failures:
+
+- `pnpm exec biome check <changed files>` for formatting and lint on the files you edited.
+- `pnpm exec vitest run <test file>` for the unit or relay test you changed or added.
+- One Playwright spec with `pnpm exec playwright test e2e/<spec>.spec.ts` only when the spec covers the surface you changed. Local e2e needs `pnpm build` first and the port in `GSR_E2E_PORT` if 8787 is taken.
+
+When a check fails in CI, diagnose it from the job log (`read_workflow`) before changing code. Push the fix and let the pipeline rerun; do not loop local runs of the full suite.
+
+## Keeping the pipeline honest
+
+- Keep `pnpm check` and `pnpm e2e` as the pipeline's commands. If you add a gate, add it to the `check` or `e2e` script so CI picks it up.
+- Install with `pnpm install --frozen-lockfile` in CI, so a changed lockfile must be committed with the change that changes it.
+- Do not put secrets in the workflow. The pipeline needs none.
