@@ -118,6 +118,9 @@ export function hostScreen(ctx: Ctx): Screen {
   let timer: ReturnType<typeof setInterval> | null = null;
   let unsubscribe: (() => void) | null = null;
   let stopped = false;
+  // A reload would drop a save still waiting on its gap, and with it the moves kids were just shown as counted.
+  const keep = () => host?.saveNow();
+  addEventListener("pagehide", keep);
 
   async function open(): Promise<void> {
     failed = false;
@@ -578,6 +581,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     },
     destroy() {
       stopped = true;
+      removeEventListener("pagehide", keep);
       if (timer) clearInterval(timer);
       unsubscribe?.();
       host?.detach();

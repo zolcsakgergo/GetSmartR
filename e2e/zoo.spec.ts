@@ -90,3 +90,31 @@ test("classmates earn boosts, practise after capture and see only scores on the 
   await expect(a.locator("[data-stats]")).toHaveText("0 / 10 boosts · 0 / 3 misses");
   for (const k of [host, ...kids]) await k.context.close();
 });
+
+// Bug: a teacher's reload within the host's save gap lost moves the children had already been shown as counted.
+test("a teacher's reload keeps the boosts children were just shown", async ({ browser }) => {
+  const host = await open(browser, { width: 1280, clipboard: true });
+  await host.page.locator("[data-act=host]").click();
+  await host.page.locator("[data-act=copy]").click();
+  const link = await host.page.evaluate(() => navigator.clipboard.readText());
+  const kids = await Promise.all([open(browser, { path: link }), open(browser, { path: link })]);
+  for (const k of kids) await k.page.locator("[data-act=knock]").click();
+  await expect(host.page.locator(".knocks li")).toHaveCount(2);
+  await host.page.locator("[data-act=admitAll]").click();
+  await host.page.locator("[data-v=zoo]").click();
+  await host.page.locator("[data-v=same-questions]").click();
+  await host.page.locator("[data-act=start]").click();
+  const boost = async (p: Page, shown: string) => {
+    await expect(p.locator(".zoo input")).toBeVisible();
+    const label = (await p.locator("[data-fact]").innerText()).trim();
+    await p.locator(".zoo input").fill(String(solve(`${label} ?`)));
+    await p.locator(".zoo input").press("Enter");
+    await expect(p.locator("[data-stats]")).toContainText(shown);
+  };
+  await Promise.all(kids.map((k) => boost(k.page, "1 / 10")));
+  await host.page.reload();
+  await host.page.locator("[data-act=host]").click();
+  await expect(host.page.locator("[data-board] .pts")).toHaveText(["1 boosts", "1 boosts"]);
+  for (const k of kids) await boost(k.page, "2 / 10");
+  for (const k of [host, ...kids]) await k.context.close();
+});

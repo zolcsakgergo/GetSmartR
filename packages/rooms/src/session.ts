@@ -354,6 +354,11 @@ export class HostSession {
     else this.persistTimer ??= setTimeout(() => this.persistNow(), gap);
   }
 
+  /** Writes a save still waiting on its gap at once, for a page about to be reloaded or closed. */
+  saveNow(): void {
+    if (this.persistTimer) this.persistNow();
+  }
+
   private persistNow(): void {
     if (this.persistTimer) clearTimeout(this.persistTimer);
     this.persistTimer = null;
