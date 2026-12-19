@@ -24,3 +24,4 @@ When a check fails in CI, diagnose it from the job log (`read_workflow`) before 
 - Keep `pnpm check` and `pnpm e2e` as the pipeline's commands. If you add a gate, add it to the `check` or `e2e` script so CI picks it up.
 - Install with `pnpm install --frozen-lockfile` in CI, so a changed lockfile must be committed with the change that changes it.
 - Do not put secrets in the workflow. The pipeline needs none.
+- CI runs Node 24.24.0, pinned in `.github/workflows/ci.yml`. Size budgets are measured on that exact patch, because gzip output differs between Node patches. Before measuring sizes on your own machine, use Node 24.24.0 too, or the numbers will not match CI's.

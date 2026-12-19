@@ -23,7 +23,8 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          # Pinned to the exact patch: gzip output (and so the size budgets) varies with the zlib a Node patch ships.
+          node-version: 24.24.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
@@ -37,7 +38,8 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          # Pinned to the exact patch: gzip output (and so the size budgets) varies with the zlib a Node patch ships.
+          node-version: 24.24.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install Chromium for Playwright
