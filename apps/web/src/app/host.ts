@@ -267,15 +267,15 @@ export function hostScreen(ctx: Ctx): Screen {
           )
         : ""
     }${
-      teams
+      table || teams
         ? sel(
-            "teams",
-            ui("setTeams"),
+            teams ? "teams" : "tableSize",
+            ui(teams ? "setTeams" : "setTableSize"),
             Array.from(
-              { length: maxTeams(game) - 1 },
+              { length: (teams ? maxTeams(game) : max) - 1 },
               (_, i) => [String(i + 2), String(i + 2)] as [string, string],
             ),
-            String(Math.min(setup.teams, maxTeams(game))),
+            String(Math.min(teams ? setup.teams : setup.tableSize, teams ? maxTeams(game) : max)),
           ) +
           sel(
             "seating",
@@ -296,32 +296,7 @@ export function hostScreen(ctx: Ctx): Screen {
                 )
               : ""
           )
-        : table
-          ? sel(
-              "tableSize",
-              ui("setTableSize"),
-              Array.from(
-                { length: max - 1 },
-                (_, i) => [String(i + 2), String(i + 2)] as [string, string],
-              ),
-              String(Math.min(setup.tableSize, max)),
-            ) +
-            sel(
-              "seating",
-              ui("setSeating"),
-              [
-                ["random", ui("seatRandom")],
-                ["level", ui("seatLevel")],
-              ],
-              setup.seating,
-            ) +
-            sel(
-              "turn",
-              ui("setTurn"),
-              TURN_SECONDS.map((t) => [String(t), ui("secondsN", { n: t })]),
-              String(setup.turn),
-            )
-          : ""
+        : ""
     }${sel(
       "source",
       ui("setSource"),
