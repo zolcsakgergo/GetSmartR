@@ -154,8 +154,6 @@ const hexPath = (cx: number, cy: number, r: number): string =>
 /** Small pictures for what is not playable yet; their names sit beside them, so they are decoration. */
 export const soonIcons: Record<string, string> = {
   tug: '<path class="line wide" d="M4 34h56"/><rect class="sun" x="28" y="24" width="8" height="20" rx="2"/><circle class="p1" cx="10" cy="22" r="7"/><circle class="p5" cx="54" cy="22" r="7"/>',
-  target:
-    '<circle class="paper" cx="32" cy="32" r="26"/><circle class="brand" cx="32" cy="32" r="16"/><circle class="sun" cx="32" cy="32" r="7"/>',
   zoo: '<path class="line" d="M2 56h60M6 56V14M14 56V14M4 14h12M50 56V38"/><circle class="yes" cx="50" cy="28" r="11"/><circle class="p1" cx="31" cy="47" r="7"/>',
 };
 
@@ -362,4 +360,25 @@ export function product4Art(label: string, clips: readonly [number, number]): st
       : `<rect class="${owner[i] ?? "paper"}" x="${x}" y="${y}" width="16" height="16" rx="3"/>`;
   }).join("");
   return svg("0 0 340 150", label, `${strip}${cells}`);
+}
+
+/** Tiles joined by signs into a sum that lands on the target. */
+export function targetArt(
+  label: string,
+  tiles: readonly number[],
+  signs: string,
+  target: number,
+): string {
+  const w = 340 / tiles.length;
+  const body = tiles
+    .map((t, i) => {
+      const x = i * w + w / 2;
+      return `<rect class="paper" x="${x - 22}" y="18" width="44" height="44" rx="8"/><text x="${x}" y="48" class="n">${t}</text>${i ? `<text x="${x - w / 2}" y="46" class="n">${esc(signs[i - 1] ?? "")}</text>` : ""}`;
+    })
+    .join("");
+  return svg(
+    "0 0 340 150",
+    label,
+    `${body}<rect class="sun" x="110" y="92" width="120" height="44" rx="10"/><text x="170" y="123" class="n">= ${target}</text>`,
+  );
 }

@@ -240,6 +240,20 @@
       "maths": "At each child's own level, from the maths the host picks",
       "tip": "Quick right answers matter more than hard ones: keep going and do not stop on a tough question.",
       "art": "A rope with a post at each end and the knot two notches toward the right-hand team."
+    },
+    "target": {
+      "goal": "Join all the tiles with + − × ÷ so the answer lands on the target number.",
+      "steps": [
+        "Five rounds. Each round shows 3 to 5 number tiles and a target.",
+        "Tap a tile, then a sign, then the next tile, until every tile is used once. Multiplying and dividing happen before adding and subtracting, and every division must come out whole.",
+        "Press Answer. An exact hit scores 3 stars, within 5 scores 2 and within 10 scores 1.",
+        "After each round you see one way to hit the target. Higher levels bring more tiles and bigger targets."
+      ],
+      "time": "5 rounds, or up to {minutes} minutes in a Brain Arena",
+      "ends": "All 5 rounds are played",
+      "maths": "Order of operations and mental strategy with whole numbers",
+      "tip": "Look for a product that gets you near the target, then fix the rest with adding and subtracting.",
+      "art": "Five tiles 7, 25, 5, 3 and 2 joined by × + − + to make the target 179."
     }
   },
   "where": {
@@ -330,11 +344,9 @@
     "title": "Coming soon",
     "lead": "These are being built. You cannot play them yet.",
     "names": {
-      "target": "Hit the Target",
       "zoo": "Zoo Escape"
     },
     "ideas": {
-      "target": "Make a target number from the numbers you are given.",
       "zoo": "Answer questions to speed your animal out of the zoo and into the wild."
     }
   },

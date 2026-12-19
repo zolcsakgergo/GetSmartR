@@ -34,6 +34,7 @@ import {
   soonIcon,
   sprintArt,
   survivalArt,
+  targetArt,
   tricksArt,
   tugArt,
   warmupArt,
@@ -71,6 +72,7 @@ const SECTIONS = [
   "pyramid",
   "product4",
   "tug",
+  "target",
   "maths",
   "arena",
   "soon",
@@ -79,7 +81,7 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number];
 /** How much of the Sprint clock is left on the mock screen and in the Sprint drawing. */
 const MOCK_LEFT = 0.63;
-const SOON = ["target", "zoo"] as const;
+const SOON = ["zoo"] as const;
 type GameSection = keyof HelpText["games"];
 /** Games played only alone; every other game also runs in a Brain Arena. */
 const SOLO_ONLY: readonly GameSection[] = ["warmup", "bingo"];
@@ -167,6 +169,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       pyramid: gameName("pyramid"),
       product4: gameName("product4"),
       tug: gameName("tug"),
+      target: gameName("target"),
       maths: tx.maths.nav,
       arena: tx.arena.nav,
       soon: tx.soon.nav,
@@ -284,6 +287,12 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
         minutes: minutes(TUG_BELL_MS),
         notches: TUG_NOTCHES,
       }),
+      game(
+        "target",
+        targetArt(tx.games.target.art, [7, 25, 5, 3, 2], "×+−+", 179),
+        shared("target", tx.where.both, tx.games.target.maths),
+        { minutes: minutes(CONFIG.target.durationMs) },
+      ),
     ].join("");
 
     const columns = 2 + Math.ceil(p.maxStreakBonus / p.streakStep);
