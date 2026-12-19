@@ -18,7 +18,7 @@
   },
   "basics": {
     "nav": "Basics",
-    "title": "How every game works",
+    "title": "The question screen",
     "lead": "{sprint}, {race} and {survival} share one screen. You answer one question at a time, as quickly and as carefully as you can. The other games have screens of their own, explained further down.",
     "mock": "The play screen in the middle of a Sprint.",
     "parts": [

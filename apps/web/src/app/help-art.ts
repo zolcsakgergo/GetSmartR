@@ -205,26 +205,41 @@ export function detectivesArt(label: string, digits: readonly number[]): string 
     )
     .join("");
   const sums = digits
-    .map((_, i) => `<rect class="paper" x="${20 + i * 42}" y="24" width="24" height="16" rx="4"/><path class="line thin" d="M${32 + i * 42} 44v26"/>`)
+    .map(
+      (_, i) =>
+        `<rect class="paper" x="${20 + i * 42}" y="24" width="24" height="16" rx="4"/><path class="line thin" d="M${32 + i * 42} 44v26"/>`,
+    )
     .join("");
-  const glass = '<circle class="paper" cx="292" cy="58" r="26"/><path class="line wide" d="M310 78l20 22"/><text x="292" y="66">?</text>';
+  const glass =
+    '<circle class="paper" cx="292" cy="58" r="26"/><path class="line wide" d="M310 78l20 22"/><text x="292" y="66">?</text>';
   return svg("0 0 340 150", label, `${sums}${boxes}${glass}`);
 }
 
-/** A small map of hexagon tiles in two players' colours, one gold tile and one castle. */
+/** A small map of hexagon tiles in two players' colours, one gold tile and a castle on one of them. */
 export function conquestArt(label: string): string {
-  const owners = ["p1", "p1", "paper", "p3", "p1", "sun", "paper", "p3", "paper", "p1", "paper", "p3"];
+  const owners = [
+    "p1",
+    "p1",
+    "paper",
+    "p3",
+    "p1",
+    "sun",
+    "paper",
+    "p3",
+    "paper",
+    "p1",
+    "paper",
+    "p3",
+  ];
+  const at = (i: number) => {
+    const row = Math.floor(i / 4);
+    return { cx: 91 + (i % 4) * 45 + (row % 2) * 22.5, cy: 30 + row * 39 };
+  };
   const tiles = owners
-    .map((cls, i) => {
-      const row = Math.floor(i / 4);
-      const col = i % 4;
-      const cx = 70 + col * 52 + (row % 2) * 26;
-      const cy = 32 + row * 44;
-      return `<path class="${cls}" d="${hexPath(cx, cy, 28)}"/>`;
-    })
+    .map((cls, i) => `<path class="${cls}" d="${hexPath(at(i).cx, at(i).cy, 26)}"/>`)
     .join("");
-  const castle =
-    '<path class="paper" d="M248 18h28v-6h6v6h4v-6h6v6h6v34h-50z" transform="translate(-60 2)"/>';
+  const { cx, cy } = at(3);
+  const castle = `<path class="paper" d="M${cx - 12} ${cy + 12}v-20h6v5h4v-5h4v5h4v-5h6v20z"/>`;
   return svg("0 0 340 150", label, `${tiles}${castle}`);
 }
 
@@ -252,11 +267,21 @@ export function bingoArt(label: string, numbers: readonly number[]): string {
       return `<rect class="${marked.has(i) ? "yes" : "paper"}" x="${x}" y="${y}" width="36" height="32" rx="6"/><text x="${x + 18}" y="${y + 22}" class="n">${n}</text>`;
     })
     .join("");
-  return svg("0 0 340 150", label, `${cells}<path class="line wide" d="M84 56h172"/>`);
+  return svg(
+    "0 0 340 150",
+    label,
+    `${cells}<rect class="frame" x="84" y="35" width="172" height="42" rx="10"/>`,
+  );
 }
 
 /** A number line from 0 to `max` with a pin a little short of the number, and the stars it earned. */
-export function pinitArt(label: string, max: number, pin: number, target: number, stars: number): string {
+export function pinitArt(
+  label: string,
+  max: number,
+  pin: number,
+  target: number,
+  stars: number,
+): string {
   const at = (v: number) => 30 + (v / max) * 280;
   const ticks = Array.from({ length: 11 }, (_, i) => {
     const x = 30 + i * 28;
@@ -264,19 +289,23 @@ export function pinitArt(label: string, max: number, pin: number, target: number
   }).join("");
   const ends = `<text x="30" y="132" class="n">0</text><text x="310" y="132" class="n">${max}</text>`;
   const pinMark = `<path class="brand" d="M${at(pin)} 92l-10-22a11 11 0 1 1 20 0z"/>`;
-  const truth = `<path class="line thin dash" d="M${at(target)} 60v40"/><text x="${at(target) + 4}" y="54" class="n">${target}</text>`;
+  const truth = `<circle class="sun" cx="${at(target)}" cy="114" r="6"/><text x="${at(target)}" y="140" class="n">${target}</text>`;
   const starRow = Array.from(
     { length: 3 },
     (_, i) =>
       `<path class="${i < stars ? "sun" : "paper"}" transform="translate(${36 + i * 30} 14)" d="M12 0l3.5 8 8.5.8-6.4 5.6 1.9 8.4L12 18.5 4.5 22.8l1.9-8.4L0 8.8 8.5 8z"/>`,
   ).join("");
-  return svg("0 0 340 150", label, `<path class="line" d="M30 100h280"/>${ticks}${ends}${truth}${pinMark}${starRow}`);
+  return svg(
+    "0 0 340 150",
+    label,
+    `<path class="line" d="M30 100h280"/>${ticks}${ends}${truth}${pinMark}${starRow}`,
+  );
 }
 
 /** A scale tipped toward the sum whose number is too big. */
 export function balanceArt(label: string, left: string, right: string): string {
   const pan = (x: number, y: number, text: string) =>
-    `<path class="line thin" d="M${x} ${y}l-34 34M${x} ${y}l34 34"/><path class="paper" d="M${x - 44} ${y + 34}h88q-6 22-44 22t-44-22z"/><text x="${x}" y="${y + 30}" class="s">${esc(text)}</text>`;
+    `<path class="line thin" d="M${x} ${y}l-34 34M${x} ${y}l34 34"/><path class="paper" d="M${x - 44} ${y + 34}h88q-6 22-44 22t-44-22z"/><text x="${x}" y="${y + 51}" class="n">${esc(text)}</text>`;
   return svg(
     "0 0 340 150",
     label,

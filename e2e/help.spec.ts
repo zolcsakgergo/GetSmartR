@@ -3,13 +3,33 @@ import { defaultCatalog, t, WARMUP_QUESTIONS } from "../packages/core/src/index.
 import { answer, open } from "./support/screens.ts";
 
 // Intent: a How to play page that explains each game in detail with drawings (how to play, its goal, the maths it
-// covers) in English and Hungarian. Games with no play screen yet are only named as coming soon.
+// covers) in English and Hungarian, covering the games already playable and naming those still coming.
 const WORDS = {
-  en: { title: "How to play", soon: "Coming soon", teams: "Team play" },
-  hu: { title: "Így játssz", soon: "Hamarosan", teams: "Csapatjáték" },
+  en: {
+    title: "How to play",
+    soon: "Coming soon",
+    coming: ["Team play", "Product Four", "Tug of War", "Hit the Target"],
+  },
+  hu: {
+    title: "Így játssz",
+    soon: "Hamarosan",
+    coming: ["Csapatjáték", "Szorzatnégyes", "Kötélhúzás", "Célba talál"],
+  },
 };
-const PLAYABLE = ["sprint", "race", "survival"] as const;
-const COMING = ["fortune", "archipelago", "detectives", "conquest", "tricks"] as const;
+const PLAYABLE = [
+  "sprint",
+  "race",
+  "survival",
+  "fortune",
+  "archipelago",
+  "detectives",
+  "conquest",
+  "tricks",
+  "bingo",
+  "pinit",
+  "balance",
+  "pyramid",
+] as const;
 
 /** Page errors, CSP refusals and requests for the How to play chunk. */
 function watch(page: Page) {
@@ -53,13 +73,8 @@ for (const lang of ["en", "hu"] as const) {
     );
 
     const soon = page.locator("ul.soon > li");
-    await expect(soon.locator("h3")).toHaveText([
-      ...COMING.map((g) => t(lang, `game.${g}`)),
-      WORDS[lang].teams,
-    ]);
-    await expect(soon.locator(".tag")).toHaveText(
-      COMING.map(() => WORDS[lang].soon).concat(WORDS[lang].soon),
-    );
+    await expect(soon.locator("h3")).toHaveText(WORDS[lang].coming);
+    await expect(soon.locator(".tag")).toHaveText(WORDS[lang].coming.map(() => WORDS[lang].soon));
     await expect(page.locator('section[aria-labelledby="h-soon"] ol')).toHaveCount(0);
 
     const text = await page.locator(".help").innerText();
@@ -80,7 +95,9 @@ for (const lang of ["en", "hu"] as const) {
   });
 }
 
-test("the practice menu opens How to play, and Back returns to the menu", async ({ browser }) => {
+test("How to play explains every game the practice menu offers, and Back returns to the menu", async ({
+  browser,
+}) => {
   const { page, context } = await open(browser, { width: 390, height: 844 });
   await page.locator("[data-act=practise]").click();
   await page.locator("[data-act=warmup]").click();
@@ -88,8 +105,17 @@ test("the practice menu opens How to play, and Back returns to the menu", async 
     await page.waitForSelector(".eq");
     await answer(page);
   }
+  const offered = await page
+    .locator('.game[data-fid^="g-"]')
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.fid?.slice(2)));
+  expect(offered.length).toBeGreaterThan(0);
   await page.locator("[data-act=help]").click();
   await expect(page.locator("h1")).toHaveText(WORDS.en.title);
+  for (const id of offered) {
+    const section = page.locator(`section[aria-labelledby="h-${id}"]`);
+    await expect(section.locator("ol.steps > li").first()).toBeVisible();
+    await expect(section.locator("svg[role=img]")).toHaveAttribute("aria-label", /\S/);
+  }
   await page.locator("[data-act=back]").last().click();
   await expect(page.locator('[data-act=game][data-game="sprint"]')).toBeVisible();
   await context.close();

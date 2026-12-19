@@ -18,7 +18,7 @@
   },
   "basics": {
     "nav": "Alapok",
-    "title": "Így működik minden játék",
+    "title": "A kérdések képernyője",
     "lead": "A {sprint}, a {race} és a {survival} ugyanazt a képernyőt használja. Egyszerre egy kérdésre válaszolsz, olyan gyorsan és figyelmesen, ahogy csak tudsz. A többi játéknak saját képernyője van, ezeket lejjebb mutatjuk be.",
     "mock": "A játékképernyő egy Sprint közepén.",
     "parts": [
