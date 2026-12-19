@@ -95,7 +95,8 @@ export interface Minigame {
   result(state: GameState): GameResult;
 }
 
-const DEFAULTS = { durationMs: 60_000, target: 10, lives: 3, levelEvery: 3 };
+/** The round rules a game config may leave out. Exported so the help screen quotes the rules the games play by. */
+export const MINIGAME_DEFAULTS = { durationMs: 60_000, target: 10, lives: 3, levelEvery: 3 };
 
 function startLevelsFor(config: GameConfig): Record<string, number> {
   const out: Record<string, number> = {};
@@ -113,7 +114,7 @@ function currentLevel(state: GameState, skillId: string): number {
   const skill = getSkill(config.catalog, skillId);
   const top = skill.levels.length - 1;
   if (config.gameId === "survival") {
-    const every = config.levelEvery ?? DEFAULTS.levelEvery;
+    const every = config.levelEvery ?? MINIGAME_DEFAULTS.levelEvery;
     const progress = config.mode === "same-questions" ? state.index : state.right;
     return Math.min(top, (state.startLevels[skillId] ?? 0) + Math.floor(progress / every));
   }
@@ -129,9 +130,9 @@ function isOver(state: GameState): boolean {
   const { config } = state;
   switch (config.gameId) {
     case "sprint":
-      return state.clockMs >= (config.durationMs ?? DEFAULTS.durationMs);
+      return state.clockMs >= (config.durationMs ?? MINIGAME_DEFAULTS.durationMs);
     case "race":
-      return state.right >= (config.target ?? DEFAULTS.target);
+      return state.right >= (config.target ?? MINIGAME_DEFAULTS.target);
     case "survival":
       return state.lives <= 0;
   }
@@ -152,7 +153,7 @@ function make(id: LegacyGameId): Minigame {
         bestStreak: 0,
         right: 0,
         wrong: 0,
-        lives: config.lives ?? DEFAULTS.lives,
+        lives: config.lives ?? MINIGAME_DEFAULTS.lives,
         fastestRightMs: null,
         learner: config.learner,
         startLearner: config.learner,

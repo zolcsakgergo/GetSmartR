@@ -238,5 +238,6 @@
   "game.balance": "Mérleg",
   "ui.gameInfo.balance": "Találd meg a számot, amitől a mérleg egyensúlyba kerül.",
   "ui.unit.scales": "mérleg",
-  "ui.balance.grade": "Évfolyam"
+  "ui.balance.grade": "Évfolyam",
+  "ui.help": "Így játssz"
 }

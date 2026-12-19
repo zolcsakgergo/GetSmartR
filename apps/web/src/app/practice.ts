@@ -12,6 +12,7 @@ import {
 } from "@getsmartr/core";
 import { randomToken } from "@getsmartr/rooms";
 import { esc, loadProduct4, render } from "./dom.ts";
+import { openHelp } from "./help-link.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
@@ -293,7 +294,7 @@ export function practiceScreen(ctx: Ctx): Screen {
             `<button class="btn big game" type="button" data-act="game" data-game="${g}" data-fid="g-${g}"${loadingTable ? " disabled" : ""}><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`,
         ).join(
           "",
-        )}${(["bingo", "pinit", "balance", "pyramid", "product4"] as const).map((g) => `<button class="btn big game" type="button" data-act="${g}" data-fid="g-${g}"><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`).join("")}</div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
+        )}${(["bingo", "pinit", "balance", "pyramid", "product4"] as const).map((g) => `<button class="btn big game" type="button" data-act="${g}" data-fid="g-${g}"><strong>${esc(gameName(g))}</strong><span>${esc(ui(`gameInfo.${g}`))}</span></button>`).join("")}</div><button class="btn helpbtn" type="button" data-act="help" data-fid="help"><span class="q" aria-hidden="true">?</span>${esc(ui("help"))}</button><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
       );
     } else if (stage === "setup") {
       render(
@@ -378,6 +379,8 @@ export function practiceScreen(ctx: Ctx): Screen {
       else if (name === "menu") {
         stage = "menu";
         draw();
+      } else if (name === "help") {
+        openHelp(ctx, practiceScreen);
       } else if (name === "home") {
         ctx.go(homeScreen);
       }

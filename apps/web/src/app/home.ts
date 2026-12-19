@@ -1,5 +1,5 @@
 import { announce, dieIcon, esc, render, stickerHtml } from "./dom.ts";
-import { hostScreen } from "./host.ts";
+import { openHelp } from "./help-link.ts";
 import { ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { joinScreen } from "./join.ts";
@@ -35,6 +35,7 @@ export function homeScreen(ctx: Ctx): Screen {
 <button class="btn primary big" type="button" data-act="join">${esc(ui("join"))}</button>
 <button class="btn big" type="button" data-act="practise">${esc(ui("practise"))}</button>
 <button class="btn brand big" type="button" data-act="host">${esc(ui("host"))}</button>
+<button class="btn wide helpbtn" type="button" data-act="help" data-fid="help"><span class="q" aria-hidden="true">?</span>${esc(ui("help"))}</button>
 <p class="note">${esc(ui("privacy"))} <button class="link" type="button" data-act="forget">${esc(ui("forget"))}</button></p></section></div>`,
     );
   return {
@@ -43,7 +44,8 @@ export function homeScreen(ctx: Ctx): Screen {
       if (name === "reroll") rerollInto(ctx, ctx.root);
       else if (name === "join") ctx.go((c) => joinScreen(c));
       else if (name === "practise") ctx.go(practiceScreen);
-      else if (name === "host") ctx.go(hostScreen);
+      else if (name === "host") void import("./host.ts").then((m) => ctx.go(m.hostScreen));
+      else if (name === "help") openHelp(ctx, homeScreen);
       else if (name === "forget") {
         ctx.memory.forgetMe();
         ctx.rerollMe();
