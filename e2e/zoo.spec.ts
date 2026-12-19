@@ -33,6 +33,14 @@ test("classmates earn boosts, practise after capture and see only scores on the 
   await c.locator("[data-lang=hu]").click();
   await b.emulateMedia({ reducedMotion: "reduce" });
   await host.page.locator("[data-v=zoo]").click();
+  await host.page.locator("[data-fid=skills-sum]").click();
+  const skill = host.page.locator('[data-skill="add.within10"]');
+  await skill.uncheck();
+  await host.page.locator("[data-v=sprint]").click();
+  await expect(skill).not.toBeChecked();
+  await host.page.locator("[data-v=zoo]").click();
+  await expect(skill).not.toBeChecked();
+  await skill.check();
   await host.page.locator("[data-v=same-questions]").click();
   await host.page.locator("[data-act=start]").click();
   for (const p of [a, b, c]) await expect(p.locator(".zoo input")).toBeVisible();

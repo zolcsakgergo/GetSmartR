@@ -185,6 +185,7 @@
   "ui.levelMedian": "Class middle",
   "ui.levelN": "Level {n}",
   "ui.start": "Start round",
+  "ui.tooManySkills": "Select at most eight maths skills.",
   "ui.startNeedsMode": "Choose how questions work to start.",
   "ui.startNeedsPlayers": "Let at least one player in to start.",
   "ui.startNeedsSkill": "Pick at least one kind of maths.",

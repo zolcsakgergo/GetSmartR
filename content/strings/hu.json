@@ -185,6 +185,7 @@
   "ui.levelMedian": "Az osztály közepe",
   "ui.levelN": "{n}. szint",
   "ui.start": "Kör indítása",
+  "ui.tooManySkills": "Legfeljebb nyolc matematikai készséget válassz.",
   "ui.startNeedsMode": "A kezdéshez válaszd ki, hogyan jönnek a kérdések.",
   "ui.startNeedsPlayers": "A kezdéshez engedj be legalább egy játékost.",
   "ui.startNeedsSkill": "Válassz legalább egyféle matekot.",

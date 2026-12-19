@@ -99,7 +99,7 @@ export function course(
     ball(0, -0.32, 7, 3.8, 0.33, 32, 0xe4b978);
     const walk = s.score - Math.max(0, Math.min(1, (s.boost - now) / 1000));
     for (let i = 0; i < 10; i++) {
-      const z = i * 2.7 - (walk % 2.7);
+      const z = i * 2.7 + (walk % 2.7) - 2.7;
       for (const side of [-1, 1]) {
         const x = side * (3.4 + (i % 3) * 0.65);
         ball(x, 0.83, z, 0.2, 1, 0.21, 0x996c49);
@@ -110,8 +110,8 @@ export function course(
       for (const x of [-2.7, 2.7]) ball(x, 1.5, 4 + walk, 0.2, 2, 0.19, 0xad7246);
       ball(0, 3.4, 4 + walk, 3, 0.32, 0.22, 0xed9347);
     } else {
-      ball(0, 1.8, 14 - walk * 0.6, 2.8, 2.3, 0.9, 0x8a9e85);
-      ball(0, 1.4, 13 - walk * 0.6, 0.9, 1.85, 0.35, 0x8de4f4);
+      ball(3.2, 1.8, -5 + walk * 0.6, 2.8, 2.3, 0.9, 0x8a9e85);
+      ball(3.2, 1.4, -5.8 + walk * 0.6, 0.9, 1.85, 0.35, 0x8de4f4);
     }
     if (s.caught) {
       ball(0, 0.52, 0, 1.3, 0.33, 0.72, 0x469a6c);
@@ -125,7 +125,7 @@ export function course(
         animal(
           v.animal,
           i === 0 ? 0 : i === 1 ? -1.8 : 1.8,
-          i === 0 ? 0 : 1 + Math.min(3, Math.max(-1, v.gap)) * 0.35,
+          i === 0 ? 0 : Math.min(3, Math.max(-3, v.gap)) * 0.35,
           s.caught || s.ended ? 0 : now * (now < s.boost && i === 0 ? 0.017 : 0.006) + i,
         );
     }

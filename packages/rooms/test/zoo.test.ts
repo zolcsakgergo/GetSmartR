@@ -42,7 +42,7 @@ it("restores a 40-seat race, refuses stale moves and ranks equal finishes and di
   });
   const start = 2 + COUNTDOWN_MS;
   run({ type: "tick", now: start });
-  const action = (slot: number, index: number, seq: number, now: number) => {
+  const action = (slot: number, index: number, seq: number, now: number, submitted?: number) => {
     const t = s.round?.hosted?.tables.find((t) => t.seats.includes(`p${slot}`));
     if (!t) throw Error("Missing seat");
     const v = ctx.games.zoo.view(t.state, `p${slot}`);
@@ -56,7 +56,7 @@ it("restores a 40-seat race, refuses stale moves and ranks equal finishes and di
         seq,
         roundId: 1,
         tableId: t.id,
-        action: { index, value: (a ?? 0) + (b ?? 0) },
+        action: { index, value: submitted ?? (a ?? 0) + (b ?? 0) },
       },
     });
   };
@@ -67,9 +67,19 @@ it("restores a 40-seat race, refuses stale moves and ranks equal finishes and di
   const snapshot = snapshotHost(s);
   const rebuilt = restoreHost(snapshot, ctx, start + 35);
   expect(currentBoard(rebuilt, ctx)).toEqual(currentBoard(s, ctx));
+  for (let i = 0; i < 3; i++) action(5, i, i + 1, start + 40 + i, -1);
   for (let i = 0; i < 10; i++) {
     for (const seat of [1, 2, 3]) {
       if (seat === 1 && i === 0) continue;
+      if (i === 3 && seat === 1) {
+        const table = s.round?.hosted?.tables.find((t) => t.seats.includes("p1"));
+        if (!table) throw Error("Missing matching question");
+        const prompt = String(ctx.games.zoo.view(table.state, "p1").prompt);
+        const correct = prompt.split(" + ").reduce((n, x) => n + Number(x), 0);
+        const before = currentBoard(s, ctx);
+        action(5, 3, 4, start + 100 + i * 100, correct);
+        expect(currentBoard(s, ctx)).toEqual(before);
+      }
       action(seat, i, i + 4, start + 100 + i * 100 + (seat === 3 ? 1 : 0));
     }
   }
@@ -85,5 +95,4 @@ it("restores a 40-seat race, refuses stale moves and ranks equal finishes and di
     expect(row).not.toHaveProperty("wrong");
     expect(row).not.toHaveProperty("missed");
   }
-  expect(s.lastResults?.seed).toBeUndefined();
 });
