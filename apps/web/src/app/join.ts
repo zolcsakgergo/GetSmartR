@@ -6,7 +6,7 @@ import {
   type RoundEndMsg,
 } from "@getsmartr/rooms";
 import { connector } from "./connector.ts";
-import { esc, render, stickerHtml } from "./dom.ts";
+import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
 import { homeScreen, meCard, rerollInto } from "./home.ts";
 import { lang, ui } from "./i18n.ts";
 import { type PlaySnap, PlayView } from "./play.ts";
@@ -33,6 +33,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let pin: { sync(v: never): void; destroy(): void } | null = null;
   let bal: import("./balance.ts").BalanceView | null = null;
   let pyramid: { sync(v: never): void } | null = null;
+  let p4: { set(v: never): void } | null = null;
   /** The play area of a game the host runs, once its round has started. */
   let tview: TableView | null = null;
   let unsubscribe: (() => void) | null = null;
@@ -172,6 +173,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     if (v) {
       bal?.sync(v as never);
       pyramid?.sync(v as never);
+      p4?.set(v as never);
     }
   }
 
@@ -222,6 +224,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     pin = null;
     bal = null;
     pyramid = null;
+    p4 = null;
     tview = null;
     if (!session || !s) {
       const tiles = Array.from(
@@ -291,6 +294,16 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           void import("./pyramid.ts").then((m) => {
             if (!at.isConnected) return;
             pyramid = m.pyramidBoard(at, (a) => session?.act(a));
+            if (ps) syncBalance(ps);
+          });
+          break;
+        }
+        if (s.round?.start.gameId === "product4") {
+          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
+          const names = Object.fromEntries(s.lobby.map((p) => [p.id, p.nickname]));
+          void loadProduct4().then((m) => {
+            if (!at.isConnected) return;
+            p4 = new m.Board(at, { names, announce: ctx.announce, act: (a) => session?.act(a) });
             if (ps) syncBalance(ps);
           });
           break;

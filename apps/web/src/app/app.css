@@ -1234,3 +1234,90 @@ button.hex:disabled {
   font: inherit;
   color: inherit;
 }
+
+/* Product Four: the grid, the factor strip and the two seats' marks. Seat 1 is the coral fill and seat 2 the aqua fill, each with its own shape so colour is never the only cue. */
+.p4 {
+  display: grid;
+  gap: 12px;
+}
+.p4-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  font:
+    800 20px / 1.2 "Baloo 2",
+    sans-serif;
+}
+.p4-who {
+  padding: 4px 12px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+.p4-who.on {
+  border-color: var(--ink);
+}
+.p4-who.q0,
+.p4-c.q0 {
+  background: var(--player-1);
+}
+.p4-who.q1,
+.p4-c.q1 {
+  background: var(--player-4);
+}
+.p4-status,
+.p4-sum {
+  margin: 0;
+  min-height: 1.45em;
+}
+.p4-sum {
+  font:
+    800 28px / 1.2 "Baloo 2",
+    sans-serif;
+}
+.p4-clips {
+  gap: 8px;
+}
+.p4-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: 6px;
+}
+.p4-f {
+  min-width: 0;
+  padding-inline: 0;
+}
+.p4-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.p4-c {
+  position: relative;
+  min-height: 52px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  font:
+    800 clamp(16px, 4.2vw, 24px) / 1 "Baloo 2",
+    sans-serif;
+}
+.p4-c:disabled:not(.q0):not(.q1) {
+  opacity: 0.75;
+}
+.p4-c i {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 12px;
+  font-style: normal;
+}
+.p4-c.win {
+  outline: 4px solid var(--sun);
+  outline-offset: 2px;
+}
+.p4-c:focus-visible,
+.p4-f:focus-visible {
+  outline: 4px solid var(--brand);
+  outline-offset: 2px;
+}

@@ -14,6 +14,7 @@ export * from "./minigames.ts";
 export * from "./pinit.ts";
 export * from "./points.ts";
 export * from "./prng.ts";
+export * from "./product4.ts";
 export * from "./pyramid.ts";
 export * from "./rating.ts";
 export * from "./tablegame.ts";
