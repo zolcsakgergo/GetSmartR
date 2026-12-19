@@ -3,17 +3,13 @@ import { defaultCatalog, t, WARMUP_QUESTIONS } from "../packages/core/src/index.
 import { answer, open } from "./support/screens.ts";
 
 // Intent: a How to play page that explains each game in detail with drawings (how to play, its goal, the maths it
-// covers) in English and Hungarian, covering the games already playable and naming those still coming.
+// covers) in English and Hungarian, covering every playable game.
 const WORDS = {
   en: {
     title: "How to play",
-    soon: "Coming soon",
-    coming: ["Zoo Escape"],
   },
   hu: {
     title: "Így játssz",
-    soon: "Hamarosan",
-    coming: ["Szökés az állatkertből"],
   },
 };
 const PLAYABLE = [
@@ -32,6 +28,7 @@ const PLAYABLE = [
   "product4",
   "tug",
   "target",
+  "zoo",
 ] as const;
 
 /** Page errors, CSP refusals and requests for the How to play chunk. */
@@ -49,9 +46,7 @@ function watch(page: Page) {
 }
 
 for (const lang of ["en", "hu"] as const) {
-  test(`How to play explains each game with drawings in ${lang} and names the games still coming`, async ({
-    browser,
-  }) => {
+  test(`How to play explains each game with drawings in ${lang}`, async ({ browser }) => {
     const { page, context } = await open(browser, { width: 390, height: 844 });
     const { problems, helpChunks } = watch(page);
     if (lang === "hu") await page.locator('[data-lang="hu"]').click();
@@ -75,11 +70,6 @@ for (const lang of ["en", "hu"] as const) {
       defaultCatalog.skills.map((s) => t(lang, `skill.${s.id}`)).sort(),
     );
 
-    const soon = page.locator("ul.soon > li");
-    await expect(soon.locator("h3")).toHaveText(WORDS[lang].coming);
-    await expect(soon.locator(".tag")).toHaveText(WORDS[lang].coming.map(() => WORDS[lang].soon));
-    await expect(page.locator('section[aria-labelledby="h-soon"] ol')).toHaveCount(0);
-
     const text = await page.locator(".help").innerText();
     const labels = await page
       .locator(".help [aria-label]")
@@ -89,7 +79,6 @@ for (const lang of ["en", "hu"] as const) {
     const other = lang === "en" ? "hu" : "en";
     await page.locator(`[data-lang="${other}"]`).click();
     await expect(page.locator("h1")).toHaveText(WORDS[other].title);
-    await expect(page.locator("#h-soon")).toHaveText(WORDS[other].soon);
 
     await page.locator("[data-act=back]").first().click();
     await expect(page.locator(".home")).toBeVisible();

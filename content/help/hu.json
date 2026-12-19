@@ -4,8 +4,7 @@
   "contents": "Ezen az oldalon",
   "tags": {
     "solo": "Egyedül",
-    "arena": "Agyaréna",
-    "soon": "Hamarosan"
+    "arena": "Agyaréna"
   },
   "labels": {
     "howTo": "Így játszd",
@@ -254,6 +253,20 @@
       "maths": "Műveleti sorrend és fejben tervezés egész számokkal",
       "tip": "Keress egy szorzatot, ami közel visz a célhoz, aztán igazítsd összeadással és kivonással.",
       "art": "Öt lap, 7, 25, 5, 3 és 2, × + − + jelekkel összekötve, a cél 179."
+    },
+    "zoo": {
+      "goal": "Oldj meg matekfeladatokat, és segíts az állatkerti állatodnak kifutni a kapun, végig az erdei ösvényen egészen a vízesésig.",
+      "steps": [
+        "A házigazda elindítja a versenyt. Minden állat ugyanolyan gyorsan fut, és senki sem kormányoz.",
+        "Írd be a választ, és nyomd meg az Entert. A jó válasz gyorsítást ad az állatodnak: egy másodpercnyi plusz sebességet és egyet az ösvény 10 szakaszából.",
+        "Rossz válasz után megjelenik a helyes, de csak te látod. Összesen 3 hiba után elkapják az állatodat: több gyorsítást nem szerez, de a megszerzetteket megtartja, és a visszaúton gyakorolhatod az elrontott feladatokat.",
+        "Szerezz 10 gyorsítást, hogy elérd a vízesést és megszökj. A leggyorsabb szökés nyer, a többieket a megszerzett gyorsításaik rangsorolják."
+      ],
+      "time": "Legfeljebb {minutes} perc egy Agyaréna-körben",
+      "ends": "Eléred a vízesést, elkapnak, vagy lejár az idő",
+      "maths": "Összeadás, kivonás, szorzás és osztás, a házigazda által választott matekból",
+      "tip": "Figyelj minden válaszra: 3 hiba véget vet a futásodnak, de egy lassú jó válasz is előbbre visz.",
+      "art": "Az állatkert kapuja, egy 10 szakaszos erdei ösvény, a negyedik szakaszon egy állattal, és a végén egy vízesés."
     }
   },
   "where": {
@@ -263,7 +276,8 @@
     "solo": "Csak te",
     "mine": "A már megnyitott matek",
     "pair": "Egyedül a számítógép ellen, vagy párban egy Agyarénában",
-    "teams": "Két csapat egy Agyaréna-körben"
+    "teams": "Két csapat egy Agyaréna-körben",
+    "arena": "Legfeljebb {players} játékos egy Agyarénában"
   },
   "points": {
     "nav": "Pontok",
@@ -305,7 +319,7 @@
       "A játékosok a Csatlakozás egy Agyarénához gombot választják, és beírják a kódot, vagy a kamerájukkal beolvassák a QR-kódot.",
       "Minden játékos bekopog. A házigazda egyenként vagy egyszerre engedi be őket, és amikor mindenki bent van, lezárhatja az arénát.",
       "A házigazda kiválasztja a játékot, a kérdések módját és a matekot, majd elindítja a kört. {countdown} másodperces visszaszámlálás után mindenki egyszerre játszik.",
-      "A nagy képernyőn élő tábla mutatja az első nyolcat. A végén jön az eredmény és a díjak."
+      "A nagy képernyőn élő tábla mutatja az első nyolcat, a Szökés az állatkertből játékban pedig minden futót. A végén jön az eredmény és a díjak."
     ],
     "arts": [
       "Nagy képernyő az aréna kódjával és QR-kóddal.",
@@ -338,17 +352,6 @@
       "A kérdésre minden tag válaszol, és a csapat akkor lép, amikor a tagjai többsége jól válaszolt.",
       "A végén minden tag a csapata helyezését és pontszámát kapja. A saját jó és rossz válaszaid a tieid maradnak."
     ]
-  },
-  "soon": {
-    "nav": "Hamarosan",
-    "title": "Hamarosan",
-    "lead": "Ezek most készülnek. Még nem lehet velük játszani.",
-    "names": {
-      "zoo": "Szökés az állatkertből"
-    },
-    "ideas": {
-      "zoo": "Válaszolj, és segíts az állatodnak kijutni az állatkertből a vadonba."
-    }
   },
   "progress": {
     "nav": "A haladásod",

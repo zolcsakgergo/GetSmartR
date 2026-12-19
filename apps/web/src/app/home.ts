@@ -27,6 +27,7 @@ export function rerollInto(ctx: Ctx, root: HTMLElement): void {
 }
 
 export function homeScreen(ctx: Ctx): Screen {
+  let active = true;
   const draw = () =>
     render(
       ctx.root,
@@ -44,7 +45,10 @@ export function homeScreen(ctx: Ctx): Screen {
       if (name === "reroll") rerollInto(ctx, ctx.root);
       else if (name === "join") ctx.go((c) => joinScreen(c));
       else if (name === "practise") ctx.go(practiceScreen);
-      else if (name === "host") void import("./host.ts").then((m) => ctx.go(m.hostScreen));
+      else if (name === "host")
+        void import("./host.ts").then((m) => {
+          if (active) ctx.go(m.hostScreen);
+        });
       else if (name === "help") openHelp(ctx, homeScreen);
       else if (name === "forget") {
         ctx.memory.forgetMe();
@@ -53,6 +57,8 @@ export function homeScreen(ctx: Ctx): Screen {
         announce(ui("forgot"));
       }
     },
-    destroy() {},
+    destroy() {
+      active = false;
+    },
   };
 }

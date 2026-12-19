@@ -83,9 +83,6 @@
   background: var(--brand);
   color: var(--paper);
 }
-.tag.soon {
-  background: var(--sun);
-}
 .hgrid,
 .hcols {
   display: grid;
@@ -282,11 +279,6 @@
 }
 .hart text.big {
   font-size: 40px;
-}
-.hart.icon {
-  width: 64px;
-  height: 64px;
-  flex: none;
 }
 
 /* The real play screen, shrunk and frozen. The numbered badges match the list beside it. */
@@ -582,40 +574,4 @@ ol.chain .skill + .skill::after {
 }
 .help .defs dd {
   margin: 4px 0 0;
-}
-
-/* Coming soon: the list only, as its tags carry the soon class too. */
-ul.soon {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-/* The tag sits above the name, so it lines up across cards whatever the text's length. */
-.soon li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto 1fr;
-  grid-template-areas: "icon tag" "icon text";
-  gap: 8px 12px;
-  align-items: start;
-  border: 3px dashed var(--ink);
-  border-radius: 16px;
-  padding: 14px;
-}
-.soon li > svg {
-  grid-area: icon;
-}
-.soon li > div {
-  grid-area: text;
-  min-width: 0;
-}
-.soon li > .tag {
-  grid-area: tag;
-  justify-self: start;
-}
-.soon h3 {
-  margin: 0 0 4px;
 }

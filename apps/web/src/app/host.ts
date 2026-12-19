@@ -24,7 +24,7 @@ import { teamName } from "./teams.ts";
 import { formatClock } from "./view.ts";
 
 type GameKey =
-  LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4" | "target";
+  LegacyGameId | MaterialGame | "pinit" | "balance" | "pyramid" | "product4" | "target" | "zoo";
 const GAMES: GameKey[] = [
   "sprint",
   "race",
@@ -40,6 +40,7 @@ const GAMES: GameKey[] = [
   "product4",
   "tug",
   "target",
+  "zoo",
 ];
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Tug of War rounds are short, so the host's choices add three minutes to the arena's. */
@@ -107,6 +108,9 @@ export function hostScreen(ctx: Ctx): Screen {
   let mode: RoomMode | null = null;
   let skills = new Set(warmupPool(defaultCatalog));
   let level = "";
+  const offered = (gen: string) => game !== "zoo" || /^(add|sub|mul|div)$/.test(gen);
+  const selectedSkills = () =>
+    [...skills].filter((id) => offered(defaultCatalog.byId.get(id)?.gen ?? ""));
   let skillsOpen = false;
   let showAll = false;
   let drawn = "";
@@ -114,6 +118,9 @@ export function hostScreen(ctx: Ctx): Screen {
   let timer: ReturnType<typeof setInterval> | null = null;
   let unsubscribe: (() => void) | null = null;
   let stopped = false;
+  // A reload would drop a save still waiting on its gap, and with it the moves kids were just shown as counted.
+  const keep = () => host?.saveNow();
+  addEventListener("pagehide", keep);
 
   async function open(): Promise<void> {
     failed = false;
@@ -177,7 +184,8 @@ export function hostScreen(ctx: Ctx): Screen {
   /** Why Start is not available yet, as a UI string key, or null when it is. */
   function blocker(s: HostState): string | null {
     if (mode === null) return "startNeedsMode";
-    if (skills.size === 0) return "startNeedsSkill";
+    if (selectedSkills().length > MAX_SKILLS) return "tooManySkills";
+    if (selectedSkills().length === 0) return "startNeedsSkill";
     const here = admittedPlayers(s).filter((p) => p.slot !== null).length;
     if (here === 0) return "startNeedsPlayers";
     if (isMaterial(game) && TABLE_SIZES(game).min > here) return "startNeedsTwo";
@@ -188,7 +196,7 @@ export function hostScreen(ctx: Ctx): Screen {
 
   function start(): void {
     if (!host || !hs || blocker(hs) || mode === null) return;
-    const ids = [...skills];
+    const ids = selectedSkills();
     const config: RoundConfig = {
       gameId: game,
       skills: ids,
@@ -384,15 +392,17 @@ export function hostScreen(ctx: Ctx): Screen {
     const seg = (id: string, label: string, on: boolean, act: string, value: string) =>
       `<button class="btn" type="button" aria-pressed="${on}" data-act="${act}" data-v="${value}" data-fid="${id}">${esc(label)}</button>`;
     const modes: RoomMode[] = ["own-level", "same-questions"];
+    const selected = selectedSkills();
     const skillList = defaultCatalog.skills
+      .filter((sk) => offered(sk.gen))
       .map(
         (sk) =>
-          `<label class="check"><input type="checkbox" data-skill="${esc(sk.id)}" data-fid="sk-${esc(sk.id)}"${skills.has(sk.id) ? " checked" : ""}${!skills.has(sk.id) && skills.size >= MAX_SKILLS ? " disabled" : ""}><span>${esc(skillName(sk.id))}</span></label>`,
+          `<label class="check"><input type="checkbox" data-skill="${esc(sk.id)}" data-fid="sk-${esc(sk.id)}"${skills.has(sk.id) ? " checked" : ""}${!skills.has(sk.id) && selected.length >= MAX_SKILLS ? " disabled" : ""}><span>${esc(skillName(sk.id))}</span></label>`,
       )
       .join("");
     const topLevel = Math.max(
       1,
-      ...[...skills].map((id) => defaultCatalog.byId.get(id)?.levels.length ?? 1),
+      ...selected.map((id) => defaultCatalog.byId.get(id)?.levels.length ?? 1),
     );
     return `<div class="arena">
 <div class="col"><section class="panel join-card"><h2>${esc(ui("joinWith"))}</h2><div class="codeqr"><div><div class="bigcode" role="img" aria-label="${esc(ui("codeField"))}: ${esc(code.join(" "))}">${code.map((c) => `<span aria-hidden="true"><b>${esc(c)}</b></span>`).join("")}</div><p>${esc(ui("scanOr"))}</p><button class="btn" type="button" data-act="copy" data-fid="copy">${esc(copied ? ui("linkCopied") : ui("copyLink"))}</button></div><div class="qrbox">${qrSvg(link, ui("qrLabel"))}</div></div></section>
@@ -400,7 +410,7 @@ export function hostScreen(ctx: Ctx): Screen {
 <section class="panel setup"><div class="field"><span class="lbl" id="l-game">${esc(ui("game"))}</span><div class="segs" role="group" aria-labelledby="l-game">${GAMES.map((g) => seg(`game-${g}`, gameName(g), game === g, "game", g)).join("")}</div></div>
 ${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
-${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${skills.size}</summary><div class="checks">${skillList}</div></details></section></div>
+${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details></section></div>
 <div class="col"><section class="panel knockcard"><h2>${esc(ui("knocking", { n: waiting.length }))}</h2>${waiting.length === 0 ? `<p class="note">${esc(ui("noKnocks"))}</p>` : `<ul class="knocks">${waiting.map((p) => `<li>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}</span><button class="btn yes" type="button" data-act="admit" data-id="${esc(p.id)}" data-fid="in-${esc(p.id)}" aria-label="${esc(ui("letInName", { name: p.nickname }))}"${full ? " disabled" : ""}>${esc(ui("letIn"))}</button><button class="btn" type="button" data-act="decline" data-id="${esc(p.id)}" data-fid="out-${esc(p.id)}" aria-label="${esc(ui("sendAwayName", { name: p.nickname }))}">${esc(ui("sendAway"))}</button></li>`).join("")}</ul>`}<button class="btn yes wide" type="button" data-act="admitAll" data-fid="all"${waiting.length === 0 || full ? " disabled" : ""}>${esc(ui("letAll"))}</button><button class="btn wide" type="button" data-act="lock" aria-pressed="${s.locked}" data-fid="lock">${esc(s.locked ? ui("unlock") : ui("lock"))}</button>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}</section>
 <div class="startbox"><button class="btn primary big wide" type="button" data-act="start" data-fid="start" aria-describedby="why"${why ? " disabled" : ""}>${esc(ui("start"))}</button><p class="hint" id="why">${esc(why ? ui(why) : "")}</p><button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div></div></div>`;
   }
@@ -438,7 +448,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     const approve = checks.length
       ? `<section class="panel checkcard"><h2>${esc(ui("detectives.approveTitle"))}</h2><ul class="knocks">${checks.map((t) => `<li><span class="name">${esc(names[t.seats[0] as string] ?? t.seats[0] ?? "")}</span><button class="btn yes" type="button" data-act="approve" data-id="${esc(t.seats[0] as string)}" data-fid="ok-${esc(t.seats[0] as string)}">${esc(ui("detectives.approve"))}</button></li>`).join("")}</ul></section>`
       : "";
-    return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
+    return `<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
 
   function roundHeader(s: HostState, title: string, clock: boolean): string {
@@ -571,6 +581,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     },
     destroy() {
       stopped = true;
+      removeEventListener("pagehide", keep);
       if (timer) clearInterval(timer);
       unsubscribe?.();
       host?.detach();

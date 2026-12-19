@@ -69,7 +69,7 @@ import {
 const legacyGame = (id: string): Minigame => minigames[id as LegacyGameId];
 
 export const COUNTDOWN_MS = 3000;
-/** After a round's nominal end, late answers are still welcome for this long. */
+/** Late answers have this grace period except in Zoo Escape, which stops at its three-minute deadline. */
 export const END_GRACE_MS = 2000;
 /** How early an answer may arrive, by the host's clock, and still count. */
 export const START_SLACK_MS = 500;
@@ -451,7 +451,7 @@ function startHosted(
     levels,
     seed,
     startAt,
-    endsAt: startAt + config.durationMs + END_GRACE_MS,
+    endsAt: startAt + config.durationMs + (config.gameId === "zoo" ? 0 : END_GRACE_MS),
     participants: participants.map((p) => p.id),
     games: {},
     log: {},
@@ -863,7 +863,7 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
       score: r.score,
       total,
       right: r.result.right,
-      wrong: r.result.wrong,
+      ...(round.config.gameId === "zoo" ? {} : { wrong: r.result.wrong }),
       bestStreak: 0,
       fastestRightMs: null,
       levels,

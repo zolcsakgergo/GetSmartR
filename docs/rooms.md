@@ -72,11 +72,19 @@ While a room is open, the relay passes sealed messages between the devices in it
 ## Rules the host enforces
 
 - Race to N is won by whoever reaches the target first, judged by the later of when the host received that answer and the round start plus the kid's game clock (which counts every 1.5 s wrong-answer pause, so skipping a pause gains no place); everyone else is ranked by points beneath them.
-- The host ignores a new answer that arrives after the round's deadline plus a short in-flight grace.
+- The host ignores a new answer that arrives after the round's deadline plus a short in-flight grace. Zoo Escape has no grace: the host stops scoring at three minutes.
 - A kid rates its own level with the time it reports (at least 300 ms), and the host rates the same way, so both build the same next question. The host scores with a clamped time: at least 300 ms and at most the time since the kid's last answer plus its round trip.
-- The host saves its room after every accepted answer (at most every 300 ms). After a reload, the welcome says how many of a kid's answers the host holds, and the kid resends only the rest, marked as replays and spaced under the relay's per-kid limit. A replayed answer keeps the 300 ms floor but skips the upper clamp, so a replay can only claim a slower time, never a faster one.
+- The host saves its room after every accepted answer or move (at most every 300 ms), and writes a save still waiting when the page is hidden, so a reload keeps every move a kid was shown as counted. After a reload, the welcome says how many of a kid's answers the host holds, and the kid resends only the rest, marked as replays and spaced under the relay's per-kid limit. A replayed answer keeps the 300 ms floor but skips the upper clamp, so a replay can only claim a slower time, never a faster one.
 - The host paces its own frames to 80 per second and sends one roster per burst of changes and one frame of reactions per second, so admitting a class of 40 stays inside the relay's per-socket allowance.
 
 ## Relay and hibernation
 
 The relay keeps a room's seats, host token and the two room timers (2 minutes after the host leaves, 3 hours at most) in memory and never writes storage; alarms would be stored, so they are not used. Cloudflare keeps an object with a pending timer awake, and hibernation would only keep sockets and their attachments, so the 3-hour close would have to wait for the next message. Classroom rooms are short and mostly busy, so hibernation would save little and cost exact closing; the sockets use the ordinary WebSocket API and the object stays awake while a room is open. Idle open rooms are therefore billed for their open time.
+
+## Zoo Escape
+
+The teacher chooses addition, subtraction, multiplication or exact division in either question mode. Each child has an independent trail, a generated identity and a fox, panda or rabbit assigned by seat. All animals move by the same rules: a right answer earns one of ten sections and a one-second dash. There is no steering, passive progress, question timer or rating change.
+
+The third **total** wrong answer ends scoring. Earlier boosts stay earned. A child can retry missed facts privately on the return buggy. The projector and final standings show boosts and place, not missed facts or capture. Ten boosts reach the waterfall; equal host-observed finish times tie. Other children rank by boosts. The round ends when every seat finishes or is caught, or after three minutes; expiry is not capture or escape. Starting again clears the trail.
+
+Rendering is independent of the maths form. The browser fetches local geometry and still artwork only for a Zoo Escape player. Reduced motion, unavailable WebGL or a lost context leaves the ordinary controls and private feedback available.

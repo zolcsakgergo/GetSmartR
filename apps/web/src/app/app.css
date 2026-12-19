@@ -1414,3 +1414,25 @@ button.hex:disabled {
   text-align: center;
   font-weight: 700;
 }
+.zoo-stage {
+  position: relative;
+  aspect-ratio: 5 / 2;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+.zoo-stage :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.zoo progress {
+  width: 100%;
+}
+.zoo input {
+  width: 6em;
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+}

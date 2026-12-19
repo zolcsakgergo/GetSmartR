@@ -14,6 +14,6 @@ const loaders: Partial<Record<HostedGameId, () => Promise<{ default: unknown }>>
 };
 
 export async function loadDeck(id: HostedGameId): Promise<unknown> {
-  // The games without a loader (Bingo, Pin It, Balance Scales, Number Pyramid, Product Four, Tug of War, Hit the Target) draw their cards from the room seed.
+  // The games without a loader (Bingo, Pin It, Balance Scales, Number Pyramid, Product Four, Tug of War, Hit the Target, Zoo Escape) draw their cards from the room seed.
   return (await loaders[id]?.())?.default;
 }

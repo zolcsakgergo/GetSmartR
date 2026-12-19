@@ -31,13 +31,13 @@ import {
   product4Art,
   pyramidArt,
   raceArt,
-  soonIcon,
   sprintArt,
   survivalArt,
   targetArt,
   tricksArt,
   tugArt,
   warmupArt,
+  zooArt,
 } from "./help-art.ts";
 import { mathsPaths } from "./help-paths.ts";
 import { gameName, lang, modeName, skillName, ui } from "./i18n.ts";
@@ -73,18 +73,19 @@ const SECTIONS = [
   "product4",
   "tug",
   "target",
+  "zoo",
   "maths",
   "arena",
-  "soon",
   "progress",
 ] as const;
 type Section = (typeof SECTIONS)[number];
 /** How much of the Sprint clock is left on the mock screen and in the Sprint drawing. */
 const MOCK_LEFT = 0.63;
-const SOON = ["zoo"] as const;
 type GameSection = keyof HelpText["games"];
 /** Games played only alone; every other game also runs in a Brain Arena. */
 const SOLO_ONLY: readonly GameSection[] = ["warmup", "bingo"];
+/** Games played only in a Brain Arena. */
+const ARENA_ONLY: readonly GameSection[] = ["zoo"];
 
 /** What each Fortune risk wins and loses, as the game's rules set them; the drawing shows them beside the text. */
 const FORTUNE_STAKES = [
@@ -103,7 +104,7 @@ const quick = (streakBefore: number) =>
     streakBefore,
   });
 
-/** How to play: every playable game in detail, the points, the maths, Brain Arenas, and the games still coming. */
+/** How to play: every playable game in detail, the points, the maths, and Brain Arenas. */
 export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
   function draw(): void {
     const tx = TEXTS[lang()];
@@ -170,9 +171,9 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       product4: gameName("product4"),
       tug: gameName("tug"),
       target: gameName("target"),
+      zoo: gameName("zoo"),
       maths: tx.maths.nav,
       arena: tx.arena.nav,
-      soon: tx.soon.nav,
       progress: tx.progress.nav,
     };
     const head = (id: Section, title: string, tags = "") =>
@@ -196,7 +197,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       const g = tx.games[id];
       const fact = (label: string, value: string) =>
         `<div><dt>${esc(label)}</dt><dd>${f(value, more)}</dd></div>`;
-      return `<section class="panel hsec" aria-labelledby="h-${id}">${head(id, navName[id], SOLO_ONLY.includes(id) ? tags("solo") : tags("solo", "arena"))}<p class="lead">${f(g.goal, more)}</p><div class="hgrid"><figure class="hfig">${art}</figure><div><h3>${esc(tx.labels.howTo)}</h3>${list(g.steps, "steps", more)}</div></div><dl class="facts">${fact(tx.labels.time, facts.time)}${fact(tx.labels.players, facts.players)}${fact(tx.labels.ends, facts.ends)}${fact(tx.labels.maths, facts.maths)}</dl><p class="tip"><b>${esc(tx.labels.tip)}:</b> ${f(g.tip, more)}</p></section>`;
+      return `<section class="panel hsec" aria-labelledby="h-${id}">${head(id, navName[id], SOLO_ONLY.includes(id) ? tags("solo") : ARENA_ONLY.includes(id) ? tags("arena") : tags("solo", "arena"))}<p class="lead">${f(g.goal, more)}</p><div class="hgrid"><figure class="hfig">${art}</figure><div><h3>${esc(tx.labels.howTo)}</h3>${list(g.steps, "steps", more)}</div></div><dl class="facts">${fact(tx.labels.time, facts.time)}${fact(tx.labels.players, facts.players)}${fact(tx.labels.ends, facts.ends)}${fact(tx.labels.maths, facts.maths)}</dl><p class="tip"><b>${esc(tx.labels.tip)}:</b> ${f(g.tip, more)}</p></section>`;
     };
     const shared = (
       id: GameSection,
@@ -293,6 +294,14 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
         shared("target", tx.where.both, tx.games.target.maths),
         { minutes: minutes(CONFIG.target.durationMs) },
       ),
+      game(
+        "zoo",
+        zooArt(tx.games.zoo.art, 4, 10),
+        shared("zoo", tx.where.arena, tx.games.zoo.maths),
+        {
+          minutes: minutes(CONFIG.zoo.durationMs),
+        },
+      ),
     ].join("");
 
     const columns = 2 + Math.ceil(p.maxStreakBonus / p.streakStep);
@@ -341,14 +350,12 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       [ui("improved"), tx.arena.improved],
     ])}</div></div><h3>${esc(tx.arena.rulesTitle)}</h3>${bullets(tx.arena.rules)}<h3>${esc(tx.arena.teamsTitle)}</h3>${bullets(tx.arena.teams)}</section>`;
 
-    const soon = `<section class="panel hsec" aria-labelledby="h-soon">${head("soon", tx.soon.title)}<p class="lead">${f(tx.soon.lead)}</p><ul class="soon">${SOON.map((id) => `<li data-soon="${id}">${soonIcon(id)}<div><h3>${esc(tx.soon.names[id])}</h3><p>${f(tx.soon.ideas[id])}</p></div><span class="tag soon">${esc(tx.tags.soon)}</span></li>`).join("")}</ul></section>`;
-
     const progress = `<section class="panel hsec" aria-labelledby="h-progress">${head("progress", tx.progress.title)}<p>${f(tx.progress.text)}</p></section>`;
 
     const nav = `<nav class="toc" aria-label="${esc(tx.contents)}"><ul>${SECTIONS.map((s) => `<li><button class="btn" type="button" data-act="jump" data-to="${s}" data-fid="to-${s}">${esc(navName[s])}</button></li>`).join("")}</ul></nav>`;
     render(
       ctx.root,
-      `<div class="help"><div class="hintro stack"><div class="row between"><h1>${esc(tx.title)}</h1><button class="btn" type="button" data-act="back" data-fid="back-top">${esc(ui("back"))}</button></div><p class="lead">${esc(tx.lead)}</p>${nav}</div>${basics}${games}${points}${maths}${arena}${soon}${progress}<button class="btn primary big" type="button" data-act="back" data-fid="back-end">${esc(ui("back"))}</button></div>`,
+      `<div class="help"><div class="hintro stack"><div class="row between"><h1>${esc(tx.title)}</h1><button class="btn" type="button" data-act="back" data-fid="back-top">${esc(ui("back"))}</button></div><p class="lead">${esc(tx.lead)}</p>${nav}</div>${basics}${games}${points}${maths}${arena}${progress}<button class="btn primary big" type="button" data-act="back" data-fid="back-end">${esc(ui("back"))}</button></div>`,
     );
     mock();
   }

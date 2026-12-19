@@ -34,6 +34,15 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let pin: { sync(v: never): void; destroy(): void } | null = null;
   let bal: import("./balance.ts").BalanceView | null = null;
   let pyramid: { sync(v: never): void } | null = null;
+  let zoo: ReturnType<typeof import("./zoo.ts").zooBoard> | null = null;
+  let privateRace: import("./zoo.ts").ZooView | null = null;
+  function mountZoo(at: HTMLElement) {
+    void import("./zoo.ts").then((m) => {
+      if (!at.isConnected || !ps) return;
+      zoo = m.zooBoard(at, (a) => session?.act(a));
+      zoo.sync(ps, privateRace ?? undefined);
+    });
+  }
   let p4: { set(v: never): void } | null = null;
   /** The play area of a game the host runs, once its round has started. */
   let tview: TableView | null = null;
@@ -118,6 +127,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       timer = setInterval(() => {
         view?.tick();
         tview?.tick();
+        zoo?.tick();
       }, 200);
       onState(joined.current);
     } catch (e) {
@@ -134,6 +144,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   }
 
   function cleanup(): void {
+    zoo?.stop();
     stopTimer();
     unsubscribe?.();
     unsubscribe = null;
@@ -155,6 +166,9 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
 
   function onState(s: PlayerState): void {
     ps = s;
+    if (s.phase === "lobby" || (s.round && !s.round.started)) privateRace = null;
+    if (s.round?.start.gameId === "zoo" && s.round.hosted?.view)
+      privateRace = s.round.hosted.view as import("./zoo.ts").ZooView;
     if (s.round) lastGame = s.round.start.gameId;
     const k = `${lang()}|${key(s)}`;
     if (k !== drawn) {
@@ -162,6 +176,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       draw();
       announceChange(s);
     } else if (s.phase === "playing" && s.round) {
+      zoo?.sync(s);
       view?.sync(snapshot(s));
       pin?.sync(s.round.hosted?.view as never);
       syncBalance(s);
@@ -224,6 +239,8 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
 
   function draw(): void {
     const s = ps;
+    zoo?.stop();
+    zoo = null;
     view = null;
     pin?.destroy();
     pin = null;
@@ -280,6 +297,10 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         render(ctx.root, `${banner}<div data-play></div>`);
+        if (s.round?.start.gameId === "zoo" && s.round.started) {
+          mountZoo(ctx.root.querySelector("[data-play]") as HTMLElement);
+          break;
+        }
         if (s.round?.start.gameId === "pinit") {
           // Pin It has its own screen, fetched the first time a kid plays it.
           const at = ctx.root.querySelector("[data-play]") as HTMLElement;
@@ -339,7 +360,12 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         break;
       }
       case "results":
-        render(ctx.root, `${banner}${resultsScreen(s)}`);
+        render(
+          ctx.root,
+          `${banner}${lastGame === "zoo" ? "<div data-zoo></div>" : ""}${resultsScreen(s)}`,
+        );
+        if (lastGame === "zoo" && privateRace)
+          mountZoo(ctx.root.querySelector("[data-zoo]") as HTMLElement);
         break;
       case "ended":
         render(
