@@ -19,9 +19,33 @@ import {
 import { randomToken } from "@getsmartr/rooms";
 import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { lang, ui } from "./i18n.ts";
+import { addStrings, lang, ui } from "./i18n.ts";
 import { practiceScreen } from "./practice.ts";
 import type { Ctx, Screen } from "./screen.ts";
+
+// The words only this screen uses travel with it, so the page's first load stays under its limit.
+addStrings(
+  {
+    pinAsk: "Where is {n}?",
+    pinGo: "Pin it",
+    pinRound: "Pin {n} of {total}",
+    pinSlider: "Move the pin along the number line",
+    pinLast: "{target} was here. You earned {n} of 3 stars.",
+    pinDone: "All {total} pins placed: {n} stars.",
+    pinWait: "Waiting for the first number…",
+    pinLine: "Number line from {min} to {max}",
+  },
+  {
+    pinAsk: "Hol van a(z) {n}?",
+    pinGo: "Kitűzöm",
+    pinRound: "{n}. kitűzés / {total}",
+    pinSlider: "Told el a tűt a számegyenesen",
+    pinLast: "A(z) {target} itt volt. Szereztél {n} csillagot a 3-ból.",
+    pinDone: "Mind a(z) {total} tű a helyén: {n} csillag.",
+    pinWait: "Várakozás az első számra…",
+    pinLine: "Számegyenes {min} és {max} között",
+  },
+);
 
 const label = (t: PinTarget): string => (t.d ? `${t.n}/${t.d}` : formatNumber(t.value, lang()));
 const stars = (n: number): string => "★".repeat(n) + "☆".repeat(3 - n);
