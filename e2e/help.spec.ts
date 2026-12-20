@@ -115,10 +115,15 @@ test("How to play explains every game the practice menu offers, and Back returns
     await jump.selectOption(id);
     await page.locator("[data-act=help]").click();
     const section = page.locator(`section[aria-labelledby="h-${id}"]`);
+    await expect(page.locator("h1")).toHaveText(WORDS.en.title);
+    await expect(page.locator(".help section")).toHaveCount(1);
     await expect(section.locator("ol.steps > li").first()).toBeVisible();
     await expect(section.locator("svg[role=img]")).toHaveAttribute("aria-label", /\S/);
-    await page.locator("[data-act=back]").first().click();
+    await page.locator(`[data-fid="${id === "sprint" ? "back-top" : "back-end"}"]`).click();
     await expect(jump).toHaveValue(id);
   }
+  await page.locator("[data-act=home]").click();
+  await page.locator("[data-act=practise]").click();
+  await expect(jump).toHaveValue("zoo");
   await context.close();
 });

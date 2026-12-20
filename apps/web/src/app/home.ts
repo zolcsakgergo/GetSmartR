@@ -1,5 +1,5 @@
 import { announce, dieIcon, esc, render, stickerHtml } from "./dom.ts";
-import { openHelp } from "./help-link.ts";
+import { loadHelp } from "./help-link.ts";
 import { ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { joinScreen } from "./join.ts";
@@ -45,13 +45,16 @@ export function homeScreen(ctx: Ctx): Screen {
       else if (name === "join") ctx.go((c) => joinScreen(c));
       else if (name === "practise")
         void import("./practice.ts").then((m) => {
-          if (active) ctx.go(m.startPractice);
+          if (active) ctx.go(m.practiceScreen);
         });
       else if (name === "host")
         void import("./host.ts").then((m) => {
           if (active) ctx.go(m.hostScreen);
         });
-      else if (name === "help") openHelp(ctx, homeScreen);
+      else if (name === "help")
+        void loadHelp(homeScreen).then((screen) => {
+          if (active) ctx.go(screen);
+        });
       else if (name === "forget") {
         ctx.memory.forgetMe();
         ctx.rerollMe();

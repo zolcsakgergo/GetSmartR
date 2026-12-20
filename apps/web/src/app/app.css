@@ -1570,9 +1570,9 @@ button.hex:disabled {
   height: 100%;
   min-height: 0;
 }
-.pick-arrow {
+.picker .pick-arrow {
   min-width: 48px;
-  min-height: 48px;
+  min-height: max(48px, 2.6em);
   padding: 0;
 }
 .previousGame {
@@ -1591,13 +1591,25 @@ button.hex:disabled {
     gap: 8px;
   }
 }
-@container (max-width: 225px) {
-  .pick-card {
+@media (max-width: 420px) {
+  .host-view .setup:has(.picker) {
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 290px) {
+  .picker .pick-card {
     padding: 8px;
   }
   .pick-nav {
     grid-template-columns: 1fr 1fr;
     grid-template-areas: "count count" "prev next" "art art";
+  }
+  .pick-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pick-actions .btn {
+    padding-inline: 4px;
   }
 }
 .codeqr > div:first-child {
@@ -1621,22 +1633,24 @@ button.hex:disabled {
 .bigcode b {
   font-size: min(2.3em, 12cqw);
 }
-.arena .arrivals {
-  display: contents;
-}
-.arena .startbox {
-  order: 1;
-}
 @media (min-width: 1024px) {
   .arena {
     align-items: start;
+    grid-template-areas: "join knocks" "crowd start" "setup start";
   }
-  .arena > :not(.arrivals) {
-    grid-column: 1;
+  .arena .join-card {
+    grid-area: join;
   }
-  .arena .arrivals {
-    display: flex;
-    grid-column: 2;
-    grid-row: 1 / span 3;
+  .arena .knockcard {
+    grid-area: knocks;
+  }
+  .arena .crowdcard {
+    grid-area: crowd;
+  }
+  .arena .setup {
+    grid-area: setup;
+  }
+  .arena .startbox {
+    grid-area: start;
   }
 }

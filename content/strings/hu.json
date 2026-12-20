@@ -190,6 +190,7 @@
   "ui.startNeedsPlayers": "A kezdéshez engedj be legalább egy játékost.",
   "ui.startNeedsSkill": "Válassz legalább egyféle matekot.",
   "ui.endArena": "Aréna bezárása",
+  "ui.loadFailed": "A betöltés nem sikerült. Ellenőrizd a kapcsolatodat, és próbáld újra.",
   "ui.hostFailed": "Nem tudtunk arénát nyitni. Ellenőrizd a kapcsolatodat.",
   "ui.nextRound": "Következő kör",
   "ui.skipLink": "Ugrás a tartalomra",

@@ -57,6 +57,11 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
   await host.page.locator("[data-v=same-questions]").click();
   await host.page.locator("[data-act=changeGame]").click();
   await host.page.locator("[data-pick]").selectOption("product4");
+  for (const name of ["Previous game", "Next game"]) {
+    const bounds = await host.page.getByRole("button", { name }).boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(48);
+    expect(bounds?.height).toBeGreaterThanOrEqual(48);
+  }
   const kids: Screen[] = [];
   for (let i = 0; i < 3; i++) {
     const kid = await open(browser, { path: i === 0 ? link : "/" });
@@ -79,7 +84,10 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
     "aria-pressed",
     "true",
   );
-  await expect(host.page.locator("[data-act=start]")).toBeEnabled();
+  const start = host.page.locator("[data-act=start]");
+  await expect(start).toBeEnabled();
+  await host.page.locator("[data-fid=skills-sum]").press("Tab");
+  await expect(start).toBeFocused();
   await hostGame(host.page, "race");
   await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
   await host.page.locator("[data-act=start]").click();

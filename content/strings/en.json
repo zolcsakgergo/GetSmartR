@@ -190,6 +190,7 @@
   "ui.startNeedsPlayers": "Let at least one player in to start.",
   "ui.startNeedsSkill": "Pick at least one kind of maths.",
   "ui.endArena": "Close the arena",
+  "ui.loadFailed": "This could not load. Check your connection and try again.",
   "ui.hostFailed": "We could not open an arena. Check your connection.",
   "ui.nextRound": "Next round",
   "ui.skipLink": "Skip to content",
