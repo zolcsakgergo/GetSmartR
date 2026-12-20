@@ -466,4 +466,63 @@ describe("a full class of forty", () => {
     expect(heard).toEqual(clappers.map((k) => k.current.id as string).sort());
     await host.endRoom();
   }, 60_000);
+
+  it("keeps the host on the relay through a round when every other second its frames spend 150 ms longer on the way", async () => {
+    const net = new MemoryNetwork();
+    const base = net.connector();
+    let claims = 0;
+    let slowFrom = Number.POSITIVE_INFINITY;
+    const connector: RoomConnector = {
+      join: base.join,
+      claim: async (...a) => {
+        claims++;
+        const link = await base.claim(...a);
+        const send = link.send.bind(link);
+        // One chain, so a frame is never delivered before the one sent ahead of it, as on a socket.
+        let chain = Promise.resolve();
+        link.send = (f) => {
+          const now = Date.now();
+          const slow = now >= slowFrom && Math.floor((now - slowFrom) / 1000) % 2 === 0;
+          const due = now + (slow ? 150 : 0);
+          chain = chain.then(async () => {
+            const wait = due - Date.now();
+            if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+            send(f);
+          });
+        };
+        return link;
+      },
+    };
+    const host = await HostSession.create({ connector, tickMs: 20 });
+    const kids = await Promise.all(
+      Array.from({ length: 40 }, () =>
+        PlayerSession.join({
+          connector: net.connector(),
+          code: host.code,
+          roomKey: host.roomKeyText,
+        }),
+      ),
+    );
+    const got = kids.map((k) => {
+      const seen = { start: false, board: false, results: false };
+      k.subscribe((s) => {
+        if (s.round) seen.start = true;
+        if ((s.round?.board.length ?? 0) > 0) seen.board = true;
+        if (s.results) seen.results = true;
+      });
+      return seen;
+    });
+    await until(() => Object.keys(host.current.players).length === 40, 15_000);
+    slowFrom = Date.now();
+    host.admitAll();
+    await until(() => kids.every((k) => k.current.phase === "lobby"), 30_000);
+    // Started as soon as every kid is in, as a teacher who starts at once would.
+    host.startRound({ ...SPRINT, durationMs: 2500 }, 300);
+    const stops = kids.slice(0, 5).map((k) => autoplay(k));
+    await until(() => kids.every((k) => k.current.phase === "results"), 30_000);
+    for (const stop of stops) stop();
+    expect(claims).toBe(1);
+    expect(got.every((g) => g.start && g.board && g.results)).toBe(true);
+    await host.endRoom();
+  }, 60_000);
 });

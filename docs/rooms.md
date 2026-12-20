@@ -54,7 +54,7 @@ The host sends room messages only to admitted seats. Round messages include only
 
 ## Relay
 
-`services/relay` is the code of a Cloudflare Worker plus one Durable Object per room code, created in the EU jurisdiction. It runs in the same Worker as the pages (root `wrangler.jsonc`), under `/arena`; see [deploying.md](deploying.md). It calls no storage API, sets no alarm, logs nothing and has observability off. Seat numbers, forwarding, the 40-seat cap, 20 frames a second per kid, the 2-minute wait after the host leaves and the 3-hour limit all live in `packages/rooms/src/hub.ts`, which the Durable Object, the in-memory transport and the BroadcastChannel transport share.
+`services/relay` is the code of a Cloudflare Worker plus one Durable Object per room code, created in the EU jurisdiction. It runs in the same Worker as the pages (root `wrangler.jsonc`), under `/arena`; see [deploying.md](deploying.md). It calls no storage API, sets no alarm, logs nothing and has observability off. Seat numbers, forwarding, the 40-seat cap, the frame allowance (20 frames a second per kid, 100 for the host), the 2-minute wait after the host leaves and the 3-hour limit all live in `packages/rooms/src/hub.ts`, which the Durable Object, the in-memory transport and the BroadcastChannel transport share.
 
 Local development: run `pnpm build` once on a fresh checkout (Wrangler needs `apps/web/dist`), then `pnpm --filter @getsmartr/relay dev` (the local runtime cannot pin a jurisdiction, so `LOCAL_DEV` turns pinning off there and nowhere else). The web app connects to `/arena` on its own origin, so `pnpm dev` proxies `/arena` to that local relay and the Content Security Policy needs no relay address.
 
@@ -75,7 +75,7 @@ While a room is open, the relay passes sealed messages between the devices in it
 - The host ignores a new answer that arrives after the round's deadline plus a short in-flight grace. Zoo Escape has no grace: the host stops scoring at three minutes.
 - A kid rates its own level with the time it reports (at least 300 ms), and the host rates the same way, so both build the same next question. The host scores with a clamped time: at least 300 ms and at most the time since the kid's last answer plus its round trip.
 - The host saves its room after every accepted answer or move (at most every 300 ms), and writes a save still waiting when the page is hidden, so a reload keeps every move a kid was shown as counted. After a reload, the welcome says how many of a kid's answers the host holds, and the kid resends only the rest, marked as replays and spaced under the relay's per-kid limit. A replayed answer keeps the 300 ms floor but skips the upper clamp, so a replay can only claim a slower time, never a faster one.
-- The host paces its own frames to 80 per second and sends one roster per burst of changes and one frame of reactions per second, so admitting a class of 40 stays inside the relay's per-socket allowance.
+- The host paces its own frames to 80 per second and sends one roster per burst of changes and one frame of reactions per second, so admitting a class of 40 stays inside the relay's per-socket allowance. The relay holds each socket to its allowance on average: unused frames are saved up, a second's worth for a kid and two seconds' worth for the host. A delay on the way can make one second's frames arrive together with the next second's, and the saved frames absorb that instead of the relay closing the host.
 
 ## Relay and hibernation
 
