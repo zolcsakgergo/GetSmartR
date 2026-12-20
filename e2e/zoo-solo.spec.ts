@@ -64,7 +64,7 @@ for (const lang of ["en", "hu"] as const) {
     expect(zooFiles).toEqual([]);
     await page.locator("[data-act=zoo]").click();
     await expect(page.locator(".zoo input")).toBeVisible();
-    expect(zooFiles.length).toBeGreaterThan(0);
+    expect(zooFiles.some((u) => u.includes("/assets/zoo-solo-"))).toBe(true);
     expect(await stats(page)).toEqual([0, 0]);
     // The solo board names no place: there are no classmates to be placed against.
     await expect(page.locator("[data-name]")).not.toContainText("·");

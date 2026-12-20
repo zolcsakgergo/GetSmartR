@@ -44,6 +44,13 @@ test("classmates earn boosts, practise after capture and see only scores on the 
   await host.page.locator("[data-v=same-questions]").click();
   await host.page.locator("[data-act=start]").click();
   for (const p of [a, b, c]) await expect(p.locator(".zoo input")).toBeVisible();
+  // Solo practice is a chunk of its own, so racing in a room never downloads it.
+  for (const p of [a, b, c])
+    expect(
+      await p.evaluate(() =>
+        performance.getEntriesByType("resource").some((r) => r.name.includes("/assets/zoo-solo-")),
+      ),
+    ).toBe(false);
   expect(await a.locator("[data-fact]").innerText()).toBe(
     await b.locator("[data-fact]").innerText(),
   );

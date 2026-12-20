@@ -44,7 +44,7 @@ Tug of War is in `packages/core/src/tug.ts`: two sides pull one rope, and every 
 
 ## Zoo Escape
 
-A race in which a right answer is a one-second boost and one of ten trail sections, the third total miss catches the animal (it keeps its boosts and can practise privately) and a round lasts three minutes; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena and, alone, from the practice menu (`zooSoloScreen`, which runs the room's driver in the tab). Its code, scene and pictures are lazy chunks held to 5 KB by `pnpm size`.
+A race in which a right answer is a one-second boost and one of ten trail sections, the third total miss catches the animal (it keeps its boosts and can practise privately) and a round lasts three minutes; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena and, alone, from the practice menu (`zooSoloScreen`, which runs the room's driver in the tab). `pnpm size` caps the race code, including its scene, at 5 KB gzipped. The practice menu loads the `zoo-solo` screen on demand. It has a separate 5 KB cap and counts toward the page total; a child racing in a Brain Arena never downloads it.
 
 ## Privacy rules
 

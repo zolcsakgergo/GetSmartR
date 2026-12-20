@@ -6,7 +6,7 @@
 //   game chunks; and all its code, the lazy game chunks included, under 66 KB plus 5 KB for each game added after
 //   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
 //   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
-//   gzipped.
+//   gzipped. Zoo's practice-only code has a separate 5 KB cap because a child racing in a Brain Arena never loads it.
 // - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
@@ -51,18 +51,22 @@ function measure(dir, entries) {
   // The help chunk is left out of `files`, so a static import of it would hide in the closure's count: look for one.
   const helpEager = [...closure].some((f) => staticImports(f).some((g) => help.includes(g)));
   const sum = (list) => list.reduce((n, f) => n + gz(f), 0);
+  const zooSolo = files.filter((f) => f.startsWith("zoo-solo-"));
+  const gameFiles = files.filter((f) => !zooSolo.includes(f));
   return {
     total: sum(files),
+    zooSoloSize: sum(zooSolo),
+    zooSoloChunks: zooSolo.length,
     first: sum([...closure]),
     decks: sum(decks),
     perGame: Object.fromEntries(
-      GAMES.map((g) => [g, sum(files.filter((f) => f.startsWith(`${g}-`)))]),
+      GAMES.map((g) => [g, sum(gameFiles.filter((f) => f.startsWith(`${g}-`)))]),
     ),
     help: sum(help),
     helpChunks: help.length,
     helpEager,
     eager: GAMES.filter((g) => [...closure].some((f) => f.startsWith(`${g}-`))),
-    missing: GAMES.filter((g) => !files.some((f) => f.startsWith(`${g}-`))),
+    missing: GAMES.filter((g) => !gameFiles.some((f) => f.startsWith(`${g}-`))),
   };
 }
 
@@ -78,6 +82,9 @@ for (const g of SCREEN_GAMES) {
   const size = gzipSync(readFileSync(new URL(file, pageDir))).length;
   if (size > GAME_BUDGET) fail(`The ${g} screen is ${kb(size)}, over ${kb(GAME_BUDGET)}.`);
 }
+if (!page.zooSoloChunks) fail("zoo has no solo practice chunk of its own (zoo-solo).");
+if (page.zooSoloSize > GAME_BUDGET)
+  fail(`zoo's solo practice is ${kb(page.zooSoloSize)}, over ${kb(GAME_BUDGET)}.`);
 const libDir = new URL("../node_modules/.size-core-rooms/", import.meta.url);
 const lib = measure(libDir, ["core-rooms.js"]);
 
