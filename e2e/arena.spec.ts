@@ -57,11 +57,25 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
   await host.page.locator("[data-v=same-questions]").click();
   await host.page.locator("[data-act=changeGame]").click();
   await host.page.locator("[data-pick]").selectOption("product4");
+  await host.page.setViewportSize({ width: 360, height: 740 });
   for (const name of ["Previous game", "Next game"]) {
     const bounds = await host.page.getByRole("button", { name }).boundingBox();
     expect(bounds?.width).toBeGreaterThanOrEqual(48);
     expect(bounds?.height).toBeGreaterThanOrEqual(48);
   }
+  await host.page.locator('[data-lang="hu"]').click();
+  const confirm = host.page.getByRole("button", { name: "Kiválasztom" });
+  await expect(confirm).toBeVisible();
+  await host.page.evaluate(() => document.fonts.ready.then(() => undefined));
+  expect(
+    await confirm.evaluate((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return text.getClientRects().length;
+    }),
+  ).toBe(1);
+  await host.page.locator('[data-lang="en"]').click();
+  await host.page.setViewportSize({ width: 1920, height: 1080 });
   const kids: Screen[] = [];
   for (let i = 0; i < 3; i++) {
     const kid = await open(browser, { path: i === 0 ? link : "/" });
@@ -78,7 +92,11 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
 
   await expect(host.page.locator("[data-pick]")).toHaveValue("product4");
   await expect(host.page.locator("[data-act=start]")).toBeDisabled();
-  await host.page.locator("[data-act=cancelGame]").click();
+  await host.page.locator("[data-pick]").press("Escape");
+  await expect(host.page.locator("[data-pick]")).toHaveValue("product4");
+  await host.page.getByRole("button", { name: "Next game" }).press("Escape");
+  await expect(host.page.getByRole("status")).toHaveText("Sprint");
+  await expect(host.page.locator("[data-act=changeGame]")).toBeFocused();
   await expect(host.page.locator(".pick-confirmed h2")).toHaveText("Sprint");
   await expect(host.page.locator("[data-v=same-questions]")).toHaveAttribute(
     "aria-pressed",
@@ -89,6 +107,7 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
   await host.page.locator("[data-fid=skills-sum]").press("Tab");
   await expect(start).toBeFocused();
   await hostGame(host.page, "race");
+  await expect(host.page.getByRole("status")).toHaveText("Race to 10");
   await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
   await host.page.locator("[data-act=start]").click();
   for (const k of kids) await k.page.waitForSelector(".eq", { timeout: 15_000 });

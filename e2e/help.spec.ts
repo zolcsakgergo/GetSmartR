@@ -127,3 +127,35 @@ test("How to play explains every game the practice menu offers, and Back returns
   await expect(jump).toHaveValue("zoo");
   await context.close();
 });
+
+// Intent: the approved picker and full Home guide load on demand without replacing a later choice.
+test("Home reports a failed Practise load and ignores an earlier Help request", async ({
+  browser,
+}) => {
+  const { page, context } = await open(browser);
+  let release = () => {};
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const guide = /\/assets\/help-[^/]+\.js$/;
+  await page.route(guide, async (route) => {
+    await hold;
+    await route.continue();
+  });
+  await page.route(/\/assets\/practice-[^/]+\.js$/, (route) => route.abort());
+  const pending = page.waitForRequest(guide);
+  await page.locator("[data-act=help]").click();
+  const earlier = (await pending).url();
+  try {
+    await page.locator("[data-act=practise]").click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "This could not load. Check your connection and try again.",
+    );
+  } finally {
+    release();
+  }
+  await page.evaluate((url) => import(url).then(() => undefined), earlier);
+  await expect(page.locator(".home")).toBeVisible();
+  await expect(page.locator(".help")).toHaveCount(0);
+  await context.close();
+});

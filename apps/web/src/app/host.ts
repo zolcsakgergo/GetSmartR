@@ -78,6 +78,12 @@ export function hostScreen(ctx: Ctx): Screen {
     draw();
     ctx.announce(`${gameName(id)}, ${position("host", id)}`);
   }
+  function closePicker(): void {
+    draft = null;
+    draw();
+    ctx.root.querySelector<HTMLElement>("[data-act=changeGame]")?.focus();
+    ctx.announce(gameName(game));
+  }
   const setup: HostedSetup = {
     source: "generated",
     pack: "",
@@ -516,14 +522,10 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         ctx.root.querySelector<HTMLElement>("[data-pick]")?.focus();
       } else if (draft && (name === "previousGame" || name === "nextGame"))
         browse(pickerStep(catalog.host, draft, name));
-      else if (name === "cancelGame") {
-        draft = null;
-        draw();
-        ctx.root.querySelector<HTMLElement>("[data-act=changeGame]")?.focus();
-      } else if (name === "useGame" && draft) {
+      else if (name === "cancelGame" && draft) closePicker();
+      else if (name === "useGame" && draft) {
         const changed = game !== draft;
         game = draft;
-        draft = null;
         if (changed) {
           // Tug of War is a three-minute round; the other games keep the host's own length.
           if (game === TEAMS_ONLY) setup.minutes = 3;
@@ -536,8 +538,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
               if (hs) draw();
             });
         }
-        draw();
-        ctx.root.querySelector<HTMLElement>("[data-act=changeGame]")?.focus();
+        closePicker();
       } else if (name === "grade") {
         grade = Number(el.dataset.v);
         draw();
@@ -576,8 +577,18 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       else if (name === "home") ctx.go(homeScreen);
     },
     keydown(ev) {
+      if (!draft) return;
+      if (
+        ev.key === "Escape" &&
+        ev.target instanceof Element &&
+        ev.target.matches("[data-picker] button")
+      ) {
+        ev.preventDefault();
+        closePicker();
+        return;
+      }
       const act = pickerKey(ev);
-      if (draft && act) browse(pickerStep(catalog.host, draft, act));
+      if (act) browse(pickerStep(catalog.host, draft, act));
     },
     input(ev) {
       const el = ev.target as HTMLInputElement;

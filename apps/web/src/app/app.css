@@ -1582,7 +1582,8 @@ button.hex:disabled {
   grid-area: next;
 }
 .pick-actions .primary {
-  flex: 1;
+  flex: 1 1 max-content;
+  width: auto;
 }
 @container (max-width: 455px) {
   .pick-nav {
