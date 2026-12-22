@@ -103,6 +103,15 @@ export interface GameDriver {
   /** A move only the host may make for a seat (such as an HQ check); a kid's own action is never this. */
   hostAction?: Record<string, unknown>;
   init(input: HostedInit): unknown;
+  /**
+   * Adds what a move depends on beyond its own table, before `act` judges it and the log keeps it. Solo games
+   * only: `tables` are the whole round's.
+   */
+  stamp?(
+    state: unknown,
+    action: Record<string, unknown>,
+    tables: readonly { state: unknown }[],
+  ): Record<string, unknown>;
   /** Returns the same state object when the action is not legal, so the host can tell a refusal from a move. */
   act(state: unknown, seat: string, action: Record<string, unknown>, elapsedMs: number): unknown;
   /** What this kid may see: the table's public state and their own private part, with no answers in it. `member` is the kid on a team's seat. */

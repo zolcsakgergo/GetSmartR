@@ -8,10 +8,10 @@ export const paces = (page: Page, n: number) =>
     new RegExp(`You are ${n} of 24|Te ${n} lépésnél`),
   );
 
-/** The sum on the card, waiting out the three seconds between cards. */
+/** The sum on the card, waiting out the three seconds between cards and, after them, a shortcut left alone. */
 export async function card(page: Page): Promise<string> {
   const fact = page.locator("[data-fact]");
-  await expect(fact).toContainText("=");
+  await expect(fact).toContainText("=", { timeout: 12_000 });
   return (await fact.innerText()).replace("=", "").trim();
 }
 

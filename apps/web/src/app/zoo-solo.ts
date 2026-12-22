@@ -51,7 +51,8 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       (a) => {
         if (timedOut()) return;
         const now = Date.now();
-        const next = driver.act(state, "p1", a, now - shownAt);
+        const move = driver.stamp?.(state, a, [{ state }]) ?? a;
+        const next = driver.act(state, "p1", move, now - shownAt);
         if (next === state) return;
         state = next;
         shownAt = now;

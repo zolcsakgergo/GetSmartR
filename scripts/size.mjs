@@ -6,7 +6,7 @@
 //   game chunks; and all its code, the lazy game chunks included, under 66 KB plus 5 KB for each game added after
 //   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
 //   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
-//   gzipped, but Zoo Escape's race may reach 8 KB for its side view, trail map and nearby rivals. Its practice-only
+//   gzipped, but Zoo Escape's race may reach 8 KB for its side view, trail map, nearby rivals, crates and shortcuts. Its practice-only
 //   code has a separate 5 KB cap because a child racing in a Brain Arena never loads it.
 // - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.

@@ -1,4 +1,4 @@
-import { defaultCatalog, newLearner } from "@getsmartr/core";
+import { defaultCatalog, generateQuestion, newLearner, questionText } from "@getsmartr/core";
 import { expect, it } from "vitest";
 import {
   COUNTDOWN_MS,
@@ -217,8 +217,9 @@ it("races a class of 40 in one order, timing each child's own card and keeping m
   const row = (id: string) => rows.find((r) => r.id === id);
   expect(row("p3")?.tiebreak).toEqual(row("p6")?.tiebreak);
   expect([row("p3")?.rank, row("p6")?.rank, row("p2")?.rank]).toEqual([1, 1, 3]);
-  // p2 starts this run on 5 paces: one late answer at 100 s makes 6, then six answers of 3, 4 s apart.
-  expect(row("p2")?.tiebreak).toEqual({ value: 124_000, order: "lower" });
+  // p2 starts this run on 5 paces: one late answer at 100 s makes 6, then six answers of 3, 4 s apart. Twice a
+  // shortcut is on offer, so the usual card opens 5 s later and the answer 4 s on is refused: 8 s more.
+  expect(row("p2")?.tiebreak).toEqual({ value: 132_000, order: "lower" });
   expect(row("p1")).toMatchObject({ rank: 4, score: 5 });
   for (const r of rows) {
     expect(r).not.toHaveProperty("wrong");
@@ -279,4 +280,318 @@ it("gives a page from before the update a view it can still play", () => {
   const view = zoo.view(child().state(), "p1");
   expect(view).toMatchObject({ version: 2, score: 0, missed: [], index: 0 });
   expect(view.prompt).toMatch(/^\d+ \+ \d+$/);
+});
+
+/**
+ * Source: the approved plan's crates and shortcuts, and the answer that crates only help whoever opens them: three
+ * right answers in a row earn a crate, one item held at a time, used by the child; the leader gets a leaf shield
+ * (the next miss brings no buggy), the middle a golden acorn (the next right answer counts double), the last two,
+ * when three or more behind the leader, a vine swing (up to 5 paces, never past the next racer or the finish);
+ * items wait while the buggy holds a child; after 30% and 63% of the course a card one level harder is on offer
+ * for 2 extra paces, and with no choice in five seconds the usual card comes.
+ */
+type Race = View & {
+  item: "" | "leaf" | "acorn" | "vine";
+  offerMs: number;
+  hard: boolean;
+};
+/** How long the host waits for a choice before the usual card. */
+const CHOICE = 5_000;
+
+function racer(id = "p1", level = 0) {
+  let state = zoo.init({
+    seats: [{ id, levels: { "add.within10": level }, learner: newLearner() }],
+    seed: "class-race",
+    catalog: defaultCatalog,
+    skills: ["add.within10"],
+    mode: "own-level",
+    levels: { "add.within10": level },
+    settings: {},
+  });
+  let others: (() => unknown)[] = [];
+  const view = () => zoo.view(state, id) as unknown as Race;
+  /** One move as the host makes it, with the rest of the class beside it; false when refused. */
+  const move = (action: Record<string, unknown>, elapsedMs: number) => {
+    const tables = [{ state }, ...others.map((o) => ({ state: o() }))];
+    const stamped = zoo.stamp?.(state, { index: view().index, ...action }, tables) ?? {};
+    const next = zoo.act(state, id, stamped, elapsedMs);
+    const moved = next !== state;
+    state = next;
+    return moved;
+  };
+  const sum = () =>
+    view()
+      .prompt.split(" + ")
+      .reduce((n, x) => n + Number(x), 0);
+  /** A move made `ms` after the pause, which the first card does not have. */
+  const at = (action: Record<string, unknown>, ms = 1_000) =>
+    move(action, (view().index ? PAUSE : 0) + ms);
+  /** `thinking` is the time the card was on screen; an offer left alone runs out before it. */
+  const answer = (right = true, thinking = 1_000) => {
+    expect(at({ value: right ? sum() : -1 }, (view().offerMs ? CHOICE : 0) + thinking)).toBe(true);
+    return view();
+  };
+  /** Right answers: 1 pace each when slow, 3 when quick. */
+  const run = (answers: number, thinking = 1_000) => {
+    for (let i = 0; i < answers; i++) answer(true, thinking);
+    return view();
+  };
+  return {
+    view,
+    move,
+    at,
+    sum,
+    answer,
+    run,
+    state: () => state,
+    among: (...field: { state: () => unknown }[]) => {
+      others = field.map((o) => o.state);
+    },
+  };
+}
+const SLOW = 9_000;
+/** Classmates who have already run this many paces, one racer each. */
+function classmates(...paces: number[]) {
+  return paces.map((n, i) => {
+    const c = racer(`p${i + 2}`);
+    c.run(Math.floor(n / 3));
+    c.run(n % 3, SLOW);
+    expect(c.view().paces).toBe(n);
+    return c;
+  });
+}
+
+it("earns the leader a leaf shield, whose next miss returns without bringing the buggy", () => {
+  const c = racer();
+  c.among(...classmates(2, 3));
+  expect(c.run(2, SLOW).item).toBe("");
+  expect(c.run(1, SLOW).item).toBe("leaf");
+  expect(c.at({ use: true })).toBe(true);
+  expect(c.view().item).toBe("");
+  const missed = c.view().prompt;
+  expect(c.answer(false)).toMatchObject({ unsolved: 0, shield: false, last: { again: false } });
+  c.run(2, SLOW);
+  expect(c.view()).toMatchObject({ prompt: missed, unsolved: 0 });
+  // The shield took one miss only: missed again, the sum counts.
+  expect(c.answer(false).unsolved).toBe(1);
+});
+
+it("earns the middle a golden acorn, which waits out a miss and doubles the next right answer", () => {
+  const c = racer();
+  c.among(...classmates(9, 2, 1));
+  expect(c.run(3, SLOW).item).toBe("acorn");
+  expect(c.at({ use: true })).toBe(true);
+  expect(c.answer(false)).toMatchObject({ double: true });
+  expect(c.answer(true)).toMatchObject({ boost: 3, gain: 6, paces: 9, double: false });
+});
+
+it("gives a vine swing only to the last two who are three or more behind the leader", () => {
+  const item = (...paces: number[]) => {
+    const c = racer();
+    c.among(...classmates(...paces));
+    return c.run(3, SLOW).item;
+  };
+  // Three paces run: last, or with one behind, and 3 or more off the lead.
+  expect(item(6, 7, 8)).toBe("vine");
+  expect(item(6, 7, 1)).toBe("vine");
+  // Only 2 behind the leader, or two classmates further back.
+  expect(item(5, 5, 4)).toBe("acorn");
+  expect(item(12, 2, 1)).toBe("acorn");
+});
+
+it("swings up to 5 paces, never past the next racer or the waterfall", () => {
+  const swing = (paces: number[], now = paces) => {
+    const c = racer();
+    c.among(...classmates(...paces));
+    expect(c.run(3, SLOW).item).toBe("vine");
+    c.among(...classmates(...now));
+    const card = c.view();
+    expect(c.at({ use: true })).toBe(true);
+    // The card on screen stays.
+    expect(c.view()).toMatchObject({ index: card.index, prompt: card.prompt, item: "" });
+    return c.view().paces;
+  };
+  expect(swing([12, 13])).toBe(8);
+  expect(swing([12, 13], [5, 13])).toBe(5);
+  // With nobody ahead any more, the 5 paces end at the finish.
+  expect(swing([12, 13], [1, 2])).toBe(8);
+  const c = racer();
+  c.among(...classmates(24, 24));
+  c.answer();
+  c.answer();
+  c.run(4, SLOW);
+  c.answer(false);
+  c.run(5);
+  expect(c.view().item).toBe("vine");
+});
+
+it("holds one item at a time, and keeps it while the buggy holds the child", () => {
+  const c = racer();
+  c.among(...classmates(9, 2, 1));
+  expect(c.run(3, SLOW).item).toBe("acorn");
+  c.among();
+  // Six in a row, now in the lead: the acorn is still the item, and no shield replaces it.
+  expect(c.run(3, SLOW).item).toBe("acorn");
+  c.answer(false);
+  c.answer(false);
+  expect(c.answer(false).unsolved).toBe(3);
+  expect(c.at({ use: true })).toBe(false);
+  expect(c.answer(true)).toMatchObject({ unsolved: 0, item: "acorn" });
+  expect(c.at({ use: true })).toBe(true);
+});
+
+it("offers a harder card after 30% of the course, worth 2 extra paces", () => {
+  const c = racer();
+  expect(c.run(2)).toMatchObject({ paces: 6, offerMs: 0 });
+  expect(c.run(1)).toMatchObject({ paces: 9, offerMs: CHOICE });
+  const usual = c.view().prompt;
+  // Neither an answer nor a choice counts while the card or the offer is not yet open.
+  expect(c.at({ value: c.sum() }, 1_000)).toBe(false);
+  expect(c.move({ fork: true }, PAUSE - 1)).toBe(false);
+  expect(c.at({ fork: true }, 2_000)).toBe(true);
+  // One level up from this child's: sums to 10, not to 6.
+  const harder = generateQuestion(defaultCatalog, "class-race|p1", "add.within10", 1, 3);
+  expect(c.view()).toMatchObject({
+    prompt: questionText(harder, "en").replace(" = ?", ""),
+    hard: true,
+    offerMs: 0,
+  });
+  expect(c.view().prompt).not.toBe(usual);
+  // The card opened with the choice, so it has no pause left to wait out.
+  expect(c.move({ value: c.sum() }, 1_000)).toBe(true);
+  expect(c.view()).toMatchObject({ boost: 3, gain: 5, paces: 14, offerMs: 0, hard: false });
+  // The second comes after 63%: 15.12 paces of 24.
+  expect(c.run(1)).toMatchObject({ paces: 17, offerMs: CHOICE });
+  c.answer();
+  expect(c.view().offerMs).toBe(0);
+});
+
+it("keeps the usual card when the child asks for it", () => {
+  const c = racer();
+  const usual = c.run(3).prompt;
+  expect(c.at({ fork: false })).toBe(true);
+  expect(c.view()).toMatchObject({ prompt: usual, hard: false, offerMs: 0 });
+  expect(c.move({ value: c.sum() }, 1_000)).toBe(true);
+  expect(c.view()).toMatchObject({ gain: 3, paces: 12 });
+});
+
+it("gives the usual card after five seconds without a choice, timed from when it opened", () => {
+  const c = racer();
+  const usual = c.run(3).prompt;
+  expect(c.at({ fork: true }, CHOICE)).toBe(false);
+  expect(c.view().prompt).toBe(usual);
+  expect(c.answer(true, 1_000)).toMatchObject({ gain: 3, paces: 12 });
+});
+
+// add.within10's top is its second level; the next addition in the catalog is within 20 without carrying.
+it("climbs to the next skill of the same operation at the top of a skill", () => {
+  const c = racer("p1", 1);
+  expect(c.run(3)).toMatchObject({ paces: 9, offerMs: CHOICE });
+  expect(c.at({ fork: true })).toBe(true);
+  const harderCard = generateQuestion(
+    defaultCatalog,
+    "class-race|p1",
+    "add.within20.nocarry",
+    0,
+    3,
+  );
+  expect(c.view().prompt).toBe(questionText(harderCard, "en").replace(" = ?", ""));
+});
+
+it("offers no shortcut to a child already on the hardest sums of the operation", () => {
+  const top = { "add.within100.carry": 2 };
+  let state = zoo.init({
+    seats: [{ id: "p1", levels: top, learner: newLearner() }],
+    seed: "class-race",
+    catalog: defaultCatalog,
+    skills: ["add.within100.carry"],
+    mode: "own-level",
+    levels: top,
+    settings: {},
+  });
+  const view = () => zoo.view(state, "p1") as unknown as Race;
+  for (let i = 0; i < 4; i++) {
+    const [a, b] = view().prompt.split(" + ").map(Number);
+    const action = { index: view().index, value: (a ?? 0) + (b ?? 0) };
+    const move = zoo.stamp?.(state, action, [{ state }]) ?? {};
+    state = zoo.act(state, "p1", move, (i ? PAUSE : 0) + 1_000);
+  }
+  expect(view()).toMatchObject({ paces: 12, offerMs: 0 });
+});
+
+it("replays answers logged before there were crates and shortcuts without either", () => {
+  const c = child();
+  for (let i = 0; i < 3; i++) c.answer(true);
+  expect(zoo.view(c.state(), "p1")).toMatchObject({ paces: 9, item: "", offerMs: 0 });
+});
+
+it("opens crates by place in the class, keeps the card's clock through an item and replays it all on reload", () => {
+  const ctx = { catalog: defaultCatalog, games: { zoo } };
+  let s = newHostState("ABC234");
+  const run = (e: HostEvent) => {
+    s = hostReduce(s, e, ctx).state;
+  };
+  for (let slot = 1; slot <= 3; slot++)
+    run({
+      type: "knock",
+      slot,
+      now: 0,
+      hello: {
+        type: "hello",
+        protocol: PROTOCOL_VERSION,
+        avatar: "🐼",
+        nickname: "Swift Panda",
+        token: `seat-${slot}`,
+        levels: {},
+      },
+    });
+  run({ type: "admitAll", now: 1 });
+  run({
+    type: "start",
+    seed: "class-race",
+    now: 2,
+    config: { gameId: "zoo", mode: "same-questions", skills: ["add.within10"], durationMs: 180000 },
+  });
+  const start = 2 + COUNTDOWN_MS;
+  run({ type: "tick", now: start });
+  const table = (slot: number) => {
+    const t = s.round?.hosted?.tables.find((t) => t.seats.includes(`p${slot}`));
+    if (!t) throw Error("Missing seat");
+    return t;
+  };
+  const see = (slot: number) => zoo.view(table(slot).state, `p${slot}`) as unknown as Race;
+  let seq = 0;
+  const send = (slot: number, at: number, action: Record<string, unknown>) =>
+    run({
+      type: "action",
+      slot,
+      now: start + at,
+      msg: {
+        type: "action",
+        seq: ++seq,
+        roundId: 1,
+        tableId: table(slot).id,
+        // A child's page cannot say where the others are.
+        action: { index: see(slot).index, field: [24], ...action },
+      },
+    });
+  const right = (slot: number, at: number) => {
+    const [a, b] = see(slot).prompt.split(" + ").map(Number);
+    send(slot, at, { value: (a ?? 0) + (b ?? 0) });
+  };
+  // p1 runs 9, p2 then earns a crate 6 behind with one classmate further back.
+  for (const at of [1_000, 5_000, 9_000]) right(1, at);
+  for (const at of [9_000, 21_000, 33_000]) right(2, at);
+  expect([see(1).item, see(2).item]).toEqual(["leaf", "vine"]);
+  // p2's card opens at 36 s; the swing at 40 s leaves its clock alone, so an answer at 42 s is a 6 second one.
+  send(2, 40_000, { use: true });
+  expect(see(2)).toMatchObject({ paces: 8, item: "" });
+  right(2, 42_000);
+  expect(see(2)).toMatchObject({ boost: 2, paces: 10 });
+  const rebuilt = restoreHost(snapshotHost(s), ctx, start + 43_000);
+  expect(currentBoard(rebuilt, ctx)).toEqual(currentBoard(s, ctx));
+  for (const slot of [1, 2]) {
+    const state = rebuilt.round?.hosted?.tables.find((t) => t.seats.includes(`p${slot}`))?.state;
+    expect(zoo.view(state, `p${slot}`)).toEqual(see(slot));
+  }
 });

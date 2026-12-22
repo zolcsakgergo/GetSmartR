@@ -260,6 +260,8 @@
         "Choose Start race when playing alone. In a Brain Arena the host starts the countdown and the whole class races together. Your first card appears at Go.",
         "Tap the number pad or type, then press Go or Enter. The next card arrives three seconds later. A right answer in the first third of the card's time runs 3 paces, in the second third 2 paces, and after that 1 pace. No card ever times out.",
         "A wrong answer shows the right one, and only you see it. The sum comes back after two other cards, and solving it shakes the keeper's buggy back. With 3 sums still unsolved the buggy holds you: your next right answer earns no paces, but it sets you free.",
+        "Three right answers in a row earn a crate; you hold one item at a time and tap it to use it. The leader gets a leaf shield: your next miss brings no buggy. The last two, 3 or more paces behind the leader, get a vine swing: up to 5 paces, never past the next racer. Everyone else gets a golden acorn: your next right answer counts double. No item works while the buggy holds you.",
+        "Twice a race a shortcut opens: take a card one level harder for 2 extra paces, or keep your own. If you do not choose in 5 seconds, your usual card comes. It does not open for sums that are already the hardest.",
         "Run 24 paces to reach the waterfall. The trail map shows everyone, and the nearest racers are named. The first to arrive wins; everyone else is ranked by paces."
       ],
       "time": "Up to {minutes} minutes, alone or in a Brain Arena",
