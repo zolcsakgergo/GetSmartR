@@ -26,6 +26,8 @@ export interface HostedInit {
   settings: RoundSettings;
   /** The printed deck of this game, loaded when the host chose printed play; absent for generated play. */
   deck?: unknown;
+  /** Set when a reload replays a round saved by an earlier `GameDriver.version`. */
+  legacy?: boolean;
   /** Team play: who is on each seat's team and at what level, for a game whose members each play for themselves. */
   teams?: { id: string; members: SeatInfo[] }[];
 }
@@ -86,6 +88,10 @@ export interface GameDriver {
   actionSchema: z.ZodMiniType;
   /** The printed packs a host may choose, when the game has more than one. */
   packs?: readonly string[];
+  /** Raised when saved actions or the view change meaning; a round keeps the version it began with. */
+  version?: number;
+  /** Each view carries `shownAt`, the host's time the seat was last moved on, for a card with its own clock. */
+  timed?: boolean;
   /** The skills this game rates when they differ from the round's chosen ones. */
   rated?: readonly string[];
   /** A move only the host may make for a seat (such as an HQ check); a kid's own action is never this. */

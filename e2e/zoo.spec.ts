@@ -1,6 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { hostGame } from "./support/picker.ts";
-import { open, type Screen } from "./support/screens.ts";
+import { open, type Screen, solve } from "./support/screens.ts";
 import { card, paces, play } from "./support/zoo.ts";
 
 // Zoo Escape in a Brain Arena: the whole class in one race (the approved plan and the answers to it).
@@ -61,14 +61,45 @@ test("six children race as one class, see where the others are and keep their mi
   await expect(c.locator(".zoo-stage i.me em")).toHaveText("Te");
   await expect(host.locator(".zoo-map.big i")).toHaveCount(6);
 
+  // Six level racers: on the class screen and as faces on a child's map, each has a place of its own.
+  const places = (marks: Locator) =>
+    marks.evaluateAll(
+      (all) =>
+        new Set(
+          all.map((m) => {
+            const r = m.getBoundingClientRect();
+            return `${Math.round(r.x)}:${Math.round(r.y)}`;
+          }),
+        ).size,
+    );
+  expect(await places(host.locator(".zoo-map.big i"))).toBe(6);
+  expect(await places(a.locator(".zoo-map i:not(.dot)"))).toBe(5);
+
+  const animal = (await a.locator(".zoo-map i.me").getAttribute("class"))?.split(" ")[0] ?? "";
+  // b's meter has been draining since the card opened, and a rival's answer does not refill it.
+  const fill = () =>
+    b
+      .locator(".zoo-meter span")
+      .evaluateAll((all) =>
+        all.reduce((n, s) => n + Number((s as HTMLElement).style.getPropertyValue("--fill")), 0),
+      );
+  const before = await fill();
   await play(a);
   await paces(a, 3);
-  // A rival sees the distance, and the leader is named on the class screen.
+  // A rival sees who is ahead and by how much, drawn ahead of them on the stage.
   const leader = await host.locator(".zoo-map.big em").innerText();
   await expect(b.locator(".zoo-say b")).toHaveText(/^Level with /);
+  const rival = b.locator(".zoo-stage i:not(.me)", { hasText: leader });
+  await expect(rival).toBeVisible();
+  const left = (el: Locator) =>
+    el.evaluate((e) => Number.parseFloat((e as HTMLElement).style.left));
+  expect(await left(rival)).toBeGreaterThan(await left(b.locator(".zoo-stage i.me")));
+  expect(await fill()).toBeLessThan(before);
   await play(a);
   await play(a);
-  await expect(b.locator(".zoo-stage q.ahead:visible, .zoo-stage i:visible")).not.toHaveCount(0);
+  // Too far to draw: the same rival is now a pin on the ahead side with the true distance.
+  await expect(rival).toBeHidden();
+  await expect(b.locator(`.zoo-stage q.ahead.${animal} em`)).toHaveText("+9");
   await expect(host.locator("[data-board] li").first()).toContainText("9 paces");
   await expect(host.locator("[data-board] li").first()).toContainText(leader);
 
@@ -81,13 +112,22 @@ test("six children race as one class, see where the others are and keep their mi
   await play(b);
   await paces(b, 3);
 
-  // A reload keeps the place, the missed sum and the card.
+  // A reload keeps the place, the card and the buggy's hold, and the hold still ends with one right answer.
+  // Three more: one of them is the earlier miss coming back, which counts no sum twice.
+  await play(b, false);
+  await play(b, false);
+  await play(b, false);
   const waiting = await card(b);
+  await expect(b.locator(".zoo-stage > s")).toHaveAttribute("data-at", "3");
   await b.reload();
   await b.locator("[data-act=knock]").click();
   expect(await card(b)).toBe(waiting);
   await paces(b, 3);
-  await expect(b.locator(".zoo-stage > s")).toHaveAttribute("data-at", "1");
+  await expect(b.locator(".zoo-stage > s")).toHaveAttribute("data-at", "3");
+  await expect(b.locator(".zoo-say small")).toContainText("The buggy holds you");
+  await play(b);
+  await expect(b.locator(".zoo-stage > s")).toHaveAttribute("data-at", "0");
+  await paces(b, 3);
 
   // Everyone runs home; a, three answers ahead, wins alone.
   await Promise.all(
@@ -106,6 +146,13 @@ test("six children race as one class, see where the others are and keep their mi
   await expect(a.locator(".result .rank")).toHaveText("Your place: 1 of 6");
   await expect(host.locator("[data-board] li")).toHaveCount(6);
   await expect(host.locator("[data-board]")).not.toContainText(/miss|wrong/i);
+  // The next round, each child at their own level, starts clean.
+  await host.locator("[data-act=again]").click();
+  await host.locator("[data-v=own-level]").click();
+  await host.locator("[data-act=start]").click();
+  await card(a);
+  await paces(a, 0);
+  await expect(a.locator(".zoo-stage > s")).toHaveAttribute("data-at", "0");
   expect(room.bad).toEqual([]);
   await room.close();
 });
@@ -132,6 +179,79 @@ test("a teacher's reload keeps the paces children were just shown", async ({ bro
     await expect(host.locator("[data-board] .pts").first()).toHaveText(/paces/);
   }
   await expect(host.locator("[data-board] .pts")).toHaveText([/^[456] paces$/, /^[456] paces$/]);
+  expect(room.bad).toEqual([]);
+  await room.close();
+});
+
+// Approved plan: the host times a card from when it opens, so a slow link shows the meter where the score is.
+test("a late card arrives with the meter already where the host will score it", async ({
+  browser,
+}) => {
+  const host = await open(browser, { width: 1280, clipboard: true });
+  await host.page.locator("[data-act=host]").click();
+  await host.page.locator("[data-act=copy]").click();
+  const link = await host.page.evaluate(() => navigator.clipboard.readText());
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 } });
+  const page = await context.newPage();
+  let lag = 0;
+  await page.routeWebSocket(/\/arena\//, (socket) => {
+    const server = socket.connectToServer();
+    server.onMessage((frame) => {
+      setTimeout(() => socket.send(frame), lag);
+    });
+  });
+  await page.goto(link);
+  await page.locator("[data-act=knock]").click();
+  await host.page.locator("[data-act=admitAll]").click();
+  await hostGame(host.page, "zoo");
+  await host.page.locator("[data-v=same-questions]").click();
+  await host.page.locator("[data-act=start]").click();
+  await play(page);
+  await paces(page, 3);
+  await card(page);
+  // The answer to the next card reaches the child 3 seconds of pause plus 4.5 of the card's 10 later.
+  lag = 7_500;
+  await page.locator(".zoo input").fill(String(solve(`${await card(page)} = ?`)));
+  await page.locator(".zoo input").press("Enter");
+  // The pause is already over when this view lands, so the next card shows at once, its box cleared.
+  await expect(page.locator(".zoo input")).toHaveValue("", { timeout: 15_000 });
+  await expect(page.locator("[data-fact]")).toContainText("=");
+  await expect(page.locator(".zoo-meter .on")).toHaveText("Dash +2");
+  lag = 0;
+  await play(page);
+  await paces(page, 8);
+  await context.close();
+  await host.context.close();
+});
+
+// docs/deploying.md: a room that spans a deploy carries on.
+test("a race saved before the update carries on when the teacher's page reloads", async ({
+  browser,
+}) => {
+  const room = await arena(browser, [390]);
+  const host = room.host.page;
+  const [a] = room.kids as [Page];
+  await hostGame(host, "zoo");
+  await host.locator("[data-v=same-questions]").click();
+  await host.locator("[data-act=start]").click();
+  await play(a);
+  await paces(a, 3);
+  // The earlier game saved no version with its round.
+  await host.addInitScript(() => {
+    const saved = JSON.parse(sessionStorage.getItem("gsr:v1:hostSnapshot") ?? "null");
+    if (saved?.snapshot.state.round?.hosted) {
+      delete saved.snapshot.state.round.hosted.version;
+      sessionStorage.setItem("gsr:v1:hostSnapshot", JSON.stringify(saved));
+    }
+  });
+  await host.reload();
+  await host.locator("[data-act=host]").click();
+  // Its ten-pace rules replay the one right answer, and the child's page plays on against them.
+  await expect(host.locator("[data-board] .pts")).toHaveText(["1 paces"]);
+  await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 1 of 10/);
+  await play(a);
+  await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 2 of 10/);
+  await expect(host.locator("[data-board] .pts")).toHaveText(["2 paces"]);
   expect(room.bad).toEqual([]);
   await room.close();
 });

@@ -1,9 +1,8 @@
 import { generateQuestion } from "@getsmartr/core";
 import * as z from "zod/mini";
 import type { GameDriver, HostedInit } from "./driver.ts";
+import { ZOO_COURSE as COURSE } from "./zoo-course.ts";
 
-/** Paces from the zoo gate to the waterfall. */
-const COURSE = 24;
 /** The pause between a child's cards, which is left out of the child's answer time. */
 const GAP_MS = 3000;
 type Fact = { text: string; solution: number; limitMs: number; again?: true };
@@ -35,6 +34,7 @@ function deal(input: HostedInit, fresh: number): Fact {
 function start(input: HostedInit) {
   return {
     input,
+    legacy: !!input.legacy,
     pos: 0,
     index: 0,
     fresh: 0,
@@ -52,15 +52,38 @@ function start(input: HostedInit) {
 type State = ReturnType<typeof start>;
 /** Missed sums not yet solved, the one on the card included. Three of them and the buggy holds the child. */
 const unsolved = (s: State) => s.back.length + Number(!!s.fact.again);
+/*
+ * A round saved by the earlier game (ten boosts to escape, caught at the third miss) keeps its rules and its view,
+ * so a host that reloads across a deploy replays the same cards to the same score.
+ */
+const over = (s: State) => (s.legacy ? s.pos === 10 || s.back.length === 3 : s.pos === COURSE);
+function legacyAct(s: State, value: number): State {
+  const index = s.index + 1;
+  const ok = value === s.fact.solution;
+  return {
+    ...s,
+    pos: s.pos + Number(ok),
+    index,
+    fact: deal(s.input, index),
+    back: ok ? s.back : [...s.back, { at: index, fact: s.fact }],
+    last: s.fact,
+    ok,
+  };
+}
 export const driver: GameDriver = {
   id: "zoo",
   kind: "solo",
+  version: 2,
+  timed: true,
   seats: { min: 1, max: 1 },
   actionSchema: z.object({ index: z.int(), value: z.int() }),
   init: start,
   act(raw, _seat, a, elapsedMs) {
     const s = raw as State;
-    if (a.index !== s.index || s.pos === COURSE) return s;
+    if (a.index !== s.index || over(s)) return s;
+    if (s.legacy) return legacyAct(s, a.value as number);
+    // The next card is not open until the pause has passed.
+    if (s.index && elapsedMs < GAP_MS) return s;
     const f = s.fact;
     const ok = a.value === f.solution;
     const index = s.index + 1;
@@ -91,13 +114,26 @@ export const driver: GameDriver = {
   },
   view(raw) {
     const s = raw as State;
-    const over = s.pos === COURSE;
+    const prompt = over(s) ? "" : s.fact.text;
+    if (s.legacy)
+      return {
+        score: s.pos,
+        index: s.index,
+        prompt,
+        missed: s.back.map((b) => b.fact),
+        last: s.last,
+        right: s.ok,
+      };
     return {
-      score: s.pos,
+      version: 2,
+      // A page from before the deploy reads these two: an empty list and no boosts keep it answering cards.
+      score: 0,
+      missed: [],
+      paces: s.pos,
       course: COURSE,
       gapMs: GAP_MS,
       index: s.index,
-      prompt: over ? "" : s.fact.text,
+      prompt,
       limitMs: s.fact.limitMs,
       unsolved: unsolved(s),
       last: s.last && { text: s.last.text, solution: s.last.solution, again: !!s.last.again },
@@ -106,18 +142,18 @@ export const driver: GameDriver = {
     };
   },
   finished(raw) {
-    return (raw as State).pos === COURSE;
+    return over(raw as State);
   },
   result(raw, _id, obs) {
     const s = raw as State;
-    const home = s.pos === COURSE;
+    const home = s.pos === (s.legacy ? 10 : COURSE);
     return {
       score: s.pos,
       unit: "boosts",
       right: s.right,
       wrong: s.wrong,
       learner: null,
-      finished: home,
+      finished: over(s),
       tiebreak: home && obs?.finishMs != null ? { value: obs.finishMs, order: "lower" } : null,
     };
   },

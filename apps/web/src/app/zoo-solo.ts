@@ -51,7 +51,9 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       (a) => {
         if (timedOut()) return;
         const now = Date.now();
-        state = driver.act(state, "p1", a, now - shownAt);
+        const next = driver.act(state, "p1", a, now - shownAt);
+        if (next === state) return;
+        state = next;
         shownAt = now;
         show();
       },
@@ -75,7 +77,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       id: "p1",
       nickname: ctx.me().nickname,
       round: {
-        hosted: { view: driver.view(state, "p1"), ack: 0, seq: 0 },
+        hosted: { view: { ...driver.view(state, "p1"), shownAt }, ack: 0, seq: 0 },
         startsAtLocal: startedAt,
         started: Date.now() >= startedAt,
         start: { durationMs: ROUND_MS },

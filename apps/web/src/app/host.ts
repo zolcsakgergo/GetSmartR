@@ -1,16 +1,15 @@
 import { defaultCatalog, type RoomMode, warmupPool } from "@getsmartr/core";
 import {
   admittedPlayers,
-  type BoardRow,
   COUNTDOWN_MS,
   currentAwards,
-  type HostedRun,
   HostSession,
   type HostState,
   loadGame,
   MAX_PLAYERS,
   type RoundConfig,
   TABLE_SIZES,
+  ZOO_COURSE,
 } from "@getsmartr/rooms";
 import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
@@ -110,7 +109,8 @@ export function hostScreen(ctx: Ctx): Screen {
   /** Product Four's setup words arrive with its code, fetched when the host first picks it. */
   let p4Loaded = false;
   const screens = new Map<string, GameUi>();
-  let zooTrail: ((rows: BoardRow[], round: HostedRun) => string) | undefined;
+  let zooMap: typeof import("./zoo-map.ts").zooMap | undefined;
+  let zooMapLoad: Promise<void> | undefined;
   let mode: RoomMode | null = null;
   let skills = new Set(warmupPool(defaultCatalog));
   let level = "";
@@ -469,16 +469,18 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     const approve = checks.length
       ? `<section class="panel checkcard"><h2>${esc(ui("detectives.approveTitle"))}</h2><ul class="knocks">${checks.map((t) => `<li><span class="name">${esc(names[t.seats[0] as string] ?? t.seats[0] ?? "")}</span><button class="btn yes" type="button" data-act="approve" data-id="${esc(t.seats[0] as string)}" data-fid="ok-${esc(t.seats[0] as string)}">${esc(ui("detectives.approve"))}</button></li>`).join("")}</ul></section>`
       : "";
-    if (id === "zoo" && !zooTrail)
-      void Promise.all([import("./zoo-map.ts"), loadGame("zoo")]).then(([map, zoo]) => {
-        zooTrail = (runners, run) => {
-          const t = run.tables[0];
-          const course = t ? Number(zoo.view(t.state, t.seats[0] as string).course) : 1;
-          return map.zooMap(runners, course, gameName("zoo"));
-        };
-        if (hs?.phase === "round") draw();
-      });
-    const trail = id === "zoo" && s.round?.hosted ? (zooTrail?.(rows, s.round.hosted) ?? "") : "";
+    if (id === "zoo")
+      // One load: if the map cannot be fetched the board stands alone.
+      zooMapLoad ??= import("./zoo-map.ts").then(
+        (m) => {
+          zooMap = m.zooMap;
+          if (hs?.phase === "round") draw();
+        },
+        () => {},
+      );
+    const run = id === "zoo" ? s.round?.hosted : null;
+    // A round begun before the course grew has no version and ten paces.
+    const trail = run ? (zooMap?.(rows, run.version ? ZOO_COURSE : 10, gameName("zoo")) ?? "") : "";
     return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
 

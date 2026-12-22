@@ -66,6 +66,20 @@ for (const lang of ["en", "hu"] as const) {
     for (let n = 1; n <= 8; n++) {
       await play(page);
       await paces(page, n * 3);
+      // A boost draws its speed lines and dust.
+      if (n === 1)
+        await expect
+          .poll(() =>
+            page.evaluate(() =>
+              document
+                .querySelector(".zoo-stage")
+                ?.getAnimations({ subtree: true })
+                .map((a) => (a as CSSAnimation).animationName)
+                .filter((name) => name === "zoo-lines" || name === "zoo-dust")
+                .sort(),
+            ),
+          )
+          .toEqual(["zoo-dust", "zoo-lines"]);
     }
     await expect(page.locator(".zoo-say b")).toHaveText(
       lang === "en" ? "You reached the waterfall!" : "Elérted a vízesést!",
@@ -125,7 +139,11 @@ test("after three minutes the round ends short of the waterfall and can be repla
   await page.clock.fastForward(181_000);
   await expect(page.locator(".zoo form")).toBeHidden();
   await expect(page.locator(".zoo-say b")).toHaveText("Round over.");
-  await expect(page.locator("[data-act=again]")).toBeVisible();
+  await paces(page, 3);
+  await page.locator("[data-act=again]").click();
+  await page.clock.fastForward(3_500);
+  await card(page);
+  await paces(page, 0);
   await kid.context.close();
 });
 
@@ -175,6 +193,8 @@ test("a 360 px touch screen plays on the number pad without opening a keyboard",
   await page.waitForSelector(".home");
   await start(page);
   await expect(page.locator(".zoo input")).toHaveAttribute("inputmode", "none");
+  // A screen reader hears the sum on the focused box.
+  await expect(page.locator(".zoo input")).toHaveAccessibleName(`${await card(page)} =`);
   const value = String(solve(`${await card(page)} = ?`));
   const key = (name: string) => page.locator(".zoo-pad button", { hasText: name });
   // A wrong digit taken back with the delete key still sends the right number.
@@ -192,5 +212,24 @@ test("a 360 px touch screen plays on the number pad without opening a keyboard",
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
+  await context.close();
+});
+
+// Approved plan: usable at 200% zoom, which gives a 1280 × 720 window half as many CSS pixels each way.
+test("at 200% zoom the race fits across and every key can be reached", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 640, height: 360 },
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.waitForSelector(".home");
+  await start(page);
+  await fits(page);
+  const value = String(solve(`${await card(page)} = ?`));
+  for (const digit of value) await page.locator(".zoo-pad button", { hasText: digit }).click();
+  await page.locator(".zoo-pad button", { hasText: "Go" }).click();
+  await paces(page, 3);
+  await fits(page);
   await context.close();
 });

@@ -1123,6 +1123,8 @@ export function restoreHost(snap: HostSnapshot, ctx: HostContext, now: number): 
         t.id,
         t.seats,
         hosted.teams,
+        // A snapshot from before games were versioned names none.
+        hosted.version ?? (driver.version ? 1 : undefined),
       );
       for (const a of t.log) state = driver.act(state, a.seat, a.action, a.elapsedMs);
       return { ...t, state };

@@ -75,27 +75,22 @@
   height: 40%;
   aspect-ratio: 1;
   translate: -50%;
-  /* Lanes a name tag apart, so runners level with each other stay readable. */
+  /* Lanes a name tag apart. A runner's place across the stage is its distance alone, so none is nudged sideways. */
   bottom: 37%;
-  margin-left: 14%;
   z-index: 1;
 }
 .zoo-stage i:nth-of-type(3) {
   bottom: 29%;
-  margin-left: -12%;
 }
 .zoo-stage i:nth-of-type(4) {
   bottom: 21%;
-  margin-left: 6%;
 }
 .zoo-stage i:nth-of-type(5) {
   bottom: 13%;
-  margin-left: -4%;
 }
 .zoo-stage i.me {
   height: 45%;
   bottom: 2%;
-  margin-left: 0;
   z-index: 3;
 }
 .zoo-stage i[hidden],
@@ -270,6 +265,28 @@
   .zoo-stage.escaped i.me s {
     animation: zoo-leap 780ms 3;
   }
+  /* A boost's speed lines and dust; without motion the pose and the cry say it. */
+  .zoo-stage.running.boost .me::after {
+    content: "";
+    position: absolute;
+    inset: 38% 74% 24% -26%;
+    background: repeating-linear-gradient(#fff 0 3px, transparent 3px 13px) 0 0 / 70% 100%;
+    animation: zoo-lines 260ms linear infinite;
+  }
+  .zoo-stage.running.boost .me s::after {
+    content: "";
+    position: absolute;
+    left: 14%;
+    bottom: 6%;
+    width: 11%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fff6dee0;
+    box-shadow:
+      -14px -4px 0 1px #fff6dec0,
+      -28px 1px 0 -1px #fff6de90;
+    animation: zoo-dust 420ms ease-out infinite;
+  }
 }
 @keyframes zoo-scroll {
   to {
@@ -295,6 +312,17 @@
 @keyframes zoo-trip {
   40% {
     transform: rotate(-14deg) translateY(4%);
+  }
+}
+@keyframes zoo-lines {
+  to {
+    background-position-x: -200%;
+  }
+}
+@keyframes zoo-dust {
+  to {
+    transform: translate(-22px, -8px) scale(1.5);
+    opacity: 0;
   }
 }
 @keyframes zoo-leap {

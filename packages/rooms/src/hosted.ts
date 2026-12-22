@@ -55,6 +55,8 @@ export interface HostedRun {
   away: Record<string, number>;
   /** Each seat's levels as the round began, so a rebuilt table deals the same cards even if a kid left. */
   seatLevels: Record<string, Levels>;
+  /** The driver's version as the round began. */
+  version?: number;
   /** Team play: the teams, each holding one seat of a table. Absent when kids hold the seats themselves. */
   teams?: TeamRun[];
 }
@@ -176,6 +178,7 @@ export function initTable(
   id: string,
   seats: string[],
   teams?: readonly TeamRun[],
+  version = driver.version,
 ): unknown {
   const settings = config.settings ?? {};
   return driver.init({
@@ -186,6 +189,7 @@ export function initTable(
     mode: config.mode,
     levels,
     settings,
+    ...(version === driver.version ? {} : { legacy: true }),
     ...(teams && driver.team?.each
       ? {
           teams: teams.map((t) => ({
@@ -240,6 +244,7 @@ export function buildHosted(
     : Object.fromEntries(seating.flat().map((id) => [id, (players[id] as HostPlayer).levels]));
   return {
     seatLevels,
+    ...(driver.version ? { version: driver.version } : {}),
     ...(teams ? { teams } : {}),
     tables: seating.map((seats, i) => {
       const id = TABLE_IDS(i);
@@ -297,7 +302,8 @@ export function viewEffects(
       if (only !== undefined && id !== only) continue;
       const p = s.players[id];
       if (p?.slot == null || !p.admitted) continue;
-      const view = driver.view(table.state, seat, team ? id : undefined);
+      const seen = driver.view(table.state, seat, team ? id : undefined);
+      const view = driver.timed ? { ...seen, shownAt: table.shownAt[seat] } : seen;
       const msg: ViewMsg = {
         type: "view",
         roundId: round.roundId,

@@ -5,7 +5,6 @@
 }
 .zoo-map div {
   position: relative;
-  height: 56px;
 }
 .zoo-map div::before {
   content: "";
@@ -19,7 +18,7 @@
   --face: 24px;
   position: absolute;
   left: calc(var(--x) * 100% + var(--c) * var(--face));
-  bottom: 1px;
+  bottom: calc(var(--y) * 1px);
   translate: -50%;
   width: var(--face);
   height: var(--face);
@@ -43,12 +42,10 @@
 .zoo-map .me {
   --face: 32px;
   border: 3px solid var(--sun);
-  bottom: -3px;
   z-index: 3;
 }
 .zoo-map .dot {
   --face: 8px;
-  bottom: calc(29px + var(--y) * 8px);
   border-width: 1px;
   background: #c9c6ee;
   z-index: 1;
@@ -68,12 +65,19 @@
   margin-bottom: 16px;
   padding: 26px 48px 10px 32px;
 }
+.zoo-map.big {
+  container-type: inline-size;
+}
+/* Two columns of faces stay inside one pace of the trail however narrow the screen. */
+.zoo-map.big div,
+.zoo-map.big i {
+  --face: clamp(12px, 2cqw, 30px);
+}
 .zoo-map.big div {
-  height: 210px;
+  height: calc(32px + var(--rows) * (var(--face) - 2px));
 }
 .zoo-map.big i {
-  --face: 30px;
-  bottom: calc(18px + var(--y) * 28px);
+  bottom: calc(18px + var(--y) * (var(--face) - 2px));
 }
 .zoo-map.big em {
   position: absolute;
