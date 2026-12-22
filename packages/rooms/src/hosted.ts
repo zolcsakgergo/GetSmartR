@@ -189,7 +189,7 @@ export function initTable(
     mode: config.mode,
     levels,
     settings,
-    ...(version === driver.version ? {} : { legacy: true }),
+    ...(version === driver.version ? {} : { legacy: version }),
     ...(teams && driver.team?.each
       ? {
           teams: teams.map((t) => ({

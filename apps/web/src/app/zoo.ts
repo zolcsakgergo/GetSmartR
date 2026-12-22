@@ -1,16 +1,19 @@
 import "./zoo.css";
+import { t } from "@getsmartr/core";
 import type { HostedSeat, PlayerRound, PlayerState } from "@getsmartr/rooms";
 import { gameName, lang, ui } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import { ANIMALS, type Racer, zooAnimal, zooMap } from "./zoo-map.ts";
 
-type Fact = { text: string; solution: number; again?: boolean };
+type Card = { text: string; kind?: "double" | "half" | undefined };
+type Fact = Card & { solution: number; again?: boolean };
 export type ZooView = {
   paces: number;
   course: number;
   gapMs: number;
   index: number;
   prompt: string;
+  kind?: Card["kind"];
   limitMs: number;
   unsolved: number;
   last: Fact | null;
@@ -54,6 +57,16 @@ const ITEMS = {
   vine: ["Vine swing", "Indahinta"],
 } as const;
 const itemName = (item: keyof typeof ITEMS) => word(ITEMS[item][0], ITEMS[item][1]);
+/** The card as the child reads it, with `answer` in its place once given. */
+function written(text: string, kind: Card["kind"], answer?: number) {
+  const parts = text.split(" ");
+  const sum = kind
+    ? t(lang(), `expr.${kind}`).replace("{x}", parts[kind === "half" ? 0 : 2] as string)
+    : text;
+  // A missing-number card carries its own equals sign.
+  if (sum.includes("?")) return sum.replace("?", `${answer ?? "?"}`);
+  return answer === undefined ? `${sum} =` : `${sum} = ${answer}`;
+}
 /**
  * A host still on the ten-boost game sends no version; it is drawn as a ten-pace race. A card time of one
  * millisecond has always run out, so the meter rests on +1, which is what every right answer earns there.
@@ -149,7 +162,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     form.classList.toggle("off", !show && !choice);
     input.readOnly = !show || waiting;
     for (const b of all<HTMLButtonElement>(".zoo-pad button")) b.disabled = input.readOnly;
-    text(get("[data-fact]"), show ? `${v?.prompt} =` : "…");
+    text(get("[data-fact]"), show && v ? written(v.prompt, v.kind) : "…");
     get("label").hidden = get(".zoo-meter").hidden = choice;
     fork.hidden = !choice;
     for (const b of forks) b.disabled = waiting;
@@ -382,7 +395,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       small = word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     } else if (!started) big = ui("getReady");
     else if (between && v?.last) {
-      const fact = `${v.last.text} = ${v.last.solution}`;
+      const fact = written(v.last.text, v.last.kind, v.last.solution);
       if (!v.right) {
         big = fact;
         small = held

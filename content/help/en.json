@@ -257,16 +257,18 @@
     "zoo": {
       "goal": "Race the class to the waterfall: the quicker your right answer, the further your zoo animal runs.",
       "steps": [
-        "Choose Start race when playing alone. In a Brain Arena the host starts the countdown and the whole class races together. Your first card appears at Go.",
+        "Playing alone, pick where to start and choose Start race. In a Brain Arena the host starts the countdown and the whole class races together. Your first card appears at Go.",
         "Tap the number pad or type, then press Go or Enter. The next card arrives three seconds later. A right answer in the first third of the card's time runs 3 paces, in the second third 2 paces, and after that 1 pace. No card ever times out.",
         "A wrong answer shows the right one, and only you see it. The sum comes back after two other cards, and solving it shakes the keeper's buggy back. With 3 sums still unsolved the buggy holds you: your next right answer earns no paces, but it sets you free.",
         "Three right answers in a row earn a crate; you hold one item at a time and tap it to use it. The leader gets a leaf shield: your next miss brings no buggy. The last two, 3 or more paces behind the leader, get a vine swing: up to 5 paces, never past the next racer. Everyone else gets a golden acorn: your next right answer counts double. No item works while the buggy holds you.",
         "Twice a race a shortcut opens: take a card one level harder for 2 extra paces, or keep your own. If you do not choose in 5 seconds, your usual card comes. It does not open for sums that are already the hardest.",
+        "Some cards hide a number, as in 3 + ? = 7, and some ask you to double or halve. Type the number as usual.",
+        "The sums follow you: two quick 3-pace answers in a row make them one level harder, and a wrong answer makes them one level easier. In a Brain Arena where everyone has the same questions, the level stays put.",
         "Run 24 paces to reach the waterfall. The trail map shows everyone, and the nearest racers are named. The first to arrive wins; everyone else is ranked by paces."
       ],
       "time": "Up to {minutes} minutes, alone or in a Brain Arena",
       "ends": "You reach the waterfall, or the time runs out",
-      "maths": "Adding, subtracting, multiplying and dividing, at your level or from the maths the host picks",
+      "maths": "Adding, subtracting, multiplying and dividing, from the level you start at or from the maths the host picks",
       "tip": "A quick answer runs further, but a wrong one sends the buggy after you. A slow right answer still moves you on.",
       "art": "The zoo gate, a trail with an animal part way along it, and a waterfall at the end."
     }

@@ -478,7 +478,7 @@
   align-items: center;
   gap: 8px 20px;
 }
-.zoo label {
+.zoo form label {
   grid-area: sum;
   display: flex;
   flex-wrap: wrap;
@@ -584,10 +584,18 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "sum item" "meter meter" "pad pad";
   }
-  .zoo label {
+  .zoo form label {
     justify-content: center;
   }
   .zoo-pad {
     grid-template-columns: repeat(6, 1fr);
   }
+}
+.zoo-level:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 700;
 }

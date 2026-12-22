@@ -1,7 +1,7 @@
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { hostGame } from "./support/picker.ts";
-import { open, type Screen, solve } from "./support/screens.ts";
-import { card, paces, play } from "./support/zoo.ts";
+import { open, type Screen } from "./support/screens.ts";
+import { answerTo, card, paces, play } from "./support/zoo.ts";
 
 // Zoo Escape in a Brain Arena: the whole class in one race (the approved plan and the answers to it).
 
@@ -211,7 +211,7 @@ test("a late card arrives with the meter already where the host will score it", 
   await card(page);
   // The answer to the next card reaches the child 3 seconds of pause plus 4.5 of the card's 10 later.
   lag = 7_500;
-  await page.locator(".zoo input").fill(String(solve(`${await card(page)} = ?`)));
+  await page.locator(".zoo input").fill(String(answerTo(await card(page))));
   await page.locator(".zoo input").press("Enter");
   // The pause is already over when this view lands, so the next card shows at once, its box cleared.
   await expect(page.locator(".zoo input")).toHaveValue("", { timeout: 15_000 });

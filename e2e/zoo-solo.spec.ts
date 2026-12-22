@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
 import { playGame } from "./support/picker.ts";
-import { answer, open, solve } from "./support/screens.ts";
-import { card, paces, play } from "./support/zoo.ts";
+import { answer, open } from "./support/screens.ts";
+import { answerTo, card, paces, play, solved } from "./support/zoo.ts";
 
 // Zoo Escape alone, from the practice menu: the class race's rules with no room and no rivals (approved plan).
 
@@ -104,7 +104,7 @@ test("missed sums return, and three unsolved hold the child until a right answer
   await start(page);
   const cart = page.locator(".zoo-stage > s");
   const missed = await play(page, false);
-  await expect(page.locator(".zoo-say b")).toHaveText(`${missed} = ${solve(`${missed} = ?`)}`);
+  await expect(page.locator(".zoo-say b")).toHaveText(solved(missed));
   await expect(page.locator(".zoo-say small")).toHaveText("It will come back.");
   await expect(cart).toHaveAttribute("data-at", "1");
   await play(page);
@@ -194,8 +194,8 @@ test("a 360 px touch screen plays on the number pad without opening a keyboard",
   await start(page);
   await expect(page.locator(".zoo input")).toHaveAttribute("inputmode", "none");
   // A screen reader hears the sum on the focused box.
-  await expect(page.locator(".zoo input")).toHaveAccessibleName(`${await card(page)} =`);
-  const value = String(solve(`${await card(page)} = ?`));
+  await expect(page.locator(".zoo input")).toHaveAccessibleName(await card(page));
+  const value = String(answerTo(await card(page)));
   const key = (name: string) => page.locator(".zoo-pad button", { hasText: name });
   // A wrong digit taken back with the delete key still sends the right number.
   await key("9").tap();
@@ -208,7 +208,7 @@ test("a 360 px touch screen plays on the number pad without opening a keyboard",
   });
   await key("Go").tap();
   await paces(page, 3);
-  await expect(page.locator(".zoo input")).toHaveAccessibleName(`${await card(page)} =`);
+  await expect(page.locator(".zoo input")).toHaveAccessibleName(await card(page));
   await expect(page.locator(".zoo input")).toHaveAttribute("data-heard");
   await expect(page.locator(".zoo input")).toBeFocused();
   await fits(page);
@@ -222,6 +222,49 @@ test("a 360 px touch screen plays on the number pad without opening a keyboard",
   await context.close();
 });
 
+// Approved plan: solo asks for a starting level, "sums to 20" unless the child picks another.
+for (const lang of ["en", "hu"] as const) {
+  test(`solo starts at the level the child picks, with doubles and halves in ${lang}`, async ({
+    browser,
+  }) => {
+    const kid = await open(browser, { width: 360 });
+    const { page } = kid;
+    await toMenu(page, lang);
+    await playGame(page, "zoo");
+    const chooser = page.getByLabel(lang === "en" ? "Start at" : "Kezdő szint");
+    await expect(chooser).toHaveValue("2");
+    await expect(chooser.locator("option")).toHaveText(
+      lang === "en"
+        ? [
+            "Sums to 10",
+            "Doubles and halves",
+            "Sums to 20",
+            "Easy tables",
+            "All tables",
+            "Hard tables",
+          ]
+        : [
+            "Számolás 10-ig",
+            "Duplázás és felezés",
+            "Számolás 20-ig",
+            "Könnyű szorzótáblák",
+            "Minden szorzótábla",
+            "Nehéz szorzótáblák",
+          ],
+    );
+    await chooser.selectOption("1");
+    await page.locator("[data-act=start]").click();
+    const first = await card(page);
+    expect(first).toMatch(lang === "en" ? /^(Double|Half of) \d+ =$/ : /^\d+ (kétszerese|fele) =$/);
+    await expect(chooser).toBeHidden();
+    await fits(page);
+    await play(page);
+    await paces(page, 3);
+    await expect(page.locator(".zoo-say small")).toHaveText(solved(first));
+    await kid.context.close();
+  });
+}
+
 // Approved plan: usable at 200% zoom, which gives a 1280 × 720 window half as many CSS pixels each way.
 test("at 200% zoom the race fits across and every key can be reached", async ({ browser }) => {
   const context = await browser.newContext({
@@ -233,7 +276,7 @@ test("at 200% zoom the race fits across and every key can be reached", async ({ 
   await page.waitForSelector(".home");
   await start(page);
   await fits(page);
-  const value = String(solve(`${await card(page)} = ?`));
+  const value = String(answerTo(await card(page)));
   for (const digit of value) await page.locator(".zoo-pad button", { hasText: digit }).click();
   await page.locator(".zoo-pad button", { hasText: "Go" }).click();
   await paces(page, 3);
