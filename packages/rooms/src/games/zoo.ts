@@ -1,7 +1,6 @@
 import { generateQuestion } from "@getsmartr/core";
 import * as z from "zod/mini";
-import type { GameDriver, HostedInit } from "./driver.ts";
-import { ZOO_COURSE as COURSE } from "./zoo-course.ts";
+import { ZOO_COURSE as COURSE, type GameDriver, type HostedInit } from "./driver.ts";
 
 /** The pause between a child's cards, which is left out of the child's answer time. */
 const GAP_MS = 3000;

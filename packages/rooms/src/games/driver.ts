@@ -8,6 +8,12 @@ import type { RoundSettings, Tiebreak, Unit } from "../protocol.ts";
  * driver lives in its own file and is loaded on first use, so a room that never plays Conquest never downloads it.
  */
 
+/**
+ * Paces from the zoo gate to the waterfall, here so the class screen reads it without loading the game. In a
+ * module of its own named zoo-*, the size gate would count it as the game inside the first load and refuse it.
+ */
+export const ZOO_COURSE = 24;
+
 export interface SeatInfo {
   id: string;
   /** The kid's own level per skill. */

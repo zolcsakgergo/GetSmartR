@@ -1,7 +1,6 @@
 export * from "./clock.ts";
 export * from "./codes.ts";
 export * from "./games/index.ts";
-export { ZOO_COURSE } from "./games/zoo-course.ts";
 export * from "./host.ts";
 export * from "./hosted.ts";
 export * from "./leaderboard.ts";
