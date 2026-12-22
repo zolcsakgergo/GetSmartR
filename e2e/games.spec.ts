@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { strings } from "../apps/web/src/app/games/strings.ts";
+import { hostGame, playGame } from "./support/picker.ts";
 import { answer, open, solve } from "./support/screens.ts";
 
 const SHOTS = process.env.GAME_SHOTS;
@@ -105,7 +106,7 @@ for (const lang of ["en", "hu"] as const) {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(String(e)));
       await toMenu(page, lang);
-      await page.locator(`[data-act=game][data-game="${game}"]`).click();
+      await playGame(page, game);
       if (game === "detectives") await page.locator("[data-act=startTable]").click();
       else if ((await page.locator("[data-act=startTable]").count()) > 0)
         await page.locator("[data-act=startTable]").click();
@@ -140,7 +141,7 @@ test("a host runs Maths Conquest for two kids and sees their table on the shared
   await host.page.locator("[data-act=admitAll]").click();
   for (const k of kids) await expect(k.page.locator(".sticker").first()).toBeVisible();
 
-  await host.page.locator('[data-act=game][data-v="conquest"]').click();
+  await hostGame(host.page, "conquest");
   await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
   await host.page.locator("[data-act=start]").click();
   for (const k of kids)

@@ -1,7 +1,7 @@
 import { esc } from "./dom.ts";
 
 /**
- * Drawings for the help screen. Colours come from the kit through class names (help.css), so the drawings follow the
+ * Drawings shared by the picker and guide. Colours come from the kit through drawings.css, so they follow the
  * five layout colours. The <svg> elements carry no namespace attribute: the HTML parser supplies it, and the build's
  * address check rejects any address in the code.
  */

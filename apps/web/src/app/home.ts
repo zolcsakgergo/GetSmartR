@@ -1,10 +1,9 @@
 import { announce, dieIcon, esc, render, stickerHtml } from "./dom.ts";
-import { openHelp } from "./help-link.ts";
+import { loadHelp } from "./help-link.ts";
 import { ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { joinScreen } from "./join.ts";
-import { practiceScreen } from "./practice.ts";
-import type { Ctx, Screen } from "./screen.ts";
+import type { Ctx, Screen, ScreenFactory } from "./screen.ts";
 
 /** Identity card shared by Home and Join: sticker, generated name and the reroll die. */
 export function meCard(ctx: Ctx, tag = "section"): string {
@@ -27,7 +26,8 @@ export function rerollInto(ctx: Ctx, root: HTMLElement): void {
 }
 
 export function homeScreen(ctx: Ctx): Screen {
-  let active = true;
+  let request = 0;
+  let failed = false;
   const draw = () =>
     render(
       ctx.root,
@@ -37,19 +37,34 @@ export function homeScreen(ctx: Ctx): Screen {
 <button class="btn big" type="button" data-act="practise">${esc(ui("practise"))}</button>
 <button class="btn brand big" type="button" data-act="host">${esc(ui("host"))}</button>
 <button class="btn wide helpbtn" type="button" data-act="help" data-fid="help"><span class="q" aria-hidden="true">?</span>${esc(ui("help"))}</button>
-<p class="note">${esc(ui("privacy"))} <button class="link" type="button" data-act="forget">${esc(ui("forget"))}</button></p></section></div>`,
+${failed ? `<p class="alert" role="alert">${esc(ui("loadFailed"))}</p>` : ""}<p class="note">${esc(ui("privacy"))} <button class="link" type="button" data-act="forget">${esc(ui("forget"))}</button></p></section></div>`,
     );
+  function launch(load: () => Promise<ScreenFactory>): void {
+    const latest = ++request;
+    if (failed) {
+      failed = false;
+      draw();
+    }
+    void load().then(
+      (screen) => {
+        if (latest === request) ctx.go(screen);
+      },
+      () => {
+        if (latest !== request) return;
+        failed = true;
+        draw();
+      },
+    );
+  }
   return {
     render: draw,
     act(name) {
       if (name === "reroll") rerollInto(ctx, ctx.root);
       else if (name === "join") ctx.go((c) => joinScreen(c));
-      else if (name === "practise") ctx.go(practiceScreen);
-      else if (name === "host")
-        void import("./host.ts").then((m) => {
-          if (active) ctx.go(m.hostScreen);
-        });
-      else if (name === "help") openHelp(ctx, homeScreen);
+      else if (name === "practise")
+        launch(() => import("./practice.ts").then((m) => m.practiceScreen));
+      else if (name === "host") launch(() => import("./host.ts").then((m) => m.hostScreen));
+      else if (name === "help") launch(() => loadHelp(homeScreen));
       else if (name === "forget") {
         ctx.memory.forgetMe();
         ctx.rerollMe();
@@ -58,7 +73,7 @@ export function homeScreen(ctx: Ctx): Screen {
       }
     },
     destroy() {
-      active = false;
+      request++;
     },
   };
 }

@@ -1514,3 +1514,144 @@ button.hex:disabled {
   text-align: center;
   font-weight: 700;
 }
+
+.picker {
+  container-type: inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pick-head label,
+.pick-confirmed,
+.pick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7em;
+  flex-wrap: wrap;
+}
+.pick-head {
+  margin: 0 0 0.7em;
+}
+.pick-head select {
+  max-width: 100%;
+  min-width: 0;
+}
+.pick-card {
+  text-align: center;
+}
+.pick-card h2 {
+  margin: 0.45em 0 0.2em;
+}
+.pick-card p {
+  margin: 0.25em 0 1em;
+}
+.pick-nav {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  grid-template-areas: "count count count" "prev art next";
+  align-items: center;
+  gap: 12px;
+}
+.pick-count {
+  grid-area: count;
+  font-weight: bold;
+}
+.pick-art {
+  grid-area: art;
+  display: grid;
+  place-items: center;
+  /* A definite track: the drawing's percentage height would otherwise resolve against an auto row and grow past the box. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: clamp(110px, 36cqw, 180px);
+  overflow: hidden;
+}
+.pick-art svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.picker .pick-arrow {
+  min-width: 48px;
+  min-height: max(48px, 2.6em);
+  padding: 0;
+}
+.previousGame {
+  grid-area: prev;
+}
+.nextGame {
+  grid-area: next;
+}
+.pick-actions .primary {
+  flex: 1 1 max-content;
+  width: auto;
+}
+@container (max-width: 455px) {
+  .pick-nav {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    grid-template-areas: "prev count next" "art art art";
+    gap: 8px;
+  }
+}
+@media (max-width: 420px) {
+  .host-view .setup:has(.picker) {
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 290px) {
+  .picker .pick-card {
+    padding: 8px;
+  }
+  .pick-nav {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: "count count" "prev next" "art art";
+  }
+  .pick-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pick-actions .btn {
+    padding-inline: 4px;
+  }
+}
+.codeqr > div:first-child {
+  min-width: 0;
+  max-width: 100%;
+}
+.bigcode {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(2px, 1vw, 0.4em);
+}
+.bigcode span {
+  min-width: 0;
+  width: 100%;
+  max-width: 3.1em;
+}
+.codeqr > div:first-child {
+  width: min(100%, 21em);
+  container-type: inline-size;
+}
+.bigcode b {
+  font-size: min(2.3em, 12cqw);
+}
+@media (min-width: 1024px) {
+  .arena {
+    align-items: start;
+    grid-template-areas: "join knocks" "crowd start" "setup start";
+  }
+  .arena .join-card {
+    grid-area: join;
+  }
+  .arena .knockcard {
+    grid-area: knocks;
+  }
+  .arena .crowdcard {
+    grid-area: crowd;
+  }
+  .arena .setup {
+    grid-area: setup;
+  }
+  .arena .startbox {
+    grid-area: start;
+  }
+}

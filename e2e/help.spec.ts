@@ -97,18 +97,65 @@ test("How to play explains every game the practice menu offers, and Back returns
     await page.waitForSelector(".eq");
     await answer(page);
   }
-  const offered = await page
-    .locator('.game[data-fid^="g-"]')
-    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.fid?.slice(2)));
-  expect(offered.length).toBeGreaterThan(0);
-  await page.locator("[data-act=help]").click();
-  await expect(page.locator("h1")).toHaveText(WORDS.en.title);
+  const jump = page.locator("[data-pick]");
+  await expect(jump).toHaveValue("sprint");
+  const prev = page.getByRole("button", { name: "Previous game" });
+  await prev.click();
+  await expect(jump).toHaveValue("zoo");
+  await expect(prev).toBeFocused();
+  await expect(page.getByRole("status")).toHaveText("Zoo Escape, 16 of 16");
+  await prev.press("ArrowRight");
+  await expect(jump).toHaveValue("sprint");
+  await expect(prev).toBeFocused();
+  const offered = await jump
+    .locator("option")
+    .evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
+  expect([...offered].sort()).toEqual([...PLAYABLE].sort());
   for (const id of offered) {
+    await jump.selectOption(id);
+    await page.locator("[data-act=help]").click();
     const section = page.locator(`section[aria-labelledby="h-${id}"]`);
+    await expect(page.locator("h1")).toHaveText(WORDS.en.title);
+    await expect(page.locator(".help section")).toHaveCount(1);
     await expect(section.locator("ol.steps > li").first()).toBeVisible();
     await expect(section.locator("svg[role=img]")).toHaveAttribute("aria-label", /\S/);
+    await page.locator(`[data-fid="${id === "sprint" ? "back-top" : "back-end"}"]`).click();
+    await expect(jump).toHaveValue(id);
   }
-  await page.locator("[data-act=back]").last().click();
-  await expect(page.locator('[data-act=game][data-game="sprint"]')).toBeVisible();
+  await page.locator("[data-act=home]").click();
+  await page.locator("[data-act=practise]").click();
+  await expect(jump).toHaveValue("zoo");
+  await context.close();
+});
+
+// Intent: the approved picker and full Home guide load on demand without replacing a later choice.
+test("Home reports a failed Practise load and ignores an earlier Help request", async ({
+  browser,
+}) => {
+  const { page, context } = await open(browser);
+  let release = () => {};
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const guide = /\/assets\/help-[^/]+\.js$/;
+  await page.route(guide, async (route) => {
+    await hold;
+    await route.continue();
+  });
+  await page.route(/\/assets\/practice-[^/]+\.js$/, (route) => route.abort());
+  const pending = page.waitForRequest(guide);
+  await page.locator("[data-act=help]").click();
+  const earlier = (await pending).url();
+  try {
+    await page.locator("[data-act=practise]").click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "This could not load. Check your connection and try again.",
+    );
+  } finally {
+    release();
+  }
+  await page.evaluate((url) => import(url).then(() => undefined), earlier);
+  await expect(page.locator(".home")).toBeVisible();
+  await expect(page.locator(".help")).toHaveCount(0);
   await context.close();
 });

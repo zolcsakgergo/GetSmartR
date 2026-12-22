@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { hostGame } from "./support/picker.ts";
 import { open, solve } from "./support/screens.ts";
 
 // Zoo Escape: children race by answering, and may practise privately after three total misses.
@@ -32,13 +33,13 @@ test("classmates earn boosts, practise after capture and see only scores on the 
   const [a, b, c] = kids.map((k) => k.page) as [Page, Page, Page];
   await c.locator("[data-lang=hu]").click();
   await b.emulateMedia({ reducedMotion: "reduce" });
-  await host.page.locator("[data-v=zoo]").click();
+  await hostGame(host.page, "zoo");
   await host.page.locator("[data-fid=skills-sum]").click();
   const skill = host.page.locator('[data-skill="add.within10"]');
   await skill.uncheck();
-  await host.page.locator("[data-v=sprint]").click();
+  await hostGame(host.page, "sprint");
   await expect(skill).not.toBeChecked();
-  await host.page.locator("[data-v=zoo]").click();
+  await hostGame(host.page, "zoo");
   await expect(skill).not.toBeChecked();
   await skill.check();
   await host.page.locator("[data-v=same-questions]").click();
@@ -111,7 +112,7 @@ test("a teacher's reload keeps the boosts children were just shown", async ({ br
   for (const k of kids) await k.page.locator("[data-act=knock]").click();
   await expect(host.page.locator(".knocks li")).toHaveCount(2);
   await host.page.locator("[data-act=admitAll]").click();
-  await host.page.locator("[data-v=zoo]").click();
+  await hostGame(host.page, "zoo");
   await host.page.locator("[data-v=same-questions]").click();
   await host.page.locator("[data-act=start]").click();
   const boost = async (p: Page, shown: string) => {

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { evalTarget, type TargetOp } from "../packages/core/src/index.ts";
+import { hostGame, playGame } from "./support/picker.ts";
 import { answer, open } from "./support/screens.ts";
 
 const OPS: TargetOp[] = ["+", "-", "*", "/"];
@@ -63,7 +64,7 @@ for (const lang of ["en", "hu"] as const) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
     }
-    await page.locator("[data-act=target]").click();
+    await playGame(page, "target");
     for (let i = 0; i < 5; i++) await playRound(page);
     await expect(page.locator(".result .bigscore b")).toHaveText("15");
     expect(errors).toEqual([]);
@@ -84,7 +85,7 @@ test("a host runs Hit the Target for one kid through the relay and the board cou
   await expect(host.page.locator(".knocks li")).toHaveCount(1);
   await host.page.locator("[data-act=admitAll]").click();
   await expect(kid.page.locator(".sticker").first()).toBeVisible();
-  await host.page.locator('[data-act=game][data-v="target"]').click();
+  await hostGame(host.page, "target");
   await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
   await host.page.locator("[data-act=start]").click();
   for (let i = 0; i < 5; i++) await playRound(kid.page);

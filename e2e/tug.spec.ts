@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { hostGame, playGame } from "./support/picker.ts";
 import { answer, open, type Screen, solve } from "./support/screens.ts";
 
 /** One answer as a child gives it, through the screen's own controls: a comparison by its tiles, anything else on the keypad. */
@@ -37,7 +38,7 @@ test("a child pulls the rope against the pacer in Tug of War to the end", async 
     await page.waitForSelector(".eq", { timeout: 5000 });
     await answer(page, true, "en");
   }
-  await page.locator('[data-act=game][data-game="tug"]').click();
+  await playGame(page, "tug");
   await expect(page.locator(".tug")).toBeVisible();
   await expect(page.locator(".tug-s")).toHaveCount(2);
   await expect(page.locator(".tug-s").nth(1)).toContainText("Pacer");
@@ -93,7 +94,7 @@ test("four kids pull as two teams: every member answers, and the host's board dr
   await host.page.locator("[data-act=admitAll]").click();
   for (const k of kids) await expect(k.page.locator(".sticker").first()).toBeVisible();
 
-  await host.page.locator('[data-act=game][data-v="tug"]').click();
+  await hostGame(host.page, "tug");
   await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
   // Tug of War is only played as teams, so the way to play is not asked.
   await expect(host.page.locator("#play")).toHaveCount(0);

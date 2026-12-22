@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { hostGame, playGame } from "./support/picker.ts";
 import { answer, open } from "./support/screens.ts";
 
 /**
@@ -81,7 +82,7 @@ test("a child plays five Number Pyramid towers alone and sees the results", asyn
     await page.waitForSelector(".eq");
     await answer(page, true);
   }
-  await page.locator("[data-act=pyramid]").click();
+  await playGame(page, "pyramid");
   await solveAll(page);
   await expect(page.locator(".result .bigscore b")).toBeVisible();
   await expect(page.locator("[data-act=again]")).toBeVisible();
@@ -102,7 +103,7 @@ test("a host runs Number Pyramid and a kid's solved bricks reach the board", asy
   await expect(host.page.locator(".knocks li")).toHaveCount(1);
   await host.page.locator("[data-act=admitAll]").click();
   await expect(kid.page.locator(".sticker").first()).toBeVisible();
-  await host.page.locator('[data-act=game][data-v="pyramid"]').click();
+  await hostGame(host.page, "pyramid");
   await host.page.locator('[data-act=mode][data-v="own-level"]').click();
   await host.page.locator("[data-act=start]").click();
   await solveAll(kid.page);
