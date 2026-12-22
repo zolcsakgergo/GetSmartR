@@ -38,7 +38,10 @@ const BOOSTS = [
   ["Dash", "Vágta"],
   ["Zoom", "Száguldás"],
 ] as const;
-/** A host still on the ten-boost game sends no version; it is drawn as a ten-pace race with no meter. */
+/**
+ * A host still on the ten-boost game sends no version; it is drawn as a ten-pace race. A card time of one
+ * millisecond has always run out, so the meter rests on +1, which is what every right answer earns there.
+ */
 function read(raw: Record<string, unknown>): ZooView {
   if (raw.version) return raw as ZooView;
   const old = raw as unknown as ZooView & { score: number; missed: unknown[] };
@@ -47,7 +50,7 @@ function read(raw: Record<string, unknown>): ZooView {
     paces: old.score,
     course: 10,
     gapMs: 3000,
-    limitMs: Number.POSITIVE_INFINITY,
+    limitMs: 1,
     unsolved: old.missed.length,
     boost: Number(old.right),
   };
@@ -121,6 +124,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     text(get("[data-fact]"), show ? `${v?.prompt} =` : "…");
     if (!show || !v || card === v.index) return;
     card = v.index;
+    // The box stays focused through the pause, and only a new focus makes a screen reader read the next sum.
+    input.blur();
     input.focus({ preventScroll: true });
   }
   const pad = get(".zoo-pad");
@@ -168,7 +173,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     else if (now < start + 850) cry = word("Go!", "Rajt!");
     text(get(".zoo-stage b"), cry);
   }
-  function draw(rows: readonly Racer[], me: Racer, near: readonly Racer[]) {
+  function draw(me: Racer, near: readonly Racer[]) {
     const narrow = stage.clientWidth < 560;
     const step = narrow ? 13 : 9;
     slots = slots.map((id) => (near.some((r) => r.id === id) ? id : ""));
@@ -206,7 +211,9 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       h = r?.hosted;
     const old = v?.index;
     const seen = h?.view as Record<string, unknown> | null | undefined;
-    const next = seen ? read(seen) : (previous ?? v);
+    // `previous` is the view as the host sent it, from before the results took the round away.
+    const sent = seen ?? (previous as Record<string, unknown> | undefined);
+    const next = sent ? read(sent) : v;
     // With no host time (an older host) the pause counts from when the view arrived.
     const arrived = next && next.index !== v?.index ? Date.now() : undefined;
     v = next;
@@ -283,7 +290,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       ? "falls"
       : (["zoo", "forest", "jungle"][Math.floor(score / 8)] ?? "");
     cart.dataset.at = free ? "0" : String(Math.min(3, v?.unsolved ?? 0));
-    draw(rows, me, near);
+    draw(me, near);
     const trapped = word(
       "The buggy holds you. One right answer sets you free.",
       "A kisautó fogva tart. Egy jó válasz, és szabad vagy.",

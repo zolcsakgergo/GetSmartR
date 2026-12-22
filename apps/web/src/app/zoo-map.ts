@@ -44,7 +44,7 @@ export function zooMap(
         `<i class="${cls}" data-id="${esc(r.id)}" style="--x:${score / course};--c:${x};--y:${+y.toFixed(2)}">${name}</i>`,
       );
     };
-    // Columns grow away from the ends of the trail, where nothing is beside them, and either side of a pace between.
+    // Columns grow into the trail from either end of it, and to both sides of a pace between.
     const column = (k: number, cols: number) =>
       (k % cols) - (score === 0 ? 0 : score === course ? cols - 1 : (cols - 1) / 2);
     if (big) {
@@ -66,7 +66,8 @@ export function zooMap(
     const lanes = named.length + Number(!!own);
     const base = lanes ? (own ? 20 : 1) + named.length * 12 + 14 : 29;
     const fit = Math.max(2, Math.floor((height - base) / 8));
-    const cols = ends ? Math.ceil(dots.length / fit) : Math.min(2, Math.ceil(dots.length / fit));
+    // Never a third column: it would draw a crowd at the gate over children who have moved.
+    const cols = Math.min(2, Math.ceil(dots.length / fit));
     const tall = Math.ceil(dots.length / cols);
     dots.forEach((r, k) => {
       const row = Math.floor(k / cols);

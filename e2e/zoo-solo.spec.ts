@@ -202,8 +202,15 @@ test("a 360 px touch screen plays on the number pad without opening a keyboard",
   await page.getByRole("button", { name: "Delete" }).tap();
   for (const digit of value) await key(digit).tap();
   await expect(page.locator(".zoo input")).toHaveValue(value);
+  // The next sum is read out too: the box, focused all along, takes the focus afresh for it.
+  await page.locator(".zoo input").evaluate((input) => {
+    input.addEventListener("focus", () => input.setAttribute("data-heard", ""));
+  });
   await key("Go").tap();
   await paces(page, 3);
+  await expect(page.locator(".zoo input")).toHaveAccessibleName(`${await card(page)} =`);
+  await expect(page.locator(".zoo input")).toHaveAttribute("data-heard");
+  await expect(page.locator(".zoo input")).toBeFocused();
   await fits(page);
   // Keys stay at least 44 px for a child's finger.
   for (const box of await page

@@ -67,6 +67,8 @@ function legacyAct(s: State, value: number): State {
     fact: deal(s.input, index),
     back: ok ? s.back : [...s.back, { at: index, fact: s.fact }],
     last: s.fact,
+    right: s.right + Number(ok),
+    wrong: s.wrong + Number(!ok),
     ok,
   };
 }

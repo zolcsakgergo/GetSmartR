@@ -208,9 +208,6 @@ it("races a class of 40 in one order, timing each child's own card and keeping m
     answer(6, 20_000 + i * 4_000);
   }
   for (let i = 0; i < 24 && score(2) < 24; i++) answer(2, 100_000 + i * 4_000);
-  const home = Number(
-    s.round?.hosted?.tables.find((t) => t.seats.includes("p2"))?.finishMs ?? Number.NaN,
-  );
   // At the bell the host stops counting.
   answer(4, 180_000);
   expect(score(4)).toBe(0);
@@ -220,9 +217,8 @@ it("races a class of 40 in one order, timing each child's own card and keeping m
   const row = (id: string) => rows.find((r) => r.id === id);
   expect(row("p3")?.tiebreak).toEqual(row("p6")?.tiebreak);
   expect([row("p3")?.rank, row("p6")?.rank, row("p2")?.rank]).toEqual([1, 1, 3]);
-  // p2's last card opened after the pause, with 5 paces run and 19 to go at 1 pace a late answer.
-  expect(row("p2")?.tiebreak).toEqual({ value: home, order: "lower" });
-  expect(home).toBeGreaterThan(100_000);
+  // p2 starts this run on 5 paces: one late answer at 100 s makes 6, then six answers of 3, 4 s apart.
+  expect(row("p2")?.tiebreak).toEqual({ value: 124_000, order: "lower" });
   expect(row("p1")).toMatchObject({ rank: 4, score: 5 });
   for (const r of rows) {
     expect(r).not.toHaveProperty("wrong");
@@ -276,6 +272,7 @@ it("replays a round begun before the update under the old rules, for old and new
   expect(view.missed).toHaveLength(3);
   expect(view).not.toHaveProperty("version");
   expect(zoo.finished(state)).toBe(true);
+  expect(zoo.result(state, "p1")).toMatchObject({ right: 0, wrong: 3, score: 0, finished: true });
 });
 
 it("gives a page from before the update a view it can still play", () => {

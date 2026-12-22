@@ -252,6 +252,14 @@ test("a race saved before the update carries on when the teacher's page reloads"
   await play(a);
   await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 2 of 10/);
   await expect(host.locator("[data-board] .pts")).toHaveText(["2 paces"]);
+  // Every old-rules answer earns one pace, and the meter says so.
+  await card(a);
+  await expect(a.locator(".zoo-meter .on")).toHaveText("Trot +1");
+  // Caught at the third miss: the results keep the right answers and the place on the ten-pace trail.
+  for (let i = 0; i < 3; i++) await play(a, false);
+  await expect(a.locator(".result .facts dd").first()).toHaveText("2");
+  await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 2 of 10/);
+  await expect(a.locator(".zoo-stage b")).not.toHaveText("Escaped!");
   expect(room.bad).toEqual([]);
   await room.close();
 });
