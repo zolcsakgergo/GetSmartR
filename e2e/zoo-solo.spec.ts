@@ -257,7 +257,7 @@ test("a child alone takes a shortcut, shields a miss, keeps their own card and l
   await expect(item).toHaveText("Crate in 3");
   await expect(item).toBeDisabled();
   for (let n = 0; n < 3; n++) await play(page);
-  await expect(item).toHaveAccessibleName("Use Leaf shield");
+  await expect(item).toHaveAccessibleName("Leaf shield");
   await expect(offer).toBeVisible();
   await expect(say).toHaveText("A shortcut!");
   await expect(page.locator("[data-fact]")).toBeHidden();
@@ -267,7 +267,7 @@ test("a child alone takes a shortcut, shields a miss, keeps their own card and l
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(offer).toBeHidden();
-  await expect(page.locator(".zoo-say small")).toHaveText("Shortcut card: 2 extra paces.");
+  await expect(page.locator(".zoo-say small")).toHaveText("Shortcut +2");
   await play(page);
   await paces(page, 14);
   await card(page);
@@ -276,9 +276,9 @@ test("a child alone takes a shortcut, shields a miss, keeps their own card and l
   await page.keyboard.press("Enter");
   await expect(page.locator(".zoo-stage")).toHaveAttribute("data-armed", /leaf/);
   await expect(page.locator(".zoo input")).toBeFocused();
-  await expect(page.locator(".zoo-say small")).toHaveText("Your leaf shield is up.");
+  await expect(page.locator(".zoo-say small")).toHaveText("Leaf shield");
   await play(page, false);
-  await expect(page.locator(".zoo-say small")).toHaveText("Your leaf shield stops the buggy.");
+  await expect(page.locator(".zoo-say small")).toHaveText("Leaf shield: no buggy.");
   await expect(page.locator(".zoo-stage > s")).toHaveAttribute("data-at", "0");
   // 17 paces is past 63% of the course: the second offer, taken back to the usual card.
   await play(page);
@@ -303,7 +303,7 @@ test("an offer nobody takes gives the usual card after five seconds, in Hungaria
   const offer = page.locator(".zoo-fork");
   await expect(offer).toBeVisible();
   await expect(page.locator(".zoo-say b")).toHaveText("Rövidút!");
-  await expect(page.locator(".zoo-item")).toHaveAccessibleName("Levélpajzs bevetése");
+  await expect(page.locator(".zoo-item")).toHaveAccessibleName("Levélpajzs");
   await page.locator(".zoo-item").click();
   await expect(page.locator(".zoo-stage")).toHaveAttribute("data-armed", /leaf/);
   expect(

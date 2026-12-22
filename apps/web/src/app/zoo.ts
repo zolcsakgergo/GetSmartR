@@ -59,21 +59,17 @@ const itemName = (item: keyof typeof ITEMS) => word(ITEMS[item][0], ITEMS[item][
  * millisecond has always run out, so the meter rests on +1, which is what every right answer earns there.
  */
 function read(raw: Record<string, unknown>): ZooView {
-  // A host from before crates and shortcuts names the pause even for the first card, which has none.
-  if (raw.crateIn) return raw as ZooView;
+  if (raw.version) return raw as ZooView;
   const old = raw as unknown as ZooView & { score: number; missed: unknown[] };
-  const v: ZooView = raw.version
-    ? old
-    : {
-        ...old,
-        paces: old.score,
-        course: 10,
-        gapMs: 3000,
-        limitMs: 1,
-        unsolved: old.missed.length,
-        boost: Number(old.right),
-      };
-  return { ...v, gapMs: v.index ? v.gapMs : 0 };
+  return {
+    ...old,
+    paces: old.score,
+    course: 10,
+    gapMs: 3000,
+    limitMs: 1,
+    unsolved: old.missed.length,
+    boost: Number(old.right),
+  };
 }
 function boostName(tier: number, paces = tier) {
   const [en, hu] = BOOSTS[tier - 1] ?? BOOSTS[0];
@@ -105,7 +101,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   root.innerHTML = `<section class="panel zoo">
     <div class="zoo-hud"><b></b><strong></strong><time></time></div><div data-map></div>
     <div class="zoo-stage" aria-hidden="true"><u></u><u></u><u></u><u></u>${"<i><s></s><em></em></i>".repeat(5)}<s></s>${"<q><s></s><em></em></q>".repeat(4)}<b></b></div>
-    <div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" hidden><button type="button" data-fork="1"></button><button type="button" data-fork=""></button><i></i></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
+    <div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" hidden><button type="button"></button><button type="button"></button><i></i></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const get = <T extends HTMLElement = HTMLElement>(q: string) => all<T>(q)[0] as T;
   const form = get<HTMLFormElement>("form"),
@@ -191,7 +187,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     move({ use: true });
     if (showing()) input.focus({ preventScroll: true });
   };
-  for (const b of forks) b.onclick = () => move({ fork: !!b.dataset.fork });
+  // The shortcut's button comes first.
+  for (const [i, b] of forks.entries()) b.onclick = () => move({ fork: !i });
   pad.onclick = (e) => {
     const key = (e.target as HTMLElement).dataset.key;
     if (key === undefined || input.readOnly) return;
@@ -336,9 +333,9 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     text(get("[type=submit]"), word("Go", "Kész"));
     get("[data-key='']").setAttribute("aria-label", word("Delete", "Törlés"));
     for (const [i, el] of meter.entries()) text(el, boostName(i + 1));
-    const [leaf, mine] = forks as [HTMLButtonElement, HTMLButtonElement];
-    text(leaf, word("Shortcut +2", "Rövidút +2"));
-    text(mine, word("My card", "Sima út"));
+    const shortcut = word("Shortcut +2", "Rövidút +2");
+    text(forks[0] as Element, shortcut);
+    text(forks[1] as Element, word("My card", "Sima út"));
     const holding = v?.item;
     item.hidden = !v?.crateIn;
     item.dataset.item = holding || "crate";
@@ -346,15 +343,16 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       ? itemName(holding)
       : word(`Crate in ${v?.crateIn}`, `Láda: még ${v?.crateIn}`);
     text(item.lastElementChild as Element, label);
-    item.setAttribute("aria-label", holding ? word(`Use ${label}`, `${label} bevetése`) : label);
     // A board broadcast, repeat acknowledgement or reconnect is not another accepted answer.
     if (v && old && v.index > old.index) {
       input.value = "";
       moved = Date.now() + 1200;
     }
     if (v) {
-      if (v.shownAt !== undefined) from = v.shownAt - (s.offsetMs ?? 0) + v.gapMs;
-      else if (arrived !== undefined) from = arrived + v.gapMs;
+      // The first card has no pause, though a host from before crates and shortcuts still names one.
+      const pause = v.index ? v.gapMs : 0;
+      if (v.shownAt !== undefined) from = v.shownAt - (s.offsetMs ?? 0) + pause;
+      else if (arrived !== undefined) from = arrived + pause;
       opens = from + (v.offerMs ?? 0);
     }
     clearTimeout(gap);
@@ -390,7 +388,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         small = held
           ? trapped
           : blocked
-            ? word("Your leaf shield stops the buggy.", "A levélpajzs megállítja a kisautót.")
+            ? word("Leaf shield: no buggy.", "Levélpajzs: nincs kisautó.")
             : word("It will come back.", "Később visszatér.");
       } else {
         big = v.boost ? boostName(v.boost, v.gain) : word("You are free!", "Kiszabadultál!");
@@ -417,11 +415,11 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       small = held
         ? trapped
         : v?.hard
-          ? word("Shortcut card: 2 extra paces.", "Rövidút: 2 plusz lépés.")
+          ? shortcut
           : v?.double
-            ? word("The next right answer counts double.", "A következő jó válasz duplán számít.")
+            ? word("Next right answer: double.", "A következő jó válasz duplán ér.")
             : v?.shield
-              ? word("Your leaf shield is up.", "A levélpajzs véd.")
+              ? itemName("leaf")
               : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     }
     text(say, big);

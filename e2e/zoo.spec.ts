@@ -281,10 +281,10 @@ test("the child at the back swings towards the leader with a crate that a reload
   // b's first card has been up since Go, so it runs 1; the next two run 3 each.
   for (let n = 0; n < 3; n++) await play(b);
   const item = b.locator(".zoo-item");
-  await expect(item).toHaveAccessibleName("Use Vine swing");
+  await expect(item).toHaveAccessibleName("Vine swing");
   await b.reload();
   await b.locator("[data-act=knock]").click();
-  await expect(item).toHaveAccessibleName("Use Vine swing");
+  await expect(item).toHaveAccessibleName("Vine swing");
   await paces(b, 7);
   await item.click();
   await paces(b, 12);
