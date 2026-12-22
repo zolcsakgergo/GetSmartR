@@ -3,10 +3,20 @@ import { answer, open, type Screen } from "./support/screens.ts";
 
 const OVER = /four in a row|Grid done|A tie|négyet|Betelt|Döntetlen/;
 
-/** One move as a child makes it: pick a clip's factor, work out the product, tap its square. False when it is not their turn. */
+/**
+ * One step of a child's turn: pick a clip's factor, work out the product, tap its square, or change clips when this
+ * one has nowhere to go. False when it is not their turn.
+ */
 async function move(page: Page): Promise<boolean> {
   const factor = page.locator(".p4-f:not([disabled])").first();
-  if ((await factor.count()) === 0) return false;
+  if ((await factor.count()) === 0) {
+    // Every product the pressed clip can reach may be taken while the other clip still has free ones. The game goes on
+    // until neither clip can move, so a child who never changes clips waits forever on their own turn.
+    const spare = page.locator("[data-p4=clip][aria-pressed=false]:not([disabled])");
+    if ((await spare.count()) === 0) return false;
+    await spare.click();
+    return true;
+  }
   const to = Number(await factor.textContent());
   const pressed = Number(
     (await page.locator("[data-p4=clip][aria-pressed=true]").getAttribute("data-v")) ?? 0,
