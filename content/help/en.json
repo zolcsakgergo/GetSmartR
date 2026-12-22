@@ -255,18 +255,18 @@
       "art": "Five tiles 7, 25, 5, 3 and 2 joined by × + − + to make the target 179."
     },
     "zoo": {
-      "goal": "Answer maths facts to help your zoo animal run out of the gate, along the forest trail and on to the waterfall.",
+      "goal": "Race the class to the waterfall: the quicker your right answer, the further your zoo animal runs.",
       "steps": [
-        "Choose Start race when playing alone. In a Brain Arena the host starts the countdown. Your first card appears at Go.",
-        "Type your answer and press Enter or Answer. The next card arrives three seconds later. A right answer gives your animal a boost: a second of extra speed and one of the trail's 10 sections.",
-        "A wrong answer shows the right one, and only you see it. After 3 wrong answers in total, your animal is caught: it earns no more boosts but keeps the ones it has, and you can ride back and practise the facts you missed.",
-        "Earn 10 boosts to reach the waterfall and escape. The quickest escape wins; everyone else is ranked by the boosts they earned."
+        "Choose Start race when playing alone. In a Brain Arena the host starts the countdown and the whole class races together. Your first card appears at Go.",
+        "Tap the number pad or type, then press Go or Enter. The next card arrives three seconds later. A right answer in the first third of the card's time runs 3 paces, in the second third 2 paces, and after that 1 pace. No card ever times out.",
+        "A wrong answer shows the right one, and only you see it. The sum comes back after two other cards, and solving it shakes the keeper's buggy back. With 3 sums still unsolved the buggy holds you: your next right answer earns no paces, but it sets you free.",
+        "Run 24 paces to reach the waterfall. The trail map shows everyone, and the nearest racers are named. The first to arrive wins; everyone else is ranked by paces."
       ],
       "time": "Up to {minutes} minutes, alone or in a Brain Arena",
-      "ends": "You reach the waterfall, you are caught, or the time runs out",
+      "ends": "You reach the waterfall, or the time runs out",
       "maths": "Adding, subtracting, multiplying and dividing, at your level or from the maths the host picks",
-      "tip": "Take care over each answer: 3 misses end your run, but a slow right answer still moves you on.",
-      "art": "The zoo gate, a forest trail of 10 sections with an animal on the fourth, and a waterfall at the end."
+      "tip": "A quick answer runs further, but a wrong one sends the buggy after you. A slow right answer still moves you on.",
+      "art": "The zoo gate, a trail with an animal part way along it, and a waterfall at the end."
     }
   },
   "where": {

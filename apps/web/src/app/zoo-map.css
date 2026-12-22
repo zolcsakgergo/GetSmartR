@@ -1,0 +1,92 @@
+/* The trail from the gate to the waterfall, shared by a child's screen and the class screen. */
+.zoo-map {
+  background: var(--ink);
+  padding: 4px 34px 6px 20px;
+}
+.zoo-map div {
+  position: relative;
+  height: 56px;
+}
+.zoo-map div::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 9px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f0d9a8 0 33.3%, #62c94a 0 66.6%, #15996a 0);
+}
+.zoo-map i {
+  --face: 24px;
+  position: absolute;
+  left: calc(var(--x) * 100% + var(--c) * var(--face));
+  bottom: 1px;
+  translate: -50%;
+  width: var(--face);
+  height: var(--face);
+  border: 2px solid white;
+  border-radius: 50%;
+  background: white url(/zoo/heads.webp) 0 / 500% 100%;
+  z-index: 2;
+}
+.zoo-map .rabbit {
+  background-position-x: 25%;
+}
+.zoo-map .panda {
+  background-position-x: 50%;
+}
+.zoo-map .elephant {
+  background-position-x: 75%;
+}
+.zoo-map .lion {
+  background-position-x: 100%;
+}
+.zoo-map .me {
+  --face: 32px;
+  border: 3px solid var(--sun);
+  bottom: -3px;
+  z-index: 3;
+}
+.zoo-map .dot {
+  --face: 8px;
+  bottom: calc(29px + var(--y) * 8px);
+  border-width: 1px;
+  background: #c9c6ee;
+  z-index: 1;
+}
+.zoo-map div > b {
+  position: absolute;
+  right: -30px;
+  bottom: 1px;
+  width: 24px;
+  height: 26px;
+  border: 2px solid white;
+  border-radius: 6px;
+  background: repeating-linear-gradient(90deg, #38bdf8 0 4px, #e0f7ff 0 6px);
+}
+.zoo-map.big {
+  border-radius: 18px;
+  margin-bottom: 16px;
+  padding: 26px 48px 10px 32px;
+}
+.zoo-map.big div {
+  height: 210px;
+}
+.zoo-map.big i {
+  --face: 30px;
+  bottom: calc(18px + var(--y) * 28px);
+}
+.zoo-map.big em {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50%;
+  white-space: nowrap;
+  border-radius: 2em;
+  padding: 0 10px;
+  background: var(--sun);
+  color: var(--ink);
+  font:
+    800 18px / 1.3 "Baloo 2",
+    sans-serif;
+  font-style: normal;
+}

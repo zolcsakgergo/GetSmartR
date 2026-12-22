@@ -6,7 +6,8 @@
 //   game chunks; and all its code, the lazy game chunks included, under 66 KB plus 5 KB for each game added after
 //   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
 //   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
-//   gzipped. Zoo's practice-only code has a separate 5 KB cap because a child racing in a Brain Arena never loads it.
+//   gzipped, but Zoo Escape's race may reach 8 KB for its side view, trail map and nearby rivals. Its practice-only
+//   code has a separate 5 KB cap because a child racing in a Brain Arena never loads it.
 // - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
@@ -19,6 +20,7 @@ const PAGE_BUDGET = 63 * 1024;
 const SCREEN_GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks"];
 const NEW_GAMES = ["bingo", "pinit", "balance", "pyramid", "product4", "tug", "target", "zoo"];
 const GAME_BUDGET = 5 * 1024;
+const ZOO_BUDGET = 8 * 1024;
 const PAGE_TOTAL_BUDGET = 66 * 1024 + (SCREEN_GAMES.length + NEW_GAMES.length) * GAME_BUDGET;
 const HELP_BUDGET = 24 * 1024;
 const CORE_ROOMS_BUDGET = 50 * 1024;
@@ -104,8 +106,10 @@ for (const [name, m] of [
     fail(`${name}: game chunks loaded with the first load, not on demand: ${m.eager.join(", ")}`);
 }
 for (const g of NEW_GAMES)
-  if (page.perGame[g] > GAME_BUDGET)
-    fail(`${g}'s code (${kb(page.perGame[g])}) is over ${kb(GAME_BUDGET)}.`);
+  if (page.perGame[g] > (g === "zoo" ? ZOO_BUDGET : GAME_BUDGET))
+    fail(
+      `${g}'s code (${kb(page.perGame[g])}) is over ${kb(g === "zoo" ? ZOO_BUDGET : GAME_BUDGET)}.`,
+    );
 if (page.first === 0 || page.first > PAGE_BUDGET)
   fail("The page's first load is over budget (or nothing was built).");
 if (page.total > PAGE_TOTAL_BUDGET)

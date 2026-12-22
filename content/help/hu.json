@@ -255,18 +255,18 @@
       "art": "Öt lap, 7, 25, 5, 3 és 2, × + − + jelekkel összekötve, a cél 179."
     },
     "zoo": {
-      "goal": "Oldj meg matekfeladatokat, és segíts az állatkerti állatodnak kifutni a kapun, végig az erdei ösvényen egészen a vízesésig.",
+      "goal": "Versenyezz az osztállyal a vízesésig: minél gyorsabb a jó válaszod, annál messzebb fut az állatod.",
       "steps": [
-        "Egyedül a Verseny indítása gombbal kezdesz. Az Agyarénában a házigazda indítja a visszaszámlálást. Az első kártya a rajtnál jelenik meg.",
-        "Írd be a választ, és nyomd meg az Entert vagy a Válasz gombot. A következő kártya három másodperc múlva érkezik. A jó válasz gyorsítást ad az állatodnak: egy másodpercnyi plusz sebességet és egyet az ösvény 10 szakaszából.",
-        "Rossz válasz után megjelenik a helyes, de csak te látod. Összesen 3 hiba után elkapják az állatodat: több gyorsítást nem szerez, de a megszerzetteket megtartja, és a visszaúton gyakorolhatod az elrontott feladatokat.",
-        "Szerezz 10 gyorsítást, hogy elérd a vízesést és megszökj. A leggyorsabb szökés nyer, a többieket a megszerzett gyorsításaik rangsorolják."
+        "Egyedül a Verseny indítása gombbal kezdesz. Az Agyarénában a házigazda indítja a visszaszámlálást, és az egész osztály együtt versenyez. Az első kártya a rajtnál jelenik meg.",
+        "Koppints a számbillentyűkre vagy gépelj, majd nyomd meg a Kész gombot vagy az Entert. A következő kártya három másodperc múlva érkezik. Ha a kártya idejének első harmadában válaszolsz jól, 3 lépést futsz, a második harmadban 2-t, utána 1-et. Egyik kártya sem jár le.",
+        "Rossz válasz után megjelenik a helyes, de csak te látod. A feladat két másik kártya után visszatér, és ha megoldod, a kisautó lemarad. Ha 3 feladat még megoldatlan, a kisautó fogva tart: a következő jó válaszodért nem jár lépés, de kiszabadulsz.",
+        "24 lépés vezet a vízeséshez. A térképen mindenki látszik, a legközelebbi versenyzők neve is. Az nyer, aki elsőként ér célba, a többieket a lépéseik rangsorolják."
       ],
       "time": "Legfeljebb {minutes} perc, egyedül vagy egy Agyaréna-körben",
-      "ends": "Eléred a vízesést, elkapnak, vagy lejár az idő",
+      "ends": "Eléred a vízesést, vagy lejár az idő",
       "maths": "Összeadás, kivonás, szorzás és osztás, a saját szintedről vagy a házigazda által választott matekból",
-      "tip": "Figyelj minden válaszra: 3 hiba véget vet a futásodnak, de egy lassú jó válasz is előbbre visz.",
-      "art": "Az állatkert kapuja, egy 10 szakaszos erdei ösvény, a negyedik szakaszon egy állattal, és a végén egy vízesés."
+      "tip": "A gyors válasz messzebbre visz, de a rossz a nyomodba küldi a kisautót. A lassú jó válasz is előbbre visz.",
+      "art": "Az állatkert kapuja, egy ösvény, rajta egy állattal, és a végén egy vízesés."
     }
   },
   "where": {
