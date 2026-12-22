@@ -2,6 +2,7 @@ import { HOSTED_GAME_IDS } from "../protocol.ts";
 import type { GameDriver } from "./driver.ts";
 
 export type { GameDriver, HostedInit, SeatInfo, SeatResult } from "./driver.ts";
+export { ZOO_COURSE } from "./driver.ts";
 export { loadDeck } from "./printed.ts";
 
 export type HostedGameId = (typeof HOSTED_GAME_IDS)[number];

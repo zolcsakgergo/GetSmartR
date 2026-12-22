@@ -1,13 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
 import { WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
 import { playGame } from "./support/picker.ts";
-import { answer, open, type Screen, solve } from "./support/screens.ts";
+import { answer, open, solve } from "./support/screens.ts";
+import { card, paces, play } from "./support/zoo.ts";
 
-// Zoo Escape alone, from the practice menu: the room's rules with no room (the approved solo-practice part).
-const STATS = /^(\d+) \/ 10 .* · (\d+) \/ 3 /;
+// Zoo Escape alone, from the practice menu: the class race's rules with no room and no rivals (approved plan).
 
 /** Gets to the practice menu through the warm-up, as any new tab does. */
-async function toMenu(page: Page, lang: "en" | "hu"): Promise<void> {
+async function toMenu(page: Page, lang: "en" | "hu" = "en"): Promise<void> {
   if (lang === "hu") await page.locator('[data-lang="hu"]').click();
   await page.locator("[data-act=practise]").click();
   await page.locator("[data-act=warmup]").click();
@@ -17,40 +17,24 @@ async function toMenu(page: Page, lang: "en" | "hu"): Promise<void> {
   }
 }
 
-async function stats(page: Page): Promise<[number, number]> {
-  const m = STATS.exec(await page.locator("[data-stats]").innerText());
-  if (!m) throw new Error("No stats line");
-  return [Number(m[1]), Number(m[2])];
+async function start(page: Page, lang: "en" | "hu" = "en") {
+  await toMenu(page, lang);
+  await playGame(page, "zoo");
+  await page.locator("[data-act=start]").click();
+  await card(page);
 }
 
-/** Answers the fact on screen through the form: right, or one off. */
-async function move(
-  page: Page,
-  right: boolean,
-  key: "Enter" | "click" | "tap" = "Enter",
-): Promise<void> {
-  const fact = (await page.locator("[data-fact]").innerText()).trim();
-  const value = solve(`${fact} ?`);
-  expect(value).not.toBeNull();
-  const before = await page.locator("[data-stats]").innerText();
-  await page.locator(".zoo input").fill(String(Number(value) + Number(!right)));
-  if (key === "Enter") await page.locator(".zoo input").press("Enter");
-  else if (key === "click") await page.locator(".zoo form .btn").click();
-  else await page.locator(".zoo form .btn").tap();
-  await expect(page.locator("[data-stats]")).not.toHaveText(before);
-}
-
-async function start(s: Screen, lang: "en" | "hu") {
-  await toMenu(s.page, lang);
-  await playGame(s.page, "zoo");
-  await expect(s.page.locator(".zoo input")).toBeVisible();
-}
+/** Nothing on the page is wider than the screen. */
+const fits = async (page: Page) =>
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
 
 for (const lang of ["en", "hu"] as const) {
-  test(`a child escapes in Zoo Escape alone in ${lang}, and play again clears the trail`, async ({
+  test(`a child reaches the waterfall alone in ${lang} with quick answers, and plays again from the gate`, async ({
     browser,
   }) => {
-    const kid = await open(browser, { width: 390 });
+    const kid = await open(browser, { width: 360 });
     const { page } = kid;
     const bad: string[] = [];
     const sockets: string[] = [];
@@ -67,79 +51,99 @@ for (const lang of ["en", "hu"] as const) {
     );
     expect(zooFiles).toEqual([]);
     await playGame(page, "zoo");
-    await expect(page.locator(".zoo input")).toBeVisible();
+    await page.locator("[data-act=start]").click();
+    await card(page);
     expect(zooFiles.some((u) => u.includes("/assets/zoo-solo-"))).toBe(true);
-    expect(await stats(page)).toEqual([0, 0]);
-    // The solo board names no place: there are no classmates to be placed against.
-    await expect(page.locator("[data-name]")).not.toContainText("·");
-    for (let n = 1; n <= 10; n++) {
-      await move(page, true, n % 2 ? "Enter" : "click");
-      if (n < 10) expect((await stats(page))[0]).toBe(n);
+    await paces(page, 0);
+    // No classmates: one face on the map, one runner, no rival to measure against.
+    await expect(page.locator(".zoo-map i")).toHaveCount(1);
+    await expect(page.locator(".zoo-stage i:visible")).toHaveCount(1);
+    await expect(page.locator(".zoo-say b")).toHaveText(
+      lang === "en" ? "24 to the waterfall" : "Még 24 lépés a vízesésig",
+    );
+    await fits(page);
+    // Eight answers, each inside the first third of its card's time, run 3 paces each.
+    for (let n = 1; n <= 8; n++) {
+      await play(page);
+      await paces(page, n * 3);
+      // A boost draws its speed lines and dust.
+      if (n === 1)
+        await expect
+          .poll(() =>
+            page.evaluate(() =>
+              document
+                .querySelector(".zoo-stage")
+                ?.getAnimations({ subtree: true })
+                .map((a) => (a as CSSAnimation).animationName)
+                .filter((name) => name === "zoo-lines" || name === "zoo-dust")
+                .sort(),
+            ),
+          )
+          .toEqual(["zoo-dust", "zoo-lines"]);
     }
-    await expect(page.locator("[data-act=again]")).toBeVisible();
+    await expect(page.locator(".zoo-say b")).toHaveText(
+      lang === "en" ? "You reached the waterfall!" : "Elérted a vízesést!",
+    );
+    await expect(page.locator(".zoo-stage")).toHaveAttribute("data-zone", "falls");
     await expect(page.locator(".zoo form")).toBeHidden();
-    await expect(page.locator(".zoo progress")).toHaveJSProperty("value", 10);
-    await expect(page.locator(".zoo img")).toHaveAttribute("src", "/zoo/waterfall.webp");
+    await fits(page);
     await page.locator("[data-act=again]").click();
-    await expect(page.locator(".zoo input")).toBeVisible();
-    expect(await stats(page)).toEqual([0, 0]);
+    await card(page);
+    await paces(page, 0);
     expect(sockets).toEqual([]);
     expect(bad).toEqual([]);
     await kid.context.close();
   });
 }
 
-test("the third total miss catches the animal, corrections are private and keep the score, replay resets", async ({
+test("missed sums return, and three unsolved hold the child until a right answer that earns nothing", async ({
   browser,
 }) => {
   const kid = await open(browser, { width: 390 });
   const { page } = kid;
-  await start(kid, "en");
-  await move(page, true);
-  await move(page, false);
-  await move(page, true);
-  await move(page, false);
-  expect(await stats(page)).toEqual([2, 2]);
-  await move(page, false);
-  await expect(page.locator("[data-stats]")).toHaveText("2 / 10 boosts · 3 / 3 misses");
-  await expect(page.locator(".zoo img")).toHaveAttribute("src", "/zoo/buggy.webp");
-  await expect(page.locator(".zoo form")).toBeHidden();
-  await expect(page.locator("[data-act=again]")).toBeVisible();
-  await page.locator("[data-retry]").click();
-  for (let n = 0; n < 3; n++) {
-    await page.locator(".zoo input").fill("999");
-    await page.locator(".zoo input").press("Enter");
-    await expect(page.locator(".zoo [role=status]")).toContainText("Try again");
-    await expect(page.locator("[data-stats]")).toHaveText("2 / 10 boosts · 3 / 3 misses");
-    await page
-      .locator(".zoo input")
-      .fill(String(solve(`${(await page.locator("[data-fact]").innerText()).trim()} ?`)));
-    await page.locator(".zoo input").press("Enter");
-    await expect(page.locator(".zoo [role=status]")).toContainText("Your score stays the same");
-  }
-  await expect(page.locator("[data-stats]")).toHaveText("2 / 10 boosts · 3 / 3 misses");
-  await page.locator("[data-act=again]").click();
-  await expect(page.locator("[data-stats]")).toHaveText("0 / 10 boosts · 0 / 3 misses");
-  await expect(page.locator(".zoo img")).toHaveAttribute("src", "/zoo/gate.webp");
+  await start(page);
+  const cart = page.locator(".zoo-stage > s");
+  const missed = await play(page, false);
+  await expect(page.locator(".zoo-say b")).toHaveText(`${missed} = ${solve(`${missed} = ?`)}`);
+  await expect(page.locator(".zoo-say small")).toHaveText("It will come back.");
+  await expect(cart).toHaveAttribute("data-at", "1");
+  await play(page);
+  await play(page);
+  expect(await card(page)).toBe(missed);
+  await play(page);
+  await expect(page.locator(".zoo-say small")).toHaveText("Solved. The buggy drops back.");
+  await expect(cart).toHaveAttribute("data-at", "0");
+  await paces(page, 9);
+  await play(page, false);
+  await play(page, false);
+  await play(page, false);
+  await expect(cart).toHaveAttribute("data-at", "3");
+  await expect(page.locator(".zoo-say small")).toContainText("The buggy holds you");
+  await play(page);
+  await expect(page.locator(".zoo-say b")).toHaveText("You are free!");
+  await expect(cart).toHaveAttribute("data-at", "0");
+  await paces(page, 9);
   await kid.context.close();
 });
 
-test("after three minutes the round ends without capture or escape and can be replayed", async ({
+test("after three minutes the round ends short of the waterfall and can be replayed", async ({
   browser,
 }) => {
   const kid = await open(browser, { width: 390, clock: true });
   const { page } = kid;
-  await start(kid, "en");
-  await move(page, true);
+  await toMenu(page);
+  await playGame(page, "zoo");
+  await page.locator("[data-act=start]").click();
+  await page.clock.fastForward(3_500);
+  await play(page);
   await page.clock.fastForward(181_000);
   await expect(page.locator(".zoo form")).toBeHidden();
-  await expect(page.locator("[data-retry]")).toBeHidden();
-  await expect(page.locator("[data-stats]")).toHaveText("1 / 10 boosts · 0 / 3 misses");
-  await expect(page.locator(".zoo [role=status]")).toContainText("Round over");
-  await expect(page.locator(".zoo img")).toHaveAttribute("src", "/zoo/gate.webp");
+  await expect(page.locator(".zoo-say b")).toHaveText("Round over.");
+  await paces(page, 3);
   await page.locator("[data-act=again]").click();
-  await expect(page.locator("[data-stats]")).toHaveText("0 / 10 boosts · 0 / 3 misses");
-  await expect(page.locator(".zoo input")).toBeVisible();
+  await page.clock.fastForward(3_500);
+  await card(page);
+  await paces(page, 0);
   await kid.context.close();
 });
 
@@ -148,46 +152,37 @@ test("a reload leaves nothing of the run: the tab starts at home and a new run i
 }) => {
   const kid = await open(browser, { width: 390 });
   const { page } = kid;
-  await start(kid, "en");
+  await start(page);
   const keys = () => page.evaluate(() => Object.keys(sessionStorage).sort());
   const before = await keys();
-  await move(page, true);
-  await move(page, false);
+  await play(page);
   expect(await keys()).toEqual(before);
   await page.reload();
   await page.waitForSelector(".home");
   await page.locator("[data-act=practise]").click();
   await playGame(page, "zoo");
-  expect(await stats(page)).toEqual([0, 0]);
+  await paces(page, 0);
   await kid.context.close();
 });
 
-test("with reduced motion, or without WebGL, the form and still pictures carry the race", async ({
-  browser,
-}) => {
-  const reduced = await open(browser, { width: 390 });
-  await reduced.page.emulateMedia({ reducedMotion: "reduce" });
-  await start(reduced, "en");
-  await expect(reduced.page.locator(".zoo canvas")).toBeHidden();
-  await expect(reduced.page.locator(".zoo img")).toBeVisible();
-  await move(reduced.page, true);
-  expect(await stats(reduced.page)).toEqual([1, 0]);
-  await reduced.context.close();
-
-  const plain = await open(browser, { width: 390 });
-  await plain.page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
-  await plain.page.reload();
-  await start(plain, "en");
-  await expect(plain.page.locator(".zoo canvas")).toBeHidden();
-  await expect(plain.page.locator(".zoo img")).toBeVisible();
-  await move(plain.page, false);
-  expect(await stats(plain.page)).toEqual([0, 1]);
-  await plain.context.close();
+test("with reduced motion nothing animates and the race still moves", async ({ browser }) => {
+  const kid = await open(browser, { width: 390 });
+  const { page } = kid;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await start(page);
+  await play(page);
+  await paces(page, 3);
+  expect(
+    await page.evaluate(
+      () => document.querySelector(".zoo")?.getAnimations({ subtree: true }).length,
+    ),
+  ).toBe(0);
+  await kid.context.close();
 });
 
-test("a touch screen plays with the numeric keyboard's Answer button", async ({ browser }) => {
+test("a 360 px touch screen plays on the number pad without opening a keyboard", async ({
+  browser,
+}) => {
   const context = await browser.newContext({
     viewport: { width: 360, height: 740 },
     hasTouch: true,
@@ -196,10 +191,52 @@ test("a touch screen plays with the numeric keyboard's Answer button", async ({ 
   const page = await context.newPage();
   await page.goto("/");
   await page.waitForSelector(".home");
-  await start({ context, page }, "en");
-  await expect(page.locator(".zoo input")).toHaveAttribute("inputmode", "numeric");
-  await move(page, true, "tap");
-  await move(page, true, "tap");
-  expect(await stats(page)).toEqual([2, 0]);
+  await start(page);
+  await expect(page.locator(".zoo input")).toHaveAttribute("inputmode", "none");
+  // A screen reader hears the sum on the focused box.
+  await expect(page.locator(".zoo input")).toHaveAccessibleName(`${await card(page)} =`);
+  const value = String(solve(`${await card(page)} = ?`));
+  const key = (name: string) => page.locator(".zoo-pad button", { hasText: name });
+  // A wrong digit taken back with the delete key still sends the right number.
+  await key("9").tap();
+  await page.getByRole("button", { name: "Delete" }).tap();
+  for (const digit of value) await key(digit).tap();
+  await expect(page.locator(".zoo input")).toHaveValue(value);
+  // The next sum is read out too: the box, focused all along, takes the focus afresh for it.
+  await page.locator(".zoo input").evaluate((input) => {
+    input.addEventListener("focus", () => input.setAttribute("data-heard", ""));
+  });
+  await key("Go").tap();
+  await paces(page, 3);
+  await expect(page.locator(".zoo input")).toHaveAccessibleName(`${await card(page)} =`);
+  await expect(page.locator(".zoo input")).toHaveAttribute("data-heard");
+  await expect(page.locator(".zoo input")).toBeFocused();
+  await fits(page);
+  // Keys stay at least 44 px for a child's finger.
+  for (const box of await page
+    .locator(".zoo-pad button")
+    .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().toJSON()))) {
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await context.close();
+});
+
+// Approved plan: usable at 200% zoom, which gives a 1280 × 720 window half as many CSS pixels each way.
+test("at 200% zoom the race fits across and every key can be reached", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 640, height: 360 },
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.waitForSelector(".home");
+  await start(page);
+  await fits(page);
+  const value = String(solve(`${await card(page)} = ?`));
+  for (const digit of value) await page.locator(".zoo-pad button", { hasText: digit }).click();
+  await page.locator(".zoo-pad button", { hasText: "Go" }).click();
+  await paces(page, 3);
+  await fits(page);
   await context.close();
 });

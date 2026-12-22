@@ -9,371 +9,464 @@
 :is([data-zoo], [data-play]):has(> .zoo) + .stack {
   margin-top: 24px;
 }
-.zoo-hud,
-.zoo-hud div,
-.zoo-dock,
-.zoo form:not([hidden]),
-.zoo label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
 .zoo-hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
   background: var(--ink);
   color: white;
-  font-size: clamp(16px, 2.4cqw, 22px);
-  padding: 10px 20px;
+  font-size: clamp(16px, 2.6cqw, 24px);
+  padding: 10px 16px 0;
   font-variant-numeric: tabular-nums;
 }
 .zoo-hud b {
-  font-size: 1.24em;
   color: var(--sun);
 }
-.zoo-hud div {
-  flex: 1;
-  max-width: 430px;
-  white-space: nowrap;
+.zoo-hud strong {
+  text-align: center;
 }
-.zoo progress {
-  appearance: none;
-  flex: 1;
-  width: 0;
-  height: 16px;
-  background: #514f73;
-  border: none;
-  transform: skew(-12deg);
-  mask: repeating-linear-gradient(to right, #000 0 calc(10% - 3px), transparent 0 10%);
-}
-.zoo progress::-webkit-progress-bar {
-  background: transparent;
-}
-.zoo progress::-webkit-progress-value {
-  background: var(--sun);
-}
-.zoo progress::-moz-progress-bar {
-  background: var(--sun);
+.zoo-hud time {
+  text-align: right;
 }
 .zoo-stage {
+  --h: min(43cqw, max(240px, 100svh - 440px));
+  --wide: calc(var(--h) * 3.707);
   position: relative;
   isolation: isolate;
-  height: min(44.2cqw, max(240px, 100svh - 350px));
+  height: var(--h);
   overflow: hidden;
-  background: #73cff8;
+  background: linear-gradient(#58c4fb, #d8f6ff 65%);
 }
-.zoo-stage :is(img, canvas),
-.zoo-stage::before,
-.zoo-stage::after {
+.zoo-stage u {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  background: url(/zoo/clouds.webp) 0 0 / auto 100% repeat-x;
+  bottom: 50%;
 }
-.zoo-stage.ready::before,
-.zoo-stage.running::before {
-  content: "";
-  background: url(/zoo/arch.webp) center / 100% 100%;
-  transform-origin: 50% 40%;
-  z-index: 1;
+.zoo-stage u + u {
+  bottom: 0;
+  background-image: url(/zoo/far.webp);
 }
-.zoo-stage.running::before {
-  opacity: 0;
+.zoo-stage u + u + u {
+  background-image: url(/zoo/zoo.webp);
 }
-.zoo-stage.caught img {
-  object-fit: cover;
-  object-position: 65%;
+.zoo-stage[data-zone="forest"] u + u + u {
+  background-image: url(/zoo/forest.webp);
 }
-.zoo-stage.caught :is(canvas, i, strong),
-.zoo-stage.escaped canvas {
+.zoo-stage[data-zone="jungle"] u + u + u {
+  background-image: url(/zoo/jungle.webp);
+}
+.zoo-stage[data-zone="falls"] u + u + u {
+  background-image: url(/zoo/falls.webp);
+  background-position-x: calc(50cqw - var(--h) * 2.39);
+}
+.zoo-stage u + u + u + u {
+  inset: 3% auto auto calc((21 - var(--run, 0)) * 1%);
+  height: 61%;
+  aspect-ratio: 640 / 518;
+  background: url(/zoo/gate.webp) center / 100% 100%;
+}
+.zoo-stage[data-zone="falls"] u + u + u + u {
   display: none;
-}
-.zoo-stage.escaped::after {
-  content: "";
-  background: url(/zoo/confetti.webp) center / 100% 100%;
-  z-index: 1;
-}
-.zoo-stage b,
-.zoo-stage strong {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  border-radius: 2em;
-  padding: 0.12em 0.65em;
-  z-index: 4;
-}
-.zoo-stage b:not(:empty) {
-  top: 2%;
-  font-size: clamp(20px, min(4.3cqw, 5svh), 43px);
-  background: var(--ink);
-  color: var(--sun);
-}
-.zoo-stage.ready b {
-  top: 12.6%;
-  transform: translate(-50%, -50%);
-  font-size: clamp(19px, min(4.8cqw, 6svh), 52px);
-  padding: 0 0.6em;
-  color: #fff8c6;
-  background: none;
-  text-shadow: 0 3px #ab4915;
-}
-.zoo-stage.ready b:empty::after {
-  content: "ZOO";
-}
-.zoo-stage strong {
-  bottom: 2%;
-  background: var(--brand);
-  border: 2px solid white;
-  box-shadow: 0 3px #17153b66;
-  color: white;
-  font-size: clamp(13px, 2cqw, 20px);
 }
 .zoo-stage i {
   position: absolute;
-  left: 50%;
-  bottom: 11%;
-  translate: -50%;
-  height: 80%;
+  height: 40%;
   aspect-ratio: 1;
-  transform-origin: bottom;
+  translate: -50%;
+  /* Lanes a name tag apart. A runner's place across the stage is its distance alone, so none is nudged sideways. */
+  bottom: 37%;
+  z-index: 1;
+}
+.zoo-stage i:nth-of-type(3) {
+  bottom: 29%;
+}
+.zoo-stage i:nth-of-type(4) {
+  bottom: 21%;
+}
+.zoo-stage i:nth-of-type(5) {
+  bottom: 13%;
+}
+.zoo-stage i.me {
+  height: 45%;
+  bottom: 2%;
   z-index: 3;
 }
-.zoo-stage i + i {
-  left: 22%;
-  bottom: calc(26% - var(--gap) * 3%);
-  height: calc(51% + var(--gap) * 3%);
-  z-index: 2;
+.zoo-stage i[hidden],
+.zoo-stage q[hidden] {
+  display: none;
 }
-.zoo-stage i + i + i {
-  left: 78%;
-}
-.zoo-stage.escaped i {
-  height: 71%;
-}
-.zoo-stage.escaped i + i {
-  bottom: 13%;
-  height: 59%;
-}
-.zoo-stage.escaped i:nth-of-type(2):has(+ i[hidden]) {
-  left: 76%;
-}
-.zoo-stage i::before,
-.zoo-stage i::after {
-  content: "";
+.zoo-stage i s {
   position: absolute;
   inset: 0;
+  background: 0 0 / 1600% 100%;
+  filter: drop-shadow(0 4px 2px #17153b40);
 }
-.zoo-stage i::before {
-  background: radial-gradient(ellipse 32% 5% at 50% 94%, #72301f88, transparent);
+.zoo-stage i.me::before {
+  content: "";
+  position: absolute;
+  inset: 76% 20% 8%;
+  border: 3px solid var(--brand);
+  border-radius: 50%;
 }
-/* Ten stride frames, then the starting stance and the raised-paw pose. */
-.zoo-stage i::after {
-  background-size: 1200% 100%;
-  background-position: 90.9091% 0;
-  transform-origin: bottom;
+.zoo-stage i.fox s {
+  background-image: url(/zoo/fox-run.webp);
 }
-.zoo-stage .fox::after {
-  background-image: url(/zoo/fox-stride.webp);
+.zoo-stage i.rabbit s {
+  background-image: url(/zoo/rabbit-run.webp);
 }
-.zoo-stage .panda::after {
-  background-image: url(/zoo/panda-stride.webp);
+.zoo-stage i.panda s {
+  background-image: url(/zoo/panda-run.webp);
 }
-.zoo-stage .rabbit::after {
-  background-image: url(/zoo/rabbit-stride.webp);
+.zoo-stage i.elephant s {
+  background-image: url(/zoo/elephant-run.webp);
 }
-.zoo-stage.escaped i::after {
-  background-position: 100% 0;
+.zoo-stage i.lion s {
+  background-image: url(/zoo/lion-run.webp);
 }
-.zoo-stage.running i::after {
-  background-position: 18.1818% 0;
+.zoo-stage em {
+  position: absolute;
+  left: 50%;
+  bottom: 88%;
+  translate: -50%;
+  white-space: nowrap;
+  border-radius: 2em;
+  padding: 1px 8px;
+  background: #17153be0;
+  color: white;
+  font-style: normal;
+  font-size: clamp(11px, 1.6cqw, 15px);
+}
+.zoo-stage .me em {
+  background: var(--brand);
+  bottom: 84%;
+  font-size: clamp(13px, 1.9cqw, 18px);
+}
+.zoo-stage > s {
+  position: absolute;
+  height: 44%;
+  aspect-ratio: 1;
+  bottom: 2%;
+  left: -6%;
+  background: url(/zoo/buggy.webp) center / contain no-repeat;
+  z-index: 4;
+}
+.zoo-stage > s[data-at="0"] {
+  display: none;
+}
+.zoo-stage > s[data-at="2"] {
+  left: 8%;
+}
+.zoo-stage > s[data-at="3"] {
+  left: 37%;
+  translate: -50%;
+}
+.zoo-stage:has(> s[data-at="3"]) .me {
+  translate: -50% -16%;
+}
+.zoo-stage q {
+  position: absolute;
+  top: calc(5% + var(--n) * 17%);
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  quotes: none;
+  z-index: 5;
+}
+.zoo-stage q.ahead {
+  left: auto;
+  right: 6px;
+  flex-direction: row-reverse;
+}
+.zoo-stage q s {
+  width: clamp(24px, 4cqw, 34px);
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: white url(/zoo/heads.webp) 0 / 500% 100%;
+}
+.zoo-stage q.rabbit s {
+  background-position-x: 25%;
+}
+.zoo-stage q.panda s {
+  background-position-x: 50%;
+}
+.zoo-stage q.elephant s {
+  background-position-x: 75%;
+}
+.zoo-stage q.lion s {
+  background-position-x: 100%;
+}
+.zoo-stage q em {
+  position: static;
+  translate: none;
+}
+.zoo-stage > b {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  translate: -50%;
+  white-space: nowrap;
+  border-radius: 2em;
+  padding: 0.1em 0.6em;
+  background: var(--ink);
+  color: var(--sun);
+  font-size: clamp(20px, 4.6cqw, 40px);
+  z-index: 6;
+}
+.zoo-stage > b:empty {
+  display: none;
+}
+.zoo-stage.trip .me s {
+  background-position-x: 93.333%;
+}
+.zoo-stage.dash .me s {
+  background-position-x: 53.333%;
+}
+.zoo-stage i.home s {
+  background-position-x: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .zoo-stage canvas:not([hidden]) ~ i + i {
+  .zoo-stage i {
+    transition: left 600ms ease-out;
+  }
+  .zoo-stage u + u + u + u,
+  .zoo-stage > s {
     transition:
-      height 400ms,
-      bottom 400ms;
+      left 600ms ease-out,
+      translate 600ms;
   }
-  .zoo-stage.ready:where(:has(canvas:not([hidden])):has(b:not(:empty))) i::after {
-    animation: crouch 1s ease-in-out infinite;
+  .zoo-stage.running u {
+    animation: zoo-scroll 90s linear infinite;
   }
-  .zoo-stage.running:has(canvas:not([hidden]))::before {
-    animation: recede 1.8s ease-out;
+  .zoo-stage.running u + u {
+    animation-duration: 36s;
   }
-  .zoo-stage.running canvas:not([hidden]) ~ i::after {
-    animation: stride 580ms steps(10) infinite;
+  .zoo-stage.running u + u + u {
+    animation-duration: 8s;
   }
-  .zoo-stage.running canvas:not([hidden]) ~ i {
-    animation: spring 600ms ease-out;
+  .zoo-stage.running u + u + u + u {
+    animation: none;
   }
-  .zoo-stage.escaped:has(canvas:not([hidden]))::after {
-    animation: shower 2.5s ease-out;
+  .zoo-stage.running i:not(.home) s {
+    animation: zoo-run 620ms steps(8) infinite;
   }
-  .zoo-stage.escaped canvas:not([hidden]) ~ i::after {
-    animation: leap 780ms 3;
+  .zoo-stage.running i:nth-of-type(even):not(.home) s {
+    animation-delay: -310ms;
   }
-  .zoo-stage.escaped canvas:not([hidden]) ~ i + i::after {
-    animation-delay: 140ms;
+  .zoo-stage.running.dash .me s {
+    animation: zoo-dash 370ms steps(6) infinite;
   }
-  .zoo-stage.running canvas:not([hidden]) ~ i + i::after {
-    animation-delay: -220ms;
+  .zoo-stage.running.trip .me s {
+    animation: zoo-trip 500ms ease-out;
   }
-  .zoo-stage.running canvas:not([hidden]) ~ i + i + i::after {
-    animation-delay: -390ms;
+  .zoo-stage.escaped i.me s {
+    animation: zoo-leap 780ms 3;
   }
-  .zoo-stage.running.dash canvas:not([hidden]) + i::after {
-    animation:
-      stride 320ms steps(10) infinite,
-      burst 1s ease-out;
+  /* A boost's speed lines and dust; without motion the pose and the cry say it. */
+  .zoo-stage.running.boost .me::after {
+    content: "";
+    position: absolute;
+    inset: 38% 74% 24% -26%;
+    background: repeating-linear-gradient(#fff 0 3px, transparent 3px 13px) 0 0 / 70% 100%;
+    animation: zoo-lines 260ms linear infinite;
+  }
+  .zoo-stage.running.boost .me s::after {
+    content: "";
+    position: absolute;
+    left: 14%;
+    bottom: 6%;
+    width: 11%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fff6dee0;
+    box-shadow:
+      -14px -4px 0 1px #fff6dec0,
+      -28px 1px 0 -1px #fff6de90;
+    animation: zoo-dust 420ms ease-out infinite;
   }
 }
-@keyframes recede {
+@keyframes zoo-scroll {
+  to {
+    background-position-x: calc(var(--wide) * -1);
+  }
+}
+@keyframes zoo-run {
   from {
-    transform: scale(1);
-    opacity: 1;
+    background-position-x: 0;
   }
   to {
-    transform: scale(0.35);
+    background-position-x: 53.333%;
+  }
+}
+@keyframes zoo-dash {
+  from {
+    background-position-x: 53.333%;
+  }
+  to {
+    background-position-x: 93.333%;
+  }
+}
+@keyframes zoo-trip {
+  40% {
+    transform: rotate(-14deg) translateY(4%);
+  }
+}
+@keyframes zoo-lines {
+  to {
+    background-position-x: -200%;
+  }
+}
+@keyframes zoo-dust {
+  to {
+    transform: translate(-22px, -8px) scale(1.5);
     opacity: 0;
   }
 }
-@keyframes stride {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 90.9091% 0;
-  }
-}
-@keyframes crouch {
-  60% {
-    transform: scale(1.04, 0.88);
-  }
-}
-@keyframes spring {
-  from {
-    transform: scale(0.95, 0.83);
-  }
-  45% {
-    transform: translateY(-5%);
-  }
-}
-@keyframes burst {
-  35% {
-    transform: scale(1.07) rotate(-4deg);
-    filter: drop-shadow(0 0 12px var(--sun));
-  }
-}
-@keyframes leap {
-  15%,
-  90% {
-    transform: scale(1.05, 0.91);
-  }
+@keyframes zoo-leap {
   50% {
-    transform: translateY(-10%) rotate(5deg);
-  }
-}
-@keyframes shower {
-  from {
-    background-position: 0 -100cqw;
-  }
-  to {
-    background-position: 0 0;
+    transform: translateY(-14%);
   }
 }
 .zoo-dock {
+  display: grid;
+  gap: 10px;
   border-top: 3px solid var(--ink);
-  padding: 12px 20px 16px;
-  min-height: 92px;
-  font-size: clamp(20px, 3cqw, 28px);
+  padding: 12px 16px 16px;
 }
-.zoo-dock div {
-  min-width: 0;
-}
-.zoo-dock small {
+.zoo-say b {
   display: block;
+  font-size: clamp(18px, 2.8cqw, 26px);
+}
+.zoo-say small {
+  display: block;
+  min-height: 1.45em;
   color: #504e72;
   font:
     700 clamp(13px, 1.8cqw, 16px) / 1.45 Andika,
     sans-serif;
 }
-.zoo-dock .btn {
-  font:
-    800 clamp(18px, 2.7cqw, 23px) / 1.1 "Baloo 2",
-    sans-serif;
-}
 .zoo form:not([hidden]) {
-  font-size: clamp(21px, 4cqw, 34px);
-  white-space: nowrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "sum pad"
+    "meter pad";
+  align-items: center;
+  gap: 8px 20px;
+}
+.zoo label {
+  grid-area: sum;
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: clamp(26px, 4.6cqw, 38px);
 }
 .zoo input {
-  width: 3.5em;
+  width: 3.2em;
   min-height: 48px;
-  padding: 0 3px;
+  padding: 0;
   border: 3px solid var(--ink);
   border-radius: 12px;
   background: white;
   font:
-    700 clamp(20px, 3.2cqw, 26px) Andika,
+    700 clamp(22px, 3.2cqw, 28px) Andika,
     sans-serif;
   text-align: center;
 }
-@container (max-width: 760px) {
+.zoo-meter {
+  grid-area: meter;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.zoo-meter span {
+  font-size: clamp(12px, 1.8cqw, 16px);
+  text-align: center;
+  color: #504e72;
+}
+.zoo-meter span::before {
+  content: "";
+  display: block;
+  height: 14px;
+  margin-bottom: 3px;
+  border-radius: 6px;
+  background: linear-gradient(#86a8ff 0 0) 0 / calc(var(--fill, 0) * 100%) 100% no-repeat #d5d8e6;
+}
+.zoo-meter span:nth-child(2)::before {
+  background-image: linear-gradient(#2fd9a3 0 0);
+}
+.zoo-meter span:nth-child(3)::before {
+  background-image: linear-gradient(#ffc933 0 0);
+}
+.zoo-meter .on {
+  color: var(--ink);
+  text-decoration: underline 3px;
+}
+.zoo-pad {
+  grid-area: pad;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 56px));
+  gap: 7px;
+}
+.zoo-pad button {
+  min-height: 48px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 3px var(--ink);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.zoo-pad [type="submit"] {
+  background: var(--sun);
+}
+.zoo-pad button:disabled,
+.zoo form.off input {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zoo-meter span::before {
+    transition: background-size 200ms linear;
+  }
+}
+@container (max-width: 640px) {
+  .zoo-stage {
+    --h: 62cqw;
+  }
+  .zoo-stage i {
+    height: 36%;
+  }
+  .zoo-stage i.me {
+    height: 42%;
+  }
   .zoo-hud {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    gap: 6px 12px;
-    padding: 8px 12px;
+    grid-template-columns: 1fr auto;
   }
-  .zoo-hud div {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    max-width: none;
+  /* The place needs the width; the game's name is on the screen that started it. */
+  .zoo-hud b {
+    display: none;
   }
-  .zoo progress {
-    height: 11px;
+  .zoo-hud strong {
+    text-align: left;
   }
   .zoo-dock {
     padding: 10px 9px 14px;
-    gap: 10px;
-    justify-content: center;
-    flex-wrap: wrap;
     text-align: center;
-    min-height: 128px;
   }
-  .zoo-dock div {
-    flex-basis: 100%;
+  .zoo form:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "sum" "meter" "pad";
   }
-  .zoo-dock .btn {
-    padding: 7px 10px;
+  .zoo label {
+    justify-content: center;
   }
-  .zoo input {
-    width: 3em;
-  }
-}
-@container (max-width: 500px) {
-  .zoo-stage {
-    height: 65cqw;
-  }
-  .zoo-stage i {
-    height: 66%;
-  }
-  .zoo-stage i + i {
-    height: calc(41% + var(--gap) * 2%);
-  }
-  .zoo-stage.escaped i {
-    height: 66%;
-  }
-  .zoo-stage.escaped i + i {
-    height: 45%;
-  }
-  .zoo-stage.escaped i:nth-of-type(2):has(+ i[hidden]) {
-    left: 79%;
-  }
-  .zoo-hud strong {
-    font-size: 14px;
-    text-align: right;
-    white-space: normal;
+  .zoo-pad {
+    grid-template-columns: repeat(6, 1fr);
   }
 }

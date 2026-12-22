@@ -20,6 +20,8 @@ export function zooSoloScreen(ctx: Ctx): Screen {
   let driver: GameDriver;
   let state: unknown;
   let startedAt = Infinity;
+  // As in a room, a card's time runs from the last accepted answer, or from Go for the first.
+  let shownAt = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
   let disposed = false;
   const timedOut = () => Date.now() >= startedAt + ROUND_MS;
@@ -48,7 +50,11 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       ctx.root.querySelector("[data-zoo]") as HTMLElement,
       (a) => {
         if (timedOut()) return;
-        state = driver.act(state, "p1", a, Date.now() - startedAt);
+        const now = Date.now();
+        const next = driver.act(state, "p1", a, now - shownAt);
+        if (next === state) return;
+        state = next;
+        shownAt = now;
         show();
       },
       `<button class="btn primary" data-act="start"></button><button class="btn primary" data-act="again"></button>`,
@@ -71,7 +77,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       id: "p1",
       nickname: ctx.me().nickname,
       round: {
-        hosted: { view: driver.view(state, "p1"), ack: 0, seq: 0 },
+        hosted: { view: { ...driver.view(state, "p1"), shownAt }, ack: 0, seq: 0 },
         startsAtLocal: startedAt,
         started: Date.now() >= startedAt,
         start: { durationMs: ROUND_MS },
@@ -93,6 +99,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       if (name === "home") ctx.go(homeScreen);
       if (name === "start" || name === "again") {
         startedAt = Date.now() + COUNTDOWN_MS;
+        shownAt = startedAt;
         if (name === "again") init();
         else show();
         let counting = true;
