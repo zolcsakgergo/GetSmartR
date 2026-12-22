@@ -257,8 +257,8 @@
     "zoo": {
       "goal": "Answer maths facts to help your zoo animal run out of the gate, along the forest trail and on to the waterfall.",
       "steps": [
-        "Alone you start at once; in a Brain Arena the host starts the race. Every animal runs at the same speed, and nobody steers.",
-        "Type the answer and press Enter. A right answer gives your animal a boost: a second of extra speed and one of the trail's 10 sections.",
+        "Choose Start race when playing alone. In a Brain Arena the host starts the countdown. Your first card appears at Go.",
+        "Type your answer and press Enter or Answer. The next card arrives three seconds later. A right answer gives your animal a boost: a second of extra speed and one of the trail's 10 sections.",
         "A wrong answer shows the right one, and only you see it. After 3 wrong answers in total, your animal is caught: it earns no more boosts but keeps the ones it has, and you can ride back and practise the facts you missed.",
         "Earn 10 boosts to reach the waterfall and escape. The quickest escape wins; everyone else is ranked by the boosts they earned."
       ],

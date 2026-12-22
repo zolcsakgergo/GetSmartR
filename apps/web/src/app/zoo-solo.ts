@@ -1,37 +1,35 @@
 import { defaultCatalog, type Learner, newLearner, unlockedSkills } from "@getsmartr/core";
 import {
+  COUNTDOWN_MS,
   type GameDriver,
   levelsFromLearner,
   loadGame,
-  type PlayerState,
   randomToken,
 } from "@getsmartr/rooms";
-import { esc, render } from "./dom.ts";
+import { CONFIG } from "./arena-rules.ts";
+import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { ui } from "./i18n.ts";
+import { lang, ui } from "./i18n.ts";
 import type { Ctx, Screen } from "./screen.ts";
-import { type ZooView, zooBoard } from "./zoo.ts";
+import { zooBoard } from "./zoo.ts";
 
-const ROUND_MS = 180_000;
-/**
- * Zoo Escape alone: the room's own driver run in this tab, with no host, relay or classmates. The round is the
- * three minutes of a room's; nothing is saved, so a reload or a new tab starts clean.
- */
+const ROUND_MS = CONFIG.zoo.durationMs;
+/** The room's driver runs only in this tab, with no host, relay or saved score. */
 export function zooSoloScreen(ctx: Ctx): Screen {
-  let board: ReturnType<typeof zooBoard> | null = null;
-  let driver: GameDriver | null = null;
+  let board: ReturnType<typeof zooBoard> | undefined;
+  let driver: GameDriver;
   let state: unknown;
-  let startedAt = 0;
+  let startedAt = Infinity;
   let timer: ReturnType<typeof setInterval> | undefined;
+  let disposed = false;
   const timedOut = () => Date.now() >= startedAt + ROUND_MS;
 
-  async function begin(): Promise<void> {
+  function init() {
     const learner = (ctx.memory.get("learner") as Learner | undefined) ?? newLearner();
     const skills = unlockedSkills(learner, defaultCatalog)
       .filter((k) => /^(add|sub|mul|div)$/.test(k.gen))
       .map((k) => k.id);
     const levels = levelsFromLearner(defaultCatalog, learner, skills, {});
-    driver ??= await loadGame("zoo");
     state = driver.init({
       seats: [{ id: "p1", levels, learner }],
       seed: randomToken(8),
@@ -41,55 +39,74 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       levels,
       settings: {},
     });
-    startedAt = Date.now();
-    clearInterval(timer);
-    timer = setInterval(() => (timedOut() ? show() : board?.tick()), 250);
-    draw();
-  }
-
-  function show(): void {
-    if (!board || !driver) return;
-    const ended = timedOut();
-    const view = driver.view(state, "p1") as ZooView;
-    if (ended) clearInterval(timer);
-    board.sync({
-      id: "p1",
-      nickname: ctx.me().nickname,
-      phase: ended ? "results" : "playing",
-      round: {
-        hosted: { view, ack: 0, seq: 0 },
-        startsAtLocal: startedAt,
-        start: { durationMs: ROUND_MS },
-      },
-    } as unknown as PlayerState);
-  }
-
-  function draw(): void {
     board?.stop();
     render(
       ctx.root,
-      `<div class="narrow stack"><div data-zoo></div><button class="btn primary big" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" data-act="home">${esc(ui("back"))}</button></div>`,
+      `<div class="stack"><div data-zoo></div><button class="btn" data-act="home"></button></div>`,
     );
     board = zooBoard(
       ctx.root.querySelector("[data-zoo]") as HTMLElement,
       (a) => {
-        if (!driver || timedOut()) return;
+        if (timedOut()) return;
         state = driver.act(state, "p1", a, Date.now() - startedAt);
         show();
       },
-      true,
+      `<button class="btn primary" data-act="start"></button><button class="btn primary" data-act="again"></button>`,
     );
     show();
   }
-
-  void begin().catch(() => ctx.go(homeScreen));
+  function show() {
+    if (!board) return;
+    const done = driver.finished(state) || timedOut();
+    if (done) clearInterval(timer);
+    const button = (action: string, label: string, hide = false) => {
+      const el = ctx.root.querySelector(`[data-act=${action}]`) as HTMLButtonElement;
+      el.hidden = hide;
+      el.textContent = label;
+    };
+    button("start", lang() === "en" ? "Start race" : "Verseny indítása", startedAt !== Infinity);
+    button("again", ui("playAgain"), !done);
+    button("home", ui("back"));
+    board.sync({
+      id: "p1",
+      nickname: ctx.me().nickname,
+      round: {
+        hosted: { view: driver.view(state, "p1"), ack: 0, seq: 0 },
+        startsAtLocal: startedAt,
+        started: Date.now() >= startedAt,
+        start: { durationMs: ROUND_MS },
+      },
+    });
+  }
+  void loadGame("zoo")
+    .then((game) => {
+      if (disposed) return;
+      driver = game;
+      init();
+    })
+    .catch(() => {
+      if (!disposed) ctx.go(homeScreen);
+    });
   return {
-    render: () => driver && draw(),
+    render: show,
     act(name) {
-      if (name === "again") void begin();
-      else if (name === "home") ctx.go(homeScreen);
+      if (name === "home") ctx.go(homeScreen);
+      if (name === "start" || name === "again") {
+        startedAt = Date.now() + COUNTDOWN_MS;
+        if (name === "again") init();
+        else show();
+        let counting = true;
+        timer = setInterval(() => {
+          if (counting && Date.now() >= startedAt) {
+            counting = false;
+            show();
+          } else if (timedOut()) show();
+          else board?.tick();
+        }, 200);
+      }
     },
     destroy() {
+      disposed = true;
       clearInterval(timer);
       board?.stop();
     },

@@ -37,6 +37,12 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let zoo: ReturnType<typeof import("./zoo.ts").zooBoard> | null = null;
   let privateRace: import("./zoo.ts").ZooView | null = null;
   function mountZoo(at: HTMLElement) {
+    // Keep the same form and feedback timer across room redraws and the handoff to results.
+    if (zoo && ps) {
+      at.replaceWith(zoo.root);
+      zoo.sync(ps, privateRace ?? undefined);
+      return;
+    }
     void import("./zoo.ts").then((m) => {
       if (!at.isConnected || !ps) return;
       zoo = m.zooBoard(at, (a) => session?.act(a));
@@ -159,14 +165,28 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       s.locked,
       s.lobby.map((p) => p.id).join(","),
       s.results?.roundId,
-      s.phase === "playing" ? (s.round?.started ? "go" : "count") : "",
+      s.round?.start.gameId === "zoo"
+        ? s.round.start.roundId
+        : s.phase === "playing"
+          ? s.round?.started
+            ? "go"
+            : "count"
+          : "",
       s.phase === "results" ? s.results?.results.map((r) => `${r.id}${r.rank}`).join(",") : "",
     ].join("|");
   }
 
   function onState(s: PlayerState): void {
+    if (
+      s.phase === "ended" ||
+      s.phase === "lobby" ||
+      (s.round && s.round.start.roundId !== ps?.round?.start.roundId)
+    ) {
+      zoo?.stop();
+      zoo = null;
+      privateRace = null;
+    }
     ps = s;
-    if (s.phase === "lobby" || (s.round && !s.round.started)) privateRace = null;
     if (s.round?.start.gameId === "zoo" && s.round.hosted?.view)
       privateRace = s.round.hosted.view as import("./zoo.ts").ZooView;
     if (s.round) lastGame = s.round.start.gameId;
@@ -239,8 +259,6 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
 
   function draw(): void {
     const s = ps;
-    zoo?.stop();
-    zoo = null;
     view = null;
     pin?.destroy();
     pin = null;
@@ -297,7 +315,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         render(ctx.root, `${banner}<div data-play></div>`);
-        if (s.round?.start.gameId === "zoo" && s.round.started) {
+        if (s.round?.start.gameId === "zoo") {
           mountZoo(ctx.root.querySelector("[data-play]") as HTMLElement);
           break;
         }

@@ -257,8 +257,8 @@
     "zoo": {
       "goal": "Oldj meg matekfeladatokat, és segíts az állatkerti állatodnak kifutni a kapun, végig az erdei ösvényen egészen a vízesésig.",
       "steps": [
-        "Egyedül azonnal indulsz; Agyarénában a házigazda indítja a versenyt. Minden állat ugyanolyan gyorsan fut, és senki sem kormányoz.",
-        "Írd be a választ, és nyomd meg az Entert. A jó válasz gyorsítást ad az állatodnak: egy másodpercnyi plusz sebességet és egyet az ösvény 10 szakaszából.",
+        "Egyedül a Verseny indítása gombbal kezdesz. Az Agyarénában a házigazda indítja a visszaszámlálást. Az első kártya a rajtnál jelenik meg.",
+        "Írd be a választ, és nyomd meg az Entert vagy a Válasz gombot. A következő kártya három másodperc múlva érkezik. A jó válasz gyorsítást ad az állatodnak: egy másodpercnyi plusz sebességet és egyet az ösvény 10 szakaszából.",
         "Rossz válasz után megjelenik a helyes, de csak te látod. Összesen 3 hiba után elkapják az állatodat: több gyorsítást nem szerez, de a megszerzetteket megtartja, és a visszaúton gyakorolhatod az elrontott feladatokat.",
         "Szerezz 10 gyorsítást, hogy elérd a vízesést és megszökj. A leggyorsabb szökés nyer, a többieket a megszerzett gyorsításaik rangsorolják."
       ],
