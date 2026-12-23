@@ -124,17 +124,28 @@ export function classScreen(shut: () => void) {
       el.style.left = `${12 + x}px`;
       el.style.bottom = `${36 + row * size}px`;
       const tag = el.firstElementChild as HTMLElement;
-      // A name can sit some rows above its face, so each pair of the first three shares a colour.
+      // Each of the first three shares a colour between its name and its ring.
       el.dataset.place = String(leaders.indexOf(r) + 1);
       tag.hidden = !leaders.includes(r);
       if (tag.hidden) continue;
-      // Above every face and earlier name that shares its width.
+      // Above every face and earlier name that shares its width. A small step aside that still keeps the
+      // name over its own face can spare it from floating above a neighbour's column.
       const half = tag.offsetWidth / 2;
-      const under = put.filter((p) => Math.abs(p.x - x) < half + size / 2);
-      let y = 36 + (Math.max(...under.map((p) => p.row)) + 1) * size;
-      while (tags.some((t) => Math.abs(t.x - x) < t.half + half && Math.abs(t.y - y) < 26)) y += 26;
-      tags.push({ x, y, half });
-      tag.style.bottom = `${y - 36 - row * size}px`;
+      let best = { dx: 0, y: Number.POSITIVE_INFINITY };
+      for (const dx of [0, 8, -8, 16, -16, 24, -24, 32, -32]) {
+        if (Math.abs(dx) >= half) continue;
+        const under = put.filter((p) => Math.abs(p.x - x - dx) < half + size / 2);
+        let y = 36 + (Math.max(row, ...under.map((p) => p.row)) + 1) * size;
+        while (tags.some((t) => Math.abs(t.x - x - dx) < t.half + half && Math.abs(t.y - y) < 26))
+          y += 26;
+        if (y < best.y) best = { dx, y };
+      }
+      tags.push({ x: x + best.dx, y: best.y, half });
+      tag.style.bottom = `${best.y - 36 - row * size}px`;
+      tag.style.marginLeft = `${best.dx}px`;
+      // A name that still has to float is tied to its face by a line.
+      tag.style.setProperty("--stem", `${Math.max(0, best.y - 36 - (row + 1) * size)}px`);
+      tag.style.setProperty("--dx", `${best.dx}px`);
     }
 
     part("ol").innerHTML = Array.from(

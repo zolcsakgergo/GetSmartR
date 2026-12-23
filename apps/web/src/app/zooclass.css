@@ -99,6 +99,15 @@ html.zoo-lock {
   font-size: 16px;
   z-index: 1;
 }
+.zoo-class em::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 1px - var(--dx, 0px));
+  width: 3px;
+  height: var(--stem, 0);
+  background: var(--ink);
+}
 .zoo-class .trail i[data-place="1"] {
   --ring: #ffc933;
 }
