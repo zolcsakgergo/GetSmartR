@@ -62,18 +62,20 @@ test("six children race as one class, see where the others are and keep their mi
   await expect(host.locator(".zoo-map.big i")).toHaveCount(6);
 
   // Six level racers: on the class screen and as faces on a child's map, each has a place of its own.
-  const places = (marks: Locator) =>
-    marks.evaluateAll(
-      (all) =>
+  // Found and measured in one step: a map redraws whenever a board arrives, and a mark it has replaced measures 0:0.
+  const places = (page: Page, marks: string) =>
+    page.evaluate(
+      (css) =>
         new Set(
-          all.map((m) => {
+          [...document.querySelectorAll(css)].map((m) => {
             const r = m.getBoundingClientRect();
             return `${Math.round(r.x)}:${Math.round(r.y)}`;
           }),
         ).size,
+      marks,
     );
-  expect(await places(host.locator(".zoo-map.big i"))).toBe(6);
-  expect(await places(a.locator(".zoo-map i:not(.dot)"))).toBe(5);
+  expect(await places(host, ".zoo-map.big i")).toBe(6);
+  expect(await places(a, ".zoo-map i:not(.dot)")).toBe(5);
 
   // At 360 px, with four rivals level with a, the You tag covers none of them (review of the class race).
   expect(
