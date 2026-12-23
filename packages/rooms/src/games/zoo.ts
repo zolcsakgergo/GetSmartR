@@ -43,6 +43,8 @@ function deal(
   const seat = seats[0];
   if (!from.length || !seat) throw new RangeError("Zoo Escape needs arithmetic");
   const deck = mode === "same-questions" ? seed : `${seed}|${seat.id}`;
+  // `legacy` is a round saved before levels moved: a host that reloads across the deploy must deal it the same plain
+  // sums, and its level stays put in `act`.
   // The shift every fourth card keeps a kind from always falling to the same skill.
   const turn = legacy || plain ? 0 : (fresh + (fresh >> 2)) % 4;
   let best: Dealt | undefined;
@@ -195,28 +197,7 @@ function moved({ input: { ladder, catalog }, from, rung }: State, by: number) {
 const counts = (f: Fact) => !!f.again && !f.safe;
 /** Missed sums not yet solved, the one on the card included. Three of them and the buggy holds the child. */
 const unsolved = (s: State) => s.back.filter((b) => counts(b.fact)).length + Number(counts(s.fact));
-/*
- * A host that reloads across a deploy must replay the same cards to the same score. A round saved by version 1 (ten
- * boosts to escape, caught at the third miss) keeps its rules and its view; one saved by any earlier version keeps
- * plain sums at a level that never moves.
- */
-const tenBoost = (s: State) => s.input.legacy === 1;
-const over = (s: State) => (tenBoost(s) ? s.pos === 10 || s.back.length === 3 : s.pos === COURSE);
-function legacyAct(s: State, value: number): State {
-  const index = s.index + 1;
-  const ok = value === s.fact.solution;
-  return {
-    ...s,
-    pos: s.pos + Number(ok),
-    index,
-    fact: deal(s.input, s.from, index, s.used).fact,
-    back: ok ? s.back : [...s.back, { at: index, fact: s.fact }],
-    last: s.fact,
-    right: s.right + Number(ok),
-    wrong: s.wrong + Number(!ok),
-    ok,
-  };
-}
+const over = (s: State) => s.pos === COURSE;
 /**
  * What a crate holds goes by place in the class: the leader a leaf shield, the last two a vine swing when three
  * or more paces behind the leader, everyone else a golden acorn.
@@ -265,7 +246,6 @@ export const driver: GameDriver = {
   act(raw, _seat, a, elapsedMs) {
     const s = raw as State;
     if (a.index !== s.index || over(s)) return s;
-    if (tenBoost(s)) return a.value === undefined ? s : legacyAct(s, a.value as number);
     const field = a.field as number[] | undefined;
     const waited = elapsedMs + s.spent;
     // Every card but the first appears after the pause, which is not the child's thinking time.
@@ -352,20 +332,9 @@ export const driver: GameDriver = {
   view(raw) {
     const s = raw as State;
     const prompt = over(s) ? "" : s.fact.text;
-    if (tenBoost(s))
-      return {
-        score: s.pos,
-        index: s.index,
-        prompt,
-        missed: s.back.map((b) => b.fact),
-        last: s.last,
-        right: s.ok,
-      };
     return {
+      // A page loaded before the ten-boost rules went takes a view without this for a ten-boost one.
       version: 2,
-      // A page from before the deploy reads these two: an empty list and no boosts keep it answering cards.
-      score: 0,
-      missed: [],
       paces: s.pos,
       course: COURSE,
       // Counted from the host's last move of this child, which an item or a choice can put inside the card's time.
@@ -398,14 +367,14 @@ export const driver: GameDriver = {
   },
   result(raw, _id, obs) {
     const s = raw as State;
-    const home = s.pos === (tenBoost(s) ? 10 : COURSE);
+    const home = over(s);
     return {
       score: s.pos,
       unit: "boosts",
       right: s.right,
       wrong: s.wrong,
       learner: null,
-      finished: over(s),
+      finished: home,
       tiebreak: home && obs?.finishMs != null ? { value: obs.finishMs, order: "lower" } : null,
     };
   },

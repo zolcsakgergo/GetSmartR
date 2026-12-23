@@ -62,6 +62,21 @@ for (const lang of ["en", "hu"] as const) {
       lang === "en" ? "24 to the waterfall" : "Még 24 lépés a vízesésig",
     );
     await fits(page);
+    // The word on the submit key keeps clear of its border, and makes no other key too small for a finger.
+    const pad = await page.locator(".zoo-pad").evaluate((el) => {
+      const keys = [...el.querySelectorAll("button")];
+      const submit = keys.at(-1) as HTMLElement;
+      const word = document.createRange();
+      word.selectNodeContents(submit);
+      const [key, text] = [submit.getBoundingClientRect(), word.getBoundingClientRect()];
+      const border = Number.parseFloat(getComputedStyle(submit).borderLeftWidth);
+      return {
+        room: Math.min(text.left - key.left, key.right - text.right) - border,
+        narrowest: Math.min(...keys.map((k) => k.getBoundingClientRect().width)),
+      };
+    });
+    expect(pad.room).toBeGreaterThanOrEqual(4);
+    expect(pad.narrowest).toBeGreaterThanOrEqual(44);
     // Eight answers, each inside the first third of its card's time, run 3 paces each.
     for (let n = 1; n <= 8; n++) {
       await play(page);
@@ -103,6 +118,16 @@ test("missed sums return, and three unsolved hold the child until a right answer
   const { page } = kid;
   await start(page);
   const cart = page.locator(".zoo-stage > s");
+  /** How far the You tag is above the foot of the stage, in pixels. */
+  const tagAbove = () =>
+    page
+      .locator(".zoo-stage")
+      .evaluate(
+        (stage) =>
+          stage.getBoundingClientRect().bottom -
+          (stage.querySelector(".me em") as Element).getBoundingClientRect().bottom,
+      );
+  const ground = await tagAbove();
   const missed = await play(page, false);
   await expect(page.locator(".zoo-say b")).toHaveText(solved(missed));
   await expect(page.locator(".zoo-say small")).toHaveText("It will come back.");
@@ -119,6 +144,8 @@ test("missed sums return, and three unsolved hold the child until a right answer
   await play(page, false);
   await expect(cart).toHaveAttribute("data-at", "3");
   await expect(page.locator(".zoo-say small")).toContainText("The buggy holds you");
+  // The child is lifted into the buggy; the tag stays where it was, or the buggy would be drawn over it.
+  expect(await tagAbove()).toBeCloseTo(ground, 0);
   await play(page);
   await expect(page.locator(".zoo-say b")).toHaveText("You are free!");
   await expect(cart).toHaveAttribute("data-at", "0");
