@@ -33,8 +33,10 @@ export function solve(text: string): number | null {
   if (!m) return null;
   const [, a, op, b, c] = m as unknown as [string, string, string, string, string];
   const n = (x: string) => Number(x.replace(",", "."));
-  if (a === "?") return op === "+" ? n(c) - n(b) : n(c) + n(b);
-  if (b === "?") return op === "+" ? n(c) - n(a) : n(a) - n(c);
+  if (a === "?")
+    return { "+": n(c) - n(b), "−": n(c) + n(b), "×": n(c) / n(b), "÷": n(c) * n(b) }[op] ?? null;
+  if (b === "?")
+    return { "+": n(c) - n(a), "−": n(a) - n(c), "×": n(c) / n(a), "÷": n(a) / n(c) }[op] ?? null;
   const results: Record<string, number> = {
     "+": n(a) + n(b),
     "−": n(a) - n(b),

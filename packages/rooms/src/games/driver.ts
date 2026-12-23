@@ -21,6 +21,15 @@ export interface SeatInfo {
   learner: Learner;
 }
 
+/** Where new sums come from: a skill at a level, with the generator's parameters or the card kind fixed. */
+export interface SumSource {
+  skill: string;
+  level: number;
+  params?: Record<string, unknown>;
+  /** Every card from here asks for a double or a half. */
+  twice?: boolean;
+}
+
 export interface HostedInit {
   seats: SeatInfo[];
   seed: string;
@@ -32,8 +41,10 @@ export interface HostedInit {
   settings: RoundSettings;
   /** The printed deck of this game, loaded when the host chose printed play; absent for generated play. */
   deck?: unknown;
-  /** Set when a reload replays a round saved by an earlier `GameDriver.version`. */
-  legacy?: boolean;
+  /** The earlier `GameDriver.version` of a saved round that a reload is replaying. */
+  legacy?: number;
+  /** Solo Zoo Escape's levels, easiest first; `settings.startLevel` names the one a child begins on. */
+  ladder?: readonly (readonly SumSource[])[];
   /** Team play: who is on each seat's team and at what level, for a game whose members each play for themselves. */
   teams?: { id: string; members: SeatInfo[] }[];
 }

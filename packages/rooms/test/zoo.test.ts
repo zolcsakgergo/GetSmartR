@@ -18,6 +18,9 @@ import {
  * returns after two other cards; an answered or unopened card takes no answer; a round saved before the update
  * replays under the earlier rules (docs/deploying.md: keep frames compatible across one deploy); at three unsolved the buggy holds the child until their next right answer, which
  * earns nothing and clears the misses; the host times each child's card separately; misses stay private.
+ * The plan's climbing maths part: two Zooms in a row raise the child's level by one within the chosen skills and a
+ * miss lowers it by one; nobody's level moves in same-questions mode; no sum repeats by chance while the level has
+ * unused ones; missing-number, doubling and halving cards take a typed number; solo starts at the chosen level.
  */
 
 const zoo = await loadGame("zoo");
@@ -25,37 +28,75 @@ type View = {
   paces: number;
   index: number;
   prompt: string;
+  kind?: "double" | "half";
   limitMs: number;
   unsolved: number;
   boost: number;
+  last: { text: string; solution: number; kind?: string } | null;
 };
 /** The pause after an answer, before the next card opens. */
 const PAUSE = 3_000;
-/** `add.within10` at its first level gives each card 10 seconds. */
-function child(mode: "own-level" | "same-questions" = "own-level", id = "p1") {
+/** The number that answers a card: a sum, or the gap in "a + ? = c". */
+function solve(card: string): number {
+  const [a, op, b, , total] = card.split(" ");
+  const x = Number(a);
+  const c = Number(total);
+  if (b === "?") return { "+": c - x, "−": x - c, "×": c / x, "÷": x / c }[op as "+"];
+  const y = Number(b);
+  return { "+": x + y, "−": x - y, "×": x * y, "÷": x / y }[op as "+"];
+}
+/** The sum a card asks, its missing number filled in. */
+const sumOf = (card: string) =>
+  card.includes("?") ? card.replace("?", String(solve(card))).replace(/ = \d+$/, "") : card;
+/** `add.within10` gives each card 10 seconds, and sums up to 6 at its first level, up to 10 at its second. */
+function child({
+  mode = "own-level" as "own-level" | "same-questions",
+  id = "p1",
+  skills = ["add.within10"],
+  ladder = undefined as { skill: string; level: number }[][] | undefined,
+  startLevel = 0,
+  seed = "class-race",
+} = {}) {
+  const levels = Object.fromEntries(skills.map((k) => [k, 0]));
   let state = zoo.init({
-    seats: [{ id, levels: { "add.within10": 0 }, learner: newLearner() }],
-    seed: "class-race",
+    seats: [{ id, levels, learner: newLearner() }],
+    seed,
     catalog: defaultCatalog,
-    skills: ["add.within10"],
+    skills,
     mode,
-    levels: { "add.within10": 0 },
-    settings: {},
+    levels,
+    settings: ladder ? { startLevel } : {},
+    ...(ladder ? { ladder } : {}),
   });
   const view = () => zoo.view(state, id) as unknown as View;
-  const sum = () =>
-    view()
-      .prompt.split(" + ")
-      .reduce((n, x) => n + Number(x), 0);
   /** `thinking` is the time the card was on screen; the host's figure also holds the pause before it. */
   const answer = (right: boolean, thinking = 1000) => {
-    const { index } = view();
+    const { index, prompt } = view();
     const pause = index ? 3000 : 0;
-    state = zoo.act(state, id, { index, value: right ? sum() : -1 }, pause + thinking);
+    const value = right ? solve(prompt) : -1;
+    state = zoo.act(state, id, { index, value }, pause + thinking);
     return view();
   };
-  return { view, answer, state: () => state };
+  /** The sums of the next `n` cards, each answered rightly after `thinking`. */
+  const sums = (n: number, thinking: number) =>
+    Array.from({ length: n }, () => {
+      const sum = sumOf(view().prompt);
+      answer(true, thinking);
+      return sum;
+    });
+  return { view, answer, sums, state: () => state };
 }
+/** Solo levels told apart by their sign. */
+const LADDER = [
+  [{ skill: "add.within10", level: 0 }],
+  [{ skill: "times.tables2510", level: 0 }],
+  [{ skill: "div.facts", level: 0 }],
+];
+const sign = (view: View) => view.prompt.split(" ")[1];
+const total = (sum: string) => solve(sum);
+/** A quick answer is one inside the first third of the card's time; a steady one inside the second. */
+const QUICK = 1_000;
+const STEADY = 4_000;
 
 it("runs 3, 2 or 1 paces by the third of the card's time, and never times a card out", () => {
   const c = child();
@@ -100,7 +141,7 @@ it("holds the child at three unsolved sums until a right answer, which earns not
 
 it("gives same-questions children the same new cards however many of theirs return", () => {
   const cards = (answers: boolean[]) => {
-    const c = child("same-questions", answers[0] ? "p1" : "p2");
+    const c = child({ mode: "same-questions", id: answers[0] ? "p1" : "p2" });
     const seen = [c.view().prompt];
     for (const right of answers) seen.push(c.answer(right).prompt);
     return seen;
@@ -159,7 +200,7 @@ it("races a class of 40 in one order, timing each child's own card and keeping m
     const t = s.round?.hosted?.tables.find((t) => t.seats.includes(`p${slot}`));
     if (!t) throw Error("Missing seat");
     const v = zoo.view(t.state, `p${slot}`);
-    const [a, b] = String(v.prompt).split(" + ").map(Number);
+    const value = right ? solve(String(v.prompt)) : -1;
     seqs[slot] = (seqs[slot] ?? 0) + 1;
     run({
       type: "action",
@@ -170,7 +211,7 @@ it("races a class of 40 in one order, timing each child's own card and keeping m
         seq: seqs[slot],
         roundId: 1,
         tableId: t.id,
-        action: { index: Number(v.index), value: right ? (a ?? 0) + (b ?? 0) : -1 },
+        action: { index: Number(v.index), value },
       },
     });
   };
@@ -298,13 +339,13 @@ type Race = View & {
 /** How long the host waits for a choice before the usual card. */
 const CHOICE = 5_000;
 
-function racer(id = "p1", level = 0) {
+function racer(id = "p1", level = 0, mode: "own-level" | "same-questions" = "own-level") {
   let state = zoo.init({
     seats: [{ id, levels: { "add.within10": level }, learner: newLearner() }],
     seed: "class-race",
     catalog: defaultCatalog,
     skills: ["add.within10"],
-    mode: "own-level",
+    mode,
     levels: { "add.within10": level },
     settings: {},
   });
@@ -319,10 +360,7 @@ function racer(id = "p1", level = 0) {
     state = next;
     return moved;
   };
-  const sum = () =>
-    view()
-      .prompt.split(" + ")
-      .reduce((n, x) => n + Number(x), 0);
+  const sum = () => solve(view().prompt);
   /** A move made `ms` after the pause, which the first card does not have. */
   const at = (action: Record<string, unknown>, ms = 1_000) =>
     move(action, (view().index ? PAUSE : 0) + ms);
@@ -442,8 +480,10 @@ it("holds one item at a time, and keeps it while the buggy holds the child", () 
 
 it("offers a harder card after 30% of the course, worth 2 extra paces", () => {
   const c = racer();
-  expect(c.run(2)).toMatchObject({ paces: 6, offerMs: 0 });
-  expect(c.run(1)).toMatchObject({ paces: 9, offerMs: CHOICE });
+  // Quick, steady, quick: 8 paces with never two Zooms together, so the child is still on sums to 6.
+  c.run(1);
+  expect(c.run(1, STEADY)).toMatchObject({ paces: 5, offerMs: 0 });
+  expect(c.run(1)).toMatchObject({ paces: 8, offerMs: CHOICE });
   const usual = c.view().prompt;
   // Neither an answer nor a choice counts while the card or the offer is not yet open.
   expect(c.at({ value: c.sum() }, 1_000)).toBe(false);
@@ -459,9 +499,9 @@ it("offers a harder card after 30% of the course, worth 2 extra paces", () => {
   expect(c.view().prompt).not.toBe(usual);
   // The card opened with the choice, so it has no pause left to wait out.
   expect(c.move({ value: c.sum() }, 1_000)).toBe(true);
-  expect(c.view()).toMatchObject({ boost: 3, gain: 5, paces: 14, offerMs: 0, hard: false });
+  expect(c.view()).toMatchObject({ boost: 3, gain: 5, paces: 13, offerMs: 0, hard: false });
   // The second comes after 63%: 15.12 paces of 24.
-  expect(c.run(1)).toMatchObject({ paces: 17, offerMs: CHOICE });
+  expect(c.run(1)).toMatchObject({ paces: 16, offerMs: CHOICE });
   c.answer();
   expect(c.view().offerMs).toBe(0);
 });
@@ -511,12 +551,131 @@ it("offers no shortcut to a child already on the hardest sums of the operation",
   });
   const view = () => zoo.view(state, "p1") as unknown as Race;
   for (let i = 0; i < 4; i++) {
-    const [a, b] = view().prompt.split(" + ").map(Number);
-    const action = { index: view().index, value: (a ?? 0) + (b ?? 0) };
+    const action = { index: view().index, value: solve(view().prompt) };
     const move = zoo.stamp?.(state, action, [{ state }]) ?? {};
     state = zoo.act(state, "p1", move, (i ? PAUSE : 0) + 1_000);
   }
   expect(view()).toMatchObject({ paces: 12, offerMs: 0 });
+});
+
+// Both parts of the plan together: climbing levels with crates and shortcuts.
+it("takes a shortcut's card from one level above where the child has climbed to", () => {
+  const c = racer();
+  // Three quick answers: up from sums to 6 to sums to 10, the top of that skill.
+  c.run(3);
+  expect(c.at({ fork: true })).toBe(true);
+  const card = generateQuestion(defaultCatalog, "class-race|p1", "add.within20.nocarry", 0, 3);
+  expect(c.view().prompt).toBe(questionText(card, "en").replace(" = ?", ""));
+});
+
+it("counts a shortcut's card like any other: a miss lowers the level and the card comes back", () => {
+  const c = racer();
+  c.run(3);
+  expect(c.at({ fork: true })).toBe(true);
+  const harderCard = c.view().prompt;
+  c.answer(false);
+  const next: number[] = [];
+  for (let i = 0; i < 2; i++) {
+    next.push(c.sum());
+    c.answer(true, SLOW);
+  }
+  expect(Math.max(...next)).toBeLessThanOrEqual(6);
+  expect(c.view()).toMatchObject({ prompt: harderCard, hard: false });
+});
+
+it("asks every sum of the level before a repeat, the one a shortcut replaced included", () => {
+  const c = racer();
+  const asked: number[] = [];
+  const texts: string[] = [];
+  const note = () => {
+    const card = sumOf(c.view().prompt);
+    texts.push(card);
+    asked.push(solve(card));
+  };
+  // Slow answers: 1 pace each and no climbing. The eighth brings the offer.
+  for (let i = 0; i < 8; i++) {
+    note();
+    c.answer(true, SLOW);
+  }
+  expect(c.at({ fork: true })).toBe(true);
+  while (c.view().prompt) {
+    note();
+    c.answer(true, SLOW);
+  }
+  const ofLevel = texts.filter((_, i) => (asked[i] as number) <= 6);
+  expect(new Set(ofLevel.slice(0, 15)).size).toBe(15);
+});
+
+it("keeps same-questions children on the same new cards whether or not one took a shortcut", () => {
+  const cards = (fork: boolean) => {
+    const c = racer("p1", 0, "same-questions");
+    c.run(3);
+    expect(c.at({ fork })).toBe(true);
+    const seen: string[] = [];
+    for (let i = 0; i < 12 && c.view().prompt; i++) {
+      seen.push(c.view().prompt);
+      c.answer(true, SLOW);
+    }
+    return seen;
+  };
+  const usual = cards(false);
+  const shortcut = cards(true);
+  // The first card is the shortcut's own, and every one after it is the usual child's.
+  expect(shortcut[0]).not.toBe(usual[0]);
+  expect(shortcut.slice(1)).toEqual(usual.slice(1, shortcut.length));
+});
+
+it("replays a round with crates and a shortcut saved before levels moved", () => {
+  const ctx = { catalog: defaultCatalog, games: { zoo } };
+  let s = newHostState("ABC234");
+  const run = (e: HostEvent) => {
+    s = hostReduce(s, e, ctx).state;
+  };
+  run({
+    type: "knock",
+    slot: 1,
+    now: 0,
+    hello: {
+      type: "hello",
+      protocol: PROTOCOL_VERSION,
+      avatar: "🐼",
+      nickname: "Swift Panda",
+      token: "seat-1",
+      levels: {},
+    },
+  });
+  run({ type: "admitAll", now: 1 });
+  run({
+    type: "start",
+    seed: "class-race",
+    now: 2,
+    config: { gameId: "zoo", mode: "own-level", skills: ["add.within10"], durationMs: 180000 },
+  });
+  run({ type: "tick", now: 2 + COUNTDOWN_MS });
+  const saved = snapshotHost(s);
+  const hosted = saved.state.round?.hosted;
+  const table = hosted?.tables[0];
+  if (!hosted || !table) throw Error("Missing table");
+  hosted.version = 2;
+  // The moves and what they led to, as the game before this one played them: 2 + 2, 3 + 2, 5 + 1, a shortcut to
+  // 8 + 1, then 5 + 1 and 3 + 3.
+  const move = (action: Record<string, unknown>, elapsedMs: number) => ({
+    seat: "p1",
+    action: { field: [], ...action },
+    elapsedMs,
+  });
+  table.log = [
+    move({ index: 0, value: 4 }, 1000),
+    move({ index: 1, value: 5 }, 4000),
+    move({ index: 2, value: 6 }, 4000),
+    move({ index: 3, fork: true }, 3500),
+    move({ index: 3, value: 9 }, 1000),
+    move({ index: 4, value: 6 }, 4000),
+    move({ index: 5, value: 6 }, 9000),
+  ];
+  const rebuilt = restoreHost(saved, ctx, 60_000);
+  const view = zoo.view(rebuilt.round?.hosted?.tables[0]?.state, "p1");
+  expect(view).toMatchObject({ index: 6, paces: 20, prompt: "4 + 2", item: "leaf", offerMs: 0 });
 });
 
 it("replays answers logged before there were crates and shortcuts without either", () => {
@@ -576,8 +735,7 @@ it("opens crates by place in the class, keeps the card's clock through an item a
       },
     });
   const right = (slot: number, at: number) => {
-    const [a, b] = see(slot).prompt.split(" + ").map(Number);
-    send(slot, at, { value: (a ?? 0) + (b ?? 0) });
+    send(slot, at, { value: solve(see(slot).prompt) });
   };
   // p1 runs 9, p2 then earns a crate 6 behind with one classmate further back.
   for (const at of [1_000, 5_000, 9_000]) right(1, at);
@@ -594,4 +752,130 @@ it("opens crates by place in the class, keeps the card's clock through an item a
     const state = rebuilt.round?.hosted?.tables.find((t) => t.seats.includes(`p${slot}`))?.state;
     expect(zoo.view(state, `p${slot}`)).toEqual(see(slot));
   }
+});
+
+it("raises the level by one after two quick answers in a row, and a miss lowers it by one", () => {
+  const c = child({ ladder: LADDER });
+  expect(sign(c.view())).toBe("+");
+  expect(sign(c.answer(true, QUICK))).toBe("+");
+  // A slower right answer breaks the run.
+  expect(sign(c.answer(true, STEADY))).toBe("+");
+  expect(sign(c.answer(true, QUICK))).toBe("+");
+  expect(sign(c.answer(true, QUICK))).toBe("×");
+  expect(sign(c.answer(true, QUICK))).toBe("×");
+  expect(sign(c.answer(true, QUICK))).toBe("÷");
+  expect(sign(c.answer(false))).toBe("×");
+});
+
+it("starts solo at the chosen level and stops at either end of the levels", () => {
+  expect(sign(child({ ladder: LADDER, startLevel: 2 }).view())).toBe("÷");
+  const top = child({ ladder: LADDER, startLevel: 2 });
+  top.answer(true, QUICK);
+  top.answer(true, QUICK);
+  expect(sign(top.view())).toBe("÷");
+  expect(sign(top.answer(false))).toBe("×");
+  const bottom = child({ ladder: LADDER });
+  expect(sign(bottom.answer(false))).toBe("+");
+});
+
+it("moves a room child's level within the chosen skill: larger sums after two Zooms, smaller after a miss", () => {
+  const c = child();
+  const early = c.sums(2, QUICK);
+  const raised = c.sums(2, QUICK);
+  // Already at the skill's second and last level: more Zooms change nothing and one miss takes it back.
+  // Slow from here, so the race is still on after the miss.
+  const top = c.sums(3, 9_000);
+  c.answer(false);
+  const lowered = c.sums(5, 9_000);
+  expect(Math.max(...early.map(total))).toBeLessThanOrEqual(6);
+  expect(Math.max(...raised.map(total), ...top.map(total))).toBeGreaterThan(6);
+  expect(Math.max(...lowered.map(total))).toBeLessThanOrEqual(6);
+});
+
+it("keeps every level where it is in same-questions mode, however fast the child", () => {
+  const c = child({ mode: "same-questions" });
+  expect(Math.max(...c.sums(8, QUICK).map(total))).toBeLessThanOrEqual(6);
+});
+
+it("asks each of a level's 15 sums once before any comes round again", () => {
+  for (const seed of ["a", "b", "c", "d", "e"]) {
+    // Sums to 6 from two numbers of at least 1: 15 of them. Slow answers give 24 cards and no climbing.
+    const sums = child({ seed }).sums(24, 9_000);
+    expect(new Set(sums.slice(0, 15)).size).toBe(15);
+  }
+});
+
+it("deals missing-number, double and half cards answered with a typed number", () => {
+  const skills = ["add.within10", "sub.within10", "times.tables2510", "div.facts"];
+  const c = child({ mode: "same-questions", skills });
+  const seen = new Map<string, string>();
+  for (let i = 0; i < 20; i++) {
+    const { prompt, kind } = c.view();
+    const next = c.answer(true, STEADY);
+    expect(next.boost, prompt).toBeGreaterThan(0);
+    const op = prompt.split(" ")[1];
+    seen.set(`${kind ?? (prompt.includes("?") ? "missing" : "plain")} ${op}`, prompt);
+    expect(next.last).toMatchObject({
+      text: prompt,
+      solution: solve(prompt),
+      ...(kind ? { kind } : {}),
+    });
+    if (next.paces === 24) break;
+  }
+  const forms: [string, RegExp][] = [
+    ["double +", /^(\d+) \+ \1$/],
+    ["double ×", /^2 × \d+$/],
+    ["half −", /^\d+ − \d+$/],
+    ["half ÷", /^\d+ ÷ 2$/],
+  ];
+  for (const [form, text] of forms) if (seen.has(form)) expect(seen.get(form)).toMatch(text);
+  const names = [...seen.keys()];
+  for (const kind of ["plain", "missing", "double", "half"])
+    expect(
+      names.some((n) => n.startsWith(`${kind} `)),
+      kind,
+    ).toBe(true);
+});
+
+it("replays a round saved by the class race before this one with the same plain sums", () => {
+  const ctx = { catalog: defaultCatalog, games: { zoo } };
+  let s = newHostState("ABC234");
+  const run = (e: HostEvent) => {
+    s = hostReduce(s, e, ctx).state;
+  };
+  run({
+    type: "knock",
+    slot: 1,
+    now: 0,
+    hello: {
+      type: "hello",
+      protocol: PROTOCOL_VERSION,
+      avatar: "🐼",
+      nickname: "Swift Panda",
+      token: "seat-1",
+      levels: {},
+    },
+  });
+  run({ type: "admitAll", now: 1 });
+  run({
+    type: "start",
+    seed: "class-race",
+    now: 2,
+    config: { gameId: "zoo", mode: "same-questions", skills: ["add.within10"], durationMs: 180000 },
+  });
+  run({ type: "tick", now: 2 + COUNTDOWN_MS });
+  const saved = snapshotHost(s);
+  const hosted = saved.state.round?.hosted;
+  const table = hosted?.tables[0];
+  if (!hosted || !table) throw Error("Missing table");
+  hosted.version = 2;
+  // Version 2 dealt this seed 1 + 1, 4 + 2, 4 + 1, 5 + 1, 3 + 2 and then 1 + 1 again.
+  table.log = [2, 6, 5, 6, 5].map((value, index) => ({
+    seat: "p1",
+    action: { index, value },
+    elapsedMs: 4000,
+  }));
+  const rebuilt = restoreHost(saved, ctx, 30_000);
+  const view = zoo.view(rebuilt.round?.hosted?.tables[0]?.state, "p1");
+  expect(view).toMatchObject({ index: 5, paces: 14, prompt: "1 + 1", unsolved: 0 });
 });
