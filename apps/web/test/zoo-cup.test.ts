@@ -30,8 +30,12 @@ const ROUND = 300_000;
 function room(children: number) {
   let s = newHostState("ABC234");
   let now = 0;
+  /** What the teacher's tab holds: the room as it was at the last move that asked to be saved. */
+  let saved = snapshotHost(s);
   const run = (e: HostEvent) => {
-    s = hostReduce(s, e, ctx).state;
+    const step = hostReduce(s, e, ctx);
+    s = step.state;
+    if (step.effects.some((x) => x.type === "persist")) saved = snapshotHost(s);
   };
   const knock = (slot: number) =>
     run({
@@ -122,12 +126,23 @@ function room(children: number) {
   };
   /** The teacher's page is reloaded and every child finds their way back. */
   const reload = () => {
-    s = restoreHost(snapshotHost(s), ctx, now);
+    s = restoreHost(saved, ctx, now);
     for (const p of Object.values(s.players)) knock(Number(p.id.slice(1)));
   };
   const admit = () => run({ type: "admitAll", now });
   const drop = (slot: number) => run({ type: "peer", slot, up: false, now });
-  return { admit, knock, first, start, race, reload, drop, send, state: () => s };
+  return {
+    admit,
+    knock,
+    first,
+    start,
+    race,
+    reload,
+    drop,
+    send,
+    state: () => s,
+    saved: () => saved,
+  };
 }
 
 /** Child 1 answers fastest, then child 2, and so on. */
@@ -248,6 +263,8 @@ it("seats a child who is out and was away when the round started, on coming back
   expect(r.state().round?.participants).not.toContain("p9");
   r.knock(9);
   expect(r.state().round?.participants).toContain("p9");
+  // The seat is saved with the knock, before any move or board could save it.
+  expect(r.saved().state.round?.participants).toContain("p9");
   r.send(9);
   const final = r.race(() => 0);
   expect(final.rows.find((row) => row.id === "p9")?.right).toBe(1);

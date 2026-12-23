@@ -126,12 +126,19 @@ export function hostScreen(ctx: Ctx): Screen {
     const { results: rows, roundId } = s.lastResults;
     return { ...cupNext(config, rows), config, cup: config.cup, rows, roundId };
   }
-  /** When the next knockout round starts by itself. Kept in the tab, so a reload does not count afresh. */
+  let deadline: [string, number] | undefined;
+  /**
+   * When the next knockout round starts by itself. Kept in the tab, so a reload does not count afresh, and here too,
+   * for the tab may refuse to keep it.
+   */
   function nextAt(round: number): number {
     const key = `${host?.code}${round}`;
-    if (ctx.memory.get("cupNext")?.[0] !== key)
-      ctx.memory.set("cupNext", [key, Date.now() + 20_000]);
-    return (ctx.memory.get("cupNext") as [string, number])[1];
+    if (deadline?.[0] !== key) {
+      const kept = ctx.memory.get("cupNext");
+      deadline = kept?.[0] === key ? kept : [key, Date.now() + 20_000];
+      ctx.memory.set("cupNext", deadline);
+    }
+    return deadline[1];
   }
   /** How many are still in at each knockout round from this one on, ending with the winner. */
   const ahead = (still: number): number[] =>
@@ -163,6 +170,7 @@ export function hostScreen(ctx: Ctx): Screen {
       await host.startRound(next);
     } catch {
       // A round that could not load is tried again after another wait.
+      deadline = undefined;
       ctx.memory.remove("cupNext");
     }
     starting = false;

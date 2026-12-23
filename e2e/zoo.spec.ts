@@ -342,7 +342,9 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await expect(screen.locator("[data-bind=next]")).toHaveText(/^([1-9]|10)$/);
   await skip("00:11");
   await expect(screen.locator("h1")).toHaveText("Final", { timeout: 4_000 });
-  await expect(screen.locator("header b")).toHaveText("First home, or furthest at 5:00, wins");
+  await expect(screen.locator("header b")).toHaveText(
+    "First finalist home, or furthest at 5:00, wins",
+  );
   await expect(a.locator(".zoo-hud b")).toHaveText("Final");
   await expect(d.locator(".zoo-hud b")).toHaveText("Own place");
   await b.goto(link);
@@ -382,6 +384,14 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
     await skip("05:10");
     await expect(screen.locator(".end h2")).toHaveText("3 go through");
   };
+  // A tab whose storage is full or blocked still shows who went through and runs the knockout on.
+  await host.evaluate(() => {
+    const keep = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key.endsWith("cupNext")) throw new DOMException("full", "QuotaExceededError");
+      keep.call(this, key, value);
+    };
+  });
   await next();
   await screen.getByRole("button", { name: "Start now" }).click();
   await expect(screen.locator("h1")).toHaveText("Final");

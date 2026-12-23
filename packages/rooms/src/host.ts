@@ -386,6 +386,9 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
       : [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }];
     if (!back.admitted) return { state: next, effects };
     const resumed = rejoin(next, ctx, back, now);
+    // A seat made here is saved at once: seated again in another order after a reload, a child's page would wait for
+    // a table that no longer is theirs.
+    if (next !== here) effects.push({ type: "persist" });
     return { state: resumed.state, effects: [...effects, ...resumed.effects] };
   }
   if (!isGeneratedName(hello.nickname)) return deny("name");

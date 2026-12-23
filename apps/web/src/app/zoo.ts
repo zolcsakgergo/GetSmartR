@@ -550,9 +550,10 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         : undefined;
     const places = knockout?.places ?? 0;
     // Boards and results arrive best first.
-    // One board gives the place and the line: my own newer paces against its older order would contradict it.
-    const still = (board.length ? board : rows).filter((x) => knockout?.ids.includes(x.id));
-    // 0 for a child who is out, or in no knockout.
+    // One ranked board gives the place and the line: my own newer paces against its order would contradict it.
+    const still = board.filter((x) => knockout?.ids.includes(x.id));
+    const inCup = !!knockout?.ids.includes(id);
+    // 0 until a board ranks this child, and for one who is out.
     const at = still.findIndex((x) => x.id === id) + 1;
     const final = places === 1;
     // What the last place has run: 0 until someone holds it.
@@ -563,7 +564,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     const cupped = r && knockout;
     cup.dataset.cup = !cupped
       ? "off"
-      : final || !at || !(still[at - 1]?.score || line)
+      : final || !inCup || !(still[at - 1]?.score || line)
         ? ""
         : at > places
           ? "pass"
@@ -572,7 +573,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       cup,
       !cupped
         ? gameName("zoo")
-        : !at
+        : !inCup
           ? word("Own place", "Saját helyezés")
           : final
             ? word("Final", "Döntő")
@@ -685,12 +686,12 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       small = word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     } else if (!started) {
       big = ui("getReady");
-      if (knockout && (!at || final))
-        small = !at
+      if (knockout && (!inCup || final))
+        small = !inCup
           ? ownPlace
           : word(
-              "First home, or furthest at 5:00, wins.",
-              "Az első a célban vagy 5:00-kor elöl nyer.",
+              "First finalist home, or furthest at 5:00, wins.",
+              "A döntősök közül az első a célban vagy 5:00-kor elöl nyer.",
             );
     } else if (between && v?.last) {
       const fact = written(v.last.text, v.last.kind, v.last.solution);
