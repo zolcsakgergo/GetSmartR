@@ -371,7 +371,8 @@ function applyToTable(
   const hosted = round.hosted as HostedRun;
   // The host times a kid's answer itself, so a kid cannot report a faster one.
   const elapsed = Math.max(MIN_ELAPSED_MS, now - (table.shownAt[seat] ?? round.startAt));
-  const after = driver.act(table.state, seat, action, elapsed);
+  const move = driver.stamp?.(table.state, action, hosted.tables) ?? action;
+  const after = driver.act(table.state, seat, move, elapsed);
   if (after === table.state) return { table, changed: false };
   return {
     changed: true,
@@ -381,7 +382,7 @@ function applyToTable(
       rev: table.rev + 1,
       deadlines: nextDeadlines(driver, table.state, after, table, seat, now, hosted.turnMs),
       shownAt: Object.fromEntries(table.seats.map((id) => [id, now])),
-      log: [...table.log, { seat, action, elapsedMs: elapsed }],
+      log: [...table.log, { seat, action: move, elapsedMs: elapsed }],
       done: driver.finished(after),
       finishMs:
         table.finishMs ?? (driver.finished(after) ? Math.max(0, now - round.startAt) : null),

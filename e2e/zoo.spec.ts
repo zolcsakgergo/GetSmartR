@@ -263,3 +263,34 @@ test("a race saved before the update carries on when the teacher's page reloads"
   expect(room.bad).toEqual([]);
   await room.close();
 });
+
+// The approved plan: the last two, three or more behind the leader, find a vine swing in their crate: up to 5 paces,
+// never past the next racer. The host judges it and it survives a reload.
+test("the child at the back swings towards the leader with a crate that a reload keeps", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const room = await arena(browser, [390, 390]);
+  const host = room.host.page;
+  const [a, b] = room.kids as [Page, Page];
+  await hostGame(host, "zoo");
+  await host.locator("[data-v=same-questions]").click();
+  await host.locator("[data-act=start]").click();
+  for (let n = 0; n < 5; n++) await play(a);
+  await paces(a, 15);
+  // b's first card has been up since Go, so it runs 1; the next two run 3 each.
+  for (let n = 0; n < 3; n++) await play(b);
+  const item = b.locator(".zoo-item");
+  await expect(item).toHaveAccessibleName("Vine swing");
+  await b.reload();
+  await b.locator("[data-act=knock]").click();
+  await expect(item).toHaveAccessibleName("Vine swing");
+  await paces(b, 7);
+  await item.click();
+  await paces(b, 12);
+  await expect(b.locator(".zoo-stage b")).toHaveText("Vine swing +5");
+  await expect(item).toHaveText("Crate in 3");
+  await expect(host.locator("[data-board] .pts")).toHaveText(["15 paces", "12 paces"]);
+  expect(room.bad).toEqual([]);
+  await room.close();
+});

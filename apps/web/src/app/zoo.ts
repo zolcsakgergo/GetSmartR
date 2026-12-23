@@ -16,8 +16,18 @@ export type ZooView = {
   last: Fact | null;
   right: boolean;
   boost: number;
-  /** The host's time of this child's last accepted answer, or of Go: the card's clock starts here. */
+  /** The host's time it last moved this child on, or of Go: `gapMs` later the card, or the offer, opens. */
   shownAt?: number;
+  /* A host from before crates and shortcuts sends none of the rest. */
+  gain?: number;
+  item?: "" | keyof typeof ITEMS;
+  got?: boolean;
+  crateIn?: number;
+  shield?: boolean;
+  double?: boolean;
+  /** How long a shortcut is on offer before the usual card opens; 0 when none is. */
+  offerMs?: number;
+  hard?: boolean;
 };
 type Race = Pick<PlayerState, "id" | "nickname"> & {
   offsetMs?: PlayerState["offsetMs"];
@@ -38,6 +48,12 @@ const BOOSTS = [
   ["Dash", "Vágta"],
   ["Zoom", "Száguldás"],
 ] as const;
+const ITEMS = {
+  leaf: ["Leaf shield", "Levélpajzs"],
+  acorn: ["Golden acorn", "Aranymakk"],
+  vine: ["Vine swing", "Indahinta"],
+} as const;
+const itemName = (item: keyof typeof ITEMS) => word(ITEMS[item][0], ITEMS[item][1]);
 /**
  * A host still on the ten-boost game sends no version; it is drawn as a ten-pace race. A card time of one
  * millisecond has always run out, so the meter rests on +1, which is what every right answer earns there.
@@ -55,9 +71,9 @@ function read(raw: Record<string, unknown>): ZooView {
     boost: Number(old.right),
   };
 }
-function boostName(n: number) {
-  const [en, hu] = BOOSTS[n - 1] ?? BOOSTS[0];
-  return `${word(en, hu)} +${n}`;
+function boostName(tier: number, paces = tier) {
+  const [en, hu] = BOOSTS[tier - 1] ?? BOOSTS[0];
+  return `${word(en, hu)} +${paces}`;
 }
 
 /**
@@ -85,7 +101,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   root.innerHTML = `<section class="panel zoo">
     <div class="zoo-hud"><b></b><strong></strong><time></time></div><div data-map></div>
     <div class="zoo-stage" aria-hidden="true"><u></u><u></u><u></u><u></u>${"<i><s></s><em></em></i>".repeat(5)}<s></s>${"<q><s></s><em></em></q>".repeat(4)}<b></b></div>
-    <div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
+    <div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" hidden><button type="button"></button><button type="button"></button><i></i></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const get = <T extends HTMLElement = HTMLElement>(q: string) => all<T>(q)[0] as T;
   const form = get<HTMLFormElement>("form"),
@@ -96,7 +112,10 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     runners = all(".zoo-stage i"),
     pins = all("q"),
     meter = all(".zoo-meter span"),
-    cart = get(".zoo-stage > s");
+    cart = get(".zoo-stage > s"),
+    item = get<HTMLButtonElement>(".zoo-item"),
+    fork = get(".zoo-fork"),
+    forks = all<HTMLButtonElement>(".zoo-fork button");
   let v: ZooView | undefined,
     race: Race,
     waiting = true,
@@ -107,21 +126,47 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     gap = 0,
     moved = 0,
     finished = false,
-    // The card last focused, and when the current card opens on this screen's clock.
+    // The card and the offer last focused; on this screen's clock, when the pause ends and when the card opens.
     card = -1,
+    asked = -1,
+    from = 0,
     opens = 0,
+    // A vine swing is no answer, so it has its own moment and its own cry.
+    swung = 0,
+    swing = 0,
+    blocked = false,
     slots: string[] = ["", "", "", ""];
   const showing = () => started && !finished && Date.now() >= opens && !!v?.prompt;
+  const choosing = () =>
+    started && !finished && !!v?.offerMs && Date.now() >= from && Date.now() < opens;
   const text = (el: Element, value: string) => {
     if (el.textContent !== value) el.textContent = value;
   };
   function controls() {
     const show = showing();
+    const choice = choosing();
     form.hidden = !started || finished || !v;
-    form.classList.toggle("off", !show);
+    form.classList.toggle("off", !show && !choice);
     input.readOnly = !show || waiting;
     for (const b of all<HTMLButtonElement>(".zoo-pad button")) b.disabled = input.readOnly;
     text(get("[data-fact]"), show ? `${v?.prompt} =` : "…");
+    get("label").hidden = get(".zoo-meter").hidden = choice;
+    fork.hidden = !choice;
+    for (const b of forks) b.disabled = waiting;
+    const held = v?.item;
+    item.disabled =
+      !held ||
+      waiting ||
+      !started ||
+      finished ||
+      (v?.unsolved ?? 0) >= 3 ||
+      (held === "leaf" && !!v?.shield) ||
+      (held === "acorn" && !!v?.double);
+    if (choice && v && asked !== v.index && !waiting) {
+      asked = v.index;
+      // The usual card, so an Enter typed out of habit changes nothing.
+      forks[1]?.focus({ preventScroll: true });
+    }
     if (!show || !v || card === v.index) return;
     card = v.index;
     // The box stays focused through the pause, and only a new focus makes a screen reader read the next sum.
@@ -130,7 +175,20 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   }
   const pad = get(".zoo-pad");
   // Tapping a key must not take the focus, or a keyboard attached to a tablet stops typing.
-  pad.onpointerdown = (e) => e.preventDefault();
+  pad.onpointerdown = item.onpointerdown = (e) => e.preventDefault();
+  /** Sends a move about the card on screen; the host's next view says what came of it. */
+  function move(m: Record<string, unknown>) {
+    if (!v || waiting || Date.now() >= ends) return;
+    waiting = true;
+    send({ index: v.index, ...m });
+    controls();
+  }
+  item.onclick = () => {
+    move({ use: true });
+    if (showing()) input.focus({ preventScroll: true });
+  };
+  // The shortcut's button comes first.
+  for (const [i, b] of forks.entries()) b.onclick = () => move({ fork: !i });
   pad.onclick = (e) => {
     const key = (e.target as HTMLElement).dataset.key;
     if (key === undefined || input.readOnly) return;
@@ -138,14 +196,13 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   };
   form.onsubmit = (e) => {
     e.preventDefault();
-    if (!v || input.readOnly || !/^\d+$/.test(input.value) || Date.now() >= ends) return;
-    waiting = true;
-    send({ index: v.index, value: Number(input.value) });
-    controls();
+    if (!input.readOnly && /^\d+$/.test(input.value)) move({ value: Number(input.value) });
   };
   function tick() {
     const now = Date.now();
-    const between = now < opens && !!v?.index;
+    const between = now < from && !!v?.index;
+    fork.style.setProperty("--left", String(Math.max(0, (opens - now) / (v?.offerMs || 1))));
+    stage.classList.toggle("swing", now < swung);
     text(get("time"), formatClock(Math.min(duration, ends - now)));
     stage.classList.toggle("dash", now < moved && v?.boost === 3);
     stage.classList.toggle("boost", now < moved && !!v?.boost);
@@ -164,11 +221,12 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     if (v && v.paces === v.course) cry = word("Escaped!", "Megszöktél!");
     else if (finished) cry = "";
     else if (count > 0 && Number.isFinite(count)) cry = String(count);
+    else if (now < swung) cry = `${itemName("vine")} +${swing}`;
     else if (between && v)
       cry = !v.right
         ? word("Oops!", "Hoppá!")
         : v.boost
-          ? boostName(v.boost)
+          ? boostName(v.boost, v.gain)
           : word("Free!", "Szabad!");
     else if (now < start + 850) cry = word("Go!", "Rajt!");
     text(get(".zoo-stage b"), cry);
@@ -209,13 +267,18 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     race = s;
     const r = s.round,
       h = r?.hosted;
-    const old = v?.index;
+    const old = v;
     const seen = h?.view as Record<string, unknown> | null | undefined;
     // `previous` is the view as the host sent it, from before the results took the round away.
     const sent = seen ?? (previous as Record<string, unknown> | undefined);
     const next = sent ? read(sent) : v;
     // With no host time (an older host) the pause counts from when the view arrived.
     const arrived = next && next.index !== v?.index ? Date.now() : undefined;
+    if (old && next && next.index === old.index && next.paces > old.paces) {
+      swing = next.paces - old.paces;
+      swung = Date.now() + 1200;
+    }
+    if (old && next && next.index > old.index) blocked = !!old.shield && !next.right;
     v = next;
     started = !!r?.started;
     start = r?.startsAtLocal ?? 0;
@@ -270,22 +333,36 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     text(get("[type=submit]"), word("Go", "Kész"));
     get("[data-key='']").setAttribute("aria-label", word("Delete", "Törlés"));
     for (const [i, el] of meter.entries()) text(el, boostName(i + 1));
+    const shortcut = word("Shortcut +2", "Rövidút +2");
+    text(forks[0] as Element, shortcut);
+    text(forks[1] as Element, word("My card", "Sima út"));
+    const holding = v?.item;
+    item.hidden = !v?.crateIn;
+    item.dataset.item = holding || "crate";
+    const label = holding
+      ? itemName(holding)
+      : word(`Crate in ${v?.crateIn}`, `Láda: még ${v?.crateIn}`);
+    text(item.lastElementChild as Element, label);
     // A board broadcast, repeat acknowledgement or reconnect is not another accepted answer.
-    if (v && old !== undefined && v.index > old) {
+    if (v && old && v.index > old.index) {
       input.value = "";
       moved = Date.now() + 1200;
     }
     if (v) {
+      // The first card has no pause, though a host from before crates and shortcuts still names one.
       const pause = v.index ? v.gapMs : 0;
-      if (v.shownAt !== undefined) opens = v.shownAt - (s.offsetMs ?? 0) + pause;
-      else if (arrived !== undefined) opens = arrived + pause;
+      if (v.shownAt !== undefined) from = v.shownAt - (s.offsetMs ?? 0) + pause;
+      else if (arrived !== undefined) from = arrived + pause;
+      opens = from + (v.offerMs ?? 0);
     }
     clearTimeout(gap);
-    const between = !finished && Date.now() < opens && !!v?.index;
-    if (!finished && Date.now() < opens && opens !== Number.POSITIVE_INFINITY)
-      gap = window.setTimeout(() => sync(race), opens - Date.now());
+    const now = Date.now();
+    const between = !finished && now < from && !!v?.index;
+    if (!finished && now < opens && opens !== Number.POSITIVE_INFINITY)
+      gap = window.setTimeout(() => sync(race), (now < from ? from : opens) - now);
     if (finished) moved = 0;
     stage.className = `zoo-stage ${free ? "escaped" : finished ? "over" : started ? "running" : "ready"}`;
+    stage.dataset.armed = `${v?.shield ? "leaf " : ""}${v?.double ? "acorn" : ""}`;
     stage.dataset.zone = free
       ? "falls"
       : (["zoo", "forest", "jungle"][Math.floor(score / 8)] ?? "");
@@ -308,13 +385,22 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       const fact = `${v.last.text} = ${v.last.solution}`;
       if (!v.right) {
         big = fact;
-        small = held ? trapped : word("It will come back.", "Később visszatér.");
+        small = held
+          ? trapped
+          : blocked
+            ? word("Leaf shield: no buggy.", "Levélpajzs: nincs kisautó.")
+            : word("It will come back.", "Később visszatér.");
       } else {
-        big = v.boost ? boostName(v.boost) : word("You are free!", "Kiszabadultál!");
+        big = v.boost ? boostName(v.boost, v.gain) : word("You are free!", "Kiszabadultál!");
         small = v.last.again
           ? word("Solved. The buggy drops back.", "Megoldottad. A kisautó lemarad.")
-          : fact;
+          : v.got && v.item
+            ? word(`Crate! ${itemName(v.item)}`, `Láda! ${itemName(v.item)}`)
+            : fact;
       }
+    } else if (choosing()) {
+      big = word("A shortcut!", "Rövidút!");
+      small = word("A harder card for 2 extra paces?", "Nehezebb kártya 2 plusz lépésért?");
     } else {
       const d = closest ? closest.score - score : 0;
       const n = Math.abs(d);
@@ -326,7 +412,15 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           : d > 0
             ? word(`${n} behind ${name}`, `${name} ${n} lépéssel előtted`)
             : word(`${n} ahead of ${name}`, `${name} ${n} lépéssel mögötted`);
-      small = held ? trapped : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
+      small = held
+        ? trapped
+        : v?.hard
+          ? shortcut
+          : v?.double
+            ? word("Next right answer: double.", "A következő jó válasz duplán ér.")
+            : v?.shield
+              ? itemName("leaf")
+              : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     }
     text(say, big);
     text(hint, small);

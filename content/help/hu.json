@@ -260,6 +260,8 @@
         "Egyedül a Verseny indítása gombbal kezdesz. Az Agyarénában a házigazda indítja a visszaszámlálást, és az egész osztály együtt versenyez. Az első kártya a rajtnál jelenik meg.",
         "Koppints a számbillentyűkre vagy gépelj, majd nyomd meg a Kész gombot vagy az Entert. A következő kártya három másodperc múlva érkezik. Ha a kártya idejének első harmadában válaszolsz jól, 3 lépést futsz, a második harmadban 2-t, utána 1-et. Egyik kártya sem jár le.",
         "Rossz válasz után megjelenik a helyes, de csak te látod. A feladat két másik kártya után visszatér, és ha megoldod, a kisautó lemarad. Ha 3 feladat még megoldatlan, a kisautó fogva tart: a következő jó válaszodért nem jár lépés, de kiszabadulsz.",
+        "Három jó válasz egymás után egy ládát ér; egyszerre egy tárgyad lehet, rákoppintva veted be. Az élen álló levélpajzsot kap: a következő hibád nem hozza a kisautót. Az utolsó kettő, ha legalább 3 lépéssel az első mögött van, indahintát kap: legfeljebb 5 lépés, de a következő futón nem jutsz túl. A többiek aranymakkot kapnak: a következő jó válaszod duplán számít. Amíg a kisautó fogva tart, egyik tárgy sem működik.",
+        "Egy futam alatt kétszer nyílik rövidút: választhatsz egy szinttel nehezebb kártyát 2 plusz lépésért, vagy maradhatsz a sajátodnál. Ha 5 másodpercig nem választasz, a szokásos kártyád jön. A legnehezebb feladatoknál nem nyílik meg.",
         "24 lépés vezet a vízeséshez. A térképen mindenki látszik, a legközelebbi versenyzők neve is. Az nyer, aki elsőként ér célba, a többieket a lépéseik rangsorolják."
       ],
       "time": "Legfeljebb {minutes} perc, egyedül vagy egy Agyaréna-körben",

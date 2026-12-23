@@ -265,6 +265,12 @@
   .zoo-stage.escaped i.me s {
     animation: zoo-leap 780ms 3;
   }
+  .zoo-stage.running.swing .me s {
+    animation: zoo-swing 1200ms ease-in-out;
+  }
+  .zoo-item:not(:disabled) s {
+    animation: zoo-pop 500ms ease-out;
+  }
   /* A boost's speed lines and dust; without motion the pose and the cry say it. */
   .zoo-stage.running.boost .me::after {
     content: "";
@@ -325,6 +331,22 @@
     opacity: 0;
   }
 }
+@keyframes zoo-swing {
+  30% {
+    transform: translate(-8%, -30%) rotate(-18deg);
+  }
+  70% {
+    transform: translate(8%, -34%) rotate(16deg);
+  }
+}
+@keyframes zoo-pop {
+  from {
+    scale: 0.3;
+  }
+  60% {
+    scale: 1.25;
+  }
+}
 @keyframes zoo-leap {
   50% {
     transform: translateY(-14%);
@@ -335,6 +357,105 @@
   gap: 10px;
   border-top: 3px solid var(--ink);
   padding: 12px 16px 16px;
+}
+.zoo-item {
+  grid-area: item;
+  display: grid;
+  justify-items: center;
+  width: 96px;
+  min-height: 52px;
+  padding: 0 2px 2px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--sun);
+  box-shadow: 0 3px var(--ink);
+  color: var(--ink);
+  font:
+    800 13px / 1.1 "Baloo 2",
+    sans-serif;
+  cursor: pointer;
+}
+.zoo-item:disabled {
+  border-style: dashed;
+  background: white;
+  box-shadow: none;
+  cursor: default;
+}
+.zoo-item[hidden],
+.zoo-fork[hidden] {
+  display: none;
+}
+/* Unseen but still taking their room, so the keypad does not move while a shortcut is on offer over them. */
+.zoo label[hidden],
+.zoo-meter[hidden] {
+  visibility: hidden;
+}
+.zoo-item s {
+  width: 30px;
+  height: 30px;
+  background: url(/zoo/crate.webp) center / contain no-repeat;
+}
+.zoo-item[data-item="crate"] s {
+  opacity: 0.55;
+}
+.zoo-item[data-item="leaf"] s,
+.zoo-stage[data-armed*="leaf"] .me em::before {
+  background-image: url(/zoo/leaf.webp);
+}
+.zoo-item[data-item="acorn"] s,
+.zoo-stage[data-armed*="acorn"] .me em::after {
+  background-image: url(/zoo/acorn.webp);
+}
+.zoo-item[data-item="vine"] s {
+  background-image: url(/zoo/vine.webp);
+}
+/* What is armed rides beside the runner's own name. */
+.zoo-stage[data-armed*="leaf"] .me em::before,
+.zoo-stage[data-armed*="acorn"] .me em::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 26px;
+  height: 26px;
+  translate: 0 -50%;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.zoo-stage[data-armed*="acorn"] .me em::after {
+  right: auto;
+  left: 100%;
+}
+.zoo-fork {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 8px;
+  align-self: stretch;
+  gap: 6px 8px;
+}
+.zoo-fork button {
+  min-height: 52px;
+  padding: 4px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 3px var(--ink);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.zoo-fork button:first-child {
+  background: #2fd9a3;
+}
+/* The five seconds left to choose. */
+.zoo-fork i {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 4px;
+  background:
+    linear-gradient(var(--ink) 0 0) 0 / calc(var(--left, 0) * 100%) 100% no-repeat #d5d8e6;
 }
 .zoo-say b {
   display: block;
@@ -350,10 +471,10 @@
 }
 .zoo form:not([hidden]) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "sum pad"
-    "meter pad";
+    "sum item pad"
+    "meter meter pad";
   align-items: center;
   gap: 8px 20px;
 }
@@ -460,8 +581,8 @@
     text-align: center;
   }
   .zoo form:not([hidden]) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "sum" "meter" "pad";
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "sum item" "meter meter" "pad pad";
   }
   .zoo label {
     justify-content: center;

@@ -240,3 +240,79 @@ test("at 200% zoom the race fits across and every key can be reached", async ({ 
   await fits(page);
   await context.close();
 });
+
+// The approved plan's crates and shortcuts: three right answers in a row earn a crate (a leaf shield alone, where
+// the child leads), and after 30% and 63% of the course a harder card is on offer, the usual one after 5 seconds.
+test("a child alone takes a shortcut, shields a miss, keeps their own card and lets an offer run out", async ({
+  browser,
+}) => {
+  const kid = await open(browser, { width: 360 });
+  const { page } = kid;
+  const bad: string[] = [];
+  page.on("pageerror", (e) => bad.push(String(e)));
+  await start(page);
+  const item = page.locator(".zoo-item");
+  const offer = page.locator(".zoo-fork");
+  const say = page.locator(".zoo-say b");
+  await expect(item).toHaveText("Crate in 3");
+  await expect(item).toBeDisabled();
+  for (let n = 0; n < 3; n++) await play(page);
+  await expect(item).toHaveAccessibleName("Leaf shield");
+  await expect(offer).toBeVisible();
+  await expect(say).toHaveText("A shortcut!");
+  await expect(page.locator("[data-fact]")).toBeHidden();
+  await fits(page);
+  // The usual card has the focus, so a habit of pressing Enter takes no risk; Shift+Tab reaches the shortcut.
+  await expect(offer.getByRole("button", { name: /My card/ })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(offer).toBeHidden();
+  await expect(page.locator(".zoo-say small")).toHaveText("Shortcut +2");
+  await play(page);
+  await paces(page, 14);
+  await card(page);
+  // By keyboard: the item is a button of its own, and the box takes the focus back.
+  await item.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".zoo-stage")).toHaveAttribute("data-armed", /leaf/);
+  await expect(page.locator(".zoo input")).toBeFocused();
+  await expect(page.locator(".zoo-say small")).toHaveText("Leaf shield");
+  await play(page, false);
+  await expect(page.locator(".zoo-say small")).toHaveText("Leaf shield: no buggy.");
+  await expect(page.locator(".zoo-stage > s")).toHaveAttribute("data-at", "0");
+  // 17 paces is past 63% of the course: the second offer, taken back to the usual card.
+  await play(page);
+  await paces(page, 17);
+  await expect(offer).toBeVisible();
+  await offer.getByRole("button", { name: /My card/ }).click();
+  await expect(offer).toBeHidden();
+  await play(page);
+  await paces(page, 20);
+  expect(bad).toEqual([]);
+  await kid.context.close();
+});
+
+test("an offer nobody takes gives the usual card after five seconds, in Hungarian and without motion", async ({
+  browser,
+}) => {
+  const kid = await open(browser, { width: 390 });
+  const { page } = kid;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await start(page, "hu");
+  for (let n = 0; n < 3; n++) await play(page);
+  const offer = page.locator(".zoo-fork");
+  await expect(offer).toBeVisible();
+  await expect(page.locator(".zoo-say b")).toHaveText("Rövidút!");
+  await expect(page.locator(".zoo-item")).toHaveAccessibleName("Levélpajzs");
+  await page.locator(".zoo-item").click();
+  await expect(page.locator(".zoo-stage")).toHaveAttribute("data-armed", /leaf/);
+  expect(
+    await page.evaluate(
+      () => document.querySelector(".zoo")?.getAnimations({ subtree: true }).length,
+    ),
+  ).toBe(0);
+  await expect(offer).toBeHidden({ timeout: 8_000 });
+  await play(page);
+  await paces(page, 12);
+  await kid.context.close();
+});
