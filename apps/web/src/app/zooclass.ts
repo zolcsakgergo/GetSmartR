@@ -1,10 +1,8 @@
 import "./zooclass.css";
 import { esc } from "./dom.ts";
-import { lang } from "./i18n.ts";
+import { gameName, lang, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import { ANIMALS, type Racer, zooAnimal } from "./zoo-map.ts";
-
-const word = (en: string, hu: string) => (lang() === "en" ? en : hu);
 
 type Ranked = Racer & { rank: number };
 
@@ -13,6 +11,10 @@ export type ClassRace = {
   course: number;
   startAt: number;
   endsAt: number;
+  /** A knockout round: its places, who is still in, and which round of how many this is. */
+  cup?: { places: number; ids: readonly string[]; round: number; rounds: number } | undefined;
+  /** What the teacher reads and presses between rounds, shown over the trail. */
+  end?: string;
 };
 
 /**
@@ -48,11 +50,11 @@ function swarm(
 }
 
 /** The race on the big screen: the whole page, kept in place while the host screen redraws under it. */
-export function classScreen(shut: () => void) {
+export function classScreen(shut: () => void, act: (name: string, el: HTMLElement) => void) {
   const root = document.createElement("section");
   root.className = "zoo-class";
-  root.setAttribute("aria-label", word("Zoo Escape", "Szökés az állatkertből"));
-  root.innerHTML = `<header><h1>${word("Zoo Escape", "Szökés az állatkertből")}</h1><b></b><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><u></u><output></output></div><ol></ol>`;
+  root.setAttribute("aria-label", gameName("zoo"));
+  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><b></b><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><u></u><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
   const part = <T extends Element = HTMLElement>(s: string) =>
     root.querySelector(s) as unknown as T;
   const trail = part(".trail");
@@ -66,6 +68,12 @@ export function classScreen(shut: () => void) {
     else void document.documentElement.requestFullscreen().catch(() => {});
   });
   part(".shut").addEventListener("click", shut);
+  // The race sits outside the host screen, so the buttons between rounds are handed back to it.
+  const after = part(".end");
+  after.addEventListener("click", (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-act]");
+    if (el) act(el.dataset.act as string, el);
+  });
   const onEscape = (e: KeyboardEvent) => {
     if (e.key === "Escape") shut();
   };
@@ -81,14 +89,35 @@ export function classScreen(shut: () => void) {
 
   function draw() {
     if (!race) return;
-    const { rows, course, startAt, endsAt } = race;
+    const { rows, course, startAt, endsAt, cup, end = "" } = race;
     const now = Date.now();
     const ranked = [...rows].sort((a, b) => a.rank - b.rank);
-    const home = ranked.filter((r) => r.score >= course);
-    part("header b").textContent = word(
-      `${home.length} of ${rows.length} home`,
-      `${home.length} célban a ${rows.length}-ból`,
-    );
+    const still = cup ? ranked.filter((r) => cup.ids.includes(r.id)) : ranked;
+    // Once a knockout round is over the places are filled, by those home and then by those furthest along.
+    const home = end ? still.slice(0, cup?.places) : still.filter((r) => r.score >= course);
+    const final = cup?.places === 1;
+    const left = Math.max(0, (cup?.places ?? 0) - home.length);
+    part("h1").textContent = cup
+      ? final
+        ? word("Final", "Döntő")
+        : word(`Round ${cup.round} of ${cup.rounds}`, `Forduló: ${cup.round} / ${cup.rounds}`)
+      : gameName("zoo");
+    part("header b").textContent = !cup
+      ? word(`${home.length} of ${rows.length} home`, `${home.length} célban a ${rows.length}-ból`)
+      : final
+        ? word("First to the waterfall wins", "Az első a vízesésnél nyer")
+        : word(`${left} of ${cup.places} places left`, `Szabad hely: ${left} / ${cup.places}`);
+    // The last place's line, once someone holds it.
+    const line = cup && !final ? (still[cup.places - 1]?.score ?? 0) : 0;
+    const mark = part(".trail s");
+    mark.hidden = !line;
+    mark.style.left = `calc(12px + ${line / course} * (100% - 24px))`;
+    after.hidden = !end;
+    // Only a change is written, so a button is not replaced under the teacher's finger.
+    if (after.dataset.html !== end) {
+      after.dataset.html = end;
+      after.innerHTML = end;
+    }
     part("time").textContent = formatClock(endsAt - Math.max(now, startAt));
     part("output").textContent = now < startAt ? String(Math.ceil((startAt - now) / 1000)) : "";
 
@@ -111,7 +140,7 @@ export function classScreen(shut: () => void) {
       let el = faces.get(r.id);
       if (!el) {
         el = document.createElement("i");
-        el.className = ANIMALS[zooAnimal(r)] ?? "";
+        el.classList.add(ANIMALS[zooAnimal(r)] ?? "fox");
         el.dataset.id = r.id;
         el.innerHTML = `<em>${esc(r.nickname)}</em>`;
         trail.append(el);
@@ -120,6 +149,7 @@ export function classScreen(shut: () => void) {
       const ran = Math.abs(r.score - Number(el.dataset.score ?? r.score));
       el.style.setProperty("--pace", `${Math.min(1500, 450 + 230 * ran)}ms`);
       el.dataset.score = String(r.score);
+      el.classList.toggle("out", !!cup && !cup.ids.includes(r.id));
       el.style.width = el.style.height = `${size - 2}px`;
       el.style.left = `${12 + x}px`;
       el.style.bottom = `${36 + row * size}px`;
@@ -148,8 +178,9 @@ export function classScreen(shut: () => void) {
       tag.style.setProperty("--dx", `${best.dx}px`);
     }
 
+    // A knockout shows every place there is to fill.
     part("ol").innerHTML = Array.from(
-      { length: Math.max(3, Math.min(10, home.length)) },
+      { length: cup ? cup.places : Math.max(3, Math.min(10, home.length)) },
       (_, i) => {
         const r = home[i];
         return r
@@ -175,4 +206,27 @@ export function classScreen(shut: () => void) {
       root.remove();
     },
   };
+}
+
+/** The trail on the teacher's board when the class screen is shut: everyone a face, those level in columns of their own, the leader named. */
+export function zooMap(racers: readonly Racer[], course: number, label: string): string {
+  const paces = new Map<number, Racer[]>();
+  for (const r of racers) paces.set(r.score, [...(paces.get(r.score) ?? []), r]);
+  const lead = [...racers].sort((a, b) => b.score - a.score)[0];
+  const marks: string[] = [];
+  let rows = 7;
+  for (const [score, level] of paces) {
+    const ends = score === 0 || score === course;
+    const cols = ends ? Math.ceil(level.length / 7) : level.length > 7 ? 2 : 1;
+    rows = Math.max(rows, Math.ceil(level.length / cols));
+    level.forEach((r, k) => {
+      // Columns grow into the trail from either end of it, and to both sides of a pace between.
+      const x = (k % cols) - (score === 0 ? 0 : score === course ? cols - 1 : (cols - 1) / 2);
+      const name = r === lead && score ? `<em>${esc(r.nickname)}</em>` : "";
+      marks.push(
+        `<i class="${ANIMALS[zooAnimal(r)]}" data-id="${esc(r.id)}" style="--x:${score / course};--c:${x};--y:${Math.floor(k / cols)}">${name}</i>`,
+      );
+    });
+  }
+  return `<div class="zoo-map big" role="img" aria-label="${esc(label)}"><div style="--rows:${rows}">${marks.join("")}<b></b></div></div>`;
 }

@@ -58,6 +58,16 @@ html.zoo-lock {
 .zoo-hud b {
   color: var(--sun);
 }
+.zoo-hud b[data-cup="in"],
+.zoo-hud b[data-cup="pass"] {
+  padding: 2px 10px;
+  border-radius: 2em;
+  background: #2fd9a3;
+  color: var(--ink);
+}
+.zoo-hud b[data-cup="pass"] {
+  background: #ff9d7a;
+}
 .zoo-hud strong {
   flex: 1;
   min-width: 0;
@@ -92,6 +102,15 @@ html.zoo-lock {
 }
 .zoo-map:not(.big) > div {
   inset: 0 44px 0 20px;
+}
+/* The last knockout place's line. */
+.zoo-map q {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  bottom: 2px;
+  height: 32px;
+  border-left: 3px dashed #ff9d7a;
+  quotes: none;
 }
 .zoo-map u {
   position: absolute;
@@ -592,6 +611,19 @@ html.zoo-lock {
 .zoo-fork button:first-child {
   background: #2fd9a3;
 }
+.zoo-fork button[hidden] {
+  display: none;
+}
+/* Stepping stones are three picks, the longer jumps marked. */
+.zoo-fork:has(button:last-of-type:not([hidden])) {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.zoo-fork:has(button:last-of-type:not([hidden])) button {
+  background: #2fd9a3;
+}
+.zoo-fork:has(button:last-of-type:not([hidden])) button:first-child {
+  background: white;
+}
 /* The five seconds left to choose. */
 .zoo-fork i {
   grid-column: 1 / -1;
@@ -722,12 +754,17 @@ html.zoo-lock {
   }
 }
 @container (max-width: 640px) {
-  .zoo-fill .zoo-hud b,
-  .zoo-hud b {
+  .zoo-fill .zoo-hud b[data-cup="off"],
+  .zoo-hud b[data-cup="off"] {
     display: none;
   }
   .zoo-hud strong {
     text-align: left;
+  }
+  /* The knockout's label leaves the place less room. */
+  .zoo-hud b:not([data-cup="off"]) ~ strong {
+    font-size: 13px;
+    line-height: 1.2;
   }
   .zoo-stage {
     height: 62cqw;
@@ -774,7 +811,7 @@ html.zoo-lock {
     min-height: 46px;
     font-size: 16px;
   }
-  .zoo-fill .zoo-hud b {
+  .zoo-fill .zoo-hud b[data-cup="off"] {
     display: none;
   }
 }

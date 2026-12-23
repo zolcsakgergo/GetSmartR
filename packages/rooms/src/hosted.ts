@@ -371,7 +371,7 @@ function applyToTable(
   const hosted = round.hosted as HostedRun;
   // The host times a kid's answer itself, so a kid cannot report a faster one.
   const elapsed = Math.max(MIN_ELAPSED_MS, now - (table.shownAt[seat] ?? round.startAt));
-  const move = driver.stamp?.(table.state, action, hosted.tables) ?? action;
+  const move = driver.stamp?.(table.state, action, hosted.tables, now - round.startAt) ?? action;
   const after = driver.act(table.state, seat, move, elapsed);
   if (after === table.state) return { table, changed: false };
   return {

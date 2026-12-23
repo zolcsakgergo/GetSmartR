@@ -87,6 +87,8 @@ export interface RoundConfig {
   lives?: number;
   /** Hosted games: seating, turn timer and game options. */
   settings?: RoundSettings;
+  /** A knockout: who is still in, and how many were in each earlier round. */
+  cup?: { in: readonly string[]; path: readonly number[] };
 }
 
 export interface HostPlayer {
@@ -154,6 +156,8 @@ export interface HostState {
   lastResults: Extract<HostMsg, { type: "roundEnd" }> | null;
   /** The game those results are of, which the results message does not name; absent in a room saved before it was kept. */
   lastGameId?: string | null;
+  /** How the host ran that round, from which a knockout's next one follows. */
+  lastConfig?: RoundConfig;
 }
 
 export type HostEvent =
@@ -441,6 +445,10 @@ function startHosted(
       ? (grouped?.seating ?? null)
       : seatRound(ctx.catalog, config, seed, participants, levels, driver);
   if (!seating) return same(s);
+  // Who is still in a knockout travels as one bit for each table, which every child's round start lists in order.
+  const { cup } = config;
+  if (cup)
+    settings.cup = participants.reduce((n, p, i) => (cup.in.includes(p.id) ? n + 2 ** i : n), 0);
   const run = { ...config, settings };
   const hosted = buildHosted(ctx, run, seed, levels, s.players, driver, seating, grouped?.groups);
   const startAt = now + countdownMs;
@@ -483,7 +491,10 @@ function start(
   countdownMs: number,
 ): Step {
   if (s.phase !== "lobby" && s.phase !== "results") return same(s);
-  const participants = admittedPlayers(s).filter((p) => p.slot !== null);
+  // A child still in a knockout keeps a place while away, and is shown their race on coming back.
+  const participants = admittedPlayers(s).filter(
+    (p) => p.slot !== null || config.cup?.in.includes(p.id),
+  );
   if (participants.length === 0) return same(s);
   if (isHosted(config.gameId))
     return startHosted(s, ctx, config, seed, now, countdownMs, participants);
@@ -817,7 +828,11 @@ function tickHosted(s: HostState, ctx: HostContext, round: RoundRun, now: number
   const live = state.round as RoundRun;
   const effects = passed?.effects ?? [];
   const hosted = live.hosted as HostedRun;
-  if (hosted.tables.every((t) => t.done) || now >= live.endsAt) {
+  if (
+    hosted.tables.every((t) => t.done) ||
+    now >= live.endsAt ||
+    driverOf(ctx, live.config.gameId).closed?.(hosted.tables)
+  ) {
     const done = finishHosted(state, ctx, live);
     return { state: done.state, effects: [...effects, ...done.effects] };
   }
@@ -890,6 +905,7 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
       round: null,
       lastResults: msg,
       lastGameId: round.config.gameId,
+      lastConfig: round.config,
     },
     effects: [{ type: "send", to: "all", msg }, { type: "persist" }],
   };
