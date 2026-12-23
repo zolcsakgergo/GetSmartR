@@ -282,10 +282,10 @@ html.zoo-lock {
   background: url(/zoo/buggy.webp) center / contain no-repeat;
 }
 .zoo-cart[data-at="1"] {
-  translate: calc((var(--eye) - 330) * var(--u)) 0;
+  translate: calc((var(--eye) - 280) * var(--u)) 0;
 }
 .zoo-cart[data-at="2"] {
-  translate: calc((var(--eye) - 280) * var(--u)) 0;
+  translate: calc((var(--eye) - 250) * var(--u)) 0;
 }
 .zoo-cart[data-at="3"] {
   translate: calc((var(--eye) - 218) * var(--u)) 0;
