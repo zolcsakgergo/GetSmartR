@@ -8,9 +8,10 @@
   "observability": { "enabled": false },
   "assets": {
     "directory": "apps/web/dist",
-    // Files that exist are answered from the assets without running code. A path with no file, such as
-    // /favicon.ico, still reaches the Worker, which answers 404 and counts as a Worker request.
-    "run_worker_first": ["/arena/*"]
+    "binding": "ASSETS",
+    // The home page runs through the Worker to give its share image the current origin.
+    // Other existing files are served directly; missing paths reach the Worker and count as requests.
+    "run_worker_first": ["/", "/arena/*"]
   },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }],
