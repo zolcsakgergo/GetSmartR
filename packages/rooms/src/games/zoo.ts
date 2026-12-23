@@ -16,8 +16,10 @@ const CRATE_EVERY = 3;
 /** The paces at which a shortcut is offered, by course. */
 const FORKS: Record<number, number[]> = {
   [ZOO_COURSE]: [0.3 * ZOO_COURSE, 0.63 * ZOO_COURSE],
-  [ZOO_LONG_COURSE]: [10, 30, 50],
+  [ZOO_LONG_COURSE]: [10, 20, 30, 40, 50],
 };
+/** The extra-long jumps' paces, by the stones picked: 1 for each stone landed, the rest on the last. */
+const STONES = [2, 5, 9];
 /** `kind` words the card as a double or a half; `text` stays a sum that answers the same. */
 type Fact = {
   text: string;
@@ -180,6 +182,11 @@ function start(input: HostedInit) {
     offer: false,
     /** The card is a shortcut's. */
     hard: false,
+    /** The stepping stones picked, and how many of them are landed; both 0 away from the river. */
+    run: 0,
+    hop: 0,
+    /** In a knockout, the host's time at which the child got as far as they are, which settles ties. */
+    reached: undefined as number | undefined,
     /**
      * Time already gone on this card when something other than an answer last moved the race on: the host
      * restarts its clock at every move, so this is added back to what it reports.
@@ -206,6 +213,10 @@ const counts = (f: Fact) => !!f.again && !f.safe;
 /** Missed sums not yet solved, the one on the card included. Three of them and the buggy holds the child. */
 const unsolved = (s: State) => s.back.filter((b) => counts(b.fact)).length + Number(counts(s.fact));
 const over = (s: State) => s.pos === s.course;
+/** The 5-minute race has stepping stones at every other offer; a round saved before they came keeps its offers. */
+const stonesOn = ({ course, input }: State) =>
+  course === ZOO_LONG_COURSE && (input.legacy ?? 5) >= 5;
+const stoneOffer = (s: State) => s.offer && stonesOn(s) && s.forks % 2 === 0;
 /**
  * What a crate holds goes by place in the class: the leader a leaf shield, the last two a vine swing when three
  * or more paces behind the leader, everyone else a golden acorn.
@@ -225,10 +236,116 @@ function useItem(s: State, rivals: number[], waited: number): State {
   // Level with the next racer ahead at the furthest, and no further than the waterfall.
   return { ...used, pos: Math.min(s.pos + 5, s.course, ...rivals.filter((p) => p > s.pos)) };
 }
+/** A child's move; the same state comes back when it is not allowed now. */
+function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
+  if (a.index !== s.index || over(s)) return s;
+  const field = a.field as number[] | undefined;
+  const waited = elapsedMs + s.spent;
+  // Every card but the first appears after the pause, which is not the child's thinking time.
+  const gap = s.index ? GAP_MS : 0;
+  if (a.use) return useItem(s, field ?? [], waited);
+  if (a.fork !== undefined || a.stones !== undefined) {
+    const run = a.stones as number | undefined;
+    if (!s.offer || stoneOffer(s) !== (run !== undefined) || waited < gap) return s;
+    if (waited >= gap + OFFER_MS) return s;
+    // The card opens now, so all the time gone is the pause's.
+    if (run !== undefined)
+      return STONES[run - 1] ? { ...s, offer: false, run, hop: 0, spent: gap } : s;
+    const rungs = a.fork ? harder(s) : undefined;
+    const card = rungs && deal(s.input, rungs, s.fresh, s.used, true);
+    // It takes the usual card's place among the sums asked. Same-questions children keep the usual one there, so
+    // that the cards after it stay the same for all of them.
+    const swapped = !!card && s.input.mode !== "same-questions";
+    return {
+      ...s,
+      offer: false,
+      hard: !!card,
+      fact: card?.fact ?? s.fact,
+      used: swapped ? [...s.used.slice(0, -1), card.sum] : s.used,
+      spent: gap,
+    };
+  }
+  const open = gap + (s.offer ? OFFER_MS : 0);
+  // The next card is not open until the pause, and any offer, has passed.
+  if (a.value === undefined || waited < open) return s;
+  const f = s.fact;
+  const ok = a.value === f.solution;
+  const index = s.index + 1;
+  const held = unsolved(s) >= 3;
+  const boost =
+    !ok || held ? 0 : Math.max(1, Math.min(3, 3 - Math.floor((3 * (waited - open)) / f.limitMs)));
+  // A miss, or a rescue, ends the run of stones; the paces already landed stay.
+  const stone = !!boost && s.hop < s.run;
+  const run = stone ? s.run : 0;
+  const hop = stone ? s.hop + 1 : 0;
+  const gain = stone
+    ? hop < run
+      ? 1
+      : (STONES[run - 1] as number) - run + 1
+    : boost && (boost + (s.hard ? 2 : 0)) * (s.double ? 2 : 1);
+  const pos = Math.min(s.course, s.pos + gain);
+  // A miss returns after two other cards. The right answer that ends a hold clears every miss.
+  let back = s.back;
+  if (!ok) {
+    const safe = s.shield && (!f.again || !!f.safe);
+    back = [...back, { at: index + 2, fact: { ...f, again: true as const, safe } }];
+  } else if (held) back = [];
+  const due = back[0] && back[0].at <= index ? back[0].fact : null;
+  const fast = boost === 3 ? s.fast + 1 : 0;
+  const by =
+    fixedSums(s.input) || s.input.mode === "same-questions" ? 0 : !ok ? -1 : fast === 2 ? 1 : 0;
+  const level = moved(s, by);
+  const fresh = due ? s.fresh : s.fresh + 1;
+  const dealt = due ? null : deal(s.input, level.from, fresh, s.used);
+  const streak = ok ? s.streak + 1 : 0;
+  const got = !!field && ok && !s.item && pos < s.course && streak % CRATE_EVERY === 0;
+  const after: State = {
+    ...s,
+    pos,
+    index,
+    fresh,
+    fact: due ?? (dealt as Dealt).fact,
+    used: dealt ? [...s.used, dealt.sum] : s.used,
+    ...level,
+    source: dealt?.source ?? s.source,
+    fast: fast % 2,
+    back: due ? back.slice(1) : back,
+    last: f,
+    right: s.right + Number(ok),
+    wrong: s.wrong + Number(!ok),
+    ok,
+    boost,
+    gain,
+    streak,
+    item: got ? crate(pos, field) : s.item,
+    got,
+    shield: s.shield && ok,
+    // Neither a freeing answer nor a stone is doubled, so the acorn waits.
+    double: s.double && (stone || !boost),
+    hard: false,
+    run,
+    hop,
+    spent: 0,
+  };
+  const at = stonesOn(s) || s.course !== ZOO_LONG_COURSE ? FORKS[s.course] : [10, 30, 50];
+  const stones = stonesOn(s);
+  let next = s.forks;
+  // A shortcut with no harder card to deal must not hold back the stones after it.
+  if (stones && !(next % 2) && !harder(after) && pos >= (at?.[next + 1] ?? s.course)) next++;
+  const offer =
+    !!field &&
+    !due &&
+    hop >= run &&
+    pos < s.course &&
+    pos >= (at?.[next] ?? s.course) &&
+    unsolved(after) < 3 &&
+    ((stones && next % 2 === 1) || !!harder(after));
+  return { ...after, offer, forks: offer ? next + 1 : s.forks };
+}
 export const driver: GameDriver = {
   id: "zoo",
   kind: "solo",
-  version: 4,
+  version: 5,
   timed: true,
   seats: { min: 1, max: 1 },
   actionSchema: z.object({
@@ -236,6 +353,7 @@ export const driver: GameDriver = {
     value: z.optional(z.int()),
     use: z.optional(z.boolean()),
     fork: z.optional(z.boolean()),
+    stones: z.optional(z.int()),
   }),
   init: start,
   /*
@@ -243,99 +361,29 @@ export const driver: GameDriver = {
    * child's log on its own. An action without `field` was logged before there were crates and shortcuts, and
    * replays without them.
    */
-  stamp(raw, a, tables) {
+  stamp(raw, a, tables, at) {
     const s = raw as State;
     const needed = a.use ? s.item === "vine" : (s.streak + 1) % CRATE_EVERY === 0;
     return {
       ...a,
+      // Later than every earlier advance, so two in one millisecond keep the order the host took them in.
+      at: Math.max(at ?? 0, ...tables.map((t) => ((t.state as State).reached ?? 0) + 1)),
       field: needed ? tables.filter((t) => t.state !== raw).map((t) => (t.state as State).pos) : [],
     };
   },
   act(raw, _seat, a, elapsedMs) {
     const s = raw as State;
-    if (a.index !== s.index || over(s)) return s;
-    const field = a.field as number[] | undefined;
-    const waited = elapsedMs + s.spent;
-    // Every card but the first appears after the pause, which is not the child's thinking time.
-    const gap = s.index ? GAP_MS : 0;
-    if (a.use) return useItem(s, field ?? [], waited);
-    if (a.fork !== undefined) {
-      if (!s.offer || waited < gap || waited >= gap + OFFER_MS) return s;
-      // The card opens now, so all the time gone is the pause's.
-      const rungs = a.fork ? harder(s) : undefined;
-      const card = rungs && deal(s.input, rungs, s.fresh, s.used, true);
-      // It takes the usual card's place among the sums asked. Same-questions children keep the usual one there, so
-      // that the cards after it stay the same for all of them.
-      const swapped = !!card && s.input.mode !== "same-questions";
-      return {
-        ...s,
-        offer: false,
-        hard: !!card,
-        fact: card?.fact ?? s.fact,
-        used: swapped ? [...s.used.slice(0, -1), card.sum] : s.used,
-        spent: gap,
-      };
-    }
-    const open = gap + (s.offer ? OFFER_MS : 0);
-    // The next card is not open until the pause, and any offer, has passed.
-    if (a.value === undefined || waited < open) return s;
-    const f = s.fact;
-    const ok = a.value === f.solution;
-    const index = s.index + 1;
-    const held = unsolved(s) >= 3;
-    const boost =
-      !ok || held ? 0 : Math.max(1, Math.min(3, 3 - Math.floor((3 * (waited - open)) / f.limitMs)));
-    const gain = boost && (boost + (s.hard ? 2 : 0)) * (s.double ? 2 : 1);
-    const pos = Math.min(s.course, s.pos + gain);
-    // A miss returns after two other cards. The right answer that ends a hold clears every miss.
-    let back = s.back;
-    if (!ok) {
-      const safe = s.shield && (!f.again || !!f.safe);
-      back = [...back, { at: index + 2, fact: { ...f, again: true as const, safe } }];
-    } else if (held) back = [];
-    const due = back[0] && back[0].at <= index ? back[0].fact : null;
-    const fast = boost === 3 ? s.fast + 1 : 0;
-    const by =
-      fixedSums(s.input) || s.input.mode === "same-questions" ? 0 : !ok ? -1 : fast === 2 ? 1 : 0;
-    const level = moved(s, by);
-    const fresh = due ? s.fresh : s.fresh + 1;
-    const dealt = due ? null : deal(s.input, level.from, fresh, s.used);
-    const streak = ok ? s.streak + 1 : 0;
-    const got = !!field && ok && !s.item && pos < s.course && streak % CRATE_EVERY === 0;
-    const after: State = {
-      ...s,
-      pos,
-      index,
-      fresh,
-      fact: due ?? (dealt as Dealt).fact,
-      used: dealt ? [...s.used, dealt.sum] : s.used,
-      ...level,
-      source: dealt?.source ?? s.source,
-      fast: fast % 2,
-      back: due ? back.slice(1) : back,
-      last: f,
-      right: s.right + Number(ok),
-      wrong: s.wrong + Number(!ok),
-      ok,
-      boost,
-      gain,
-      streak,
-      item: got ? crate(pos, field) : s.item,
-      got,
-      shield: s.shield && ok,
-      // A freeing answer earns nothing, so the acorn waits for the next one.
-      double: s.double && !boost,
-      hard: false,
-      spent: 0,
-    };
-    const offer =
-      !!field &&
-      !due &&
-      pos < s.course &&
-      pos >= (FORKS[s.course]?.[s.forks] ?? s.course) &&
-      unsolved(after) < 3 &&
-      !!harder(after);
-    return { ...after, offer, forks: s.forks + Number(offer) };
+    const next = step(s, a, elapsedMs);
+    return next.pos > s.pos ? { ...next, reached: a.at as number | undefined } : next;
+  },
+  // A knockout's finish closes once as many of those still in are home as there are places.
+  closed(tables) {
+    const { places, cup } = ((tables[0] as { state: unknown }).state as State).input.settings;
+    // Without a knockout there are no places, and nothing reaches NaN.
+    return (
+      tables.filter((t, i) => Math.floor(Number(cup) / 2 ** i) % 2 && over(t.state as State))
+        .length >= Number(places)
+    );
   },
   view(raw) {
     const s = raw as State;
@@ -367,6 +415,9 @@ export const driver: GameDriver = {
       shield: s.shield,
       double: s.double,
       offerMs: s.offer ? OFFER_MS : 0,
+      stones: stoneOffer(s),
+      run: s.run,
+      hop: s.hop,
       hard: s.hard,
     };
   },
@@ -376,6 +427,8 @@ export const driver: GameDriver = {
   result(raw, _id, obs) {
     const s = raw as State;
     const home = over(s);
+    // In a knockout every tie goes to whoever got there first, home or not.
+    const at = s.input.settings.places ? s.reached : home ? obs?.finishMs : null;
     return {
       score: s.pos,
       unit: "boosts",
@@ -383,7 +436,7 @@ export const driver: GameDriver = {
       wrong: s.wrong,
       learner: null,
       finished: home,
-      tiebreak: home && obs?.finishMs != null ? { value: obs.finishMs, order: "lower" } : null,
+      tiebreak: at == null ? null : { value: at, order: "lower" },
     };
   },
 };

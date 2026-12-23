@@ -261,7 +261,11 @@ export class HostSession {
     this.ctx.games = { ...this.ctx.games, ...loaded.games };
     if (loaded.decks) this.ctx.decks = { ...this.ctx.decks, ...loaded.decks };
   }
-  backToLobby = () => this.dispatch({ type: "toLobby", now: this.now() });
+  backToLobby = () => {
+    // A start still loading its code would otherwise begin a round in the lobby just returned to.
+    this.startToken++;
+    this.dispatch({ type: "toLobby", now: this.now() });
+  };
 
   async endRoom(): Promise<void> {
     this.dispatch({ type: "close", reason: "host-ended" });

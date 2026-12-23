@@ -202,6 +202,16 @@ describe("host-picked printed packs, as each kid's screen receives them", () => 
     await again?.endRoom();
   });
 
+  // Source: the approved knockout's Stop control ends it, also while the next round's code is still loading.
+  it("starts no round that was stopped while its game was loading", async () => {
+    const { host } = await lobby([{}, {}]);
+    const starting = host.startRound(config("tricks", undefined), 50);
+    host.backToLobby();
+    await starting;
+    expect(host.current.phase).toBe("lobby");
+    await host.endRoom();
+  });
+
   it("refuses a pack no game offers and starts no round", async () => {
     const { host } = await lobby([{}, {}]);
     await expect(

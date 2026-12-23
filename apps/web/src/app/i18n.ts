@@ -27,3 +27,6 @@ export const modeName = (mode: "own-level" | "same-questions"): string =>
   t(current, mode === "own-level" ? "mode.ownLevel" : "mode.sameQuestions");
 export const browserLang = (): Locale =>
   navigator.language.toLowerCase().startsWith("hu") ? "hu" : "en";
+
+/** A screen's own words, in the language chosen. */
+export const word = (en: string, hu: string) => (lang() === "en" ? en : hu);

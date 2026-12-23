@@ -11,6 +11,7 @@ import {
   restoreHost,
   snapshotHost,
 } from "../src/index.ts";
+import { solve } from "./zoo-cards.ts";
 
 /**
  * Source: the approved class-race plan and the answers to it: one race for the whole class over 24 paces; a card's
@@ -22,7 +23,11 @@ import {
  * miss lowers it by one; nobody's level moves in same-questions mode; no sum repeats by chance while the level has
  * unused ones; missing-number, doubling and halving cards take a typed number; solo starts at the chosen level.
  * The approved full-page race plan adds a 5-minute race of 60 paces beside the 3-minute one of 24, with shortcuts from
- * 10, 30 and 50 paces, under driver version 4 with rounds saved by version 3 still replaying.
+ * 10, 30 and 50 paces, with rounds saved before it still replaying.
+ * The approved knockout plan adds stepping stones at 20 and 40 to the long race, under driver version 5: one, two or
+ * three sums in a row for 2, 5 or 9 extra paces, each stone landed worth 1 and the last the rest; a miss ends the
+ * run and keeps the stones landed; a round saved by version 4 keeps its shortcuts alone. Stones keep the usual three
+ * seconds between sums and the return after two other cards, and come at 20 and 40 whether or not a shortcut can.
  */
 
 const zoo = await loadGame("zoo");
@@ -38,15 +43,6 @@ type View = {
 };
 /** The pause after an answer, before the next card opens. */
 const PAUSE = 3_000;
-/** The number that answers a card: a sum, or the gap in "a + ? = c". */
-function solve(card: string): number {
-  const [a, op, b, , total] = card.split(" ");
-  const x = Number(a);
-  const c = Number(total);
-  if (b === "?") return { "+": c - x, "−": x - c, "×": c / x, "÷": x / c }[op as "+"];
-  const y = Number(b);
-  return { "+": x + y, "−": x - y, "×": x * y, "÷": x / y }[op as "+"];
-}
 /** The sum a card asks, its missing number filled in. */
 const sumOf = (card: string) =>
   card.includes("?") ? card.replace("?", String(solve(card))).replace(/ = \d+$/, "") : card;
@@ -285,6 +281,11 @@ it("names a version in the view, which a page from before the update looks for",
  * for 2 extra paces, and with no choice in five seconds the usual card comes.
  */
 type Race = View & {
+  paces: number;
+  gain: number;
+  stones: boolean;
+  run: number;
+  hop: number;
   item: "" | "leaf" | "acorn" | "vine";
   offerMs: number;
   hard: boolean;
@@ -464,14 +465,135 @@ it("offers a harder card after 30% of the course, worth 2 extra paces", () => {
   expect(c.view().offerMs).toBe(0);
 });
 
-it("runs the long race to 60 paces, with a shortcut from 10, 30 and 50", () => {
+it("runs the long race to 60 paces, with shortcuts from 10, 30 and 50 and stepping stones from 20 and 40", () => {
   const c = racer("p1", 0, "own-level", { course: 60 });
-  const offered: number[] = [];
-  while (c.view().paces < 60) if (c.answer().offerMs) offered.push(c.view().paces);
+  const offered: [number, boolean][] = [];
+  while (c.view().paces < 60)
+    if (c.answer().offerMs) offered.push([c.view().paces, c.view().stones]);
   // Three paces a card from 0: the first card boundary at or past each mark.
-  expect(offered).toEqual([12, 30, 51]);
-  expect(c.view().paces).toBe(60);
+  expect(offered).toEqual([
+    [12, false],
+    [21, true],
+    [30, false],
+    [42, true],
+    [51, false],
+  ]);
   expect(zoo.finished(c.state())).toBe(true);
+});
+
+/** A child of the long race who has run to the first stepping stones, on 21 paces. */
+function atTheStones() {
+  const c = racer("p1", 0, "own-level", { course: 60 });
+  c.run(7);
+  expect(c.view()).toMatchObject({ paces: 21, offerMs: CHOICE, stones: true });
+  return c;
+}
+
+it("pays 2, 5 or 9 extra paces for one, two or three stones, a pace for each and the rest on the last", () => {
+  for (const [stones, gains] of [
+    [1, [2]],
+    [2, [1, 4]],
+    [3, [1, 1, 7]],
+  ] as const) {
+    const c = atTheStones();
+    // A shortcut's choice is not one at the river.
+    expect(c.at({ fork: true })).toBe(false);
+    expect(c.at({ stones })).toBe(true);
+    const landed = gains.map((_, i) => {
+      if (i) expect(c.move({ value: c.sum() }, PAUSE - 1)).toBe(false);
+      expect(c.move({ value: c.sum() }, PAUSE + 1_000)).toBe(true);
+      return c.view().gain;
+    });
+    expect(landed).toEqual(gains);
+  }
+});
+
+it("keeps the stones landed when one is missed, and ends the run", () => {
+  const c = atTheStones();
+  c.at({ stones: 3 });
+  c.move({ value: c.sum() }, 4_000);
+  c.move({ value: -1 }, PAUSE + 1_000);
+  expect(c.view()).toMatchObject({ paces: 22, run: 0, hop: 0, unsolved: 1 });
+  expect(c.answer()).toMatchObject({ gain: 3, paces: 25 });
+});
+
+/** The captain's choice on review: stones pay their fixed paces, and an armed acorn waits for the next ordinary sum. */
+it("holds an armed acorn through a stepping stone and doubles the next ordinary right answer", () => {
+  const c = racer("p1", 0, "own-level", { course: 60 });
+  c.among(...classmates(9, 2, 1));
+  expect(c.run(3, SLOW).item).toBe("acorn");
+  c.run(6);
+  expect(c.view()).toMatchObject({ paces: 21, stones: true });
+  // Both inside the five seconds the stones stay on offer.
+  expect(c.at({ use: true }, 100)).toBe(true);
+  expect(c.at({ stones: 1 }, 100)).toBe(true);
+  expect(c.answer()).toMatchObject({ gain: 2, paces: 23, double: true });
+  expect(c.answer()).toMatchObject({ gain: 6, paces: 29, double: false });
+});
+
+it("brings a missed sum back after two other cards even in the middle of a run of stones", () => {
+  const c = racer("p1", 0, "own-level", { course: 60 });
+  c.run(6);
+  const missed = c.view().prompt;
+  c.answer(false);
+  c.answer();
+  expect(c.at({ stones: 3 })).toBe(true);
+  c.move({ value: c.sum() }, PAUSE + 1_000);
+  expect(c.view().prompt).toBe(missed);
+  c.move({ value: c.sum() }, PAUSE + 1_000);
+  expect(c.view()).toMatchObject({ gain: 1, hop: 2, unsolved: 0 });
+});
+
+it("brings the stepping stones to a child whose sums are too hard for any shortcut", () => {
+  const top = { "add.within100.carry": 2 };
+  let state = zoo.init({
+    seats: [{ id: "p1", levels: top, learner: newLearner() }],
+    seed: "class-race",
+    catalog: defaultCatalog,
+    skills: ["add.within100.carry"],
+    mode: "own-level",
+    levels: top,
+    settings: { course: 60 },
+  });
+  const view = () => zoo.view(state, "p1") as unknown as Race & { stones: boolean };
+  const offered: [number, boolean][] = [];
+  while (view().paces < 60) {
+    const v = view();
+    const action = { index: v.index, value: solve(v.prompt) };
+    const move = zoo.stamp?.(state, action, [{ state }]) ?? {};
+    state = zoo.act(state, "p1", move, PAUSE + (v.offerMs ? CHOICE : 0) + 1_000);
+    if (view().offerMs) offered.push([view().paces, view().stones]);
+  }
+  expect(offered).toEqual([
+    [21, true],
+    [42, true],
+  ]);
+});
+
+it("gives a round saved before the stepping stones its shortcuts alone", () => {
+  let state = zoo.init({
+    seats: [{ id: "p1", levels: { "add.within10": 0 }, learner: newLearner() }],
+    seed: "class-race",
+    catalog: defaultCatalog,
+    skills: ["add.within10"],
+    mode: "own-level",
+    levels: { "add.within10": 0 },
+    settings: { course: 60 },
+    legacy: 4,
+  });
+  const view = () => zoo.view(state, "p1") as unknown as Race & { stones: boolean };
+  const offered: number[] = [];
+  while (view().paces < 60) {
+    const v = view();
+    const elapsedMs = (v.index ? PAUSE : 0) + (v.offerMs ? CHOICE : 0) + 1_000;
+    const action = { index: v.index, value: solve(v.prompt), field: [] };
+    state = zoo.act(state, "p1", action, elapsedMs);
+    if (view().offerMs) {
+      expect(view().stones).toBe(false);
+      offered.push(view().paces);
+    }
+  }
+  expect(offered).toEqual([12, 30, 51]);
 });
 
 it("keeps the usual card when the child asks for it", () => {

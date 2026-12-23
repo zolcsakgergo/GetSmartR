@@ -45,6 +45,12 @@ html.zoo-lock {
   font-size: 20px;
   cursor: pointer;
 }
+.zoo-class header .let {
+  width: auto;
+  padding: 0 14px;
+  background: var(--sun);
+  color: var(--ink);
+}
 .zoo-class header button[hidden],
 .zoo-class em[hidden] {
   display: none;
@@ -72,6 +78,33 @@ html.zoo-lock {
   border: 2px solid white;
   border-radius: 6px;
   background: repeating-linear-gradient(90deg, #38bdf8 0 4px, #e0f7ff 0 6px);
+}
+.zoo-class .trail i.out {
+  filter: grayscale(0.7) brightness(0.8);
+}
+.zoo-class .trail s {
+  position: absolute;
+  top: 20%;
+  bottom: 14px;
+  border-left: 4px dashed #e5484d;
+}
+.zoo-class .trail s[hidden],
+.zoo-class .end[hidden],
+.zoo-class:has(.end:not([hidden])) time {
+  display: none;
+}
+/* Between rounds the teacher's words and buttons stand over the race as it ended. */
+.zoo-class .end {
+  position: absolute;
+  inset: 68px 0 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background: #17153bb3;
+}
+.zoo-class .end .panel {
+  width: min(640px, 92vw);
 }
 .zoo-class output {
   position: absolute;
@@ -176,4 +209,9 @@ html.zoo-lock {
       left var(--pace, 0s) ease-in-out,
       bottom var(--pace, 0s) ease-in-out;
   }
+}
+
+/* The same words and buttons on the teacher's own results page, clear of the board under them. */
+.panel.cup {
+  margin-bottom: 20px;
 }

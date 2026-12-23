@@ -16,7 +16,7 @@ import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
 import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { gameName, lang, modeName, skillName, ui } from "./i18n.ts";
+import { gameName, lang, modeName, skillName, ui, word } from "./i18n.ts";
 import {
   catalog,
   type HostGame as GameKey,
@@ -32,6 +32,7 @@ import { slotHtml } from "./slots.ts";
 import { type GameUi, isMaterial, loadScreen, type MaterialGame } from "./table.ts";
 import { teamName } from "./teams.ts";
 import { formatClock } from "./view.ts";
+import { cupNext, cupPlaces } from "./zoo-cup.ts";
 
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Tug of War rounds are short, so the host's choices add three minutes to the arena's. */
@@ -110,21 +111,82 @@ export function hostScreen(ctx: Ctx): Screen {
   /** Product Four's setup words arrive with its code, fetched when the host first picks it. */
   let p4Loaded = false;
   const screens = new Map<string, GameUi>();
-  let zooMap: typeof import("./zoo-map.ts").zooMap | undefined;
-  let zooMapLoad: Promise<void> | undefined;
-  /** Whether the next zoo race is the 5-minute, 60-pace one or the 3-minute, 24-pace one. */
-  let zooLong = true;
+  /** Only the class screen's cross uncovers the board's trail, so the code that draws it is in by then. */
+  let zooMap: typeof import("./zooclass.ts").zooMap | undefined;
+  /** The next zoo race: 5 minutes and 60 paces, 3 minutes and 24, or a knockout of 5-minute rounds. */
+  let zooRace: "5" | "3" | "cup" = "5";
   let classView: ReturnType<typeof import("./zooclass.ts").classScreen> | undefined;
   let classLoad: Promise<typeof import("./zooclass.ts")> | undefined;
   /** The race the host left the full page of, which stays on the board until asked back. */
   let classShut: number | undefined;
-  const classRound = (s: HostState | null) =>
-    s &&
-    (s.phase === "countdown" || s.phase === "round") &&
-    s.round?.config.gameId === "zoo" &&
-    s.round.roundId !== classShut
-      ? s.round
-      : undefined;
+  /** The knockout round just finished: how it was run and who goes through. */
+  function cupEnd(s: HostState | null) {
+    const config = s?.lastConfig;
+    if (s?.phase !== "results" || s.lastGameId !== "zoo" || !config?.cup || !s.lastResults) return;
+    const { results: rows, roundId } = s.lastResults;
+    return { ...cupNext(config, rows), config, cup: config.cup, rows, roundId };
+  }
+  let deadline: [string, number] | undefined;
+  /**
+   * When the next knockout round starts by itself. Kept in the tab, so a reload does not count afresh, and here too,
+   * for the tab may refuse to keep it.
+   */
+  function nextAt(round: number): number {
+    const key = `${host?.code}${round}`;
+    if (deadline?.[0] !== key) {
+      const kept = ctx.memory.get("cupNext");
+      deadline = kept?.[0] === key ? kept : [key, Date.now() + 20_000];
+      ctx.memory.set("cupNext", deadline);
+    }
+    return deadline[1];
+  }
+  /** How many are still in at each knockout round from this one on, ending with the winner. */
+  const ahead = (still: number): number[] =>
+    still > 5 ? [still, ...ahead(cupPlaces(still))] : still > 1 ? [still, 1] : [still];
+  /**
+   * What the teacher reads between two knockout rounds, and at the end of the last. The seconds are left for the tick
+   * to write, so the markup stays the same and no button is replaced under the teacher's finger.
+   */
+  function cupPanel(s: HostState): string {
+    const end = cupEnd(s);
+    if (!end) return "";
+    const { through } = end;
+    const winner = !end.next;
+    const name = winner && end.rows.find((r) => r.id === through[0])?.nickname;
+    const button = (act: string, label: string, kind = "") =>
+      `<button class="btn${kind}" type="button" data-act="${act}" data-fid="${act}">${label}</button>`;
+    const body = winner
+      ? `<h2>${esc(word(`${name} wins the cup`, `${name} nyerte a kupát`))}</h2>`
+      : `<h2>${word(`${through.length} go through`, `${through.length}-an jutottak tovább`)}</h2><p>${word("Next round in", "Következő forduló:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
+    const knocks = pending(s).length ? ` ${button("admitAll", ui("letAll"), " yes")}` : "";
+    return `<section class="panel center cup">${body}${knocks}</section>`;
+  }
+  /** Starts the next knockout round with those who went through. */
+  async function nextRound(): Promise<void> {
+    const next = cupEnd(hs)?.next;
+    if (!next || starting || !host) return;
+    starting = true;
+    try {
+      await host.startRound(next);
+    } catch {
+      // A round that could not load is tried again after another wait.
+      deadline = undefined;
+      ctx.memory.remove("cupNext");
+    }
+    starting = false;
+  }
+  /** The zoo round on the class screen: the one being raced, or a knockout round just finished, with no start. */
+  const classRound = (s: HostState | null) => {
+    const live =
+      (s?.phase === "countdown" || s?.phase === "round") && s.round?.config.gameId === "zoo"
+        ? s.round
+        : undefined;
+    const end = live ? undefined : cupEnd(s);
+    const shown = live ?? (end && { config: end.config, roundId: end.roundId, startAt: 0 });
+    return shown?.roundId !== classShut ? shown : undefined;
+  };
+  /** The round the class screen is showing, which its cross leaves. */
+  let classShown = 0;
   /** Puts the class race over the page, keeps it current, or takes it away. */
   function syncClass(): void {
     if (stopped || !classRound(hs)) {
@@ -138,16 +200,30 @@ export function hostScreen(ctx: Ctx): Screen {
       (m) => {
         const round = classRound(hs);
         if (stopped || !round) return;
-        classView ??= m.classScreen(() => {
-          classShut = round.roundId;
-          syncClass();
-          draw();
-        });
+        zooMap = m.zooMap;
+        classView ??= m.classScreen(
+          () => {
+            classShut = classShown;
+            syncClass();
+            draw();
+          },
+          (name, el) => act(name, el),
+        );
+        classShown = round.roundId;
+        const { cup, settings } = round.config;
         classView.update({
-          rows: host?.board ?? [],
-          course: Number(round.config.settings?.course ?? ZOO_COURSE),
+          rows: round.startAt ? (host?.board ?? []) : (hs?.lastResults?.results ?? []),
+          course: Number(settings?.course ?? ZOO_COURSE),
           startAt: round.startAt,
-          endsAt: round.startAt + round.config.durationMs,
+          endsAt: round.startAt && round.startAt + round.config.durationMs,
+          cup: cup && {
+            places: Number(settings?.places),
+            ids: cup.in,
+            round: cup.path.length + 1,
+            rounds: cup.path.length + Math.max(1, ahead(cup.in.length).length - 1),
+          },
+          end: !round.startAt && hs ? cupPanel(hs) : "",
+          knocking: cup && round.startAt && hs ? pending(hs).length : 0,
         });
       },
       () => {},
@@ -206,6 +282,13 @@ export function hostScreen(ctx: Ctx): Screen {
       const region = ctx.root.querySelector<HTMLElement>("[data-live]");
       if (region) render(region, liveBoard(hs));
     }
+    const end = cupEnd(hs);
+    if (end?.next) {
+      const at = nextAt(end.roundId);
+      for (const el of document.querySelectorAll("[data-bind=next]"))
+        el.textContent = String(Math.max(0, Math.ceil((at - now) / 1000)));
+      if (now >= at) void nextRound();
+    }
     syncClass();
   }
 
@@ -223,6 +306,9 @@ export function hostScreen(ctx: Ctx): Screen {
   function onState(s: HostState): void {
     hs = s;
     const k = key(s);
+    // Saved with the round's end, not on the next tick: a page reloaded in between would count afresh.
+    const end = cupEnd(s);
+    if (end?.next) nextAt(end.roundId);
     if (k !== drawn) draw();
     syncClass();
   }
@@ -240,7 +326,11 @@ export function hostScreen(ctx: Ctx): Screen {
     if (selectedSkills().length === 0) return "startNeedsSkill";
     const here = admittedPlayers(s).filter((p) => p.slot !== null).length;
     if (here === 0) return "startNeedsPlayers";
-    if (isMaterial(game) && TABLE_SIZES(game).min > here) return "startNeedsTwo";
+    if (
+      (isMaterial(game) && TABLE_SIZES(game).min > here) ||
+      (game === "zoo" && zooRace === "cup" && here < 2)
+    )
+      return "startNeedsTwo";
     if (game === "product4" && !p4Loaded) return "loading";
     if (game === "product4" && here % 2 === 1) return "p4Even";
     return null;
@@ -255,12 +345,7 @@ export function hostScreen(ctx: Ctx): Screen {
       mode,
       ...(isMaterial(game) ? hostedConfig(game) : CONFIG[game]),
       ...(game === "balance" ? { settings: { grade } } : {}),
-      ...(game === "zoo"
-        ? {
-            durationMs: zooLong ? CONFIG.zoo.durationMs : 180_000,
-            settings: { course: zooLong ? ZOO_LONG_COURSE : ZOO_COURSE },
-          }
-        : {}),
+      ...(game === "zoo" ? zooConfig(hs) : {}),
       ...(game === "product4" && negatives ? { settings: { negatives: true } } : {}),
       ...(mode === "same-questions" && level !== ""
         ? {
@@ -284,6 +369,19 @@ export function hostScreen(ctx: Ctx): Screen {
       starting = false;
       if (!stopped && hs?.phase === "lobby") draw();
     }
+  }
+
+  function zooConfig(s: HostState): Partial<RoundConfig> {
+    const still = admittedPlayers(s)
+      .filter((p) => p.slot !== null)
+      .map((p) => p.id);
+    const course = zooRace === "3" ? ZOO_COURSE : ZOO_LONG_COURSE;
+    return {
+      durationMs: zooRace === "3" ? 180_000 : CONFIG.zoo.durationMs,
+      ...(zooRace === "cup"
+        ? { cup: { in: still, path: [] }, settings: { course, places: cupPlaces(still.length) } }
+        : { settings: { course } }),
+    };
   }
 
   function hostedConfig(id: MaterialGame): Pick<RoundConfig, "durationMs" | "settings"> {
@@ -478,7 +576,7 @@ export function hostScreen(ctx: Ctx): Screen {
       draft
         ? `<h2>${esc(ui("chooseGame"))}</h2>${picker("host", draft)}`
         : `<div class="pick-confirmed"><div><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame"${starting ? " disabled" : ""}>${esc(ui("changeGame"))}</button></div>
-${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${lang() === "en" ? "Race length" : "A verseny hossza"}</span><div class="segs" role="group" aria-labelledby="l-length">${[5, 3].map((m) => seg(`length-${m}`, ui("minutesN", { n: m }), zooLong === (m === 5), "length", String(m))).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
+${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
 ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`
     }</section>
@@ -519,18 +617,9 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     const approve = checks.length
       ? `<section class="panel checkcard"><h2>${esc(ui("detectives.approveTitle"))}</h2><ul class="knocks">${checks.map((t) => `<li><span class="name">${esc(names[t.seats[0] as string] ?? t.seats[0] ?? "")}</span><button class="btn yes" type="button" data-act="approve" data-id="${esc(t.seats[0] as string)}" data-fid="ok-${esc(t.seats[0] as string)}">${esc(ui("detectives.approve"))}</button></li>`).join("")}</ul></section>`
       : "";
-    if (id === "zoo")
-      // One load: if the map cannot be fetched the board stands alone.
-      zooMapLoad ??= import("./zoo-map.ts").then(
-        (m) => {
-          zooMap = m.zooMap;
-          if (hs?.phase === "round") draw();
-        },
-        () => {},
-      );
     const trail =
       id === "zoo" && s.round
-        ? `${s.round.roundId === classShut ? `<button class="btn" type="button" data-act="classfull" data-fid="classfull">${lang() === "en" ? "Fill the page" : "Teljes oldal"}</button>` : ""}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
+        ? `${s.round.config.cup && pending(s).length ? `<button class="btn yes" type="button" data-act="admitAll" data-fid="all">${esc(ui("letAll"))} (${pending(s).length})</button>` : ""}${s.round.roundId === classShut ? `<button class="btn" type="button" data-act="classfull" data-fid="classfull">${word("Fill the page", "Teljes oldal")}</button>` : ""}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
         : "";
     return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
@@ -562,7 +651,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       const title = s.lastGameId
         ? ui("roundTitle", { n: res.roundId, game: gameName(s.lastGameId) })
         : ui("roundNumber", { n: res.roundId });
-      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div><div class="bgrid"><div class="col"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, gameId: id, showAll })}${res.results.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row"><button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button><button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
+      const end = cupEnd(s);
+      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div>${cupPanel(s)}<div class="bgrid"><div class="col"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, gameId: id, showAll })}${res.results.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row">${end?.next ? "" : `<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button>`}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
     } else {
       body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(ui("ended.host-ended"))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
     }
@@ -573,82 +663,85 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
   }
 
   void open();
+  function act(name: string, el: HTMLElement): void {
+    const id = el.dataset.id as string;
+    if (name === "changeGame") {
+      if (starting || hs?.phase !== "lobby") return;
+      draft = game;
+      draw();
+      ctx.root.querySelector<HTMLElement>("[data-pick]")?.focus();
+    } else if (draft && (name === "previousGame" || name === "nextGame"))
+      browse(pickerStep(catalog.host, draft, name));
+    else if (name === "cancelGame" && draft) closePicker();
+    else if (name === "useGame" && draft) {
+      const changed = game !== draft;
+      game = draft;
+      if (changed) {
+        // Tug of War is a three-minute round; the other games keep the host's own length.
+        if (game === TEAMS_ONLY) setup.minutes = 3;
+        else if (setup.minutes === 3) setup.minutes = 10;
+        packs = [];
+        prepare(game);
+        if (game === "product4" && !p4Loaded)
+          void loadProduct4().then(() => {
+            p4Loaded = true;
+            if (hs) draw();
+          });
+      }
+      closePicker();
+    } else if (name === "grade") {
+      grade = Number(el.dataset.v);
+      draw();
+    } else if (name === "length") {
+      zooRace = el.dataset.v as typeof zooRace;
+      draw();
+    } else if (name === "cupnext") {
+      void nextRound();
+    } else if (name === "classfull") {
+      classShut = undefined;
+      draw();
+      syncClass();
+    } else if (name === "mode") {
+      mode = el.dataset.v as RoomMode;
+      draw();
+    } else if (name === "admit") host?.admit(id);
+    else if (name === "decline") host?.decline(id);
+    else if (name === "admitAll") host?.admitAll();
+    else if (name === "lock") host?.setLocked(!hs?.locked);
+    else if (name === "start") {
+      void start();
+    } else if (name === "again") {
+      mode = null;
+      host?.backToLobby();
+    } else if (name === "showall") {
+      showAll = !showAll;
+      draw();
+    } else if (name === "copy") {
+      const link = host?.joinLink(location.origin) ?? "";
+      void navigator.clipboard?.writeText(link).then(
+        () => {
+          copied = true;
+          ctx.announce(ui("linkCopied"));
+          draw();
+        },
+        () => ctx.announce(ui("copyFail")),
+      );
+    } else if (name === "close") {
+      stopped = true;
+      void (host?.endRoom() ?? Promise.resolve()).then(() => {
+        ctx.memory.remove("hostSnapshot");
+        ctx.go(homeScreen);
+      });
+    } else if (name === "retry") void open();
+    else if (name === "home") ctx.go(homeScreen);
+  }
   return {
     keepsIdentity: true,
     render() {
       drawn = "";
       draw();
     },
-    act(name, el) {
-      const id = el.dataset.id as string;
-      if (name === "changeGame") {
-        if (starting || hs?.phase !== "lobby") return;
-        draft = game;
-        draw();
-        ctx.root.querySelector<HTMLElement>("[data-pick]")?.focus();
-      } else if (draft && (name === "previousGame" || name === "nextGame"))
-        browse(pickerStep(catalog.host, draft, name));
-      else if (name === "cancelGame" && draft) closePicker();
-      else if (name === "useGame" && draft) {
-        const changed = game !== draft;
-        game = draft;
-        if (changed) {
-          // Tug of War is a three-minute round; the other games keep the host's own length.
-          if (game === TEAMS_ONLY) setup.minutes = 3;
-          else if (setup.minutes === 3) setup.minutes = 10;
-          packs = [];
-          prepare(game);
-          if (game === "product4" && !p4Loaded)
-            void loadProduct4().then(() => {
-              p4Loaded = true;
-              if (hs) draw();
-            });
-        }
-        closePicker();
-      } else if (name === "grade") {
-        grade = Number(el.dataset.v);
-        draw();
-      } else if (name === "length") {
-        zooLong = el.dataset.v === "5";
-        draw();
-      } else if (name === "classfull") {
-        classShut = undefined;
-        draw();
-        syncClass();
-      } else if (name === "mode") {
-        mode = el.dataset.v as RoomMode;
-        draw();
-      } else if (name === "admit") host?.admit(id);
-      else if (name === "decline") host?.decline(id);
-      else if (name === "admitAll") host?.admitAll();
-      else if (name === "lock") host?.setLocked(!hs?.locked);
-      else if (name === "start") {
-        void start();
-      } else if (name === "again") {
-        mode = null;
-        host?.backToLobby();
-      } else if (name === "showall") {
-        showAll = !showAll;
-        draw();
-      } else if (name === "copy") {
-        const link = host?.joinLink(location.origin) ?? "";
-        void navigator.clipboard?.writeText(link).then(
-          () => {
-            copied = true;
-            ctx.announce(ui("linkCopied"));
-            draw();
-          },
-          () => ctx.announce(ui("copyFail")),
-        );
-      } else if (name === "close") {
-        stopped = true;
-        void (host?.endRoom() ?? Promise.resolve()).then(() => {
-          ctx.memory.remove("hostSnapshot");
-          ctx.go(homeScreen);
-        });
-      } else if (name === "retry") void open();
-      else if (name === "home") ctx.go(homeScreen);
-    },
+    act,
     keydown(ev) {
       if (!draft) return;
       if (
