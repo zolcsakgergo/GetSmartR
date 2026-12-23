@@ -19,7 +19,10 @@ export type ZooView = {
   last: Fact | null;
   right: boolean;
   boost: number;
-  /** The host's time it last moved this child on, or of Go: `gapMs` later the card, or the offer, opens. */
+  /**
+   * The host's time it last moved this child on, or of Go: `gapMs` later the card, or the offer, opens. Missing
+   * only before Go, when no card shows.
+   */
   shownAt?: number;
   /* A host from before crates and shortcuts sends none of the rest. */
   gain?: number;
@@ -66,23 +69,6 @@ function written(text: string, kind: Card["kind"], answer?: number) {
   // A missing-number card carries its own equals sign.
   if (sum.includes("?")) return sum.replace("?", `${answer ?? "?"}`);
   return answer === undefined ? `${sum} =` : `${sum} = ${answer}`;
-}
-/**
- * A host still on the ten-boost game sends no version; it is drawn as a ten-pace race. A card time of one
- * millisecond has always run out, so the meter rests on +1, which is what every right answer earns there.
- */
-function read(raw: Record<string, unknown>): ZooView {
-  if (raw.version) return raw as ZooView;
-  const old = raw as unknown as ZooView & { score: number; missed: unknown[] };
-  return {
-    ...old,
-    paces: old.score,
-    course: 10,
-    gapMs: 3000,
-    limitMs: 1,
-    unsolved: old.missed.length,
-    boost: Number(old.right),
-  };
 }
 function boostName(tier: number, paces = tier) {
   const [en, hu] = BOOSTS[tier - 1] ?? BOOSTS[0];
@@ -281,12 +267,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     const r = s.round,
       h = r?.hosted;
     const old = v;
-    const seen = h?.view as Record<string, unknown> | null | undefined;
-    // `previous` is the view as the host sent it, from before the results took the round away.
-    const sent = seen ?? (previous as Record<string, unknown> | undefined);
-    const next = sent ? read(sent) : v;
-    // With no host time (an older host) the pause counts from when the view arrived.
-    const arrived = next && next.index !== v?.index ? Date.now() : undefined;
+    // `previous` is the view from before the results took the round away.
+    const next = (h?.view as ZooView | null | undefined) ?? previous ?? v;
     if (old && next && next.index === old.index && next.paces > old.paces) {
       swing = next.paces - old.paces;
       swung = Date.now() + 1200;
@@ -364,8 +346,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     if (v) {
       // The first card has no pause, though a host from before crates and shortcuts still names one.
       const pause = v.index ? v.gapMs : 0;
-      if (v.shownAt !== undefined) from = v.shownAt - (s.offsetMs ?? 0) + pause;
-      else if (arrived !== undefined) from = arrived + pause;
+      from = (v.shownAt ?? 0) - (s.offsetMs ?? 0) + pause;
       opens = from + (v.offerMs ?? 0);
     }
     clearTimeout(gap);

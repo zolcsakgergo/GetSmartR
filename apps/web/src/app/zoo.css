@@ -138,9 +138,10 @@
   font-style: normal;
   font-size: clamp(11px, 1.6cqw, 15px);
 }
+/* At the feet: the lanes of racers level with this one start right above its head. */
 .zoo-stage .me em {
   background: var(--brand);
-  bottom: 84%;
+  bottom: -4%;
   font-size: clamp(13px, 1.9cqw, 18px);
 }
 .zoo-stage > s {
@@ -161,9 +162,6 @@
 .zoo-stage > s[data-at="3"] {
   left: 37%;
   translate: -50%;
-}
-.zoo-stage:has(> s[data-at="3"]) .me {
-  translate: -50% -16%;
 }
 .zoo-stage q {
   position: absolute;
@@ -227,6 +225,10 @@
 }
 .zoo-stage i.home s {
   background-position-x: 100%;
+}
+/* The runner alone rises into the buggy, so the name stays readable below its wheels. */
+.zoo-stage:has(> s[data-at="3"]) .me s {
+  translate: 0 -16%;
 }
 @media (prefers-reduced-motion: no-preference) {
   .zoo-stage i {
@@ -589,6 +591,14 @@
   }
   .zoo-pad {
     grid-template-columns: repeat(6, 1fr);
+  }
+  /* "Kész" is wider than a key: any larger here and at 360 px the digits fall under 44 px. */
+  .zoo-pad:lang(hu) {
+    gap: 6px;
+  }
+  .zoo-pad:lang(hu) [type="submit"] {
+    padding: 0 5px;
+    font-size: min(20px, 5.3cqw);
   }
 }
 .zoo-level:not([hidden]) {

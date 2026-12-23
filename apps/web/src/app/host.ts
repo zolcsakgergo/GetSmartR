@@ -478,9 +478,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         },
         () => {},
       );
-    const run = id === "zoo" ? s.round?.hosted : null;
-    // A round begun before the course grew has no version and ten paces.
-    const trail = run ? (zooMap?.(rows, run.version ? ZOO_COURSE : 10, gameName("zoo")) ?? "") : "";
+    const trail =
+      id === "zoo" && s.round ? (zooMap?.(rows, ZOO_COURSE, gameName("zoo")) ?? "") : "";
     return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
 

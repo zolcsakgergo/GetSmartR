@@ -62,18 +62,31 @@ test("six children race as one class, see where the others are and keep their mi
   await expect(host.locator(".zoo-map.big i")).toHaveCount(6);
 
   // Six level racers: on the class screen and as faces on a child's map, each has a place of its own.
-  const places = (marks: Locator) =>
-    marks.evaluateAll(
-      (all) =>
+  // Found and measured in one step: a map redraws whenever a board arrives, and a mark it has replaced measures 0:0.
+  const places = (page: Page, marks: string) =>
+    page.evaluate(
+      (css) =>
         new Set(
-          all.map((m) => {
+          [...document.querySelectorAll(css)].map((m) => {
             const r = m.getBoundingClientRect();
             return `${Math.round(r.x)}:${Math.round(r.y)}`;
           }),
         ).size,
+      marks,
     );
-  expect(await places(host.locator(".zoo-map.big i"))).toBe(6);
-  expect(await places(a.locator(".zoo-map i:not(.dot)"))).toBe(5);
+  expect(await places(host, ".zoo-map.big i")).toBe(6);
+  expect(await places(a, ".zoo-map i:not(.dot)")).toBe(5);
+
+  // At 360 px, with four rivals level with a, the You tag covers none of them (review of the class race).
+  expect(
+    await a.locator(".zoo-stage").evaluate((stage) => {
+      const tag = (stage.querySelector(".me em") as Element).getBoundingClientRect();
+      return [...stage.querySelectorAll("i:not(.me):not([hidden]) s")].filter((rival) => {
+        const r = rival.getBoundingClientRect();
+        return r.left < tag.right && r.right > tag.left && r.top < tag.bottom && r.bottom > tag.top;
+      }).length;
+    }),
+  ).toBe(0);
 
   const animal = (await a.locator(".zoo-map i.me").getAttribute("class"))?.split(" ")[0] ?? "";
   // b's meter has been draining since the card opened, and a rival's answer does not refill it.
@@ -93,7 +106,10 @@ test("six children race as one class, see where the others are and keep their mi
   await expect(rival).toBeVisible();
   const left = (el: Locator) =>
     el.evaluate((e) => Number.parseFloat((e as HTMLElement).style.left));
-  expect(await left(rival)).toBeGreaterThan(await left(b.locator(".zoo-stage i.me")));
+  // Children get the class's places at most once a second, so b may still show everyone level.
+  await expect
+    .poll(async () => (await left(rival)) - (await left(b.locator(".zoo-stage i.me"))))
+    .toBeGreaterThan(0);
   expect(await fill()).toBeLessThan(before);
   await play(a);
   await play(a);
@@ -222,46 +238,6 @@ test("a late card arrives with the meter already where the host will score it", 
   await paces(page, 8);
   await context.close();
   await host.context.close();
-});
-
-// docs/deploying.md: a room that spans a deploy carries on.
-test("a race saved before the update carries on when the teacher's page reloads", async ({
-  browser,
-}) => {
-  const room = await arena(browser, [390]);
-  const host = room.host.page;
-  const [a] = room.kids as [Page];
-  await hostGame(host, "zoo");
-  await host.locator("[data-v=same-questions]").click();
-  await host.locator("[data-act=start]").click();
-  await play(a);
-  await paces(a, 3);
-  // The earlier game saved no version with its round.
-  await host.addInitScript(() => {
-    const saved = JSON.parse(sessionStorage.getItem("gsr:v1:hostSnapshot") ?? "null");
-    if (saved?.snapshot.state.round?.hosted) {
-      delete saved.snapshot.state.round.hosted.version;
-      sessionStorage.setItem("gsr:v1:hostSnapshot", JSON.stringify(saved));
-    }
-  });
-  await host.reload();
-  await host.locator("[data-act=host]").click();
-  // Its ten-pace rules replay the one right answer, and the child's page plays on against them.
-  await expect(host.locator("[data-board] .pts")).toHaveText(["1 paces"]);
-  await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 1 of 10/);
-  await play(a);
-  await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 2 of 10/);
-  await expect(host.locator("[data-board] .pts")).toHaveText(["2 paces"]);
-  // Every old-rules answer earns one pace, and the meter says so.
-  await card(a);
-  await expect(a.locator(".zoo-meter .on")).toHaveText("Trot +1");
-  // Caught at the third miss: the results keep the right answers and the place on the ten-pace trail.
-  for (let i = 0; i < 3; i++) await play(a, false);
-  await expect(a.locator(".result .facts dd").first()).toHaveText("2");
-  await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 2 of 10/);
-  await expect(a.locator(".zoo-stage b")).not.toHaveText("Escaped!");
-  expect(room.bad).toEqual([]);
-  await room.close();
 });
 
 // The approved plan: the last two, three or more behind the leader, find a vine swing in their crate: up to 5 paces,
