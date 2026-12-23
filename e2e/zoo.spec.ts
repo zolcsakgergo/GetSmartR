@@ -104,7 +104,10 @@ test("six children race as one class, see where the others are and keep their mi
   await expect(rival).toBeVisible();
   const left = (el: Locator) =>
     el.evaluate((e) => Number.parseFloat((e as HTMLElement).style.left));
-  expect(await left(rival)).toBeGreaterThan(await left(b.locator(".zoo-stage i.me")));
+  // Children get the class's places at most once a second, so b may still show everyone level.
+  await expect
+    .poll(async () => (await left(rival)) - (await left(b.locator(".zoo-stage i.me"))))
+    .toBeGreaterThan(0);
   expect(await fill()).toBeLessThan(before);
   await play(a);
   await play(a);
