@@ -20,8 +20,6 @@ const FORKS: Record<number, number[]> = {
 };
 /** The extra-long jumps' paces, by the stones picked: 1 for each stone landed, the rest on the last. */
 const STONES = [2, 5, 9];
-/** The pause between two stones of one run. */
-const STONE_GAP_MS = 700;
 /** `kind` words the card as a double or a half; `text` stays a sum that answers the same. */
 type Fact = {
   text: string;
@@ -219,7 +217,6 @@ const over = (s: State) => s.pos === s.course;
 const stonesOn = ({ course, input }: State) =>
   course === ZOO_LONG_COURSE && (input.legacy ?? 5) >= 5;
 const stoneOffer = (s: State) => s.offer && stonesOn(s) && s.forks % 2 === 0;
-const gapOf = (s: State) => (!s.index ? 0 : s.hop && s.hop < s.run ? STONE_GAP_MS : GAP_MS);
 /**
  * What a crate holds goes by place in the class: the leader a leaf shield, the last two a vine swing when three
  * or more paces behind the leader, everyone else a golden acorn.
@@ -245,7 +242,7 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
   const field = a.field as number[] | undefined;
   const waited = elapsedMs + s.spent;
   // Every card but the first appears after the pause, which is not the child's thinking time.
-  const gap = gapOf(s);
+  const gap = s.index ? GAP_MS : 0;
   if (a.use) return useItem(s, field ?? [], waited);
   if (a.fork !== undefined || a.stones !== undefined) {
     const run = a.stones as number | undefined;
@@ -293,7 +290,7 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
     const safe = s.shield && (!f.again || !!f.safe);
     back = [...back, { at: index + 2, fact: { ...f, again: true as const, safe } }];
   } else if (held) back = [];
-  const due = hop >= run && back[0] && back[0].at <= index ? back[0].fact : null;
+  const due = back[0] && back[0].at <= index ? back[0].fact : null;
   const fast = boost === 3 ? s.fast + 1 : 0;
   const by =
     fixedSums(s.input) || s.input.mode === "same-questions" ? 0 : !ok ? -1 : fast === 2 ? 1 : 0;
@@ -331,15 +328,19 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
     spent: 0,
   };
   const at = stonesOn(s) || s.course !== ZOO_LONG_COURSE ? FORKS[s.course] : [10, 30, 50];
+  const stones = stonesOn(s);
+  let next = s.forks;
+  // A shortcut with no harder card to deal must not hold back the stones after it.
+  if (stones && !(next % 2) && !harder(after) && pos >= (at?.[next + 1] ?? s.course)) next++;
   const offer =
     !!field &&
     !due &&
     hop >= run &&
     pos < s.course &&
-    pos >= (at?.[s.forks] ?? s.course) &&
+    pos >= (at?.[next] ?? s.course) &&
     unsolved(after) < 3 &&
-    ((stonesOn(s) && s.forks % 2 === 1) || !!harder(after));
-  return { ...after, offer, forks: s.forks + Number(offer) };
+    ((stones && next % 2 === 1) || !!harder(after));
+  return { ...after, offer, forks: offer ? next + 1 : s.forks };
 }
 export const driver: GameDriver = {
   id: "zoo",
@@ -365,7 +366,8 @@ export const driver: GameDriver = {
     const needed = a.use ? s.item === "vine" : (s.streak + 1) % CRATE_EVERY === 0;
     return {
       ...a,
-      at,
+      // Later than every earlier advance, so two in one millisecond keep the order the host took them in.
+      at: Math.max(at ?? 0, ...tables.map((t) => ((t.state as State).reached ?? 0) + 1)),
       field: needed ? tables.filter((t) => t.state !== raw).map((t) => (t.state as State).pos) : [],
     };
   },
@@ -392,7 +394,7 @@ export const driver: GameDriver = {
       paces: s.pos,
       course: s.course,
       // Counted from the host's last move of this child, which an item or a choice can put inside the card's time.
-      gapMs: gapOf(s) - s.spent,
+      gapMs: (s.index ? GAP_MS : 0) - s.spent,
       index: s.index,
       prompt,
       limitMs: s.fact.limitMs,

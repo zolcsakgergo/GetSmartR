@@ -115,9 +115,6 @@ export function hostScreen(ctx: Ctx): Screen {
   let zooMap: typeof import("./zooclass.ts").zooMap | undefined;
   /** The next zoo race: 5 minutes and 60 paces, 3 minutes and 24, or a knockout of 5-minute rounds. */
   let zooRace: "5" | "3" | "cup" = "5";
-  /** When the next knockout round starts by itself, and after which round. A reload counts afresh. */
-  let nextAt = 0;
-  let nextFor = 0;
   let classView: ReturnType<typeof import("./zooclass.ts").classScreen> | undefined;
   let classLoad: Promise<typeof import("./zooclass.ts")> | undefined;
   /** The race the host left the full page of, which stays on the board until asked back. */
@@ -129,13 +126,16 @@ export function hostScreen(ctx: Ctx): Screen {
     const { results: rows, roundId } = s.lastResults;
     return { ...cupNext(config, rows), config, cup: config.cup, rows, roundId };
   }
+  /** When the next knockout round starts by itself. Kept in the tab, so a reload does not count afresh. */
+  function nextAt(round: number): number {
+    const key = `${host?.code}${round}`;
+    if (ctx.memory.get("cupNext")?.[0] !== key)
+      ctx.memory.set("cupNext", [key, Date.now() + 20_000]);
+    return (ctx.memory.get("cupNext") as [string, number])[1];
+  }
   /** How many are still in at each knockout round from this one on, ending with the winner. */
   const ahead = (still: number): number[] =>
     still > 5 ? [still, ...ahead(cupPlaces(still))] : still > 1 ? [still, 1] : [still];
-  /** The rounds of a knockout as counts still in, the one at `at` marked. */
-  function ladder(path: readonly number[], still: number, at: number): string {
-    return `<p class="ladder">${[...path, ...ahead(still)].map((n, i) => (i === at ? `<mark>${n}</mark>` : n)).join(" → ")}</p>`;
-  }
   /**
    * What the teacher reads between two knockout rounds, and at the end of the last. The seconds are left for the tick
    * to write, so the markup stays the same and no button is replaced under the teacher's finger.
@@ -143,19 +143,14 @@ export function hostScreen(ctx: Ctx): Screen {
   function cupPanel(s: HostState): string {
     const end = cupEnd(s);
     if (!end) return "";
-    if (nextFor !== end.roundId) {
-      nextFor = end.roundId;
-      nextAt = Date.now() + 20_000;
-    }
     const { cup, through } = end;
     const winner = !end.next;
     const name = winner && end.rows.find((r) => r.id === through[0])?.nickname;
-    const path = [...cup.path, cup.in.length];
     const button = (act: string, label: string, kind = "") =>
       `<button class="btn${kind}" type="button" data-act="${act}" data-fid="${act}">${label}</button>`;
     const body = winner
-      ? `<h2>${esc(word(`${name} wins the cup`, `${name} nyerte a kupát`))}</h2>${ladder(cup.path, cup.in.length, path.length)}`
-      : `<h2>${word(`${through.length} go through`, `${through.length}-an jutottak tovább`)}</h2>${ladder(path, through.length, path.length)}<p>${word("Next round in", "Következő forduló:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
+      ? `<h2>${esc(word(`${name} wins the cup`, `${name} nyerte a kupát`))}</h2>`
+      : `<h2>${word(`${through.length} go through`, `${through.length}-an jutottak tovább`)}</h2><p>${word("Next round in", "Következő forduló:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
     const knocks = pending(s).length ? ` ${button("admitAll", ui("letAll"), " yes")}` : "";
     return `<section class="panel center cup">${body}${knocks}</section>`;
   }
@@ -168,7 +163,7 @@ export function hostScreen(ctx: Ctx): Screen {
       await host.startRound(next);
     } catch {
       // A round that could not load is tried again after another wait.
-      nextFor = 0;
+      ctx.memory.remove("cupNext");
     }
     starting = false;
   }
@@ -280,15 +275,10 @@ export function hostScreen(ctx: Ctx): Screen {
     }
     const end = cupEnd(hs);
     if (end?.next) {
+      const at = nextAt(end.roundId);
       for (const el of document.querySelectorAll("[data-bind=next]"))
-        el.textContent = String(Math.max(0, Math.ceil((nextAt - now) / 1000)));
-      // Nobody is connected right after a reload; the round waits for one of those still in.
-      if (
-        nextFor === end.roundId &&
-        now >= nextAt &&
-        end.through.some((id) => hs?.players[id]?.slot != null)
-      )
-        void nextRound();
+        el.textContent = String(Math.max(0, Math.ceil((at - now) / 1000)));
+      if (now >= at) void nextRound();
     }
     syncClass();
   }

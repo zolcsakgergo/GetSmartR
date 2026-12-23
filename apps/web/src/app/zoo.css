@@ -103,15 +103,6 @@ html.zoo-lock {
 .zoo-map:not(.big) > div {
   inset: 0 44px 0 20px;
 }
-/* The last knockout place's line. */
-.zoo-map q {
-  position: absolute;
-  left: calc(var(--x) * 100%);
-  bottom: 2px;
-  height: 32px;
-  border-left: 3px dashed #ff9d7a;
-  quotes: none;
-}
 .zoo-map u {
   position: absolute;
   left: calc(var(--x) * 100%);

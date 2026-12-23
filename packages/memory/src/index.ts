@@ -29,6 +29,8 @@ export interface MemoryShape {
   rejoinToken: string;
   /** Host's room snapshot, kept so a reload can reclaim the room. */
   hostSnapshot: unknown;
+  /** When the next knockout round starts by itself, and after which round of which room. */
+  cupNext: [round: string, at: number];
 }
 
 export type MemoryKey = keyof MemoryShape;

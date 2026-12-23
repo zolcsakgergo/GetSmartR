@@ -105,7 +105,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
     part("header b").textContent = !cup
       ? word(`${home.length} of ${rows.length} home`, `${home.length} célban a ${rows.length}-ból`)
       : final
-        ? word("First to the waterfall wins", "Az első a vízesésnél nyer")
+        ? word("First home, or furthest at 5:00, wins", "Az első a célban vagy 5:00-kor elöl nyer")
         : word(`${left} of ${cup.places} places left`, `Szabad hely: ${left} / ${cup.places}`);
     // The last place's line, once someone holds it.
     const line = cup && !final ? (still[cup.places - 1]?.score ?? 0) : 0;

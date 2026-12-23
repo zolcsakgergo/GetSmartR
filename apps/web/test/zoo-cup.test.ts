@@ -18,7 +18,8 @@ import { cupNext, cupPlaces } from "../src/app/zoo-cup.ts";
  * Source: the approved knockout rule. Half of those still in go through, rounded up, and five or fewer race a final;
  * the finish closes when the places are taken or at 5:00, places left going to the furthest along and ties to whoever
  * reached that pace first; children who are out race on for their own place; late joiners race for their own place; a
- * child who drops out and returns keeps their spot; the rounds survive a reload of the teacher's page.
+ * child who drops out and returns keeps their spot; the rounds survive a reload of the teacher's page. The finish
+ * closes on the move that takes the last place.
  */
 
 const zoo = await loadGame("zoo");
@@ -147,6 +148,14 @@ it("closes each finish once its places are taken and ends ten children with one 
   expect(final.next).toBeUndefined();
 });
 
+it("closes the finish on the last place's own move, before anyone else can get home", () => {
+  const r = room(10);
+  r.first();
+  // All ten answer in step, so the sixth child's last answer follows the fifth's with no tick between them.
+  const one = r.race(() => 4_000);
+  expect(one.rows.filter((row) => row.score === 60).map((row) => row.id)).toHaveLength(5);
+});
+
 it("ends the same way when the teacher's page is reloaded during a round and between two", () => {
   const r = room(10);
   r.first();
@@ -184,6 +193,16 @@ it("gives a place left at the bell to whoever reached that pace first", () => {
     ["p3", 2],
     ["p2", 2],
   ]);
+  expect(final.through).toEqual(["p3"]);
+});
+
+it("puts first whoever the host took first when two get there in the same millisecond", () => {
+  const r = room(4);
+  r.first();
+  r.send(3);
+  r.send(2);
+  const final = r.race(() => 0);
+  expect(final.rows.slice(0, 2).map((row) => row.id)).toEqual(["p3", "p2"]);
   expect(final.through).toEqual(["p3"]);
 });
 

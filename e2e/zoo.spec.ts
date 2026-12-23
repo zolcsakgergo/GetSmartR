@@ -269,8 +269,9 @@ test("the child at the back swings towards the leader with a crate that a reload
   await room.close();
 });
 
-// The approved knockout plan: half go through, five or fewer race a final, the next round starts by itself after 20
-// seconds or sooner on the teacher's press, the rounds survive the teacher's reload, and the teacher can stop.
+// The approved knockout plan: half go through, five or fewer race a final, the finish closes when the place is taken,
+// the next round starts by itself 20 seconds after the last or sooner on the teacher's press, the rounds survive the
+// teacher's reload, a child who was away keeps their place, a late joiner gets none, and the teacher can stop.
 test("a knockout halves six children, survives the teacher's reload and ends with one winner", async ({
   browser,
 }) => {
@@ -279,8 +280,9 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   const room = await arena(browser, [390, 390, 390, 390, 390, 390], true);
   const host = room.host.page;
   const [a, b, c, d] = room.kids as [Page, Page, Page, Page];
+  const clocks = [host, ...room.kids];
   const skip = async (time: string) => {
-    await Promise.all([host, ...room.kids].map((p) => p.clock.fastForward(time)));
+    await Promise.all(clocks.map((p) => p.clock.fastForward(time)));
   };
   await hostGame(host, "zoo");
   await host.locator("[data-v=same-questions]").click();
@@ -321,23 +323,39 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await expect(a.locator(".zoo-say b")).toHaveText("You are through!");
   await expect(d.locator(".zoo-say b")).toHaveText("Out of the cup");
 
+  // b is away when the final starts, and a seventh child knocks between the rounds.
+  const link = b.url();
+  await b.goto("about:blank");
+  const late = await open(browser, { path: link, width: 390, clock: true });
+  clocks.push(late.page);
+  await late.page.locator("[data-act=knock]").click();
+  await screen.locator("[data-act=admitAll]").click();
+
+  await skip("00:10");
   await host.reload();
   await host.locator("[data-act=host]").click();
   await expect(screen.locator(".end h2")).toHaveText("3 go through");
   await expect(screen.locator("ol li")).toHaveCount(3);
-  // The 20 seconds run out by themselves once someone still in is back.
-  await expect(async () => {
-    await skip("00:21");
-    await expect(screen.locator("h1")).toHaveText("Final", { timeout: 2_000 });
-  }).toPass();
-  await expect(screen.locator("header b")).toHaveText("First to the waterfall wins");
+  // The reload did not count the 20 seconds afresh: half of them are left, and then the final starts by itself.
+  await expect(screen.locator("[data-bind=next]")).toHaveText(/^([1-9]|10)$/);
+  await skip("00:11");
+  await expect(screen.locator("h1")).toHaveText("Final", { timeout: 4_000 });
+  await expect(screen.locator("header b")).toHaveText("First home, or furthest at 5:00, wins");
   await expect(a.locator(".zoo-hud b")).toHaveText("Final");
   await expect(d.locator(".zoo-hud b")).toHaveText("Own place");
+  await b.goto(link);
+  await b.locator("[data-act=knock]").click();
   await play(b);
+  await expect(late.page.locator(".zoo-hud b")).toHaveText("Own place");
+  // The late joiner gets furthest and still cannot win.
+  await play(late.page);
+  await play(late.page);
   await skip("05:00");
   await expect(screen.locator(".end h2")).toHaveText(/ wins the cup$/);
   await expect(screen.locator(".end button")).toHaveCount(0);
   await expect(b.locator(".zoo-say b")).toHaveText("You win the cup!");
+  clocks.pop();
+  await late.context.close();
   await screen.getByRole("button", { name: "Back to the page" }).click();
 
   // A second knockout: the teacher starts the final sooner, and another is stopped between rounds.
@@ -354,8 +372,16 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await next();
   await screen.getByRole("button", { name: "Start now" }).click();
   await expect(screen.locator("h1")).toHaveText("Final");
-  await skip("05:10");
-  await expect(screen.locator(".end h2")).toHaveText(/ wins the cup$/);
+  // The first one home ends the final with most of its five minutes left.
+  const over = screen.locator(".end h2");
+  // The child's own distance says when to stop: the teacher's screen hears of it a moment later.
+  for (let i = 0; i < 40 && (await along()) < 60; i++) {
+    await play(a);
+    const stones = a.getByRole("button", { name: "3 stones +9" });
+    if (await stones.isVisible()) await stones.click();
+  }
+  await expect(over).toHaveText(/ wins the cup$/);
+  await expect(a.locator(".zoo-say b")).toHaveText("You win the cup!");
   await screen.getByRole("button", { name: "Back to the page" }).click();
   await next();
   await screen.getByRole("button", { name: "Stop the knockout" }).click();

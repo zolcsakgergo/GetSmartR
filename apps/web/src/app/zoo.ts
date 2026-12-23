@@ -183,7 +183,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     filledFor = 0;
   /** The rivals on the stage, by racer. */
   const runners = new Map<string, HTMLElement>();
-  let drawn: { me: Racer; rows: readonly Racer[]; course: number; line: number } | undefined;
+  let drawn: { me: Racer; rows: readonly Racer[]; course: number } | undefined;
   /** The knockout round being raced: its places and who is still in. Kept for the word on how it ended. */
   let knockout: { places: number; ids: string[] } | undefined;
   const page = document.documentElement;
@@ -485,14 +485,12 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     mark.style.setProperty("--x", String(own.score / course));
     const counts = new Map<number, number>();
     for (const r of rows) if (r.id !== own.id) counts.set(r.score, (counts.get(r.score) ?? 0) + 1);
-    const { line } = drawn;
-    piles.innerHTML =
-      [...counts]
-        .map(
-          ([score, n]) =>
-            `<u style="--x:${score / course};--n:${Math.min(20, 4 + 3 * Math.sqrt(n)).toFixed(1)}"></u>`,
-        )
-        .join("") + (line ? `<q style="--x:${line / course}"></q>` : "");
+    piles.innerHTML = [...counts]
+      .map(
+        ([score, n]) =>
+          `<u style="--x:${score / course};--n:${Math.min(20, 4 + 3 * Math.sqrt(n)).toFixed(1)}"></u>`,
+      )
+      .join("");
     get(".zoo-map").style.setProperty("--pace", `${pace}ms`);
   }
   function sync(s: Race, previous?: ZooView) {
@@ -556,13 +554,19 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // 0 for a child who is out, or in no knockout.
     const at = still.findIndex((x) => x.id === id) + 1;
     const final = places === 1;
-    // Where the last place stands, drawn on the map once someone holds it.
+    // What the last place has run: 0 until someone holds it.
     const line = !final && r ? (still[places - 1]?.score ?? 0) : 0;
     const cup = get(".zoo-hud b");
     // A phone leaves out the game's name, marked "off", and keeps the knockout's words.
     // Once the round is over, the words under the race say how it went.
     const cupped = r && knockout;
-    cup.dataset.cup = !cupped ? "off" : final || !at || !score ? "" : at > places ? "pass" : "in";
+    cup.dataset.cup = !cupped
+      ? "off"
+      : final || !at || !(score || line)
+        ? ""
+        : at > places
+          ? "pass"
+          : "in";
     text(
       cup,
       !cupped
@@ -571,7 +575,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           ? word("Own place", "Saját helyezés")
           : final
             ? word("Final", "Döntő")
-            : !score
+            : !(score || line)
               ? word(`${places} places`, `${places} hely`)
               : at > places
                 ? word(`${at - places} to pass`, `Még ${at - places} előzés`)
@@ -647,7 +651,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // The legs and the sign stop when the ground does, not at the next tick.
     if (moved > Date.now()) window.setTimeout(tick, moved - Date.now());
     const pace = !drawn ? 0 : ran ? paceMs(ran) : 700;
-    drawn = { me: { ...me, score }, rows, course, line };
+    drawn = { me: { ...me, score }, rows, course };
     draw(pace);
     const trapped = word(
       "The buggy holds you. One right answer sets you free.",
@@ -658,7 +662,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     )[0];
     let big: string;
     let small = "";
-    const ownPlace = word("You run for your own place.", "A saját helyezésedért futsz.");
+    const ownPlace = word("Race for your place.", "Fuss a helyedért.");
     if (knockout && !r && still.length && (final || at)) {
       const winner = final ? (still[0] as Racer) : undefined;
       const through = !!at && at <= places;
@@ -670,7 +674,9 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           ? word("You are through!", "Továbbjutottál!")
           : word("Out of the cup", "Kiestél a kupából");
       if (!winner)
-        small = through ? word(`${places} of you race on.`, `${places}-an futtok tovább.`) : ownPlace;
+        small = through
+          ? word(`${places} of you race on.`, `${places}-an futtok tovább.`)
+          : ownPlace;
     } else if (free) big = word("You reached the waterfall!", "Elérted a vízesést!");
     else if (finished) big = word("Round over.", "Vége a fordulónak.");
     else if (start === Infinity) {
@@ -678,15 +684,13 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       small = word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     } else if (!started) {
       big = ui("getReady");
-      if (knockout)
+      if (knockout && (!at || final))
         small = !at
           ? ownPlace
-          : final
-            ? word("Final: first to the waterfall wins.", "Döntő: az első a vízesésnél nyer.")
-            : word(
-                `${places} of ${still.length} go through.`,
-                `Továbbjut: ${places} / ${still.length}`,
-              );
+          : word(
+              "First home, or furthest at 5:00, wins.",
+              "Az első a célban vagy 5:00-kor elöl nyer.",
+            );
     } else if (between && v?.last) {
       const fact = written(v.last.text, v.last.kind, v.last.solution);
       if (!v.right) {
@@ -711,7 +715,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     } else if (choosing()) {
       big = v?.stones ? word("Stepping stones!", "Lépőkövek!") : word("A shortcut!", "Rövidút!");
       small = v?.stones
-        ? word("More sums in a row, a longer jump.", "Több feladat egymás után, nagyobb ugrás.")
+        ? word("More sums, more paces.", "Több feladat, több lépés.")
         : word("A harder card for 2 extra paces?", "Nehezebb kártya 2 plusz lépésért?");
     } else {
       const d = closest ? closest.score - score : 0;
@@ -734,7 +738,10 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         : v?.hard
           ? shortcut
           : v?.double
-            ? word("Next right answer: double.", "A következő jó válasz duplán ér.")
+            ? word(
+                "Next right answer off the stones: double.",
+                "A következő nem köves jó válasz duplán ér.",
+              )
             : v?.shield
               ? itemName("leaf")
               : word("Quick answers go further.", "A gyors válasz messzebbre visz.");

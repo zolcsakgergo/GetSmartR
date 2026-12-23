@@ -828,11 +828,7 @@ function tickHosted(s: HostState, ctx: HostContext, round: RoundRun, now: number
   const live = state.round as RoundRun;
   const effects = passed?.effects ?? [];
   const hosted = live.hosted as HostedRun;
-  if (
-    hosted.tables.every((t) => t.done) ||
-    now >= live.endsAt ||
-    driverOf(ctx, live.config.gameId).closed?.(hosted.tables)
-  ) {
+  if (hosted.tables.every((t) => t.done) || now >= live.endsAt) {
     const done = finishHosted(state, ctx, live);
     return { state: done.state, effects: [...effects, ...done.effects] };
   }
@@ -848,6 +844,15 @@ function tickHosted(s: HostState, ctx: HostContext, round: RoundRun, now: number
     };
   }
   return { state, effects };
+}
+
+/** A move that closes the round ends it at once: left to the next tick, later moves would still take a place. */
+function settle(step: Step, ctx: HostContext): Step {
+  const round = step.state.round as RoundRun;
+  const { tables } = round.hosted as HostedRun;
+  if (!driverOf(ctx, round.config.gameId).closed?.(tables)) return step;
+  const done = finishHosted(step.state, ctx, round);
+  return { state: done.state, effects: [...step.effects, ...done.effects] };
 }
 
 function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
@@ -975,7 +980,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       if (s.phase !== "round" || !round?.hosted || !p || e.msg.roundId !== round.roundId)
         return same(s);
       if (e.now >= round.endsAt || !round.participants.includes(p.id)) return same(s);
-      return hostedAction(ctx, s, round, p, e.msg, e.now);
+      return settle(hostedAction(ctx, s, round, p, e.msg, e.now), ctx);
     }
     case "hostAction": {
       const round = s.round;
