@@ -5,7 +5,7 @@ import { solve } from "./screens.ts";
 export const paces = (page: Page, n: number) =>
   expect(page.locator(".zoo-map")).toHaveAttribute(
     "aria-label",
-    new RegExp(`You are ${n} of 24|Te ${n} lépésnél`),
+    new RegExp(`You are ${n} of (24|60) |Te ${n} lépésnél`),
   );
 
 /** The answer to a card as a child reads it: a sum, a missing number, a double or a half, in either language. */

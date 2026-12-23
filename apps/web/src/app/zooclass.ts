@@ -1,0 +1,165 @@
+import "./zooclass.css";
+import { esc } from "./dom.ts";
+import { lang } from "./i18n.ts";
+import { formatClock } from "./view.ts";
+import { ANIMALS, type Racer, zooAnimal } from "./zoo-map.ts";
+
+const word = (en: string, hu: string) => (lang() === "en" ? en : hu);
+
+type Ranked = Racer & { rank: number };
+
+export type ClassRace = {
+  rows: readonly Ranked[];
+  course: number;
+  startAt: number;
+  endsAt: number;
+};
+
+/**
+ * Where each face sits over its own pace: the lowest free spot, stepping a face aside before stacking
+ * too high, and smaller faces once the trail is full, so none ever covers another.
+ */
+function swarm(
+  rows: readonly Ranked[],
+  course: number,
+  wide: number,
+  tall: number,
+  biggest: number,
+) {
+  for (let size = biggest; ; size *= 0.9) {
+    const rowsFit = Math.max(1, Math.floor(tall / size));
+    const put: { r: Ranked; x: number; row: number }[] = [];
+    let fits = true;
+    for (const r of rows) {
+      const from = (r.score / course) * (wide - size) + size / 2;
+      let x = from;
+      let row = rowsFit;
+      for (let d = 0; d < 10 && row >= rowsFit; d++) {
+        const step = d % 2 ? Math.ceil(d / 2) : -d / 2;
+        x = Math.max(size / 2, Math.min(wide - size / 2, from + step * size));
+        row = 0;
+        while (put.some((p) => p.row === row && Math.abs(p.x - x) < size)) row++;
+      }
+      fits &&= row < rowsFit;
+      put.push({ r, x, row });
+    }
+    if (fits || size < 16) return { put, size };
+  }
+}
+
+/** The race on the big screen: the whole page, kept in place while the host screen redraws under it. */
+export function classScreen(shut: () => void) {
+  const root = document.createElement("section");
+  root.className = "zoo-class";
+  root.setAttribute("aria-label", word("Zoo Escape", "Szökés az állatkertből"));
+  root.innerHTML = `<header><h1>${word("Zoo Escape", "Szökés az állatkertből")}</h1><b></b><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><u></u><output></output></div><ol></ol>`;
+  const part = <T extends Element = HTMLElement>(s: string) =>
+    root.querySelector(s) as unknown as T;
+  const trail = part(".trail");
+  const faces = new Map<string, HTMLElement>();
+  let race: ClassRace | undefined;
+
+  const full = part<HTMLButtonElement>(".full");
+  full.hidden = !document.fullscreenEnabled;
+  full.addEventListener("click", () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen().catch(() => {});
+  });
+  part(".shut").addEventListener("click", shut);
+  const escape = (e: KeyboardEvent) => {
+    if (e.key === "Escape") shut();
+  };
+  document.addEventListener("keydown", escape);
+  // The page behind is out of reach while the race covers it; the status line still speaks.
+  const status = document.getElementById("status");
+  const covered = [...(status?.parentElement ?? document.body).children].filter(
+    (el): el is HTMLElement => el instanceof HTMLElement && !el.inert && el !== status,
+  );
+  for (const el of covered) el.inert = true;
+  document.documentElement.classList.add("zoo-lock");
+  document.body.append(root);
+
+  function draw() {
+    if (!race) return;
+    const { rows, course, startAt, endsAt } = race;
+    const now = Date.now();
+    const ranked = [...rows].sort((a, b) => a.rank - b.rank);
+    const home = ranked.filter((r) => r.score >= course);
+    part("header b").textContent = word(
+      `${home.length} of ${rows.length} home`,
+      `${home.length} célban a ${rows.length}-ból`,
+    );
+    part("time").textContent = formatClock(endsAt - Math.max(now, startAt));
+    part("output").textContent = now < startAt ? String(Math.ceil((startAt - now) / 1000)) : "";
+
+    // The names of the first three need room above the faces.
+    const wide = trail.clientWidth - 24;
+    const tall = trail.clientHeight - 130;
+    const big = rows.length > 20 ? 54 : rows.length > 10 ? 66 : 84;
+    const biggest = Math.max(24, big * Math.min(1, wide / 1500));
+    const leaders = ranked.filter((r) => r.score > 0 && r.score < course).slice(0, 3);
+    // The named ones are placed last, the first of them very last, so each sits on top of its column.
+    const order = [...ranked.filter((r) => !leaders.includes(r)), ...[...leaders].reverse()];
+    const { put, size } = swarm(order, course, wide, tall, biggest);
+    for (const [id, el] of faces)
+      if (!rows.some((r) => r.id === id)) {
+        el.remove();
+        faces.delete(id);
+      }
+    const tags: { x: number; y: number; half: number }[] = [];
+    for (const { r, x, row } of put) {
+      let el = faces.get(r.id);
+      if (!el) {
+        el = document.createElement("i");
+        el.className = ANIMALS[zooAnimal(r)] ?? "";
+        el.dataset.id = r.id;
+        el.innerHTML = `<em>${esc(r.nickname)}</em>`;
+        trail.append(el);
+        faces.set(r.id, el);
+      }
+      const ran = Math.abs(r.score - Number(el.dataset.score ?? r.score));
+      el.style.setProperty("--pace", `${Math.min(1500, 450 + 230 * ran)}ms`);
+      el.dataset.score = String(r.score);
+      el.style.width = el.style.height = `${size - 2}px`;
+      el.style.left = `${12 + x}px`;
+      el.style.bottom = `${36 + row * size}px`;
+      const tag = el.firstElementChild as HTMLElement;
+      tag.hidden = !leaders.includes(r);
+      if (tag.hidden) continue;
+      // Above every face and earlier name that shares its width.
+      const half = tag.offsetWidth / 2;
+      const under = put.filter((p) => Math.abs(p.x - x) < half + size / 2);
+      let y = 36 + (Math.max(...under.map((p) => p.row)) + 1) * size;
+      while (tags.some((t) => Math.abs(t.x - x) < t.half + half && Math.abs(t.y - y) < 26)) y += 26;
+      tags.push({ x, y, half });
+      tag.style.bottom = `${y - 36 - row * size}px`;
+    }
+
+    part("ol").innerHTML = Array.from(
+      { length: Math.max(3, Math.min(10, home.length)) },
+      (_, i) => {
+        const r = home[i];
+        return r
+          ? `<li><i class="${ANIMALS[zooAnimal(r)]}"></i>${i + 1}. ${esc(r.nickname)}</li>`
+          : `<li class="open">${i + 1}.</li>`;
+      },
+    ).join("");
+  }
+  const sizes = new ResizeObserver(draw);
+  sizes.observe(trail);
+
+  return {
+    update(next: ClassRace) {
+      race = next;
+      draw();
+    },
+    remove() {
+      sizes.disconnect();
+      document.removeEventListener("keydown", escape);
+      for (const el of covered) el.inert = false;
+      document.documentElement.classList.remove("zoo-lock");
+      if (document.fullscreenElement) void document.exitFullscreen();
+      root.remove();
+    },
+  };
+}

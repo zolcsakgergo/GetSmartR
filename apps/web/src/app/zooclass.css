@@ -1,0 +1,155 @@
+/* The class race over the whole page: a bar, the trail every face stands on, and who is home. */
+html.zoo-lock {
+  overflow: hidden;
+}
+.zoo-class {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: linear-gradient(#58c4fb, #d8f6ff 45%, #fff4dc);
+  color: var(--ink);
+  font:
+    800 20px / 1.15 "Baloo 2",
+    sans-serif;
+}
+.zoo-class header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px 8px 20px;
+  background: var(--ink);
+  color: white;
+  font-size: clamp(16px, 2.2vw, 32px);
+  font-variant-numeric: tabular-nums;
+}
+.zoo-class h1 {
+  margin: 0;
+  color: var(--sun);
+  font: inherit;
+}
+.zoo-class header b {
+  flex: 1;
+  text-align: center;
+}
+.zoo-class header button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff1f;
+  color: white;
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+.zoo-class header button[hidden],
+.zoo-class em[hidden] {
+  display: none;
+}
+.zoo-class .trail {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* The path, in the three lands' colours, and the waterfall at its end. */
+.zoo-class .trail u {
+  position: absolute;
+  inset: auto 12px 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #f0d9a8 0 33.3%, #62c94a 0 66.6%, #15996a 0);
+}
+.zoo-class .trail u::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  bottom: -6px;
+  width: 16px;
+  height: 44px;
+  border: 2px solid white;
+  border-radius: 6px;
+  background: repeating-linear-gradient(90deg, #38bdf8 0 4px, #e0f7ff 0 6px);
+}
+.zoo-class output {
+  position: absolute;
+  inset: 16% 0 auto;
+  text-align: center;
+  font-size: min(160px, 22vh);
+}
+.zoo-class .trail i {
+  position: absolute;
+  translate: -50%;
+  border-radius: 50%;
+  background: white url(/zoo/heads.webp) 0 / 500% 100%;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.zoo-class em {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  white-space: nowrap;
+  border-radius: 2em;
+  padding: 1px 8px;
+  background: #17153be8;
+  color: white;
+  font-style: normal;
+  font-size: 16px;
+  z-index: 1;
+}
+.zoo-class i.rabbit {
+  background-position-x: 25%;
+}
+.zoo-class i.panda {
+  background-position-x: 50%;
+}
+.zoo-class i.elephant {
+  background-position-x: 75%;
+}
+.zoo-class i.lion {
+  background-position-x: 100%;
+}
+.zoo-class ol {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border-top: 3px solid var(--ink);
+  background: white;
+  list-style: none;
+}
+.zoo-class li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 9em;
+  min-height: 40px;
+  padding: 0 12px 0 4px;
+  border: 2px solid var(--ink);
+  border-radius: 2em;
+  font-size: 18px;
+}
+.zoo-class li.open {
+  justify-content: center;
+  border-style: dashed;
+  opacity: 0.5;
+}
+.zoo-class li i {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: white url(/zoo/heads.webp) 0 / 500% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zoo-class .trail i {
+    transition:
+      left var(--pace, 0s) ease-in-out,
+      bottom var(--pace, 0s) ease-in-out;
+  }
+}

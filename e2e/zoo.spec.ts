@@ -1,4 +1,4 @@
-import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 import { hostGame } from "./support/picker.ts";
 import { open, type Screen } from "./support/screens.ts";
 import { answerTo, card, paces, play } from "./support/zoo.ts";
@@ -44,6 +44,8 @@ test("six children race as one class, see where the others are and keep their mi
   await expect(skill).not.toBeChecked();
   await skill.check();
   await host.locator("[data-v=same-questions]").click();
+  // The 3-minute race, so six children get home inside the test's time.
+  await host.getByRole("button", { name: "3 minutes" }).click();
   await host.locator("[data-act=start]").click();
   const first = await card(a);
   expect(await card(b)).toBe(first);
@@ -53,16 +55,18 @@ test("six children race as one class, see where the others are and keep their mi
       performance.getEntriesByType("resource").some((r) => r.name.includes("/assets/zoo-solo-")),
     ),
   ).toBe(false);
-  // One race: everyone is on a child's trail map, the four nearest as faces and the sixth as a dot.
-  await expect(a.locator(".zoo-map i")).toHaveCount(6);
-  await expect(a.locator(".zoo-map i.dot")).toHaveCount(1);
+  // One race over every child's whole page: four rivals run beside a child by name and the fifth is counted.
+  for (const p of room.kids) await expect(p.locator(".zoo-fill")).toHaveCount(1);
   await expect(a.locator(".zoo-stage i:visible")).toHaveCount(5);
+  await expect(a.locator(".zoo-stage q:visible")).toHaveText("1 more level");
   await expect(a.locator(".zoo-stage i.me em")).toHaveText("You");
   await expect(c.locator(".zoo-stage i.me em")).toHaveText("Te");
-  await expect(host.locator(".zoo-map.big i")).toHaveCount(6);
+  // The class screen takes the host's page too; its cross returns to the live board and the race can be put back.
+  const big = host.locator(".zoo-class .trail i");
+  await expect(big).toHaveCount(6);
 
-  // Six level racers: on the class screen and as faces on a child's map, each has a place of its own.
-  // Found and measured in one step: a map redraws whenever a board arrives, and a mark it has replaced measures 0:0.
+  // Six level racers: on the class screen each has a place of its own.
+  // Found and measured in one step: a screen redraws whenever a board arrives.
   const places = (page: Page, marks: string) =>
     page.evaluate(
       (css) =>
@@ -74,8 +78,12 @@ test("six children race as one class, see where the others are and keep their mi
         ).size,
       marks,
     );
-  expect(await places(host, ".zoo-map.big i")).toBe(6);
-  expect(await places(a, ".zoo-map i:not(.dot)")).toBe(5);
+  expect(await places(host, ".zoo-class .trail i")).toBe(6);
+  await host.getByRole("button", { name: "Back to the page" }).click();
+  await expect(host.locator(".zoo-class")).toHaveCount(0);
+  await expect(host.locator(".zoo-map.big i")).toHaveCount(6);
+  await host.getByRole("button", { name: "Fill the page" }).click();
+  await expect(big).toHaveCount(6);
 
   // At 360 px, with four rivals level with a, the You tag covers none of them (review of the class race).
   expect(
@@ -88,7 +96,6 @@ test("six children race as one class, see where the others are and keep their mi
     }),
   ).toBe(0);
 
-  const animal = (await a.locator(".zoo-map i.me").getAttribute("class"))?.split(" ")[0] ?? "";
   // b's meter has been draining since the card opened, and a rival's answer does not refill it.
   const fill = () =>
     b
@@ -99,30 +106,21 @@ test("six children race as one class, see where the others are and keep their mi
   const before = await fill();
   await play(a);
   await paces(a, 3);
-  // A rival sees who is ahead and by how much, drawn ahead of them on the stage.
-  const leader = await host.locator(".zoo-map.big em").innerText();
+  // Four level rivals keep their places beside b, so a, now ahead, is counted in the pack ahead.
+  const leader = await host.locator(".zoo-class em:visible").innerText();
+  await expect(b.locator(".zoo-stage q").nth(2)).toHaveText("1 ahead");
+  await expect(b.locator(".zoo-stage i:not(.me)", { hasText: leader })).toHaveCount(0);
   await expect(b.locator(".zoo-say b")).toHaveText(/^Level with /);
-  const rival = b.locator(".zoo-stage i:not(.me)", { hasText: leader });
-  await expect(rival).toBeVisible();
-  const left = (el: Locator) =>
-    el.evaluate((e) => Number.parseFloat((e as HTMLElement).style.left));
-  // Children get the class's places at most once a second, so b may still show everyone level.
-  await expect
-    .poll(async () => (await left(rival)) - (await left(b.locator(".zoo-stage i.me"))))
-    .toBeGreaterThan(0);
-  expect(await fill()).toBeLessThan(before);
+  await expect.poll(fill).toBeLessThan(before);
   await play(a);
   await play(a);
-  // Too far to draw: the same rival is now a pin on the ahead side with the true distance.
-  await expect(rival).toBeHidden();
-  await expect(b.locator(`.zoo-stage q.ahead.${animal} em`)).toHaveText("+9");
   await expect(host.locator("[data-board] li").first()).toContainText("9 paces");
   await expect(host.locator("[data-board] li").first()).toContainText(leader);
 
   // b's miss is b's alone: no screen but theirs shows the sum, the buggy or a count of misses.
   await play(b, false);
-  await expect(b.locator(".zoo-stage > s")).toHaveAttribute("data-at", "1");
-  await expect(a.locator(".zoo-stage > s")).toHaveAttribute("data-at", "0");
+  await expect(b.locator(".zoo-cart")).toHaveAttribute("data-at", "1");
+  await expect(a.locator(".zoo-cart")).toHaveAttribute("data-at", "0");
   await expect(host.locator(".host-view")).not.toContainText(/miss|wrong|buggy/i);
   // a's answers never restarted b's card or b's clock: b still runs 3 for a quick answer.
   await play(b);
@@ -134,15 +132,15 @@ test("six children race as one class, see where the others are and keep their mi
   await play(b, false);
   await play(b, false);
   const waiting = await card(b);
-  await expect(b.locator(".zoo-stage > s")).toHaveAttribute("data-at", "3");
+  await expect(b.locator(".zoo-cart")).toHaveAttribute("data-at", "3");
   await b.reload();
   await b.locator("[data-act=knock]").click();
   expect(await card(b)).toBe(waiting);
   await paces(b, 3);
-  await expect(b.locator(".zoo-stage > s")).toHaveAttribute("data-at", "3");
+  await expect(b.locator(".zoo-cart")).toHaveAttribute("data-at", "3");
   await expect(b.locator(".zoo-say small")).toContainText("The buggy holds you");
   await play(b);
-  await expect(b.locator(".zoo-stage > s")).toHaveAttribute("data-at", "0");
+  await expect(b.locator(".zoo-cart")).toHaveAttribute("data-at", "0");
   await paces(b, 3);
 
   // Everyone runs home; a, three answers ahead, wins alone.
@@ -168,7 +166,7 @@ test("six children race as one class, see where the others are and keep their mi
   await host.locator("[data-act=start]").click();
   await card(a);
   await paces(a, 0);
-  await expect(a.locator(".zoo-stage > s")).toHaveAttribute("data-at", "0");
+  await expect(a.locator(".zoo-cart")).toHaveAttribute("data-at", "0");
   expect(room.bad).toEqual([]);
   await room.close();
 });
@@ -189,7 +187,7 @@ test("a teacher's reload keeps the paces children were just shown", async ({ bro
   await host.reload();
   await host.locator("[data-act=host]").click();
   await expect(host.locator("[data-board] .pts")).toHaveText(["3 paces", "3 paces"]);
-  await expect(host.locator(".zoo-map.big i")).toHaveCount(2);
+  await expect(host.locator(".zoo-class .trail i")).toHaveCount(2);
   for (const p of room.kids) {
     await play(p);
     await expect(host.locator("[data-board] .pts").first()).toHaveText(/paces/);

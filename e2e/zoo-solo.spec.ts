@@ -17,9 +17,14 @@ async function toMenu(page: Page, lang: "en" | "hu" = "en"): Promise<void> {
   }
 }
 
-async function start(page: Page, lang: "en" | "hu" = "en") {
+/** The 3-minute race, 24 paces to the waterfall; solo offers the 5-minute one of 60 first. */
+const short = (page: Page, lang: "en" | "hu" = "en") =>
+  page.getByLabel(lang === "en" ? "Race length" : "A verseny hossza").selectOption("3");
+
+async function start(page: Page, lang: "en" | "hu" = "en", minutes: 3 | 5 = 5) {
   await toMenu(page, lang);
   await playGame(page, "zoo");
+  if (minutes === 3) await short(page, lang);
   await page.locator("[data-act=start]").click();
   await card(page);
 }
@@ -51,6 +56,7 @@ for (const lang of ["en", "hu"] as const) {
     );
     expect(zooFiles).toEqual([]);
     await playGame(page, "zoo");
+    await short(page, lang);
     await page.locator("[data-act=start]").click();
     await card(page);
     expect(zooFiles.some((u) => u.includes("/assets/zoo-solo-"))).toBe(true);
@@ -117,7 +123,7 @@ test("missed sums return, and three unsolved hold the child until a right answer
   const kid = await open(browser, { width: 390 });
   const { page } = kid;
   await start(page);
-  const cart = page.locator(".zoo-stage > s");
+  const cart = page.locator(".zoo-cart");
   /** How far the You tag is above the foot of the stage, in pixels. */
   const tagAbove = () =>
     page
@@ -144,7 +150,7 @@ test("missed sums return, and three unsolved hold the child until a right answer
   await play(page, false);
   await expect(cart).toHaveAttribute("data-at", "3");
   await expect(page.locator(".zoo-say small")).toContainText("The buggy holds you");
-  // The child is lifted into the buggy; the tag stays where it was, or the buggy would be drawn over it.
+  // The buggy stops behind the child, who stays on the ground with the tag at their feet.
   expect(await tagAbove()).toBeCloseTo(ground, 0);
   await play(page);
   await expect(page.locator(".zoo-say b")).toHaveText("You are free!");
@@ -153,7 +159,7 @@ test("missed sums return, and three unsolved hold the child until a right answer
   await kid.context.close();
 });
 
-test("after three minutes the round ends short of the waterfall and can be replayed", async ({
+test("after five minutes the round ends short of the waterfall and can be replayed", async ({
   browser,
 }) => {
   const kid = await open(browser, { width: 390, clock: true });
@@ -163,7 +169,10 @@ test("after three minutes the round ends short of the waterfall and can be repla
   await page.locator("[data-act=start]").click();
   await page.clock.fastForward(3_500);
   await play(page);
+  // Past three minutes the race is still on.
   await page.clock.fastForward(181_000);
+  await expect(page.locator(".zoo form")).toBeVisible();
+  await page.clock.fastForward(120_000);
   await expect(page.locator(".zoo form")).toBeHidden();
   await expect(page.locator(".zoo-say b")).toHaveText("Round over.");
   await paces(page, 3);
@@ -320,7 +329,7 @@ test("a child alone takes a shortcut, shields a miss, keeps their own card and l
   const { page } = kid;
   const bad: string[] = [];
   page.on("pageerror", (e) => bad.push(String(e)));
-  await start(page);
+  await start(page, "en", 3);
   const item = page.locator(".zoo-item");
   const offer = page.locator(".zoo-fork");
   const say = page.locator(".zoo-say b");
@@ -349,7 +358,7 @@ test("a child alone takes a shortcut, shields a miss, keeps their own card and l
   await expect(page.locator(".zoo-say small")).toHaveText("Leaf shield");
   await play(page, false);
   await expect(page.locator(".zoo-say small")).toHaveText("Leaf shield: no buggy.");
-  await expect(page.locator(".zoo-stage > s")).toHaveAttribute("data-at", "0");
+  await expect(page.locator(".zoo-cart")).toHaveAttribute("data-at", "0");
   // 17 paces is past 63% of the course: the second offer, taken back to the usual card.
   await play(page);
   await paces(page, 17);
@@ -368,7 +377,7 @@ test("an offer nobody takes gives the usual card after five seconds, in Hungaria
   const kid = await open(browser, { width: 390 });
   const { page } = kid;
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await start(page, "hu");
+  await start(page, "hu", 3);
   for (let n = 0; n < 3; n++) await play(page);
   const offer = page.locator(".zoo-fork");
   await expect(offer).toBeVisible();
@@ -384,5 +393,45 @@ test("an offer nobody takes gives the usual card after five seconds, in Hungaria
   await expect(offer).toBeHidden({ timeout: 8_000 });
   await play(page);
   await paces(page, 12);
+  await kid.context.close();
+});
+
+// The approved full-page race plan: from the countdown the race takes the page, with every key, the sum and the race
+// on screen without scrolling at these five sizes, and the cross gives the page back.
+test("the race fills the page without scrolling on phones, tablets and laptops", async ({
+  browser,
+}) => {
+  const kid = await open(browser, { width: 390 });
+  const { page } = kid;
+  await start(page);
+  for (const [width, height] of [
+    [360, 640],
+    [390, 844],
+    [844, 390],
+    [1366, 768],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const outside = await page.evaluate(() => {
+      const parts = [
+        ...document.querySelectorAll(".zoo-stage, .zoo [data-fact], .zoo-pad button"),
+      ].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          !r.height || r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth
+        );
+      });
+      return {
+        parts: parts.map((el) => el.outerHTML.slice(0, 60)),
+        scroll: document.documentElement.scrollHeight - innerHeight,
+      };
+    });
+    expect(outside, `${width} × ${height}`).toEqual({ parts: [], scroll: 0 });
+  }
+  await page.getByRole("button", { name: "Back to the page" }).click();
+  await expect(page.locator(".zoo-fill")).toHaveCount(0);
+  await expect(page.locator(".wordmark")).toBeVisible();
+  await page.getByRole("button", { name: "Fill the page" }).click();
+  await expect(page.locator(".zoo-fill")).toHaveCount(1);
   await kid.context.close();
 });

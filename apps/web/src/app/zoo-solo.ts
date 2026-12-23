@@ -5,6 +5,8 @@ import {
   loadGame,
   randomToken,
   type SumSource,
+  ZOO_COURSE,
+  ZOO_LONG_COURSE,
 } from "@getsmartr/rooms";
 import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
@@ -13,7 +15,11 @@ import { lang, ui } from "./i18n.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { zooBoard } from "./zoo.ts";
 
-const ROUND_MS = CONFIG.zoo.durationMs;
+/** The two race lengths: minutes on the clock and paces to the waterfall, the class default first. */
+const LENGTHS = [
+  { minutes: 5, durationMs: CONFIG.zoo.durationMs, course: ZOO_LONG_COURSE },
+  { minutes: 3, durationMs: 180_000, course: ZOO_COURSE },
+] as const;
 const at = (skill: string, level: number, more?: Partial<SumSource>) => ({ skill, level, ...more });
 /** The starting levels a child picks from, easiest first, each with the sums it draws from. */
 const LEVELS: { name: [en: string, hu: string]; from: SumSource[] }[] = [
@@ -63,7 +69,8 @@ export function zooSoloScreen(ctx: Ctx): Screen {
   let timer: ReturnType<typeof setInterval> | undefined;
   let disposed = false;
   let level = START_LEVEL;
-  const timedOut = () => Date.now() >= startedAt + ROUND_MS;
+  let length: (typeof LENGTHS)[number] = LENGTHS[0];
+  const timedOut = () => Date.now() >= startedAt + length.durationMs;
 
   function deal() {
     state = driver.init({
@@ -73,7 +80,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       skills: [],
       mode: "own-level",
       levels: {},
-      settings: { startLevel: level },
+      settings: { startLevel: level, course: length.course },
       ladder: LEVELS.map((l) => l.from),
     });
   }
@@ -96,9 +103,12 @@ export function zooSoloScreen(ctx: Ctx): Screen {
         shownAt = now;
         show();
       },
-      `<label class="zoo-level"><span></span><select>${LEVELS.map((_, i) => `<option value="${i}"></option>`).join("")}</select></label><button class="btn primary" data-act="start"></button><button class="btn primary" data-act="again"></button>`,
+      `<label class="zoo-level"><span></span><select>${LEVELS.map((_, i) => `<option value="${i}"></option>`).join("")}</select></label><label class="zoo-level zoo-length"><span></span><select>${LENGTHS.map((l) => `<option value="${l.minutes}"></option>`).join("")}</select></label><button class="btn primary" data-act="start"></button><button class="btn primary" data-act="again"></button>`,
     );
     (ctx.root.querySelector(".zoo-level select") as HTMLSelectElement).value = String(level);
+    (ctx.root.querySelector(".zoo-length select") as HTMLSelectElement).value = String(
+      length.minutes,
+    );
     show();
   }
   function show() {
@@ -116,6 +126,11 @@ export function zooSoloScreen(ctx: Ctx): Screen {
     (chooser.firstElementChild as Element).textContent = en ? "Start at" : "Kezdő szint";
     for (const [i, option] of [...chooser.querySelectorAll("option")].entries())
       option.textContent = LEVELS[i]?.name[en ? 0 : 1] ?? "";
+    const lengths = ctx.root.querySelector(".zoo-length") as HTMLElement;
+    lengths.hidden = chooser.hidden;
+    (lengths.firstElementChild as Element).textContent = en ? "Race length" : "A verseny hossza";
+    for (const [i, option] of [...lengths.querySelectorAll("option")].entries())
+      option.textContent = ui("minutesN", { n: LENGTHS[i]?.minutes ?? 5 });
     button("start", en ? "Start race" : "Verseny indítása", startedAt !== Infinity);
     button("again", ui("playAgain"), !done);
     button("home", ui("back"));
@@ -126,7 +141,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
         hosted: { view: { ...driver.view(state, "p1"), shownAt }, ack: 0, seq: 0 },
         startsAtLocal: startedAt,
         started: Date.now() >= startedAt,
-        start: { durationMs: ROUND_MS },
+        start: { durationMs: length.durationMs, settings: { course: length.course } },
       },
     });
   }
@@ -145,6 +160,8 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       if (name === "home") ctx.go(homeScreen);
       if (name === "start" || name === "again") {
         level = Number((ctx.root.querySelector(".zoo-level select") as HTMLSelectElement).value);
+        const minutes = (ctx.root.querySelector(".zoo-length select") as HTMLSelectElement).value;
+        length = LENGTHS.find((l) => String(l.minutes) === minutes) ?? LENGTHS[0];
         startedAt = Date.now() + COUNTDOWN_MS;
         shownAt = startedAt;
         if (name === "again") init();
