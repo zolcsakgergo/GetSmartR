@@ -45,6 +45,12 @@ html.zoo-lock {
   font-size: 20px;
   cursor: pointer;
 }
+.zoo-class header .let {
+  width: auto;
+  padding: 0 14px;
+  background: var(--sun);
+  color: var(--ink);
+}
 .zoo-class header button[hidden],
 .zoo-class em[hidden] {
   display: none;

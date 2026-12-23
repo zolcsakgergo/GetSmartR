@@ -143,7 +143,7 @@ export function hostScreen(ctx: Ctx): Screen {
   function cupPanel(s: HostState): string {
     const end = cupEnd(s);
     if (!end) return "";
-    const { cup, through } = end;
+    const { through } = end;
     const winner = !end.next;
     const name = winner && end.rows.find((r) => r.id === through[0])?.nickname;
     const button = (act: string, label: string, kind = "") =>
@@ -215,6 +215,7 @@ export function hostScreen(ctx: Ctx): Screen {
             rounds: cup.path.length + Math.max(1, ahead(cup.in.length).length - 1),
           },
           end: !round.startAt && hs ? cupPanel(hs) : "",
+          knocking: cup && round.startAt && hs ? pending(hs).length : 0,
         });
       },
       () => {},
@@ -297,6 +298,9 @@ export function hostScreen(ctx: Ctx): Screen {
   function onState(s: HostState): void {
     hs = s;
     const k = key(s);
+    // Saved with the round's end, not on the next tick: a page reloaded in between would count afresh.
+    const end = cupEnd(s);
+    if (end?.next) nextAt(end.roundId);
     if (k !== drawn) draw();
     syncClass();
   }
@@ -607,7 +611,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       : "";
     const trail =
       id === "zoo" && s.round
-        ? `${s.round.roundId === classShut ? `<button class="btn" type="button" data-act="classfull" data-fid="classfull">${word("Fill the page", "Teljes oldal")}</button>` : ""}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
+        ? `${s.round.config.cup && pending(s).length ? `<button class="btn yes" type="button" data-act="admitAll" data-fid="all">${esc(ui("letAll"))} (${pending(s).length})</button>` : ""}${s.round.roundId === classShut ? `<button class="btn" type="button" data-act="classfull" data-fid="classfull">${word("Fill the page", "Teljes oldal")}</button>` : ""}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
         : "";
     return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }

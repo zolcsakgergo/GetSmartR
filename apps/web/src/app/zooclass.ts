@@ -1,6 +1,6 @@
 import "./zooclass.css";
 import { esc } from "./dom.ts";
-import { gameName, lang, word } from "./i18n.ts";
+import { gameName, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import { ANIMALS, type Racer, zooAnimal } from "./zoo-map.ts";
 
@@ -11,6 +11,8 @@ export type ClassRace = {
   course: number;
   startAt: number;
   endsAt: number;
+  /** Children waiting to be let into the knockout round under way. */
+  knocking?: number;
   /** A knockout round: its places, who is still in, and which round of how many this is. */
   cup?: { places: number; ids: readonly string[]; round: number; rounds: number } | undefined;
   /** What the teacher reads and presses between rounds, shown over the trail. */
@@ -54,7 +56,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
   const root = document.createElement("section");
   root.className = "zoo-class";
   root.setAttribute("aria-label", gameName("zoo"));
-  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><b></b><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><u></u><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
+  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><b></b><button type="button" class="let" hidden></button><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><u></u><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
   const part = <T extends Element = HTMLElement>(s: string) =>
     root.querySelector(s) as unknown as T;
   const trail = part(".trail");
@@ -68,6 +70,8 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
     else void document.documentElement.requestFullscreen().catch(() => {});
   });
   part(".shut").addEventListener("click", shut);
+  const lets = part<HTMLButtonElement>(".let");
+  lets.addEventListener("click", () => act("admitAll", lets));
   // The race sits outside the host screen, so the buttons between rounds are handed back to it.
   const after = part(".end");
   after.addEventListener("click", (e) => {
@@ -112,6 +116,9 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
     const mark = part(".trail s");
     mark.hidden = !line;
     mark.style.left = `calc(12px + ${line / course} * (100% - 24px))`;
+    // Only a knockout seats a child in a round under way, so only it asks for one to be let in from here.
+    lets.hidden = !race.knocking;
+    lets.textContent = `${ui("letAll")} (${race.knocking})`;
     after.hidden = !end;
     // Only a change is written, so a button is not replaced under the teacher's finger.
     if (after.dataset.html !== end) {

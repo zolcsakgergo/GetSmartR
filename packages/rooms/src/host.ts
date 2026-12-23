@@ -27,6 +27,7 @@ import {
   placementPoints,
   rankHosted,
   seatRound,
+  TABLE_IDS,
   type TableRun,
   tableOf,
   teamRound,
@@ -295,7 +296,49 @@ function rejoin(s: HostState, ctx: HostContext, p: HostPlayer, now: number): Ste
   return { state, effects };
 }
 
-function admit(s: HostState, id: string, now: number): Step {
+/** A child arriving while a knockout round runs races in it, with no cup bit, so no place can be theirs. */
+function seatLate(s: HostState, ctx: HostContext, id: string, now: number): HostState {
+  const { round } = s;
+  const p = s.players[id] as HostPlayer;
+  const hosted = round?.hosted;
+  if (!round?.config.cup || !hosted || round.participants.includes(id) || now >= round.endsAt)
+    return s;
+  const seatLevels = { ...hosted.seatLevels, [id]: p.levels };
+  const tid = TABLE_IDS(hosted.tables.length);
+  const table = {
+    id: tid,
+    seats: [id],
+    state: initTable(
+      ctx,
+      round.config,
+      round.seed,
+      round.levels,
+      seatLevels,
+      driverOf(ctx, round.config.gameId),
+      tid,
+      [id],
+      undefined,
+      hosted.version,
+    ),
+    rev: 0,
+    deadlines: {},
+    shownAt: { [id]: Math.max(now, round.startAt) },
+    log: [],
+    done: false,
+    finishMs: null,
+  };
+  return {
+    ...s,
+    round: {
+      ...round,
+      participants: [...round.participants, id],
+      dirty: true,
+      hosted: { ...hosted, seatLevels, tables: [...hosted.tables, table] },
+    },
+  };
+}
+
+function admit(s: HostState, ctx: HostContext, id: string, now: number): Step {
   const p = s.players[id];
   if (!p || p.admitted) return same(s);
   if (admittedPlayers(s).length >= MAX_PLAYERS) {
@@ -307,11 +350,13 @@ function admit(s: HostState, id: string, now: number): Step {
           : [{ type: "send", to: p.slot, msg: { type: "denied", reason: "full" } }],
     };
   }
-  const next = withPlayer(s, { ...p, admitted: true });
+  const opened = withPlayer(s, { ...p, admitted: true });
+  const next = p.slot === null ? opened : seatLate(opened, ctx, id, now);
   const effects: HostEffect[] = [];
   if (p.slot !== null) effects.push(welcome(next, p, now));
   effects.push({ type: "send", to: "all", msg: currentLobby(next) }, { type: "persist" });
-  return { state: next, effects };
+  const seated = rejoin(next, ctx, next.players[id] as HostPlayer, now);
+  return { state: seated.state, effects: [...effects, ...seated.effects] };
 }
 
 function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, now: number): Step {
@@ -333,7 +378,9 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
   if (known) {
     // Same kid back after a reload or a dropped connection: they keep their seat, name and points.
     const back = { ...known, slot };
-    const next = withPlayer(s, back);
+    const here = withPlayer(s, back);
+    // A child who was away at the start and takes no place is seated on coming back, too.
+    const next = back.admitted ? seatLate(here, ctx, back.id, now) : here;
     const effects: HostEffect[] = back.admitted
       ? [welcome(next, back, now), { type: "send", to: "all", msg: currentLobby(next) }]
       : [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }];
@@ -361,7 +408,7 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
   };
   const next = withPlayer({ ...s, nextPlayer: s.nextPlayer + 1 }, player);
   const step: Step = s.autoAdmit
-    ? admit(next, id, now)
+    ? admit(next, ctx, id, now)
     : {
         state: next,
         effects: [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }],
@@ -922,11 +969,11 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
     case "knock":
       return knock(s, ctx, e.slot, e.hello, e.now);
     case "admit":
-      return admit(s, e.id, e.now);
+      return admit(s, ctx, e.id, e.now);
     case "admitAll": {
       let step: Step = same(s);
       for (const p of Object.values(s.players)) {
-        const next = admit(step.state, p.id, e.now);
+        const next = admit(step.state, ctx, p.id, e.now);
         step = { state: next.state, effects: [...step.effects, ...next.effects] };
       }
       return step;

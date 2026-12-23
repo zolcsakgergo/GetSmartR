@@ -271,7 +271,8 @@ test("the child at the back swings towards the leader with a crate that a reload
 
 // The approved knockout plan: half go through, five or fewer race a final, the finish closes when the place is taken,
 // the next round starts by itself 20 seconds after the last or sooner on the teacher's press, the rounds survive the
-// teacher's reload, a child who was away keeps their place, a late joiner gets none, and the teacher can stop.
+// teacher's reload, a child who was away keeps their place, a late joiner races at once but gets none, and the
+// teacher can stop.
 test("a knockout halves six children, survives the teacher's reload and ends with one winner", async ({
   browser,
 }) => {
@@ -318,18 +319,19 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   // However quick the sums before, two stones are worth 5 extra paces.
   await expect.poll(along).toBe(before + 5);
 
+  // The newcomer's page is opened before the round ends: the 20 seconds between rounds run on the real clock too.
+  const link = b.url();
+  const late = await open(browser, { path: link, width: 390, clock: true });
+  clocks.push(late.page);
   await skip("05:00");
   await expect(screen.locator(".end h2")).toHaveText("3 go through");
   await expect(a.locator(".zoo-say b")).toHaveText("You are through!");
   await expect(d.locator(".zoo-say b")).toHaveText("Out of the cup");
 
   // b is away when the final starts, and a seventh child knocks between the rounds.
-  const link = b.url();
   await b.goto("about:blank");
-  const late = await open(browser, { path: link, width: 390, clock: true });
-  clocks.push(late.page);
   await late.page.locator("[data-act=knock]").click();
-  await screen.locator("[data-act=admitAll]").click();
+  await screen.locator(".end [data-act=admitAll]").click({ timeout: 5_000 });
 
   await skip("00:10");
   await host.reload();
@@ -350,12 +352,20 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   // The late joiner gets furthest and still cannot win.
   await play(late.page);
   await play(late.page);
+  // A child who knocks during the final is let in from the class screen and races in it at once.
+  const final = await open(browser, { path: link, width: 390, clock: true });
+  clocks.push(final.page);
+  await final.page.locator("[data-act=knock]").click();
+  await screen.getByRole("button", { name: "Let everyone in (1)" }).click();
+  await expect(final.page.locator(".zoo-hud b")).toHaveText("Own place");
+  await play(final.page);
   await skip("05:00");
   await expect(screen.locator(".end h2")).toHaveText(/ wins the cup$/);
   await expect(screen.locator(".end button")).toHaveCount(0);
   await expect(b.locator(".zoo-say b")).toHaveText("You win the cup!");
-  clocks.pop();
+  clocks.splice(-2);
   await late.context.close();
+  await final.context.close();
   await screen.getByRole("button", { name: "Back to the page" }).click();
 
   // A second knockout: the teacher starts the final sooner, and another is stopped between rounds.
@@ -366,6 +376,9 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
     await host.getByRole("button", { name: "Knockout" }).click();
     await host.locator("[data-act=start]").click();
     await expect(screen.locator("h1")).toHaveText("Round 1 of 2");
+    // With nobody moving, the places would go by nickname; a's one sum makes sure a is in the final.
+    await play(a);
+    await expect.poll(along).toBeGreaterThan(0);
     await skip("05:10");
     await expect(screen.locator(".end h2")).toHaveText("3 go through");
   };

@@ -517,6 +517,20 @@ it("keeps the stones landed when one is missed, and ends the run", () => {
   expect(c.answer()).toMatchObject({ gain: 3, paces: 25 });
 });
 
+/** The captain's choice on review: stones pay their fixed paces, and an armed acorn waits for the next ordinary sum. */
+it("holds an armed acorn through a stepping stone and doubles the next ordinary right answer", () => {
+  const c = racer("p1", 0, "own-level", { course: 60 });
+  c.among(...classmates(9, 2, 1));
+  expect(c.run(3, SLOW).item).toBe("acorn");
+  c.run(6);
+  expect(c.view()).toMatchObject({ paces: 21, stones: true });
+  // Both inside the five seconds the stones stay on offer.
+  expect(c.at({ use: true }, 100)).toBe(true);
+  expect(c.at({ stones: 1 }, 100)).toBe(true);
+  expect(c.answer()).toMatchObject({ gain: 2, paces: 23, double: true });
+  expect(c.answer()).toMatchObject({ gain: 6, paces: 29, double: false });
+});
+
 it("brings a missed sum back after two other cards even in the middle of a run of stones", () => {
   const c = racer("p1", 0, "own-level", { course: 60 });
   c.run(6);

@@ -17,7 +17,8 @@ import { cupNext, cupPlaces } from "../src/app/zoo-cup.ts";
 /**
  * Source: the approved knockout rule. Half of those still in go through, rounded up, and five or fewer race a final;
  * the finish closes when the places are taken or at 5:00, places left going to the furthest along and ties to whoever
- * reached that pace first; children who are out race on for their own place; late joiners race for their own place; a
+ * reached that pace first; children who are out race on for their own place; late joiners race for their own place, in the
+ * round already under way; a
  * child who drops out and returns keeps their spot; the rounds survive a reload of the teacher's page. The finish
  * closes on the move that takes the last place.
  */
@@ -217,4 +218,38 @@ it("keeps the spot of a child who is away and gives a late joiner no place", () 
   const playing = r.state().round?.participants ?? [];
   expect(playing).toEqual(expect.arrayContaining(["p2", "p11"]));
   expect(r.state().round?.config.cup?.in).toEqual(["p1", "p2", "p3", "p4", "p5"]);
+});
+
+/** The captain's choice on review: a late arrival joins the round under way, for a class place only. */
+it("seats a child who arrives during the final, who cannot win it even by getting home first", () => {
+  const r = room(4);
+  r.first();
+  const final = r.race(
+    (slot) => (slot === 5 ? 1_000 : 10_000 + slot * 100),
+    () => {
+      r.knock(5);
+      r.admit();
+      expect(r.state().round?.participants).toContain("p5");
+      // The reload replays the seat made mid-round.
+      r.reload();
+    },
+  );
+  expect(final.rows.map((row) => row.id)[0]).toBe("p5");
+  expect(final.rows[0]?.score).toBe(60);
+  expect(final.through).toEqual(["p1"]);
+});
+
+it("seats a child who is out and was away when the round started, on coming back", () => {
+  const r = room(10);
+  r.first();
+  const one = r.race(byNumber);
+  r.drop(9);
+  r.start(one.next as RoundConfig);
+  expect(r.state().round?.participants).not.toContain("p9");
+  r.knock(9);
+  expect(r.state().round?.participants).toContain("p9");
+  r.send(9);
+  const final = r.race(() => 0);
+  expect(final.rows.find((row) => row.id === "p9")?.right).toBe(1);
+  expect(final.through).not.toContain("p9");
 });

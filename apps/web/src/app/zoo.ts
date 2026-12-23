@@ -550,7 +550,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         : undefined;
     const places = knockout?.places ?? 0;
     // Boards and results arrive best first.
-    const still = rows.filter((x) => knockout?.ids.includes(x.id));
+    // One board gives the place and the line: my own newer paces against its older order would contradict it.
+    const still = (board.length ? board : rows).filter((x) => knockout?.ids.includes(x.id));
     // 0 for a child who is out, or in no knockout.
     const at = still.findIndex((x) => x.id === id) + 1;
     const final = places === 1;
@@ -562,7 +563,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     const cupped = r && knockout;
     cup.dataset.cup = !cupped
       ? "off"
-      : final || !at || !(score || line)
+      : final || !at || !(still[at - 1]?.score || line)
         ? ""
         : at > places
           ? "pass"
@@ -575,7 +576,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           ? word("Own place", "Saját helyezés")
           : final
             ? word("Final", "Döntő")
-            : !(score || line)
+            : !(still[at - 1]?.score || line)
               ? word(`${places} places`, `${places} hely`)
               : at > places
                 ? word(`${at - places} to pass`, `Még ${at - places} előzés`)
