@@ -13,6 +13,8 @@ import type { RoundSettings, Tiebreak, Unit } from "../protocol.ts";
  * module of its own named zoo-*, the size gate would count it as the game inside the first load and refuse it.
  */
 export const ZOO_COURSE = 24;
+/** The 5-minute race's paces; `settings.course` names it, and a round without one runs `ZOO_COURSE`. */
+export const ZOO_LONG_COURSE = 60;
 
 export interface SeatInfo {
   id: string;

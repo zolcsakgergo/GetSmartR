@@ -3,7 +3,7 @@ import { t } from "@getsmartr/core";
 import type { HostedSeat, PlayerRound, PlayerState } from "@getsmartr/rooms";
 import { gameName, lang, ui } from "./i18n.ts";
 import { formatClock } from "./view.ts";
-import { ANIMALS, type Racer, zooAnimal, zooMap } from "./zoo-map.ts";
+import { ANIMALS, type Racer, zooAnimal } from "./zoo-map.ts";
 
 type Card = { text: string; kind?: "double" | "half" | undefined };
 type Fact = Card & { solution: number; again?: boolean };
@@ -41,7 +41,7 @@ type Race = Pick<PlayerState, "id" | "nickname"> & {
   lobby?: PlayerState["lobby"];
   results?: PlayerState["results"];
   round: null | {
-    start: Pick<PlayerRound["start"], "durationMs" | "tables">;
+    start: Pick<PlayerRound["start"], "durationMs" | "tables" | "settings">;
     started: boolean;
     startsAtLocal: number;
     board?: PlayerRound["board"];
@@ -75,32 +75,58 @@ function boostName(tier: number, paces = tier) {
   return `${word(en, hu)} +${paces}`;
 }
 
-/**
- * The four rivals drawn by name: the nearest two ahead and two behind, filled up from either side. One already on
- * screen keeps its place over an equally near one, so runners do not swap on every board.
+/*
+ * The stage is measured in units of its own: 518 of them make the scenery's height, and it is never narrower than
+ * 700 of them, so a tall phone shows as many runners as a wide screen instead of a giant one.
  */
-function rivals(rows: readonly Racer[], me: Racer, course: number, shown: readonly string[]) {
+const UNITS_HIGH = 518,
+  UNITS_WIDE = 700,
+  PACE = 110,
+  /** A lane is a step up and a body to the right of the one before, so level racers hide no face. */
+  LANE = 98,
+  RISE = 28,
+  FOOT = 80;
+/** How long a run of `paces` takes; the runner, the ground and the map all share it. */
+const paceMs = (paces: number) => Math.min(1500, 450 + 230 * paces);
+
+/**
+ * Up to four rivals drawn by name, at most two of them behind: the nearest, one already on screen kept over an equally
+ * near one so runners do not swap on every board. In race order, so a racer further on stands further right.
+ */
+function rivals(
+  rows: readonly Racer[],
+  me: Racer,
+  course: number,
+  shown: ReadonlyMap<string, unknown>,
+) {
   const { id, score } = me;
-  let pool = rows.filter((r) => r.id !== id);
-  const running = pool.filter((r) => r.score < course);
-  if (score < course && running.length) pool = running;
-  const near = (a: Racer, b: Racer) =>
-    Math.abs(a.score - score) - Math.abs(b.score - score) ||
-    Number(shown.includes(b.id)) - Number(shown.includes(a.id)) ||
-    a.id.localeCompare(b.id, "en", { numeric: true });
-  pool.sort(near);
-  const ahead = pool.filter((r) => r.score > score).slice(0, 2);
-  const behind = pool.filter((r) => r.score <= score).slice(0, 2);
-  return [...new Set([...ahead, ...behind, ...pool])].slice(0, 4).sort(near);
+  const pool = rows
+    .filter((r) => r.id !== id && (score === course || r.score < course))
+    .sort(
+      (a, b) =>
+        Math.abs(a.score - score) - Math.abs(b.score - score) ||
+        Number(shown.has(b.id)) - Number(shown.has(a.id)) ||
+        a.id.localeCompare(b.id, "en", { numeric: true }),
+    );
+  const chase = pool.filter((r) => r.score < score).slice(0, 2);
+  return pool
+    .filter((r) => r.score >= score || chase.includes(r))
+    .slice(0, 4)
+    .sort((a, b) => a.score - b.score || a.id.localeCompare(b.id, "en", { numeric: true }));
 }
 
 export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) => void, solo = "") {
-  const keys = [..."1234567890"].map((k) => `<button type="button" data-key="${k}">${k}</button>`);
-  keys.splice(5, 0, `<button type="button" data-key="">⌫</button>`);
+  // Four to a row: 1 2 3 delete, 4 5 6 0, 7 8 9 Go.
+  const keys = [..."123 4560789"].map((k) =>
+    k === " "
+      ? `<button type="button" data-key="">⌫</button>`
+      : `<button type="button" data-key="${k}">${k}</button>`,
+  );
   root.innerHTML = `<section class="panel zoo">
-    <div class="zoo-hud"><b></b><strong></strong><time></time></div><div data-map></div>
-    <div class="zoo-stage" aria-hidden="true"><u></u><u></u><u></u><u></u>${"<i><s></s><em></em></i>".repeat(5)}<s></s>${"<q><s></s><em></em></q>".repeat(4)}<b></b></div>
-    <div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" hidden><button type="button"></button><button type="button"></button><i></i></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
+    <div class="zoo-view"><div class="zoo-hud"><b></b><strong></strong><time></time><button type="button" class="zoo-full">⛶</button><button type="button" class="zoo-shrink"></button></div>
+    <div class="zoo-map" role="img"><div><span></span><i></i><b></b></div></div>
+    <div class="zoo-stage" aria-hidden="true">${"<u></u>".repeat(7)}<s class="zoo-post"></s><s class="zoo-post"></s><s class="zoo-gate"></s><s class="zoo-cart"></s><i class="me"><s></s><em></em></i>${"<q><s></s><s></s><s></s><em></em></q>".repeat(3)}<b></b></div></div>
+    <div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><div class="zoo-ask"><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" hidden><button type="button"></button><button type="button"></button><i></i></div></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const get = <T extends HTMLElement = HTMLElement>(q: string) => all<T>(q)[0] as T;
   const form = get<HTMLFormElement>("form"),
@@ -108,10 +134,16 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     stage = get(".zoo-stage"),
     say = get(".zoo-say b"),
     hint = get(".zoo-say small"),
-    runners = all(".zoo-stage i"),
-    pins = all("q"),
+    me = get(".zoo-stage .me"),
+    packs = all("q"),
     meter = all(".zoo-meter span"),
-    cart = get(".zoo-stage > s"),
+    cart = get(".zoo-cart"),
+    mark = get(".zoo-map i"),
+    piles = get(".zoo-map span"),
+    ground = all(".zoo-stage u"),
+    posts = all(".zoo-post"),
+    full = get<HTMLButtonElement>(".zoo-full"),
+    shrink = get<HTMLButtonElement>(".zoo-shrink"),
     item = get<HTMLButtonElement>(".zoo-item"),
     fork = get(".zoo-fork"),
     forks = all<HTMLButtonElement>(".zoo-fork button");
@@ -134,7 +166,41 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     swung = 0,
     swing = 0,
     blocked = false,
-    slots: string[] = ["", "", "", ""];
+    filled = false,
+    /** The Go time of the race that has already filled the page, so a child who left it is not pulled back. */
+    filledFor = 0;
+  /** The rivals on the stage, by racer. */
+  const runners = new Map<string, HTMLElement>();
+  let drawn: { me: Racer; rows: readonly Racer[]; course: number } | undefined;
+  const page = document.documentElement;
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /** The race over the whole page, with what it covers out of reach; true full screen takes a press of its own. */
+  function fill(on: boolean, leave = !on) {
+    if (!on && !filled) return;
+    filled = on;
+    root.classList.toggle("zoo-fill", on);
+    page.classList.toggle("zoo-lock", on);
+    for (let el: Element = root; el !== document.body && el.parentElement; el = el.parentElement)
+      // The live region still has to speak.
+      for (const other of el.parentElement.children)
+        if (other !== el && other.id !== "status") (other as HTMLElement).inert = on;
+    if (leave && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    shrink.textContent = on ? "✕" : "⤢";
+    shrink.setAttribute(
+      "aria-label",
+      on ? word("Back to the page", "Vissza az oldalra") : word("Fill the page", "Teljes oldal"),
+    );
+  }
+  full.hidden = !document.fullscreenEnabled;
+  // The whole page, not the race: a redraw that moves the race would end a full screen of its own.
+  full.onclick = () =>
+    void (
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : page.requestFullscreen({ navigationUI: "hide" })
+    ).catch(() => {});
+  shrink.onclick = () => fill(!filled);
   const showing = () => started && !finished && Date.now() >= opens && !!v?.prompt;
   const choosing = () =>
     started && !finished && !!v?.offerMs && Date.now() >= from && Date.now() < opens;
@@ -144,7 +210,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   function controls() {
     const show = showing();
     const choice = choosing();
-    form.hidden = !started || finished || !v;
+    // The keys are there from the countdown on, so nothing moves under a finger at Go.
+    form.hidden = start === Number.POSITIVE_INFINITY || finished;
     form.classList.toggle("off", !show && !choice);
     input.readOnly = !show || waiting;
     for (const b of all<HTMLButtonElement>(".zoo-pad button")) b.disabled = input.readOnly;
@@ -188,11 +255,28 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   };
   // The shortcut's button comes first.
   for (const [i, b] of forks.entries()) b.onclick = () => move({ fork: !i });
+  /** A digit for the box, or "" to take the last one back. */
+  function type(key: string) {
+    if (!input.readOnly)
+      input.value = key ? (input.value + key).slice(0, 4) : input.value.slice(0, -1);
+  }
   pad.onclick = (e) => {
     const key = (e.target as HTMLElement).dataset.key;
-    if (key === undefined || input.readOnly) return;
-    input.value = key ? (input.value + key).slice(0, 4) : input.value.slice(0, -1);
+    if (key !== undefined) type(key);
   };
+  // A keyboard keeps working after a click elsewhere on the race has taken the box's focus.
+  const onKey = (e: KeyboardEvent) => {
+    if (!root.isConnected) return;
+    if (e.key === "Escape" && filled) return fill(false);
+    const at = e.target as HTMLElement;
+    if (at === input || input.readOnly || at.closest("button, select, a")) return;
+    if (!/^(\d|Backspace|Enter)$/.test(e.key)) return;
+    e.preventDefault();
+    input.focus({ preventScroll: true });
+    if (e.key === "Enter") form.requestSubmit();
+    else type(e.key === "Backspace" ? "" : e.key);
+  };
+  document.addEventListener("keydown", onKey);
   form.onsubmit = (e) => {
     e.preventDefault();
     if (!input.readOnly && /^\d+$/.test(input.value)) move({ value: Number(input.value) });
@@ -206,6 +290,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     stage.classList.toggle("dash", now < moved && v?.boost === 3);
     stage.classList.toggle("boost", now < moved && !!v?.boost);
     stage.classList.toggle("trip", now < moved && v?.right === false);
+    me.classList.toggle("go", now < moved && v?.right !== false);
     if (!finished && now >= ends) sync(race);
     const share = (now - opens) / (v?.limitMs ?? 1);
     let best = 0;
@@ -221,46 +306,175 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     else if (finished) cry = "";
     else if (count > 0 && Number.isFinite(count)) cry = String(count);
     else if (now < swung) cry = `${itemName("vine")} +${swing}`;
-    else if (between && v)
+    // The sign ends with the run it names.
+    else if (between && v && now < moved)
       cry = !v.right
         ? word("Oops!", "Hoppá!")
         : v.boost
           ? boostName(v.boost, v.gain)
           : word("Free!", "Szabad!");
-    else if (now < start + 850) cry = word("Go!", "Rajt!");
+    else if (now >= start && now < start + 850) cry = word("Go!", "Rajt!");
     text(get(".zoo-stage b"), cry);
   }
-  function draw(me: Racer, near: readonly Racer[]) {
-    const narrow = stage.clientWidth < 560;
-    const step = narrow ? 13 : 9;
-    slots = slots.map((id) => (near.some((r) => r.id === id) ? id : ""));
-    for (const r of near) if (!slots.includes(r.id)) slots[slots.indexOf("")] = r.id;
-    const out = { behind: 0, ahead: 0 };
-    let pin = 0;
-    [me.id, ...slots].forEach((id, i) => {
-      const el = runners[i] as HTMLElement;
-      const r = i ? near.find((x) => x.id === id) : me;
-      const d = r ? r.score - me.score : 0;
-      const x = 37 + d * step;
-      const away = !!r && i > 0 && (x < 8 || x > 92);
-      el.hidden = !r || away;
-      if (!r) return;
-      const kind = ANIMALS[zooAnimal(r)];
-      if (away) {
-        const q = pins[pin++] as HTMLElement;
-        const side = d > 0 ? "ahead" : "behind";
-        q.hidden = false;
-        q.className = `${side} ${kind}`;
-        q.style.setProperty("--n", String(out[side]++));
-        text(q.lastElementChild as Element, `${d > 0 ? "+" : "−"}${Math.abs(d)}`);
-        return;
+  let looked = { shape: "", score: -1, eye: 0 };
+  /** Places everything from one camera value, so the ground, the runners and the map move as one. */
+  function draw(pace: number) {
+    if (!drawn) return;
+    const { me: own, rows, course } = drawn;
+    const width = stage.clientWidth,
+      height = stage.clientHeight;
+    if (!width || !height) return;
+    const unit = Math.min(height / UNITS_HIGH, width / UNITS_WIDE),
+      wide = width / unit,
+      end = course * PACE;
+    const near = rivals(rows, own, course, runners);
+    const low = near.filter((r) => r.score < own.score).length;
+    // The camera looks where the company is: ahead while rivals are level or in front, back when they chase.
+    // It only turns while the child runs or the stage changes shape, or the ground would slide under them.
+    const shape = `${width}x${height}/${course}`;
+    const stood = shape === looked.shape && own.score === looked.score;
+    const eye = stood
+      ? looked.eye
+      : wide * (own.score === course || (low && low < near.length) ? 0.4 : low ? 0.55 : 0.23);
+    // A new shape is redrawn at once; only a run or a rival eases.
+    if (shape !== looked.shape) pace = 0;
+    looked = { shape, score: own.score, eye };
+    const cam = eye - own.score * PACE;
+    stage.style.setProperty("--pace", `${pace}ms`);
+    stage.style.setProperty("--cam", String(cam));
+    stage.style.setProperty("--eye", String(eye));
+
+    // Each place is a stretch of the trail, and the waterfall's picture puts its fall at the finish.
+    const falls = Math.max(end - 1240, (end * 2) / 3 + 200);
+    const marks = [-1920, end / 3, (end * 2) / 3, falls, falls + 3840];
+    for (const [i, el] of ground.slice(2, 6).entries()) {
+      el.style.setProperty("--at", String(marks[i]));
+      // 160 past the next mark, under the fade the next picture comes in with.
+      el.style.setProperty("--long", String((marks[i + 1] as number) - (marks[i] as number) + 160));
+    }
+    ground[5]?.style.setProperty("--shift", String(end - 1240 - falls));
+    for (const [i, el] of posts.entries()) {
+      el.style.setProperty("--at", String(marks[i + 1]));
+      text(el, i ? word("Jungle", "Dzsungel") : word("Forest", "Erdő"));
+    }
+
+    const size = (lane: number) => 192 - 7 * Math.abs(lane);
+    const put = (el: HTMLElement, r: Racer, lane: number, at = r.score * PACE + lane * LANE) => {
+      el.style.setProperty("--at", String(at));
+      el.style.setProperty("--lane", String(lane));
+      el.style.setProperty("--size", String(lane ? size(lane) : 232));
+      el.style.zIndex = String(10 - lane);
+    };
+    const kind = (r: Racer) => ANIMALS[zooAnimal(r)] as string;
+    me.className = `me ${kind(own)}${own.score === course ? " home" : ""}${me.classList.contains("go") ? " go" : ""}`;
+    put(me, own, 0);
+    text(me.lastElementChild as Element, word("You", "Te"));
+
+    const seen = new Set([own.id]);
+    const animals = new Set([kind(own)]);
+    const placed: { el: HTMLElement; x: number; top: number; half: number; base: number }[] = [];
+    let behind = -low,
+      ahead = 0;
+    for (const r of near) {
+      const lane = r.score < own.score ? behind++ : ahead + 1;
+      const x = cam + r.score * PACE + lane * LANE;
+      if (x < 30 || x > wide - 30) continue;
+      if (lane > 0) ahead++;
+      seen.add(r.id);
+      let el = runners.get(r.id);
+      const running = !!el && (el.classList.contains("go") || el.dataset.score !== String(r.score));
+      const stepped = !!el && el.dataset.score !== String(r.score);
+      if (!el) {
+        el = document.createElement("i");
+        el.innerHTML = "<s></s><em></em>";
+        stage.insertBefore(el, packs[0] as Element);
+        runners.set(r.id, el);
+        // A newcomer runs in from the edge it belongs to.
+        if (pace) {
+          put(el, r, lane, (r.score < own.score ? -200 : wide + 200) - cam);
+          void el.offsetWidth;
+        }
       }
-      el.className = `${kind}${i ? "" : " me"}${r.score === v?.course ? " home" : ""}`;
-      el.style.left = `${x}%`;
-      text(el.lastElementChild as Element, i ? r.nickname : word("You", "Te"));
-    });
-    for (const q of pins.slice(pin)) q.hidden = true;
-    stage.style.setProperty("--run", String(me.score * step));
+      el.dataset.score = String(r.score);
+      // Two of one animal wear different coats.
+      el.className = `${kind(r)}${animals.has(kind(r)) ? " twin" : ""}${r.score === course ? " home" : ""}${running ? " go" : ""}`;
+      animals.add(kind(r));
+      if (stepped) setTimeout(() => el.classList.remove("go"), pace);
+      put(el, r, lane);
+      const s = size(lane),
+        foot = FOOT + RISE * lane;
+      text(el.lastElementChild as Element, r.nickname);
+      placed.push({
+        el,
+        x: x * unit,
+        top: (foot + 0.72 * s) * unit,
+        half: 0.2 * s * unit,
+        base: (foot - 0.15 * s) * unit,
+      });
+    }
+    for (const [id, el] of runners) {
+      if (seen.has(id)) continue;
+      runners.delete(id);
+      const r = rows.find((x) => x.id === id);
+      if (!r || !pace || still()) el.remove();
+      else {
+        put(el, r, 0, (r.score < own.score ? -200 : wide + 200) - cam);
+        setTimeout(() => el.remove(), pace);
+      }
+    }
+    // Names climb until they cover no other face and no other name.
+    const taken: [number, number, number, number][] = placed.map((p) => [
+      p.x - p.half,
+      p.x + p.half,
+      p.top - 2.2 * p.half,
+      p.top,
+    ]);
+    taken.push([eye * unit - 45 * unit, eye * unit + 45 * unit, 110 * unit, 230 * unit]);
+    for (const p of placed.sort((a, b) => a.base - b.base)) {
+      const tag = p.el.lastElementChild as HTMLElement;
+      const half = tag.offsetWidth / 2 + 1,
+        tall = tag.offsetHeight + 1;
+      const x = Math.max(half, Math.min(width - half, p.x));
+      let y = p.top;
+      while (
+        y < height - tall &&
+        taken.some(([l, r, b, t]) => x - half < r && x + half > l && y < t && y + tall > b)
+      )
+        y += 3;
+      taken.push([x - half, x + half, y, y + tall]);
+      tag.style.translate = `calc(-50% + ${x - p.x}px) 0`;
+      tag.style.bottom = `${y - p.base}px`;
+    }
+
+    const rest = rows.filter((r) => !seen.has(r.id));
+    const crowd = [
+      [rest.filter((r) => r.score < own.score), word("behind", "mögötted")],
+      [rest.filter((r) => r.score === own.score), word("more level", "még melletted")],
+      [rest.filter((r) => r.score > own.score), word("ahead", "előtted")],
+    ] as const;
+    for (const [i, [pack, where]] of crowd.entries()) {
+      const q = packs[i] as HTMLElement;
+      q.hidden = !pack.length;
+      for (const [n, el] of [...q.querySelectorAll("s")].entries()) {
+        const r = pack[n];
+        el.hidden = !r;
+        if (r) el.className = kind(r);
+      }
+      text(q.lastElementChild as Element, `${pack.length} ${where}`);
+    }
+
+    // The map keeps the child's own face and counts the others at each pace.
+    mark.className = `me ${kind(own)}`;
+    mark.style.setProperty("--x", String(own.score / course));
+    const counts = new Map<number, number>();
+    for (const r of rows) if (r.id !== own.id) counts.set(r.score, (counts.get(r.score) ?? 0) + 1);
+    piles.innerHTML = [...counts]
+      .map(
+        ([score, n]) =>
+          `<u style="--x:${score / course};--n:${Math.min(20, 4 + 3 * Math.sqrt(n)).toFixed(1)}"></u>`,
+      )
+      .join("");
+    get(".zoo-map").style.setProperty("--pace", `${pace}ms`);
   }
   function sync(s: Race, previous?: ZooView) {
     race = s;
@@ -269,9 +483,11 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     const old = v;
     // `previous` is the view from before the results took the round away.
     const next = (h?.view as ZooView | null | undefined) ?? previous ?? v;
-    if (old && next && next.index === old.index && next.paces > old.paces) {
-      swing = next.paces - old.paces;
-      swung = Date.now() + 1200;
+    // How far this view moved the child, which sets how long everything takes to get there.
+    const ran = old && next ? Math.max(0, next.paces - old.paces) : 0;
+    if (ran && next && old && next.index === old.index) {
+      swing = ran;
+      swung = Date.now() + paceMs(ran);
     }
     if (old && next && next.index > old.index) blocked = !!old.shield && !next.right;
     v = next;
@@ -282,7 +498,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     waiting = !h || h.ack < h.seq || !!h.resync || !!s.hostAway;
     const score = v?.paces ?? 0;
     // Before the first view nobody has moved, so any course draws the start.
-    const course = v?.course ?? 1;
+    const course = v?.course ?? Number(r?.start.settings?.course ?? 24);
     const free = score === course;
     const held = (v?.unsolved ?? 0) >= 3;
     // The host deals no further card once a race is over.
@@ -303,7 +519,6 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     const at = rows.findIndex((x) => x.id === id);
     if (at < 0) rows.push(me);
     else rows[at] = me;
-    const near = rivals(rows, me, course, slots);
     const own = board.find((x) => x.id === id);
     const tied = board.some((x) => x.id !== id && x.rank === own?.rank);
     text(get(".zoo-hud b"), gameName("zoo"));
@@ -315,15 +530,12 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           ? ui(tied ? "placeTied" : "place", { rank: own.rank, total: board.length })
           : `${rows.length} ${word("racers", "versenyző")}`,
     );
-    get("[data-map]").innerHTML = zooMap(
-      rows,
-      course,
+    get(".zoo-map").setAttribute(
+      "aria-label",
       word(
         `${rows.length} on the trail. You are ${score} of ${course} paces along.`,
         `${rows.length} futó az ösvényen. Te ${score} lépésnél jársz a ${course} lépésből.`,
       ),
-      id,
-      new Set(near.map((x) => x.id)),
     );
     text(get("[type=submit]"), word("Go", "Kész"));
     get("[data-key='']").setAttribute("aria-label", word("Delete", "Törlés"));
@@ -341,7 +553,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // A board broadcast, repeat acknowledgement or reconnect is not another accepted answer.
     if (v && old && v.index > old.index) {
       input.value = "";
-      moved = Date.now() + 1200;
+      // A run takes as long as it is long; a trip or a rescue has a moment of its own.
+      moved = Date.now() + (ran ? paceMs(ran) : 1200);
     }
     if (v) {
       // The first card has no pause, though a host from before crates and shortcuts still names one.
@@ -359,14 +572,27 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     stage.dataset.armed = `${v?.shield ? "leaf " : ""}${v?.double ? "acorn" : ""}`;
     stage.dataset.zone = free
       ? "falls"
-      : (["zoo", "forest", "jungle"][Math.floor(score / 8)] ?? "");
+      : (["zoo", "forest", "jungle"][Math.floor((3 * score) / course)] ?? "");
     cart.dataset.at = free ? "0" : String(Math.min(3, v?.unsolved ?? 0));
-    draw(me, near);
+    // From the countdown the race takes the page, once; in a room it gives it back to the results.
+    if (r && !finished && Number.isFinite(start) && filledFor !== start) {
+      filledFor = start;
+      fill(true);
+    } else fill(filled && (!!r || !!solo));
+    shrink.hidden = !filled && finished;
+    if (start === Number.POSITIVE_INFINITY) shrink.hidden = true;
+    // The legs and the sign stop when the ground does, not at the next tick.
+    if (moved > Date.now()) window.setTimeout(tick, moved - Date.now());
+    const pace = !drawn ? 0 : ran ? paceMs(ran) : 700;
+    drawn = { me: { ...me, score }, rows, course };
+    draw(pace);
     const trapped = word(
       "The buggy holds you. One right answer sets you free.",
       "A kisautó fogva tart. Egy jó válasz, és szabad vagy.",
     );
-    const closest = near[0];
+    const closest = rivals(rows, me, course, runners).sort(
+      (a, b) => Math.abs(a.score - score) - Math.abs(b.score - score),
+    )[0];
     let big: string;
     let small = "";
     if (free) big = word("You reached the waterfall!", "Elérted a vízesést!");
@@ -416,15 +642,22 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
               ? itemName("leaf")
               : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     }
+    if (s.hostAway && !finished) small = ui("hostAway");
     text(say, big);
     text(hint, small);
     controls();
     tick();
   }
+  // A turned phone or a resized window places everything afresh, without a run across the screen.
+  const sizes = new ResizeObserver(() => draw(Math.max(0, moved - Date.now())));
+  sizes.observe(stage);
   return {
     root,
     stop() {
       clearTimeout(gap);
+      document.removeEventListener("keydown", onKey);
+      sizes.disconnect();
+      fill(false, false);
     },
     tick,
     sync,

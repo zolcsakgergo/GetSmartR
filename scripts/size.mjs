@@ -6,8 +6,9 @@
 //   game chunks; and all its code, the lazy game chunks included, under 66 KB plus 5 KB for each game added after
 //   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
 //   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
-//   gzipped, but Zoo Escape's race may reach 8 KB for its side view, trail map, nearby rivals, crates and shortcuts. Its practice-only
-//   code has a separate 5 KB cap because a child racing in a Brain Arena never loads it.
+//   gzipped, but Zoo Escape's race may reach 10 KB for its full-page view, trail map, nearby rivals, crates and shortcuts,
+//   and the total rises by 4 KB for it. Its practice-only code and its class screen (`zooclass`) have separate 5 KB caps
+//   because a child racing in a Brain Arena never loads them.
 // - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
@@ -20,8 +21,10 @@ const PAGE_BUDGET = 63 * 1024;
 const SCREEN_GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks"];
 const NEW_GAMES = ["bingo", "pinit", "balance", "pyramid", "product4", "tug", "target", "zoo"];
 const GAME_BUDGET = 5 * 1024;
-const ZOO_BUDGET = 8 * 1024;
-const PAGE_TOTAL_BUDGET = 66 * 1024 + (SCREEN_GAMES.length + NEW_GAMES.length) * GAME_BUDGET;
+const ZOO_BUDGET = 10 * 1024;
+const ZOO_EXTRA = 4 * 1024;
+const PAGE_TOTAL_BUDGET =
+  66 * 1024 + (SCREEN_GAMES.length + NEW_GAMES.length) * GAME_BUDGET + ZOO_EXTRA;
 const HELP_BUDGET = 24 * 1024;
 const CORE_ROOMS_BUDGET = 50 * 1024;
 const GAMES = [...SCREEN_GAMES, ...NEW_GAMES];
@@ -87,6 +90,11 @@ for (const g of SCREEN_GAMES) {
 if (!page.zooSoloChunks) fail("zoo has no solo practice chunk of its own (zoo-solo).");
 if (page.zooSoloSize > GAME_BUDGET)
   fail(`zoo's solo practice is ${kb(page.zooSoloSize)}, over ${kb(GAME_BUDGET)}.`);
+const classFile = readdirSync(pageDir).find((f) => f.startsWith("zooclass-") && f.endsWith(".js"));
+if (!classFile) fail("zoo has no class screen chunk of its own (zooclass).");
+const classSize = gzipSync(readFileSync(new URL(classFile, pageDir))).length;
+if (classSize > GAME_BUDGET)
+  fail(`zoo's class screen is ${kb(classSize)}, over ${kb(GAME_BUDGET)}.`);
 const libDir = new URL("../node_modules/.size-core-rooms/", import.meta.url);
 const lib = measure(libDir, ["core-rooms.js"]);
 

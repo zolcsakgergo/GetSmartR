@@ -1,10 +1,11 @@
 import { generateQuestion, getSkill } from "@getsmartr/core";
 import * as z from "zod/mini";
 import {
-  ZOO_COURSE as COURSE,
   type GameDriver,
   type HostedInit,
   type SumSource,
+  ZOO_COURSE,
+  ZOO_LONG_COURSE,
 } from "./driver.ts";
 
 /** The pause between a child's cards, which is left out of the child's answer time. */
@@ -12,8 +13,11 @@ const GAP_MS = 3000;
 /** How long a shortcut is on offer after the pause; then the usual card opens by itself. */
 const OFFER_MS = 5000;
 const CRATE_EVERY = 3;
-/** The paces at which a shortcut is offered: 30% and 63% of the course. */
-const FORKS = [0.3 * COURSE, 0.63 * COURSE];
+/** The paces at which a shortcut is offered, by course. */
+const FORKS: Record<number, number[]> = {
+  [ZOO_COURSE]: [0.3 * ZOO_COURSE, 0.63 * ZOO_COURSE],
+  [ZOO_LONG_COURSE]: [10, 30, 50],
+};
 /** `kind` words the card as a double or a half; `text` stays a sum that answers the same. */
 type Fact = {
   text: string;
@@ -39,12 +43,13 @@ function deal(
   /** A shortcut's card is a plain sum: a double or a gap would not be a harder one. */
   plain = false,
 ): Dealt {
-  const { catalog, mode, seats, seed, legacy } = input;
+  const { catalog, mode, seats, seed } = input;
+  const legacy = fixedSums(input);
   const seat = seats[0];
   if (!from.length || !seat) throw new RangeError("Zoo Escape needs arithmetic");
   const deck = mode === "same-questions" ? seed : `${seed}|${seat.id}`;
-  // `legacy` is a round saved before levels moved: a host that reloads across the deploy must deal it the same plain
-  // sums, and its level stays put in `act`.
+  // A round saved before levels moved must be dealt the same plain sums after a host reloads across the deploy, and
+  // its level stays put in `act`.
   // The shift every fourth card keeps a kind from always falling to the same skill.
   const turn = legacy || plain ? 0 : (fresh + (fresh >> 2)) % 4;
   let best: Dealt | undefined;
@@ -102,6 +107,8 @@ function deal(
   }
   return best as Dealt;
 }
+/** Version 3 changed how sums are dealt; only rounds saved before it keep the old way. */
+const fixedSums = ({ legacy }: HostedInit) => legacy !== undefined && legacy < 3;
 function levelOf({ mode, levels, seats }: HostedInit, skill: string): number {
   return (mode === "same-questions" ? levels : seats[0]?.levels)?.[skill] ?? levels[skill] ?? 0;
 }
@@ -136,6 +143,7 @@ function start(input: HostedInit) {
   const first = deal(input, from, 0, []);
   return {
     input,
+    course: settings.course === ZOO_LONG_COURSE ? ZOO_LONG_COURSE : ZOO_COURSE,
     pos: 0,
     index: 0,
     fresh: 0,
@@ -197,7 +205,7 @@ function moved({ input: { ladder, catalog }, from, rung }: State, by: number) {
 const counts = (f: Fact) => !!f.again && !f.safe;
 /** Missed sums not yet solved, the one on the card included. Three of them and the buggy holds the child. */
 const unsolved = (s: State) => s.back.filter((b) => counts(b.fact)).length + Number(counts(s.fact));
-const over = (s: State) => s.pos === COURSE;
+const over = (s: State) => s.pos === s.course;
 /**
  * What a crate holds goes by place in the class: the leader a leaf shield, the last two a vine swing when three
  * or more paces behind the leader, everyone else a golden acorn.
@@ -215,12 +223,12 @@ function useItem(s: State, rivals: number[], waited: number): State {
   if (item === "leaf") return { ...used, shield: true };
   if (item === "acorn") return { ...used, double: true };
   // Level with the next racer ahead at the furthest, and no further than the waterfall.
-  return { ...used, pos: Math.min(s.pos + 5, COURSE, ...rivals.filter((p) => p > s.pos)) };
+  return { ...used, pos: Math.min(s.pos + 5, s.course, ...rivals.filter((p) => p > s.pos)) };
 }
 export const driver: GameDriver = {
   id: "zoo",
   kind: "solo",
-  version: 3,
+  version: 4,
   timed: true,
   seats: { min: 1, max: 1 },
   actionSchema: z.object({
@@ -278,7 +286,7 @@ export const driver: GameDriver = {
     const boost =
       !ok || held ? 0 : Math.max(1, Math.min(3, 3 - Math.floor((3 * (waited - open)) / f.limitMs)));
     const gain = boost && (boost + (s.hard ? 2 : 0)) * (s.double ? 2 : 1);
-    const pos = Math.min(COURSE, s.pos + gain);
+    const pos = Math.min(s.course, s.pos + gain);
     // A miss returns after two other cards. The right answer that ends a hold clears every miss.
     let back = s.back;
     if (!ok) {
@@ -288,12 +296,12 @@ export const driver: GameDriver = {
     const due = back[0] && back[0].at <= index ? back[0].fact : null;
     const fast = boost === 3 ? s.fast + 1 : 0;
     const by =
-      s.input.legacy || s.input.mode === "same-questions" ? 0 : !ok ? -1 : fast === 2 ? 1 : 0;
+      fixedSums(s.input) || s.input.mode === "same-questions" ? 0 : !ok ? -1 : fast === 2 ? 1 : 0;
     const level = moved(s, by);
     const fresh = due ? s.fresh : s.fresh + 1;
     const dealt = due ? null : deal(s.input, level.from, fresh, s.used);
     const streak = ok ? s.streak + 1 : 0;
-    const got = !!field && ok && !s.item && pos < COURSE && streak % CRATE_EVERY === 0;
+    const got = !!field && ok && !s.item && pos < s.course && streak % CRATE_EVERY === 0;
     const after: State = {
       ...s,
       pos,
@@ -323,8 +331,8 @@ export const driver: GameDriver = {
     const offer =
       !!field &&
       !due &&
-      pos < COURSE &&
-      pos >= (FORKS[s.forks] ?? COURSE) &&
+      pos < s.course &&
+      pos >= (FORKS[s.course]?.[s.forks] ?? s.course) &&
       unsolved(after) < 3 &&
       !!harder(after);
     return { ...after, offer, forks: s.forks + Number(offer) };
@@ -336,7 +344,7 @@ export const driver: GameDriver = {
       // A page loaded before the ten-boost rules went takes a view without this for a ten-boost one.
       version: 2,
       paces: s.pos,
-      course: COURSE,
+      course: s.course,
       // Counted from the host's last move of this child, which an item or a choice can put inside the card's time.
       gapMs: (s.index ? GAP_MS : 0) - s.spent,
       index: s.index,

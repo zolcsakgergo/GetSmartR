@@ -10,6 +10,7 @@ import {
   type RoundConfig,
   TABLE_SIZES,
   ZOO_COURSE,
+  ZOO_LONG_COURSE,
 } from "@getsmartr/rooms";
 import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
@@ -111,6 +112,47 @@ export function hostScreen(ctx: Ctx): Screen {
   const screens = new Map<string, GameUi>();
   let zooMap: typeof import("./zoo-map.ts").zooMap | undefined;
   let zooMapLoad: Promise<void> | undefined;
+  /** Whether the next zoo race is the 5-minute, 60-pace one or the 3-minute, 24-pace one. */
+  let zooLong = true;
+  let classView: ReturnType<typeof import("./zooclass.ts").classScreen> | undefined;
+  let classLoad: Promise<typeof import("./zooclass.ts")> | undefined;
+  /** The race the host left the full page of, which stays on the board until asked back. */
+  let classShut: number | undefined;
+  const classRound = (s: HostState | null) =>
+    s &&
+    (s.phase === "countdown" || s.phase === "round") &&
+    s.round?.config.gameId === "zoo" &&
+    s.round.roundId !== classShut
+      ? s.round
+      : undefined;
+  /** Puts the class race over the page, keeps it current, or takes it away. */
+  function syncClass(): void {
+    if (stopped || !classRound(hs)) {
+      classView?.remove();
+      classView = undefined;
+      return;
+    }
+    classLoad ??= import("./zooclass.ts");
+    // If the chunk cannot be fetched the board stands alone.
+    void classLoad.then(
+      (m) => {
+        const round = classRound(hs);
+        if (stopped || !round) return;
+        classView ??= m.classScreen(() => {
+          classShut = round.roundId;
+          syncClass();
+          draw();
+        });
+        classView.update({
+          rows: host?.board ?? [],
+          course: Number(round.config.settings?.course ?? ZOO_COURSE),
+          startAt: round.startAt,
+          endsAt: round.startAt + round.config.durationMs,
+        });
+      },
+      () => {},
+    );
+  }
   let mode: RoomMode | null = null;
   let skills = new Set(warmupPool(defaultCatalog));
   let level = "";
@@ -164,6 +206,7 @@ export function hostScreen(ctx: Ctx): Screen {
       const region = ctx.root.querySelector<HTMLElement>("[data-live]");
       if (region) render(region, liveBoard(hs));
     }
+    syncClass();
   }
 
   function key(s: HostState): string {
@@ -181,6 +224,7 @@ export function hostScreen(ctx: Ctx): Screen {
     hs = s;
     const k = key(s);
     if (k !== drawn) draw();
+    syncClass();
   }
 
   function pending(s: HostState) {
@@ -211,6 +255,12 @@ export function hostScreen(ctx: Ctx): Screen {
       mode,
       ...(isMaterial(game) ? hostedConfig(game) : CONFIG[game]),
       ...(game === "balance" ? { settings: { grade } } : {}),
+      ...(game === "zoo"
+        ? {
+            durationMs: zooLong ? CONFIG.zoo.durationMs : 180_000,
+            settings: { course: zooLong ? ZOO_LONG_COURSE : ZOO_COURSE },
+          }
+        : {}),
       ...(game === "product4" && negatives ? { settings: { negatives: true } } : {}),
       ...(mode === "same-questions" && level !== ""
         ? {
@@ -428,7 +478,7 @@ export function hostScreen(ctx: Ctx): Screen {
       draft
         ? `<h2>${esc(ui("chooseGame"))}</h2>${picker("host", draft)}`
         : `<div class="pick-confirmed"><div><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame"${starting ? " disabled" : ""}>${esc(ui("changeGame"))}</button></div>
-${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
+${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${lang() === "en" ? "Race length" : "A verseny hossza"}</span><div class="segs" role="group" aria-labelledby="l-length">${[5, 3].map((m) => seg(`length-${m}`, ui("minutesN", { n: m }), zooLong === (m === 5), "length", String(m))).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
 ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`
     }</section>
@@ -479,7 +529,9 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         () => {},
       );
     const trail =
-      id === "zoo" && s.round ? (zooMap?.(rows, ZOO_COURSE, gameName("zoo")) ?? "") : "";
+      id === "zoo" && s.round
+        ? `${s.round.roundId === classShut ? `<button class="btn" type="button" data-act="classfull" data-fid="classfull">${lang() === "en" ? "Fill the page" : "Teljes oldal"}</button>` : ""}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
+        : "";
     return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
 
@@ -556,6 +608,13 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       } else if (name === "grade") {
         grade = Number(el.dataset.v);
         draw();
+      } else if (name === "length") {
+        zooLong = el.dataset.v === "5";
+        draw();
+      } else if (name === "classfull") {
+        classShut = undefined;
+        draw();
+        syncClass();
       } else if (name === "mode") {
         mode = el.dataset.v as RoomMode;
         draw();
@@ -641,6 +700,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     },
     destroy() {
       stopped = true;
+      syncClass();
       removeEventListener("pagehide", keep);
       if (timer) clearInterval(timer);
       unsubscribe?.();

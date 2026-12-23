@@ -1,5 +1,7 @@
 .panel.zoo {
   container-type: inline-size;
+  display: flex;
+  flex-direction: column;
   padding: 0;
   overflow: hidden;
   font:
@@ -9,98 +11,227 @@
 :is([data-zoo], [data-play]):has(> .zoo) + .stack {
   margin-top: 24px;
 }
+html.zoo-lock {
+  overflow: hidden;
+}
+/* The race as one column over the whole page: only the stage grows or shrinks. */
+.zoo-fill {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  margin: 0;
+}
+/* A phone's address bar comes and goes: the dynamic height follows what is actually on screen. */
+@supports (height: 100dvh) {
+  .zoo-fill {
+    bottom: auto;
+    height: 100dvh;
+  }
+}
+.zoo-fill > .zoo {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.zoo-view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.zoo-fill .zoo-view {
+  flex: 1 1 0;
+}
 .zoo-hud {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  flex: none;
+  display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 52px;
   background: var(--ink);
   color: white;
   font-size: clamp(16px, 2.6cqw, 24px);
-  padding: 10px 16px 0;
+  padding: 4px 8px 0 16px;
   font-variant-numeric: tabular-nums;
 }
 .zoo-hud b {
   color: var(--sun);
 }
 .zoo-hud strong {
+  flex: 1;
+  min-width: 0;
   text-align: center;
 }
-.zoo-hud time {
-  text-align: right;
+.zoo-hud button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff1f;
+  color: white;
+  font: inherit;
+  cursor: pointer;
 }
+.zoo-hud button[hidden] {
+  display: none;
+}
+.zoo-map:not(.big) {
+  flex: none;
+  height: 36px;
+  padding: 0 44px 0 20px;
+}
+.zoo-map:not(.big) > div,
+.zoo-map:not(.big) span {
+  position: absolute;
+  inset: 0;
+}
+.zoo-map:not(.big) {
+  position: relative;
+}
+.zoo-map:not(.big) > div {
+  inset: 0 44px 0 20px;
+}
+.zoo-map u {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  bottom: 13px;
+  width: max(4px, 0.9%);
+  height: calc(var(--n) * 1px);
+  translate: -50%;
+  border-radius: 3px 3px 0 0;
+  background: #c9c6ee;
+}
+/*
+ * The stage draws in units of its own, --u: the scenery is 518 high, and a narrow stage still shows 700 across.
+ * --cam is how far the trail has been run past, so every place on it moves from that one value.
+ */
 .zoo-stage {
-  --h: min(43cqw, max(240px, 100svh - 440px));
-  --wide: calc(var(--h) * 3.707);
+  --u: min(0.193cqh, 0.1428cqw);
+  container-type: size;
   position: relative;
   isolation: isolate;
-  height: var(--h);
+  height: min(43cqw, max(240px, 100svh - 440px));
   overflow: hidden;
   background: linear-gradient(#58c4fb, #d8f6ff 65%);
 }
-.zoo-stage u {
+.zoo-fill .zoo-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+}
+.zoo-stage u,
+.zoo-stage i,
+.zoo-gate,
+.zoo-cart,
+.zoo-post {
   position: absolute;
-  inset: 0;
-  background: url(/zoo/clouds.webp) 0 0 / auto 100% repeat-x;
-  bottom: 50%;
+  left: 0;
 }
-.zoo-stage u + u {
+.zoo-stage u {
   bottom: 0;
-  background-image: url(/zoo/far.webp);
+  height: calc(518 * var(--u));
+  background: 0 0 / auto 100% repeat-x;
 }
-.zoo-stage u + u + u {
+.zoo-stage u:nth-of-type(-n + 2) {
+  right: 0;
+}
+.zoo-stage u:nth-of-type(1) {
+  top: 0;
+  bottom: auto;
+  height: calc(259 * var(--u));
+  background-image: url(/zoo/clouds.webp);
+  background-position-x: calc(var(--cam) * 0.06 * var(--u));
+}
+.zoo-stage u:nth-of-type(2) {
+  bottom: calc(14 * var(--u));
+  background-image: url(/zoo/far.webp);
+  background-position-x: calc(var(--cam) * 0.25 * var(--u));
+}
+.zoo-stage u:nth-of-type(n + 3):nth-of-type(-n + 6) {
+  width: calc(var(--long, 0) * var(--u));
+  translate: calc((var(--cam) + var(--at, 0)) * var(--u)) 0;
+  /* A taller stage shows sky above the pictures, whose treetops are cut flat. */
+  mask-image: linear-gradient(#0000, #000 calc(70 * var(--u)));
+}
+/* Each scenery fades in over the end of the one before it, so no edge scrolls by. */
+.zoo-stage u:nth-of-type(n + 4):nth-of-type(-n + 6) {
+  mask-image:
+    linear-gradient(#0000, #000 calc(70 * var(--u))),
+    linear-gradient(90deg, #0000, #000 calc(160 * var(--u)));
+  mask-composite: intersect;
+}
+.zoo-stage u:nth-of-type(3) {
   background-image: url(/zoo/zoo.webp);
 }
-.zoo-stage[data-zone="forest"] u + u + u {
+.zoo-stage u:nth-of-type(4) {
   background-image: url(/zoo/forest.webp);
 }
-.zoo-stage[data-zone="jungle"] u + u + u {
+.zoo-stage u:nth-of-type(5) {
   background-image: url(/zoo/jungle.webp);
 }
-.zoo-stage[data-zone="falls"] u + u + u {
+.zoo-stage u:nth-of-type(6) {
   background-image: url(/zoo/falls.webp);
-  background-position-x: calc(50cqw - var(--h) * 2.39);
+  background-position-x: calc(var(--shift, 0) * var(--u));
 }
-.zoo-stage u + u + u + u {
-  inset: 3% auto auto calc((21 - var(--run, 0)) * 1%);
-  height: 61%;
-  aspect-ratio: 640 / 518;
+/* A stripe a pace, slanted the way the lanes are, so level racers stand on one line. */
+.zoo-stage u:nth-of-type(7) {
+  right: calc(-260 * var(--u));
+  left: calc(-260 * var(--u));
+  bottom: calc(44 * var(--u));
+  height: calc(144 * var(--u));
+  transform: skewX(-74deg);
+  background: repeating-linear-gradient(
+      90deg,
+      #ffffff59 0 calc(2 * var(--u)),
+      transparent 0 calc(110 * var(--u))
+    )
+    calc((var(--cam) + 260) * var(--u)) 0;
+}
+.zoo-gate {
+  bottom: calc(186 * var(--u));
+  width: calc(390 * var(--u));
+  height: calc(316 * var(--u));
+  translate: calc((var(--cam) + 40) * var(--u)) 0;
   background: url(/zoo/gate.webp) center / 100% 100%;
 }
-.zoo-stage[data-zone="falls"] u + u + u + u {
-  display: none;
+.zoo-post {
+  bottom: calc(400 * var(--u));
+  translate: calc((var(--cam) + var(--at, 0)) * var(--u) - 50%) 0;
+  padding: 0 8px;
+  border: 2px solid #7a4a22;
+  border-radius: 2em;
+  background: #fff6de;
+  font-size: max(11px, calc(20 * var(--u)));
+  text-decoration: none;
+  white-space: nowrap;
+}
+.zoo-post::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: calc(18 * var(--u));
+  height: calc(220 * var(--u));
+  translate: -50%;
+  background: #7a4a22;
 }
 .zoo-stage i {
-  position: absolute;
-  height: 40%;
-  aspect-ratio: 1;
-  translate: -50%;
-  /* Lanes a name tag apart. A runner's place across the stage is its distance alone, so none is nudged sideways. */
-  bottom: 37%;
-  z-index: 1;
+  bottom: calc((80 + 28 * var(--lane) - 0.15 * var(--size)) * var(--u));
+  width: calc(var(--size) * var(--u));
+  height: calc(var(--size) * var(--u));
+  translate: calc((var(--cam) + var(--at) - var(--size) / 2) * var(--u)) 0;
 }
-.zoo-stage i:nth-of-type(3) {
-  bottom: 29%;
-}
-.zoo-stage i:nth-of-type(4) {
-  bottom: 21%;
-}
-.zoo-stage i:nth-of-type(5) {
-  bottom: 13%;
-}
-.zoo-stage i.me {
-  height: 45%;
-  bottom: 2%;
-  z-index: 3;
-}
-.zoo-stage i[hidden],
-.zoo-stage q[hidden] {
+.zoo-stage q[hidden],
+.zoo-stage q s[hidden] {
   display: none;
 }
 .zoo-stage i s {
   position: absolute;
   inset: 0;
-  background: 0 0 / 1600% 100%;
+  /* Standing still: the run sheet's third frame. */
+  background: 13.333% 0 / 1600% 100%;
   filter: drop-shadow(0 4px 2px #17153b40);
 }
 .zoo-stage i.me::before {
@@ -125,6 +256,9 @@
 .zoo-stage i.lion s {
   background-image: url(/zoo/lion-run.webp);
 }
+.zoo-stage i.twin s {
+  filter: hue-rotate(200deg);
+}
 .zoo-stage em {
   position: absolute;
   left: 50%;
@@ -132,87 +266,97 @@
   translate: -50%;
   white-space: nowrap;
   border-radius: 2em;
-  padding: 1px 8px;
+  padding: 1px 6px;
   background: #17153be0;
   color: white;
   font-style: normal;
-  font-size: clamp(11px, 1.6cqw, 15px);
+  font-size: clamp(11px, 1.3cqw, 15px);
 }
 /* At the feet: the lanes of racers level with this one start right above its head. */
 .zoo-stage .me em {
   background: var(--brand);
   bottom: -4%;
-  font-size: clamp(13px, 1.9cqw, 18px);
+  font-size: clamp(13px, 1.6cqw, 18px);
 }
-.zoo-stage > s {
-  position: absolute;
-  height: 44%;
-  aspect-ratio: 1;
-  bottom: 2%;
-  left: -6%;
+/* The buggy stops behind the child it holds, and waits off the stage while it holds nobody. */
+.zoo-cart {
+  bottom: calc(61 * var(--u));
+  width: calc(224 * var(--u));
+  height: calc(224 * var(--u));
+  translate: calc(-260 * var(--u)) 0;
   background: url(/zoo/buggy.webp) center / contain no-repeat;
-  z-index: 4;
 }
-.zoo-stage > s[data-at="0"] {
-  display: none;
+.zoo-cart[data-at="1"] {
+  translate: calc((var(--eye) - 280) * var(--u)) 0;
 }
-.zoo-stage > s[data-at="2"] {
-  left: 8%;
+.zoo-cart[data-at="2"] {
+  translate: calc((var(--eye) - 250) * var(--u)) 0;
 }
-.zoo-stage > s[data-at="3"] {
-  left: 37%;
-  translate: -50%;
+.zoo-cart[data-at="3"] {
+  translate: calc((var(--eye) - 218) * var(--u)) 0;
 }
 .zoo-stage q {
   position: absolute;
-  top: calc(5% + var(--n) * 17%);
+  top: 6px;
   left: 6px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  border-radius: 2em;
+  padding: 2px 8px 2px 2px;
+  background: #17153be8;
+  color: white;
   quotes: none;
-  z-index: 5;
+  z-index: 20;
 }
-.zoo-stage q.ahead {
+.zoo-stage q:nth-of-type(2) {
+  top: auto;
+  bottom: 6px;
   left: auto;
   right: 6px;
-  flex-direction: row-reverse;
+}
+.zoo-stage q:nth-of-type(3) {
+  left: auto;
+  right: 6px;
 }
 .zoo-stage q s {
-  width: clamp(24px, 4cqw, 34px);
-  aspect-ratio: 1;
-  border: 2px solid var(--ink);
+  width: 20px;
+  height: 20px;
+  margin-right: -6px;
+  border: 1px solid white;
   border-radius: 50%;
   background: white url(/zoo/heads.webp) 0 / 500% 100%;
 }
-.zoo-stage q.rabbit s {
+.zoo-stage q .rabbit {
   background-position-x: 25%;
 }
-.zoo-stage q.panda s {
+.zoo-stage q .panda {
   background-position-x: 50%;
 }
-.zoo-stage q.elephant s {
+.zoo-stage q .elephant {
   background-position-x: 75%;
 }
-.zoo-stage q.lion s {
+.zoo-stage q .lion {
   background-position-x: 100%;
 }
 .zoo-stage q em {
   position: static;
   translate: none;
+  padding-left: 10px;
+  background: none;
+  font-size: 13px;
 }
 .zoo-stage > b {
   position: absolute;
   left: 50%;
-  top: 4%;
+  top: 8%;
   translate: -50%;
   white-space: nowrap;
   border-radius: 2em;
   padding: 0.1em 0.6em;
   background: var(--ink);
   color: var(--sun);
-  font-size: clamp(20px, 4.6cqw, 40px);
-  z-index: 6;
+  font-size: clamp(20px, 4cqw, 40px);
+  z-index: 21;
 }
 .zoo-stage > b:empty {
   display: none;
@@ -226,43 +370,31 @@
 .zoo-stage i.home s {
   background-position-x: 100%;
 }
-/* The runner alone rises into the buggy, so the name stays readable below its wheels. */
-.zoo-stage:has(> s[data-at="3"]) .me s {
-  translate: 0 -16%;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .zoo-stage i {
-    transition: left 600ms ease-out;
-  }
-  .zoo-stage u + u + u + u,
-  .zoo-stage > s {
+  /* One duration and one curve, so whatever moves in a run moves together. */
+  .zoo-stage u,
+  .zoo-stage i,
+  .zoo-gate,
+  .zoo-post {
     transition:
-      left 600ms ease-out,
-      translate 600ms;
+      translate var(--pace, 0s) ease-in-out,
+      bottom var(--pace, 0s) ease-in-out,
+      background-position var(--pace, 0s) ease-in-out;
   }
-  .zoo-stage.running u {
-    animation: zoo-scroll 90s linear infinite;
+  .zoo-map:not(.big) i {
+    transition: left var(--pace, 0s) ease-in-out;
   }
-  .zoo-stage.running u + u {
-    animation-duration: 36s;
+  .zoo-cart {
+    transition: translate 600ms ease-out;
   }
-  .zoo-stage.running u + u + u {
-    animation-duration: 8s;
-  }
-  .zoo-stage.running u + u + u + u {
-    animation: none;
-  }
-  .zoo-stage.running i:not(.home) s {
+  .zoo-stage.running i.go:not(.home) s {
     animation: zoo-run 620ms steps(8) infinite;
   }
-  .zoo-stage.running i:nth-of-type(even):not(.home) s {
-    animation-delay: -310ms;
-  }
-  .zoo-stage.running.dash .me s {
+  .zoo-stage.running.dash .me.go s {
     animation: zoo-dash 370ms steps(6) infinite;
   }
   .zoo-stage.running.trip .me s {
-    animation: zoo-trip 500ms ease-out;
+    animation: zoo-trip 700ms ease-out;
   }
   .zoo-stage.escaped i.me s {
     animation: zoo-leap 780ms 3;
@@ -294,11 +426,6 @@
       -14px -4px 0 1px #fff6dec0,
       -28px 1px 0 -1px #fff6de90;
     animation: zoo-dust 420ms ease-out infinite;
-  }
-}
-@keyframes zoo-scroll {
-  to {
-    background-position-x: calc(var(--wide) * -1);
   }
 }
 @keyframes zoo-run {
@@ -355,17 +482,32 @@
   }
 }
 .zoo-dock {
-  display: grid;
-  gap: 10px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   border-top: 3px solid var(--ink);
-  padding: 12px 16px 16px;
+  padding: 8px 12px 12px;
+}
+.zoo form:not([hidden]) {
+  display: contents;
+}
+.zoo-ask {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
 }
 .zoo-item {
-  grid-area: item;
+  position: absolute;
+  right: 0;
+  top: 0;
   display: grid;
   justify-items: center;
-  width: 96px;
-  min-height: 52px;
+  align-content: end;
+  width: 70px;
+  height: 54px;
   padding: 0 2px 2px;
   border: 3px solid var(--ink);
   border-radius: 12px;
@@ -373,7 +515,7 @@
   box-shadow: 0 3px var(--ink);
   color: var(--ink);
   font:
-    800 13px / 1.1 "Baloo 2",
+    800 11px / 1.05 "Baloo 2",
     sans-serif;
   cursor: pointer;
 }
@@ -393,8 +535,8 @@
   visibility: hidden;
 }
 .zoo-item s {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   background: url(/zoo/crate.webp) center / contain no-repeat;
 }
 .zoo-item[data-item="crate"] s {
@@ -430,16 +572,15 @@
   left: 100%;
 }
 .zoo-fork {
-  grid-area: 1 / 1 / 3 / 2;
+  position: absolute;
+  inset: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 8px;
-  align-self: stretch;
   gap: 6px 8px;
 }
 .zoo-fork button {
-  min-height: 52px;
-  padding: 4px 6px;
+  padding: 0 6px;
   border: 3px solid var(--ink);
   border-radius: 12px;
   background: white;
@@ -459,63 +600,59 @@
   background:
     linear-gradient(var(--ink) 0 0) 0 / calc(var(--left, 0) * 100%) 100% no-repeat #d5d8e6;
 }
+.zoo-say {
+  min-height: 58px;
+  text-align: center;
+}
 .zoo-say b {
   display: block;
-  font-size: clamp(18px, 2.8cqw, 26px);
+  font-size: 20px;
 }
 .zoo-say small {
   display: block;
-  min-height: 1.45em;
   color: #504e72;
   font:
-    700 clamp(13px, 1.8cqw, 16px) / 1.45 Andika,
+    700 13px / 1.35 Andika,
     sans-serif;
 }
-.zoo form:not([hidden]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas:
-    "sum item pad"
-    "meter meter pad";
-  align-items: center;
-  gap: 8px 20px;
-}
-.zoo form label {
-  grid-area: sum;
+.zoo-ask label {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 6px 10px;
-  font-size: clamp(26px, 4.6cqw, 38px);
+  gap: 8px;
+  height: 54px;
+  padding-right: 74px;
+  font-size: min(34px, 6.4cqw);
+  white-space: nowrap;
 }
 .zoo input {
-  width: 3.2em;
-  min-height: 48px;
+  width: 3em;
+  min-height: 0;
+  height: 52px;
   padding: 0;
-  border: 3px solid var(--ink);
-  border-radius: 12px;
+  border: 3px solid var(--brand);
+  border-radius: 14px;
   background: white;
   font:
-    700 clamp(22px, 3.2cqw, 28px) Andika,
+    700 min(30px, 7cqw) Andika,
     sans-serif;
   text-align: center;
 }
+/* The bar alone: the names of the three speeds are read out, not shown. */
 .zoo-meter {
-  grid-area: meter;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  display: flex;
+  gap: 5px;
+  height: 12px;
 }
 .zoo-meter span {
-  font-size: clamp(12px, 1.8cqw, 16px);
-  text-align: center;
-  color: #504e72;
+  flex: 1;
+  overflow: hidden;
+  font-size: 0;
 }
 .zoo-meter span::before {
   content: "";
   display: block;
-  height: 14px;
-  margin-bottom: 3px;
+  height: 12px;
   border-radius: 6px;
   background: linear-gradient(#86a8ff 0 0) 0 / calc(var(--fill, 0) * 100%) 100% no-repeat #d5d8e6;
 }
@@ -525,25 +662,25 @@
 .zoo-meter span:nth-child(3)::before {
   background-image: linear-gradient(#ffc933 0 0);
 }
-.zoo-meter .on {
-  color: var(--ink);
-  text-decoration: underline 3px;
-}
 .zoo-pad {
-  grid-area: pad;
   display: grid;
-  grid-template-columns: repeat(6, minmax(44px, 56px));
-  gap: 7px;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 46px;
+  gap: 8px 7px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
 }
 .zoo-pad button {
-  min-height: 48px;
   padding: 0;
   border: 3px solid var(--ink);
-  border-radius: 12px;
+  border-radius: 14px;
   background: white;
   box-shadow: 0 3px var(--ink);
   color: var(--ink);
   font: inherit;
+  font-size: 23px;
+  touch-action: manipulation;
   cursor: pointer;
 }
 .zoo-pad [type="submit"] {
@@ -558,47 +695,87 @@
     transition: background-size 200ms linear;
   }
 }
+/* A tablet or a laptop: the sum and the keys side by side, together in the middle. */
+@container (min-width: 900px) {
+  .zoo-dock {
+    display: grid;
+    grid-template-columns: minmax(0, 440px) 320px;
+    justify-content: center;
+    align-content: center;
+    column-gap: 36px;
+  }
+  .zoo-say,
+  .zoo-ask {
+    grid-column: 1;
+  }
+  .zoo-ask label {
+    font-size: 40px;
+  }
+  .zoo-pad {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    grid-auto-rows: 44px;
+  }
+  .zoo-dock > :not(.zoo-say, form) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
 @container (max-width: 640px) {
-  .zoo-stage {
-    --h: 62cqw;
-  }
-  .zoo-stage i {
-    height: 36%;
-  }
-  .zoo-stage i.me {
-    height: 42%;
-  }
-  .zoo-hud {
-    grid-template-columns: 1fr auto;
-  }
-  /* The place needs the width; the game's name is on the screen that started it. */
+  .zoo-fill .zoo-hud b,
   .zoo-hud b {
     display: none;
   }
   .zoo-hud strong {
     text-align: left;
   }
-  .zoo-dock {
-    padding: 10px 9px 14px;
-    text-align: center;
+  .zoo-stage {
+    height: 62cqw;
   }
-  .zoo form:not([hidden]) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "sum item" "meter meter" "pad pad";
+}
+/* A phone on its side: the race on the left, the sum and the keys on the right. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .zoo-fill > .zoo {
+    flex-direction: row;
   }
-  .zoo form label {
+  .zoo-fill .zoo-dock {
+    display: flex;
     justify-content: center;
+    width: 330px;
+    border-top: 0;
+    border-left: 3px solid var(--ink);
+    padding: 6px 10px 9px;
   }
-  .zoo-pad {
-    grid-template-columns: repeat(6, 1fr);
+  .zoo-fill .zoo-say {
+    min-height: 50px;
   }
-  /* "Kész" is wider than a key: any larger here and at 360 px the digits fall under 44 px. */
-  .zoo-pad:lang(hu) {
-    gap: 6px;
+  .zoo-fill .zoo-say b {
+    font-size: 17px;
   }
-  .zoo-pad:lang(hu) [type="submit"] {
-    padding: 0 5px;
-    font-size: min(20px, 5.3cqw);
+  .zoo-fill .zoo-ask label {
+    height: 46px;
+    font-size: 28px;
+  }
+  .zoo-fill .zoo input {
+    height: 46px;
+    font-size: 26px;
+  }
+  .zoo-fill .zoo-item {
+    height: 46px;
+  }
+  .zoo-fill .zoo-item s {
+    width: 20px;
+    height: 20px;
+  }
+  .zoo-fill .zoo-pad {
+    grid-auto-rows: 44px;
+  }
+  .zoo-fill .zoo-hud {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .zoo-fill .zoo-hud b {
+    display: none;
   }
 }
 .zoo-level:not([hidden]) {

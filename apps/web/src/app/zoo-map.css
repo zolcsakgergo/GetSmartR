@@ -16,6 +16,8 @@
 }
 .zoo-map i {
   --face: 24px;
+  --c: 0;
+  --y: -3;
   position: absolute;
   left: calc(var(--x) * 100% + var(--c) * var(--face));
   bottom: calc(var(--y) * 1px);
@@ -43,12 +45,6 @@
   --face: 32px;
   border: 3px solid var(--sun);
   z-index: 3;
-}
-.zoo-map .dot {
-  --face: 8px;
-  border-width: 1px;
-  background: #c9c6ee;
-  z-index: 1;
 }
 .zoo-map div > b {
   position: absolute;

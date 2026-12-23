@@ -257,14 +257,14 @@
     "zoo": {
       "goal": "Race the class to the waterfall: the quicker your right answer, the further your zoo animal runs.",
       "steps": [
-        "Playing alone, pick where to start and choose Start race. In a Brain Arena the host starts the countdown and the whole class races together. Your first card appears at Go.",
+        "Playing alone, pick where to start and how long to race, then choose Start race. In a Brain Arena the host picks a 5-minute or a 3-minute race and starts the countdown for the whole class. The race fills the screen and your first card appears at Go. The cross brings the page back, and the corner button hides the browser bars where your device allows it.",
         "Tap the number pad or type, then press Go or Enter. The next card arrives three seconds later. A right answer in the first third of the card's time runs 3 paces, in the second third 2 paces, and after that 1 pace. No card ever times out.",
         "A wrong answer shows the right one, and only you see it. The sum comes back after two other cards, and solving it shakes the keeper's buggy back. With 3 sums still unsolved the buggy holds you: your next right answer earns no paces, but it sets you free.",
         "Three right answers in a row earn a crate; you hold one item at a time and tap it to use it. The leader gets a leaf shield: your next miss brings no buggy. The last two, 3 or more paces behind the leader, get a vine swing: up to 5 paces, never past the next racer. Everyone else gets a golden acorn: your next right answer counts double. No item works while the buggy holds you.",
-        "Twice a race a shortcut opens: take a card one level harder for 2 extra paces, or keep your own. If you do not choose in 5 seconds, your usual card comes. It does not open for sums that are already the hardest.",
+        "Now and then a shortcut opens, three times in the 5-minute race and twice in the 3-minute one: take a card one level harder for 2 extra paces, or keep your own. If you do not choose in 5 seconds, your usual card comes. It does not open for sums that are already the hardest.",
         "Some cards hide a number, as in 3 + ? = 7, and some ask you to double or halve. Type the number as usual.",
         "The sums follow you: two quick 3-pace answers in a row make them one level harder, and a wrong answer makes them one level easier. In a Brain Arena where everyone has the same questions, the level stays put.",
-        "Run 24 paces to reach the waterfall. The trail map shows everyone, and the nearest racers are named. The first to arrive wins; everyone else is ranked by paces."
+        "The waterfall is 60 paces away in the 5-minute race and 24 in the 3-minute one. Up to four nearby racers run beside you by name, and the rest are counted behind, level and ahead. The trail map shows where everyone is. The first to arrive wins; everyone else is ranked by paces."
       ],
       "time": "Up to {minutes} minutes, alone or in a Brain Arena",
       "ends": "You reach the waterfall, or the time runs out",

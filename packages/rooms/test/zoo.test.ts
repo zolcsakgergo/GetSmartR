@@ -21,6 +21,8 @@ import {
  * The plan's climbing maths part: two Zooms in a row raise the child's level by one within the chosen skills and a
  * miss lowers it by one; nobody's level moves in same-questions mode; no sum repeats by chance while the level has
  * unused ones; missing-number, doubling and halving cards take a typed number; solo starts at the chosen level.
+ * The approved full-page race plan adds a 5-minute race of 60 paces beside the 3-minute one of 24, with shortcuts from
+ * 10, 30 and 50 paces, under driver version 4 with rounds saved by version 3 still replaying.
  */
 
 const zoo = await loadGame("zoo");
@@ -290,7 +292,12 @@ type Race = View & {
 /** How long the host waits for a choice before the usual card. */
 const CHOICE = 5_000;
 
-function racer(id = "p1", level = 0, mode: "own-level" | "same-questions" = "own-level") {
+function racer(
+  id = "p1",
+  level = 0,
+  mode: "own-level" | "same-questions" = "own-level",
+  settings: Record<string, number> = {},
+) {
   let state = zoo.init({
     seats: [{ id, levels: { "add.within10": level }, learner: newLearner() }],
     seed: "class-race",
@@ -298,7 +305,7 @@ function racer(id = "p1", level = 0, mode: "own-level" | "same-questions" = "own
     skills: ["add.within10"],
     mode,
     levels: { "add.within10": level },
-    settings: {},
+    settings,
   });
   let others: (() => unknown)[] = [];
   const view = () => zoo.view(state, id) as unknown as Race;
@@ -455,6 +462,16 @@ it("offers a harder card after 30% of the course, worth 2 extra paces", () => {
   expect(c.run(1)).toMatchObject({ paces: 16, offerMs: CHOICE });
   c.answer();
   expect(c.view().offerMs).toBe(0);
+});
+
+it("runs the long race to 60 paces, with a shortcut from 10, 30 and 50", () => {
+  const c = racer("p1", 0, "own-level", { course: 60 });
+  const offered: number[] = [];
+  while (c.view().paces < 60) if (c.answer().offerMs) offered.push(c.view().paces);
+  // Three paces a card from 0: the first card boundary at or past each mark.
+  expect(offered).toEqual([12, 30, 51]);
+  expect(c.view().paces).toBe(60);
+  expect(zoo.finished(c.state())).toBe(true);
 });
 
 it("keeps the usual card when the child asks for it", () => {
@@ -627,6 +644,54 @@ it("replays a round with crates and a shortcut saved before levels moved", () =>
   const rebuilt = restoreHost(saved, ctx, 60_000);
   const view = zoo.view(rebuilt.round?.hosted?.tables[0]?.state, "p1");
   expect(view).toMatchObject({ index: 6, paces: 20, prompt: "4 + 2", item: "leaf", offerMs: 0 });
+});
+
+it("replays a round saved before the long race on 24 paces, its sums still climbing", () => {
+  const ctx = { catalog: defaultCatalog, games: { zoo } };
+  let s = newHostState("ABC234");
+  const run = (e: HostEvent) => {
+    s = hostReduce(s, e, ctx).state;
+  };
+  run({
+    type: "knock",
+    slot: 1,
+    now: 0,
+    hello: {
+      type: "hello",
+      protocol: PROTOCOL_VERSION,
+      avatar: "🐼",
+      nickname: "Swift Panda",
+      token: "seat-1",
+      levels: {},
+    },
+  });
+  run({ type: "admitAll", now: 1 });
+  run({
+    type: "start",
+    seed: "class-race",
+    now: 2,
+    config: { gameId: "zoo", mode: "own-level", skills: ["add.within10"], durationMs: 180000 },
+  });
+  run({ type: "tick", now: 2 + COUNTDOWN_MS });
+  const saved = snapshotHost(s);
+  const hosted = saved.state.round?.hosted;
+  const table = hosted?.tables[0];
+  if (!hosted || !table) throw Error("Missing table");
+  hosted.version = 3;
+  // 2 + 2 and 3 + ? = 5, both quick, which raise the level by one.
+  table.log = [
+    { seat: "p1", action: { field: [], index: 0, value: 4 }, elapsedMs: 1000 },
+    { seat: "p1", action: { field: [], index: 1, value: 2 }, elapsedMs: 4000 },
+  ];
+  const rebuilt = restoreHost(saved, ctx, 60_000);
+  const view = zoo.view(rebuilt.round?.hosted?.tables[0]?.state, "p1");
+  // Sums go past 6 only a level up from where the child started.
+  expect(view).toMatchObject({
+    index: 2,
+    paces: 6,
+    course: 24,
+    prompt: "3 + 6",
+  });
 });
 
 it("replays answers logged before there were crates and shortcuts without either", () => {
