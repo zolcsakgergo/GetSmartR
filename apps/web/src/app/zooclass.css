@@ -4,12 +4,10 @@ html.zoo-lock {
 }
 .zoo-class {
   position: fixed;
-  inset: 0 0 auto;
+  inset: 0;
   z-index: 50;
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
   background: linear-gradient(#58c4fb, #d8f6ff 45%, #fff4dc);
   color: var(--ink);
   font:
@@ -100,6 +98,23 @@ html.zoo-lock {
   font-style: normal;
   font-size: 16px;
   z-index: 1;
+}
+.zoo-class .trail i[data-place="1"] {
+  --ring: #ffc933;
+}
+.zoo-class .trail i[data-place="2"] {
+  --ring: #c8cede;
+}
+.zoo-class .trail i[data-place="3"] {
+  --ring: #e8a06a;
+}
+.zoo-class .trail i:not([data-place="0"]) {
+  box-shadow: 0 0 0 4px var(--ring);
+}
+.zoo-class .trail i:not([data-place="0"]) em {
+  border: 2px solid var(--ink);
+  background: var(--ring);
+  color: var(--ink);
 }
 .zoo-class i.rabbit {
   background-position-x: 25%;

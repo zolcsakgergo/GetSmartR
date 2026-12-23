@@ -17,11 +17,16 @@ html.zoo-lock {
 /* The race as one column over the whole page: only the stage grows or shrinks. */
 .zoo-fill {
   position: fixed;
-  inset: 0 0 auto;
-  height: 100vh;
-  height: 100dvh;
+  inset: 0;
   z-index: 50;
   margin: 0;
+}
+/* A phone's address bar comes and goes: the dynamic height follows what is actually on screen. */
+@supports (height: 100dvh) {
+  .zoo-fill {
+    bottom: auto;
+    height: 100dvh;
+  }
 }
 .zoo-fill > .zoo {
   height: 100%;

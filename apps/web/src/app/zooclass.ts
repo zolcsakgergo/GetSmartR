@@ -66,10 +66,10 @@ export function classScreen(shut: () => void) {
     else void document.documentElement.requestFullscreen().catch(() => {});
   });
   part(".shut").addEventListener("click", shut);
-  const escape = (e: KeyboardEvent) => {
+  const onEscape = (e: KeyboardEvent) => {
     if (e.key === "Escape") shut();
   };
-  document.addEventListener("keydown", escape);
+  document.addEventListener("keydown", onEscape);
   // The page behind is out of reach while the race covers it; the status line still speaks.
   const status = document.getElementById("status");
   const covered = [...(status?.parentElement ?? document.body).children].filter(
@@ -124,6 +124,8 @@ export function classScreen(shut: () => void) {
       el.style.left = `${12 + x}px`;
       el.style.bottom = `${36 + row * size}px`;
       const tag = el.firstElementChild as HTMLElement;
+      // A name can sit some rows above its face, so each pair of the first three shares a colour.
+      el.dataset.place = String(leaders.indexOf(r) + 1);
       tag.hidden = !leaders.includes(r);
       if (tag.hidden) continue;
       // Above every face and earlier name that shares its width.
@@ -155,7 +157,7 @@ export function classScreen(shut: () => void) {
     },
     remove() {
       sizes.disconnect();
-      document.removeEventListener("keydown", escape);
+      document.removeEventListener("keydown", onEscape);
       for (const el of covered) el.inert = false;
       document.documentElement.classList.remove("zoo-lock");
       if (document.fullscreenElement) void document.exitFullscreen();
