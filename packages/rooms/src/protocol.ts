@@ -96,7 +96,7 @@ export const answerMsg = z.object({
   index: int(0, 10_000),
   value: answerValue,
   elapsedMs: ms,
-  /** Sent again after the host reloaded, so answers it never saved are caught up in order. */
+  /** Sent again, so answers the host refused, or never saved before a reload, are caught up in order. */
   replay: z.optional(z.boolean()),
 });
 /**
@@ -255,6 +255,7 @@ export const pongMsg = z.object({
   type: z.literal("pong"),
   id: int(0, 1e6),
   hostNow: z.number(),
+  heldMs: z.optional(z.number()),
 });
 
 export const hostMsg = z.discriminatedUnion("type", [

@@ -48,7 +48,7 @@ type Race = Pick<PlayerState, "id" | "nickname"> & {
   /** A child alone runs against their last race, which no board, count or place knows about. */
   ghost?: Ghost | undefined;
   round: null | {
-    start: Pick<PlayerRound["start"], "durationMs" | "tables" | "settings">;
+    start: Pick<PlayerRound["start"], "durationMs" | "tables" | "settings"> & { roundId?: number };
     started: boolean;
     startsAtLocal: number;
     board?: PlayerRound["board"];
@@ -668,8 +668,10 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       : (["zoo", "forest", "jungle"][Math.floor((3 * score) / course)] ?? "");
     cart.dataset.at = free ? "0" : String(Math.min(3, v?.unsolved ?? 0));
     // From the countdown the race takes the page, once; in a room it gives it back to the results.
-    if (r && !finished && Number.isFinite(start) && filledFor !== start) {
-      filledFor = start;
+    // By round where there is one: its start shifts each time the host's clock is measured again.
+    const round = r?.start.roundId ?? start;
+    if (r && !finished && Number.isFinite(start) && filledFor !== round) {
+      filledFor = round;
       fill(true);
     } else fill(filled && (!!r || !!solo));
     shrink.hidden = !filled && finished;

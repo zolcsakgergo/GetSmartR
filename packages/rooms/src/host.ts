@@ -1053,6 +1053,12 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
         (s.phase === "countdown" && round !== null && e.now >= round.startAt - START_SLACK_MS);
       if (!begun || !round || !p || e.msg.roundId !== round.roundId) return same(s);
       if (e.now >= round.endsAt) return same(s);
+      const game = round.games[p.id];
+      // One refused answer would otherwise leave every later one with the wrong index for the rest of the round.
+      // A welcome says how many answers are held, and the kid sends the rest again. A replay asks for none, so one
+      // resend can never call for another.
+      if (game && e.msg.index > game.index && !e.msg.replay)
+        return { state: s, effects: [welcome(s, p, e.now)] };
       const live = s.phase === "round" ? s : { ...s, phase: "round" as const };
       const next = applyAnswer(
         live,

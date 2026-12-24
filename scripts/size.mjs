@@ -1,5 +1,5 @@
 // Limits, all gzipped, for low-end school tablets:
-// - core plus rooms under 51 KB on first load: a build of the room code plus every core value the
+// - core plus rooms under 51.5 KB on first load: a build of the room code plus every core value the
 //   screens import (apps/web/size-entry.ts), with no screens and no harness, each Brain Arenas game in a chunk of its
 //   own loaded on demand;
 // - the built page's first load under 63 KB: engine, rooms, content and screens, without the lazy
@@ -9,8 +9,8 @@
 //   gzipped, but Zoo Escape's race may reach 10.5 KB for its full-page view, trail map, nearby rivals, crates, shortcuts
 //   and a lone child's last race, and Shark Nap and Reef Builder 10 KB each for their drawn sea, solo game and class
 //   screen. The total rises by 6 KB for Zoo Escape, 5 KB for Shark Nap and 7.5 KB for Reef Builder, which needs no
-//   more than that. Zoo Escape's practice-only code and its class screen (`zooclass`) have separate 5 KB caps because a child
-//   racing in a Brain Arena never loads them.
+//   more than that, and by 0.5 KB for keeping kids' pages on the host's clock. Zoo Escape's practice-only code and its
+//   class screen (`zooclass`) have separate 5 KB caps because a child racing in a Brain Arena never loads them.
 // - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
@@ -41,14 +41,17 @@ const budgetOf = (g) => BIG_GAMES[g] ?? GAME_BUDGET;
 const TOTAL_SHARE = { reef: 7.5 * 1024 };
 /** Room in the total for the practice screen's copy of a child's last race. */
 const ZOO_SOLO_EXTRA = 512;
+/** What kids' pages add by measuring the host's clock all through a room. */
+const HOST_CLOCK_EXTRA = 512;
 const PAGE_TOTAL_BUDGET =
   66 * 1024 +
   SCREEN_GAMES.length * GAME_BUDGET +
   NEW_GAMES.reduce((n, g) => n + (TOTAL_SHARE[g] ?? budgetOf(g)), 0) +
-  ZOO_SOLO_EXTRA;
+  ZOO_SOLO_EXTRA +
+  HOST_CLOCK_EXTRA;
 const HELP_BUDGET = 24 * 1024;
-// 50 KB before knockout rounds seated late arrivals.
-const CORE_ROOMS_BUDGET = 51 * 1024;
+// 50 KB before knockout rounds seated late arrivals, and 51 KB before kids' pages kept measuring the host's clock.
+const CORE_ROOMS_BUDGET = 51.5 * 1024;
 const GAMES = [...SCREEN_GAMES, ...NEW_GAMES];
 // Exact bytes beside the rounded figure: a change can be tens of bytes from a limit.
 const kb = (n) => `${(n / 1024).toFixed(1)} KB (${n} B)`;

@@ -6,7 +6,7 @@ import {
   minigames,
   type Question,
 } from "@getsmartr/core";
-import { estimateClock, PING_SAMPLES, type PingSample } from "./clock.ts";
+import { estimateClock, PING_EVERY_MS, PING_SAMPLES, type PingSample } from "./clock.ts";
 import { isHosted } from "./games/index.ts";
 import { type Levels, learnerFromLevels } from "./levels.ts";
 import {
@@ -89,6 +89,8 @@ export interface PlayerState {
   samples: PingSample[];
   pending: Record<number, number>;
   pingSeq: number;
+  /** When the last ping left, by this kid's clock. */
+  pingAt: number;
   offsetMs: number;
   rttMs: number | null;
   round: PlayerRound | null;
@@ -102,7 +104,8 @@ export type PlayerEvent =
   | { type: "linkDown" }
   | { type: "host"; msg: HostMsg; now: number }
   | { type: "peer"; slot: number; up: boolean }
-  | { type: "tick"; now: number }
+  /** `by` is how far the device's own clock was set forward (or back) since the last event. */
+  | { type: "tick"; now: number; by?: number }
   | { type: "answer"; value: AnswerValue; now: number }
   | { type: "act"; action: Record<string, unknown>; now: number }
   | { type: "react"; kind: Reaction }
@@ -134,6 +137,7 @@ export function newPlayerState(identity: Identity): PlayerState {
     samples: [],
     pending: {},
     pingSeq: 0,
+    pingAt: 0,
     offsetMs: 0,
     rttMs: null,
     round: null,
@@ -178,7 +182,7 @@ function hello(id: Identity): PlayerMsg {
 function pingOut(s: PlayerState, now: number): PlayerStep {
   const id = s.pingSeq + 1;
   return {
-    state: { ...s, pingSeq: id, pending: { ...s.pending, [id]: now } },
+    state: { ...s, pingSeq: id, pingAt: now, pending: { ...s.pending, [id]: now } },
     effects: [
       {
         type: "send",
@@ -269,10 +273,33 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
     case "react":
       return { state: s, effects: [{ type: "send", msg: { type: "react", kind: e.kind } }] };
     case "tick": {
-      const r = s.round;
-      if (s.phase !== "playing" || !r || r.started || e.now < r.startsAtLocal) return same(s);
+      // A device clock that was set takes the offset and every time noted by it along, so nothing opens or ends early
+      // while the host's clock is measured again.
+      const cur = e.by
+        ? {
+            ...s,
+            samples: [],
+            pending: {},
+            offsetMs: s.offsetMs - e.by,
+            round: s.round && {
+              ...s.round,
+              startsAtLocal: s.round.startsAtLocal + e.by,
+              shownAt: s.round.shownAt + e.by,
+              pausedUntil: s.round.pausedUntil + e.by,
+            },
+          }
+        : s;
+      // Only an admitted kid whose link is up measures. Either way from the last ping, since a clock set back must not
+      // stop the pings.
+      const due =
+        cur.id !== null &&
+        cur.phase !== "connecting" &&
+        (e.by || Math.abs(e.now - cur.pingAt) >= PING_EVERY_MS);
+      const step = due ? pingOut(cur, e.now) : same(cur);
+      const r = step.state.round;
+      if (step.state.phase !== "playing" || !r || r.started || e.now < r.startsAtLocal) return step;
       const started = show({ ...r, started: true }, e.now);
-      return same({ ...s, round: started });
+      return { state: { ...step.state, round: started }, effects: step.effects };
     }
     case "act": {
       const r = s.round;
@@ -366,7 +393,7 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
       const sentAt = s.pending[msg.id];
       if (sentAt === undefined) return same(s);
       const { [msg.id]: _done, ...pending } = s.pending;
-      const samples = [...s.samples, { sentAt, receivedAt: now, hostNow: msg.hostNow }];
+      const samples = [...s.samples, { ...msg, sentAt, receivedAt: now }].slice(-PING_SAMPLES);
       const est = estimateClock(samples);
       const next: PlayerState = {
         ...s,
@@ -374,8 +401,9 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         samples,
         offsetMs: est?.offsetMs ?? s.offsetMs,
         rttMs: est?.rttMs ?? s.rttMs,
+        // Also once the round runs: its bell and its cards are timed from this.
         round:
-          s.round && !s.round.started && est
+          s.round && est
             ? { ...s.round, startsAtLocal: s.round.start.startAt - est.offsetMs }
             : s.round,
       };

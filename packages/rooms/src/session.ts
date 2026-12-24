@@ -59,6 +59,8 @@ export interface Clock {
   now(): number;
 }
 const LINK_PROOF = "link";
+/** A device clock that moves this far against the page's own steady one has been set, not merely read unevenly. */
+const CLOCK_JUMP_MS = 250;
 const systemClock: Clock = { now: () => Date.now() };
 
 type Listener<S> = (state: S) => void;
@@ -286,7 +288,11 @@ export class HostSession {
   private attach(link: RoomLink): void {
     this.link = link;
     link.listen({
-      frame: (f) => void this.enqueue(() => this.onFrame(f)),
+      frame: (f) => {
+        // Read before the queue, which a whole class being let in holds up for seconds.
+        const arrivedAt = this.now();
+        void this.enqueue(() => this.onFrame(f, arrivedAt));
+      },
       peer: (slot, up) => {
         void this.enqueue(async () => {
           if (up) {
@@ -342,7 +348,8 @@ export class HostSession {
 
   private dispatch(event: HostEvent): void {
     const step = hostReduce(this.state, event, this.ctx);
-    const changed = step.state !== this.state;
+    // A ping changes only a kid's round trip, which no page draws.
+    const changed = event.type !== "ping" && step.state !== this.state;
     this.state = step.state;
     for (const effect of step.effects) this.run(effect);
     if (changed) for (const l of this.listeners) l(this.state);
@@ -482,9 +489,10 @@ export class HostSession {
   ): Promise<void> {
     const pw = this.pairwise.get(to);
     if (!pw || pw !== bound) return;
-    const out: HostMsg = msg.type === "welcome" ? { ...msg, roomKey: this.roomKeyText } : msg;
-    const ct = await seal(pw.key, { to, from: HOST_SLOT, k: "p" }, this.counter.next(), out);
     await this.paceSend();
+    let out: HostMsg = msg.type === "welcome" ? { ...msg, roomKey: this.roomKeyText } : msg;
+    if (out.type === "pong") out = { ...out, heldMs: Math.max(0, this.now() - out.hostNow) };
+    const ct = await seal(pw.key, { to, from: HOST_SLOT, k: "p" }, this.counter.next(), out);
     if (this.pairwise.get(to) !== bound) return;
     this.link.send({ to, k: "p", ct });
   }
@@ -494,7 +502,7 @@ export class HostSession {
     return sealed?.m === LINK_PROOF;
   }
 
-  private async onFrame(f: Frame): Promise<void> {
+  private async onFrame(f: Frame, arrivedAt: number): Promise<void> {
     if (f.to !== HOST_SLOT || f.from === HOST_SLOT) return;
     // A kid speaks only under their own key: a frame sealed under the shared room key proves nothing about who sent it.
     if (f.k !== "p" || !f.pub) return;
@@ -510,7 +518,7 @@ export class HostSession {
     if (!sealed || !this.guard.accept(f.from, sealed.c)) return;
     const msg = parsePlayerMsg(sealed.m);
     if (!msg) return;
-    const now = this.now();
+    const now = msg.type === "ping" ? arrivedAt : this.now();
     switch (msg.type) {
       case "hello":
         if (msg.proof !== undefined && !(await this.holdsRoomKey(f.from, msg.proof))) return;
@@ -558,6 +566,8 @@ export class PlayerSession {
   private queue: Promise<void> = Promise.resolve();
   private timer: ReturnType<typeof setInterval> | null = null;
   private leaving = false;
+  /** How far the device clock was ahead of the page's steady one at the last event. */
+  private lead: number;
   readonly code: string;
 
   private constructor(
@@ -567,6 +577,7 @@ export class PlayerSession {
   ) {
     this.state = state;
     this.code = code;
+    this.lead = this.now() - performance.now();
     this.ctx = { catalog: opts.catalog ?? defaultCatalog };
   }
 
@@ -686,7 +697,14 @@ export class PlayerSession {
     return this.queue;
   }
 
+  /** Tells the reducer first when the device clock has been set, so no event is judged by a mix of the two. */
   private dispatch(event: PlayerEvent): void {
+    const now = this.now();
+    const lead = now - performance.now();
+    const by = lead - this.lead;
+    this.lead = lead;
+    // This call finds no further jump, so it goes straight to the reducer.
+    if (Math.abs(by) > CLOCK_JUMP_MS) this.dispatch({ type: "tick", now, by });
     const identityToken = this.state.identity.token;
     const step = playerReduce(this.state, event, this.ctx);
     const changed = step.state !== this.state;
