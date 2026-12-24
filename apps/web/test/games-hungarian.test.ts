@@ -89,15 +89,15 @@ function raceLabel(right: number, target: number): string | undefined {
   return /class="timer grow" role="img" aria-label="([^"]*)"/.exec(root.innerHTML)?.[1];
 }
 
-/** A game played out to a grid with no four in a row, the first child ahead by a square. */
+/** A game that ends with no four in a row and squares still free, the first child ahead by a square. */
 function gridDone(): Product4State {
   for (let seed = 0; seed < 1000; seed++) {
     let s = product4.init({ seats: ["p1", "p2"], seed: `grid-${seed}` });
     while (s.turn) s = product4.act(s, s.turn, product4Computer(s));
     const squares = (seat: string) => s.owner.filter((o) => o === seat).length;
-    if (!s.line && squares("p1") > squares("p2")) return s;
+    if (!s.line && s.owner.includes(null) && squares("p1") > squares("p2")) return s;
   }
-  throw new Error("No game ended without four in a row");
+  throw new Error("No game ended without four in a row and with squares free");
 }
 
 // Bug: these lines had one fixed ending for every number, so a child read "a 10-ból", "60-ből" and "5-t dobtál".
@@ -139,14 +139,15 @@ describe("the Hungarian number lines", () => {
 });
 
 // Bug: the line put "-nak" after every name, so a child read "Gép-nak" and "Bátor Sün-nak".
+// Bug: it opened with "Betelt a tábla" (the board is full), but a game also ends when no free square can be reached.
 describe("Product Four's Hungarian closing line", () => {
   const over = gridDone();
   it.each([
-    ["Gép", "Betelt a tábla. Gép több mezőt szerzett."],
-    ["Bátor Sün", "Betelt a tábla. Bátor Sün több mezőt szerzett."],
-    ["Vidám Bálna", "Betelt a tábla. Vidám Bálna több mezőt szerzett."],
-    ["Szerencsés Delfin 2", "Betelt a tábla. Szerencsés Delfin 2 több mezőt szerzett."],
-  ])("names %s without an ending", (name, line) => {
+    ["Gép", "Vége a játéknak. Gép több mezőt szerzett."],
+    ["Bátor Sün", "Vége a játéknak. Bátor Sün több mezőt szerzett."],
+    ["Vidám Bálna", "Vége a játéknak. Vidám Bálna több mezőt szerzett."],
+    ["Szerencsés Delfin 2", "Vége a játéknak. Szerencsés Delfin 2 több mezőt szerzett."],
+  ])("says the game is over and names %s without an ending", (name, line) => {
     const root = region();
     new Board(root, {
       act: () => {},
