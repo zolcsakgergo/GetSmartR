@@ -18,8 +18,8 @@ vi.mock("../src/app/dom.ts", async (orig) => ({
   ...(await orig<typeof import("../src/app/dom.ts")>()),
   stickerHtml: () => "",
 }));
-// Product Four's Back button leads to the practice menu, which reads the browser's address and width as it loads.
-vi.mock("../src/app/practice.ts", () => ({ practiceScreen: () => {} }));
+// Product Four's Back button leads Home, which reads the browser's address and width as it loads.
+vi.mock("../src/app/home.ts", () => ({ homeScreen: () => {} }));
 
 beforeAll(() => {
   vi.stubGlobal("document", { documentElement: {}, activeElement: null });
