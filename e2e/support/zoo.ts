@@ -5,7 +5,7 @@ import { solve } from "./screens.ts";
 export const paces = (page: Page, n: number) =>
   expect(page.locator(".zoo-map")).toHaveAttribute(
     "aria-label",
-    new RegExp(`You are ${n} of (24|60) |Te ${n} lépésnél`),
+    new RegExp(`You are ${n} of (24|56) |Te ${n} lépésnél`),
   );
 
 /** The answer to a card as a child reads it: a sum, a missing number, a double or a half, in either language. */
@@ -24,7 +24,7 @@ export function answerTo(card: string): number {
 export const solved = (card: string) =>
   card.includes("?") ? card.replace("?", String(answerTo(card))) : `${card} ${answerTo(card)}`;
 
-/** The card on screen, waiting out the three seconds between cards and, after them, a shortcut left alone. */
+/** The card on screen, waiting out the three seconds between cards and, after them, a crate or an offer left alone. */
 export async function card(page: Page): Promise<string> {
   const fact = page.locator("[data-fact]");
   await expect(fact).toContainText("=", { timeout: 12_000 });
