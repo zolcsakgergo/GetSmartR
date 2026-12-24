@@ -326,28 +326,48 @@ export function tugArt(label: string, notches: number, knot: number): string {
   return svg("0 0 340 150", label, body);
 }
 
+/** One frame of a strip of `frames` square pictures of the sea games. */
+const cut = (name: string, x: number, y: number, size: number, frames = 6, turn = "") =>
+  `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 1 1"><image href="/sea/${name}.webp" width="${frames}" height="1" preserveAspectRatio="none"${turn}/></svg>`;
+const still = (name: string, x: number, y: number, size: number) =>
+  `<image href="/sea/${name}.webp" x="${x}" y="${y}" width="${size}" height="${size}"/>`;
+/** The sea games' water, with sand from `sand` down. */
+const sea = (label: string, sand: number, body: string) =>
+  svg(
+    "0 0 340 150",
+    label,
+    `<rect class="water" width="340" height="150" rx="16"/><rect class="sand" y="${sand}" width="340" height="${150 - sand}"/>${body}`,
+  );
+
+/** A turtle going for a little fish with a sum on it, a shark behind, on the sea games' water. */
+export function gulpArt(label: string): string {
+  const sum = (x: number, y: number, words: string) =>
+    `<rect x="${x}" y="${y}" width="54" height="22" rx="11"/><text x="${x + 27}" y="${y + 16}">${words}</text>`;
+  return sea(
+    label,
+    124,
+    `${cut("shark", 2, 36, 108)}${cut("turtle", 112, 46, 96)}${cut("fish-pink", 232, 30, 66)}<g class="fishsum">${sum(238, 92, "4 + 2")}${sum(140, 8, "6")}</g>`,
+  );
+}
+
 /** A sleeping shark over a heap of pearls, with a fish carrying one away, on the sea games' water. */
 export function napArt(label: string): string {
-  /** One frame of a strip of `frames` square pictures. */
-  const cut = (name: string, frames: number, x: number, y: number, size: number, flip = false) =>
-    `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 1 1"><image href="/sea/${name}.webp" width="${frames}" height="1" preserveAspectRatio="none"${flip ? ' transform="matrix(-1 0 0 1 1 0)"' : ""}/></svg>`;
-  const pearls = [0, 1, 2, 3, 4]
-    .map(
-      (i) =>
-        `<image href="/sea/pearl.webp" x="${132 + i * 14}" y="${112 + (i % 2) * 6}" width="20" height="20"/>`,
-    )
-    .join("");
-  const body = `<rect width="340" height="150" rx="16" fill="#3cbcf5"/><rect y="118" width="340" height="32" fill="#f5e4ad"/>${cut("shark-nap", 7, 162, 8, 150, true)}${pearls}${cut("fish-orange", 6, 46, 52, 66)}<image href="/sea/pearl.webp" x="72" y="34" width="22" height="22"/>`;
-  return svg("0 0 340 150", label, body);
+  const pearls = [0, 1, 2, 3, 4].map((i) => still("pearl", 132 + i * 14, 112 + (i % 2) * 6, 20));
+  return sea(
+    label,
+    118,
+    `${cut("shark-nap", 162, 8, 150, 7, ' transform="matrix(-1 0 0 1 1 0)"')}${pearls.join("")}${cut("fish-orange", 46, 52, 66)}${still("pearl", 72, 34, 22)}`,
+  );
 }
 
 /** A bed of corals on the sea games' water, two anemones side by side and a clownfish living in a third. */
 export function reefArt(label: string): string {
-  const coral = (kind: number, x: number, y: number) =>
-    `<image href="/sea/coral-${kind}.webp" x="${x}" y="${y}" width="58" height="58"/>`;
-  const fish = `<svg x="220" y="28" width="68" height="68" viewBox="0 0 1 1"><image href="/sea/fish-orange.webp" width="6" height="1" preserveAspectRatio="none"/></svg>`;
-  const body = `<rect width="340" height="150" rx="16" fill="#3cbcf5"/><rect y="76" width="340" height="74" fill="#f5e4ad"/>${coral(3, 40, 46)}${coral(1, 118, 44)}${coral(0, 54, 86)}${coral(0, 116, 86)}${coral(2, 184, 84)}${coral(0, 228, 66)}${fish}<ellipse cx="208" cy="80" rx="24" ry="9" fill="#ffc933" stroke="#17153b" stroke-width="2" stroke-dasharray="4 4"/>`;
-  return svg("0 0 340 150", label, body);
+  const coral = (kind: number, x: number, y: number) => still(`coral-${kind}`, x, y, 58);
+  return sea(
+    label,
+    76,
+    `${coral(3, 40, 46)}${coral(1, 118, 44)}${coral(0, 54, 86)}${coral(0, 116, 86)}${coral(2, 184, 84)}${coral(0, 228, 66)}${cut("fish-orange", 220, 28, 68)}<ellipse cx="208" cy="80" rx="24" ry="9" class="spot"/>`,
+  );
 }
 
 /** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */

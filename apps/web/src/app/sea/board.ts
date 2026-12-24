@@ -13,6 +13,15 @@ export type SeaRound<View> = {
   board?: PlayerRound["board"];
 };
 
+/** Puts a game's board on a room child's page and keeps it in step with the player state. */
+export type Seated = <R>(
+  board: (
+    root: HTMLElement,
+    send: (a: Record<string, unknown>) => void,
+  ) => { sync(r: R): void; stop(): void },
+  round: (s: PlayerState) => R | null,
+) => void;
+
 /** A room round's part of the player state. */
 export function seaRound<View>(s: PlayerState): SeaRound<View> | null {
   const r = s.round;

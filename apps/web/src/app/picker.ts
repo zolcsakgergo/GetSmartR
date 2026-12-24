@@ -17,8 +17,8 @@ const common = [
 ] as const;
 const extra = ["pinit", "balance", "pyramid", "product4"] as const;
 export const catalog = {
-  solo: [...common, "tug", "bingo", ...extra, "target", "nap", "reef", "zoo"],
-  host: [...common, ...extra, "tug", "target", "nap", "reef", "zoo"],
+  solo: [...common, "tug", "bingo", ...extra, "target", "nap", "gulp", "reef", "zoo"],
+  host: [...common, ...extra, "tug", "target", "nap", "gulp", "reef", "zoo"],
 } as const;
 export type PickerGame = (typeof catalog.solo)[number];
 export type HostGame = (typeof catalog.host)[number];
@@ -52,6 +52,11 @@ export const games: Record<PickerGame, Game> = {
     kind: "quick",
     subject: "maths",
     art: (n) => art.bingoArt(n, [12, 7, 30, 18, 9, 24, 15, 40, 6, 21, 36, 11, 27, 8, 16, 45]),
+  },
+  gulp: {
+    kind: "quick",
+    subject: "maths",
+    art: art.gulpArt,
   },
   zoo: {
     kind: "adventure",

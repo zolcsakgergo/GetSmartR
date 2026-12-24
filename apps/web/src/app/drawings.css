@@ -94,3 +94,22 @@
 .hart text.big {
   font-size: 40px;
 }
+
+/* The sea games' cards, styled here so that their drawings' code stays small on the first load. */
+.hart .water {
+  fill: #3cbcf5;
+}
+.hart .sand {
+  fill: #f5e4ad;
+}
+.hart .spot {
+  fill: #ffc933;
+  stroke: #17153b;
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.hart .fishsum rect {
+  fill: #f5f6ff;
+  stroke: #17153b;
+  stroke-width: 2;
+}

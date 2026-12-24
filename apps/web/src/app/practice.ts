@@ -378,6 +378,9 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
       case "reef":
         launch(() => import("./reef.ts").then((m) => m.reefSoloScreen));
         break;
+      case "gulp":
+        launch(() => import("./gulp.ts").then((m) => m.gulpSoloScreen));
+        break;
       case "nap":
         launch(() => import("./nap.ts").then((m) => m.napSoloScreen));
         break;

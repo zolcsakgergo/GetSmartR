@@ -289,3 +289,64 @@ html.sea-lock {
     transition: none;
   }
 }
+
+/* Big Gulp's own parts on the sea board: the number to eat, and a button on each fish for keyboards and readers. */
+.gulp-goal {
+  position: absolute;
+  inset: 32px 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+/* The row of dots has a display of its own, which would outrank `hidden`. */
+.gulp-goal [hidden] {
+  display: none;
+}
+.gulp-goal b {
+  padding: 3px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 20px;
+}
+.gulp-goal span {
+  display: flex;
+  gap: 6px;
+}
+.gulp-goal i {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff8;
+}
+.gulp-goal i.on {
+  background: var(--sun);
+}
+.gulp .sea-big {
+  top: 92px;
+}
+/* A tap passes to the water, which takes the nearest fish: these are wider than the gap between two rows. */
+.gulp-fish button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 70px;
+  height: 46px;
+  margin: -18px 0 0 -35px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: transparent;
+  font-size: 1px;
+  pointer-events: none;
+}
+.gulp-fish button:focus-visible {
+  outline: 3px solid var(--sun);
+}
+.gulp canvas {
+  touch-action: manipulation;
+}

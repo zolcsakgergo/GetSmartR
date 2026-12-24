@@ -1,8 +1,15 @@
 import { HOSTED_GAME_IDS } from "../protocol.ts";
 import type { GameDriver } from "./driver.ts";
 
-export type { GameDriver, HostedInit, SeatInfo, SeatResult, SumSource } from "./driver.ts";
-export { ZOO_COURSE, ZOO_LONG_COURSE } from "./driver.ts";
+export type {
+  GameDriver,
+  GulpFish,
+  HostedInit,
+  SeatInfo,
+  SeatResult,
+  SumSource,
+} from "./driver.ts";
+export { GULP, gulpX, ZOO_COURSE, ZOO_LONG_COURSE } from "./driver.ts";
 export { loadDeck } from "./printed.ts";
 
 export type HostedGameId = (typeof HOSTED_GAME_IDS)[number];
@@ -32,6 +39,7 @@ const loaders: Record<HostedGameId, () => Promise<{ driver: GameDriver }>> = {
   balance: () => import("./balance.ts"),
   zoo: () => import("./zoo.ts"),
   nap: () => import("./nap.ts"),
+  gulp: () => import("./gulp.ts"),
   reef: () => import("./reef.ts"),
   pyramid: () => import("./pyramid.ts"),
   product4: () => import("./product4.ts"),

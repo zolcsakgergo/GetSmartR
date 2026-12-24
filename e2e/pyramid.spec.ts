@@ -80,7 +80,7 @@ test("a child plays five Number Pyramid towers alone and sees the results", asyn
   await solveAll(page);
   await expect(page.locator(".result .bigscore b")).toBeVisible();
   await expect(page.locator("[data-act=again]")).toBeVisible();
-  await expect(page.locator(".stamps")).toHaveText("1 of 18 stamps");
+  await expect(page.locator(".stamps")).toHaveText("1 of 19 stamps");
   expect(errors).toEqual([]);
   await kid.context.close();
 });

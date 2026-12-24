@@ -16,6 +16,23 @@ export const ZOO_COURSE = 24;
 /** The 5-minute race's paces; `settings.course` names it, and a round without one runs `ZOO_COURSE`. */
 export const ZOO_LONG_COURSE = 60;
 
+/** Big Gulp: how many fish of one number bring the next, and how many eaten make a child each size. */
+export const GULP = { run: 4, sizes: [0, 4, 10, 20] } as const;
+/** A fish of Big Gulp: where it was at `born`, in widths of the water, and how many widths a second it swims. */
+export type GulpFish = {
+  id: number;
+  lane: number;
+  kind: number;
+  dir: 1 | -1;
+  x0: number;
+  born: number;
+  speed: number;
+  text: string;
+};
+/** Where a fish is `at` ms into the round; the host and the screen must agree on it. */
+export const gulpX = (f: GulpFish, at: number) =>
+  f.x0 + f.dir * f.speed * (Math.max(0, at - f.born) / 1000);
+
 export interface SeatInfo {
   id: string;
   /** The kid's own level per skill. */

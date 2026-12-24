@@ -270,6 +270,21 @@
       "tip": "A long load is worth a lot, but the shark takes all of it. Swim home before it is too big to lose.",
       "art": "A sleeping shark, a heap of pearls, and a fish swimming off with one."
     },
+    "gulp": {
+      "goal": "Eat the fish whose sums make your number and grow: the most fish eaten wins.",
+      "steps": [
+        "Playing alone, pick how fast the fish swim, then choose Play. In a Brain Arena the host picks it and starts the countdown for the whole class. Everyone has a sea of their own.",
+        "The label at the top says what to eat. Tap a fish whose sum makes that number. On a keyboard, choose a fish with the arrow keys or Tab, then press Enter.",
+        "Six fish swim at a time. Eat four and you get a new number.",
+        "You grow into a turtle at 4 fish eaten, a shark at 10 and a whale at 20.",
+        "A wrong fish puffs up and shows what its sum really makes. You are dizzy for 2 seconds, 2 seconds longer for each miss in a row, up to 8."
+      ],
+      "time": "{minutes} minutes, alone or in a Brain Arena",
+      "ends": "The time runs out",
+      "maths": "Adding, subtracting, multiplying and dividing whole numbers",
+      "tip": "Guessing costs time: work a sum out before you tap.",
+      "art": "A turtle and a shark swimming towards little fish that carry sums."
+    },
     "reef": {
       "goal": "Plant corals and bring sea creatures to your reef: the most creatures wins.",
       "steps": [

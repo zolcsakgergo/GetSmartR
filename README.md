@@ -48,6 +48,10 @@ Tug of War is in `packages/core/src/tug.ts`: two sides pull one rope, and every 
 
 A sea game in which right answers steal pearls from under a sleeping shark, and only the pearls swum home before it wakes count; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena, with a class screen, and alone from the practice menu. `pnpm size` caps its code at 10 KB gzipped and counts neither its styles nor its pictures.
 
+## Big Gulp
+
+A sea game with nothing to type: the child is told a number, taps the fish whose sums make it, and grows from fish to whale; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena, with a class screen, and alone from the practice menu. `pnpm size` caps its code at 10 KB gzipped and counts neither its styles nor its pictures.
+
 ## Reef Builder
 
 A sea game in which each right answer is a coral to plant, and three alike that touch bring a sea creature to live there; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena, with a class screen, and alone from the practice menu. `pnpm size` caps its code at 10 KB gzipped and counts neither its styles nor its pictures.

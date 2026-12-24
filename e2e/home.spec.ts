@@ -92,7 +92,7 @@ test("the four tabs jump the deck and follow it, and All opens a sheet of every 
 
   await page.locator("[data-act=games]").click();
   await expect(page.locator(".games h3")).toHaveText(["Quick", "Adventure", "Versus", "Puzzle"]);
-  await expect(page.locator(".games .tiles button")).toHaveCount(18);
+  await expect(page.locator(".games .tiles button")).toHaveCount(19);
   await page.keyboard.press("Escape");
   await expect(page.locator(".games")).toBeHidden();
   await choose(page, "balance");
@@ -122,7 +122,7 @@ test("a finished game earns a star, its results open the next game, and Forget m
   const kid = await open(browser, { width: 390, clock: true });
   const { page } = kid;
   await toHome(page);
-  await expect(page.locator("[data-me]")).toContainText("0 of 18 stamps");
+  await expect(page.locator("[data-me]")).toContainText("0 of 19 stamps");
 
   // A table game left before its end earns nothing.
   await playGame(page, "fortune");
@@ -138,7 +138,7 @@ test("a finished game earns a star, its results open the next game, and Forget m
     await page.waitForSelector(".eq");
     await answer(page, false);
   }
-  await expect(page.locator(".stamps")).toHaveText("1 of 18 stamps");
+  await expect(page.locator(".stamps")).toHaveText("1 of 19 stamps");
   // The next card of the phone's deck, with its drawing.
   const next = page.locator("[data-next]");
   await expect(next).toContainText("Maths Bingo");
@@ -147,10 +147,10 @@ test("a finished game earns a star, its results open the next game, and Forget m
   // Bingo, a game with a screen of its own, ends when its three minutes are up.
   await page.locator("[data-act=bingo-go]").click();
   await page.clock.fastForward(181_000);
-  await expect(page.locator(".stamps")).toHaveText("2 of 18 stamps");
+  await expect(page.locator(".stamps")).toHaveText("2 of 19 stamps");
 
   await page.locator("[data-top=home]").click();
-  await expect(page.locator("[data-me]")).toContainText("2 of 18 stamps");
+  await expect(page.locator("[data-me]")).toContainText("2 of 19 stamps");
   await expect(page.locator(".pick-card .stamp.on")).toHaveCount(2);
   await expect(page.locator("[data-game=survival] .stamp.on")).toBeAttached();
   await page.locator("[data-act=games]").click();
@@ -158,7 +158,7 @@ test("a finished game earns a star, its results open the next game, and Forget m
   await page.keyboard.press("Escape");
 
   await page.locator("[data-act=forget]").click();
-  await expect(page.locator("[data-me]")).toContainText("0 of 18 stamps");
+  await expect(page.locator("[data-me]")).toContainText("0 of 19 stamps");
   await expect(page.locator(".stamp.on")).toHaveCount(0);
   await expect(pressed(page)).toHaveText("Quick");
   await kid.context.close();
@@ -178,7 +178,7 @@ test("Shark Nap sits with the green Adventure games and a finished dive earns it
   await page.locator(".sea-over [data-act=start]").click();
   // The count-in and the three-minute dive.
   await page.clock.fastForward(190_000);
-  await expect(page.locator(".sea-over .stamps")).toHaveText("1 of 18 stamps");
+  await expect(page.locator(".sea-over .stamps")).toHaveText("1 of 19 stamps");
   await expect(page.locator(".sea-over [data-next]")).toContainText("Archipelago");
   await page.locator(".sea-over [data-next]").click();
   await expect(page.locator(".sea-over")).toHaveCount(0);

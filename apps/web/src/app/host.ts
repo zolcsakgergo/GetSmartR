@@ -78,7 +78,7 @@ type SeaClass = {
 };
 type SeaOpen = (shut: () => void) => SeaClass;
 /** Each sea game's class screen, fetched when its round starts, and what it reads of the tables. */
-const SEA_CLASSES: Record<"nap" | "reef", () => Promise<SeaOpen>> = {
+const SEA_CLASSES: Record<"nap" | "gulp" | "reef", () => Promise<SeaOpen>> = {
   nap: async () => {
     const m = await import("./nap.ts");
     return (shut) => {
@@ -102,6 +102,7 @@ const SEA_CLASSES: Record<"nap" | "reef", () => Promise<SeaOpen>> = {
       };
     };
   },
+  gulp: async () => (await import("./gulp.ts")).gulpClass,
   reef: async () => {
     const m = await import("./reef.ts");
     return (shut) => {
@@ -174,6 +175,8 @@ export function hostScreen(ctx: Ctx): Screen {
   let classLoad: Promise<typeof import("./zooclass.ts")> | undefined;
   /** How long the shark sleeps in the next Shark Nap round. */
   let shark: "short" | "medium" | "long" = "medium";
+  /** How fast the fish swim in the next Big Gulp round. */
+  let swim: "slow" | "medium" | "fast" = "medium";
   /** Corals in small groups or all mixed, in the next Reef Builder round. */
   let corals: "calm" | "wild" = "calm";
   let seaView: SeaClass | undefined;
@@ -250,7 +253,7 @@ export function hostScreen(ctx: Ctx): Screen {
   const seaRound = (s: HostState | null) => {
     const id = s?.round?.config.gameId;
     return (s?.phase === "countdown" || s?.phase === "round") &&
-      (id === "nap" || id === "reef") &&
+      (id === "nap" || id === "gulp" || id === "reef") &&
       s.round &&
       s.round.roundId !== classShut
       ? { id, round: s.round }
@@ -332,7 +335,8 @@ export function hostScreen(ctx: Ctx): Screen {
   let skills = new Set(warmupPool(defaultCatalog));
   let level = "";
   const offered = (gen: string) =>
-    (game !== "zoo" && game !== "nap" && game !== "reef") || /^(add|sub|mul|div)$/.test(gen);
+    (game !== "zoo" && game !== "nap" && game !== "gulp" && game !== "reef") ||
+    /^(add|sub|mul|div)$/.test(gen);
   const selectedSkills = () =>
     [...skills].filter((id) => offered(defaultCatalog.byId.get(id)?.gen ?? ""));
   let skillsOpen = false;
@@ -447,6 +451,7 @@ export function hostScreen(ctx: Ctx): Screen {
       ...(game === "balance" ? { settings: { grade } } : {}),
       ...(game === "zoo" ? zooConfig(hs) : {}),
       ...(game === "nap" ? { settings: { shark } } : {}),
+      ...(game === "gulp" ? { settings: { swim } } : {}),
       ...(game === "reef" ? { settings: { corals } } : {}),
       ...(game === "product4" && negatives ? { settings: { negatives: true } } : {}),
       ...(mode === "same-questions" && level !== ""
@@ -678,7 +683,7 @@ export function hostScreen(ctx: Ctx): Screen {
       draft
         ? `<h2>${esc(ui("chooseGame"))}</h2>${picker("host", draft)}`
         : `<div class="pick-confirmed ${kindClass(game)}">${gameArt(game)}<div class="grow"><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame"${starting ? " disabled" : ""}>${esc(ui("changeGame"))}</button></div>
-${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "nap" ? `<div class="field"><span class="lbl" id="l-shark">${word("Shark sleeps", "A cápa alvása")}</span><div class="segs" role="group" aria-labelledby="l-shark">${(["short", "medium", "long"] as const).map((m) => seg(`shark-${m}`, m === "short" ? word("Short", "Rövid") : m === "long" ? word("Long", "Hosszú") : word("Medium", "Közepes"), shark === m, "shark", m)).join("")}</div></div>` : ""}${game === "reef" ? `<div class="field"><span class="lbl" id="l-corals">${word("Corals come", "Így jönnek a korallok")}</span><div class="segs" role="group" aria-labelledby="l-corals">${(["calm", "wild"] as const).map((m) => seg(`corals-${m}`, m === "calm" ? word("In small groups", "Kis csoportokban") : word("All mixed", "Teljesen vegyesen"), corals === m, "corals", m)).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
+${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "nap" ? `<div class="field"><span class="lbl" id="l-shark">${word("Shark sleeps", "A cápa alvása")}</span><div class="segs" role="group" aria-labelledby="l-shark">${(["short", "medium", "long"] as const).map((m) => seg(`shark-${m}`, m === "short" ? word("Short", "Rövid") : m === "long" ? word("Long", "Hosszú") : word("Medium", "Közepes"), shark === m, "shark", m)).join("")}</div></div>` : ""}${game === "gulp" ? `<div class="field"><span class="lbl" id="l-swim">${word("Fish swim", "A halak úszása")}</span><div class="segs" role="group" aria-labelledby="l-swim">${(["slow", "medium", "fast"] as const).map((m) => seg(`swim-${m}`, m === "slow" ? word("Slow", "Lassú") : m === "fast" ? word("Fast", "Gyors") : word("Medium", "Közepes"), swim === m, "swim", m)).join("")}</div></div>` : ""}${game === "reef" ? `<div class="field"><span class="lbl" id="l-corals">${word("Corals come", "Így jönnek a korallok")}</span><div class="segs" role="group" aria-labelledby="l-corals">${(["calm", "wild"] as const).map((m) => seg(`corals-${m}`, m === "calm" ? word("In small groups", "Kis csoportokban") : word("All mixed", "Teljesen vegyesen"), corals === m, "corals", m)).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
 ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`
     }</section>
@@ -726,7 +731,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     const trail =
       id === "zoo" && s.round
         ? `${s.round.config.cup && pending(s).length ? `<button class="btn yes" type="button" data-act="admitAll" data-fid="all">${esc(ui("letAll"))} (${pending(s).length})</button>` : ""}${fill}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
-        : (id === "nap" || id === "reef") && fill
+        : (id === "nap" || id === "gulp" || id === "reef") && fill
           ? `<p>${fill}</p>`
           : "";
     return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
@@ -804,6 +809,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     } else if (name === "length") {
       zooRace = el.dataset.v as typeof zooRace;
       draw();
+    } else if (name === "swim") {
+      swim = el.dataset.v as typeof swim;
     } else if (name === "corals") {
       corals = el.dataset.v as typeof corals;
       draw();
