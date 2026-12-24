@@ -375,7 +375,9 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await screen.getByRole("button", { name: "Let everyone in (1)" }).click();
   await expect(final.page.locator(".zoo-hud b")).toHaveText("Own place");
   await play(final.page);
-  // A newcomer must not take the focus from the answer box of a child who is already racing.
+  // A newcomer must not take the focus from the answer box of a child who is already racing. The roster reaches b
+  // before the standings that count the newcomer, so the focus is read only once b has heard of them.
+  await expect(b.locator(".zoo-hud strong")).toHaveText(/ of 8(, tied)?$/);
   await expect(b.locator(".zoo input")).toBeFocused();
   await skip("05:00");
   await expect(screen.locator(".end h2")).toHaveText(/ wins the cup$/);
