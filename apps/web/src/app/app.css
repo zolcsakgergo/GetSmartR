@@ -2093,3 +2093,8 @@ body:has(.home) {
     transform: rotate(-4deg) scale(0.95);
   }
 }
+
+/* A board locked while the teacher's page is away. */
+[data-play][inert] {
+  opacity: 0.5;
+}

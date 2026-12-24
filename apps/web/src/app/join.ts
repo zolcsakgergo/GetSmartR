@@ -349,8 +349,15 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         render(ctx.root, `${banner}<div data-play></div>`);
+        const at = ctx.root.querySelector("[data-play]") as HTMLElement;
+        // These boards have no lock of their own, and the host drops a move sent while it is away without a word.
+        at.inert =
+          s.hostAway &&
+          ["pinit", "pyramid", "product4", "balance", "target"].includes(
+            s.round?.start.gameId ?? "",
+          );
         if (s.round?.start.gameId === "zoo") {
-          mountZoo(ctx.root.querySelector("[data-play]") as HTMLElement);
+          mountZoo(at);
           break;
         }
         if (
@@ -359,12 +366,11 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           s.round?.start.gameId === "reef" ||
           s.round?.start.gameId === "juggle"
         ) {
-          mountSea(ctx.root.querySelector("[data-play]") as HTMLElement, s.round.start.gameId);
+          mountSea(at, s.round.start.gameId);
           break;
         }
         if (s.round?.start.gameId === "pinit") {
           // Pin It has its own screen, fetched the first time a kid plays it.
-          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
           void import("./pinit.ts").then((m) => {
             if (!at.isConnected) return;
             const mounted = m.mountPin(at, {
@@ -377,7 +383,6 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         if (s.round?.start.gameId === "pyramid") {
-          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
           void import("./pyramid.ts").then((m) => {
             if (!at.isConnected) return;
             pyramid = m.pyramidBoard(at, (a) => session?.act(a));
@@ -386,7 +391,6 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         if (s.round?.start.gameId === "product4") {
-          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
           const names = Object.fromEntries(s.lobby.map((p) => [p.id, p.nickname]));
           void loadProduct4().then((m) => {
             if (!at.isConnected) return;
@@ -396,7 +400,6 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         if (s.round?.start.gameId === "balance") {
-          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
           void import("./balance.ts").then((m) => {
             if (!at.isConnected) return;
             bal = new m.BalanceView(at, { act: (a) => session?.act(a), announce: ctx.announce });
@@ -405,7 +408,6 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         if (s.round?.start.gameId === "target") {
-          const at = ctx.root.querySelector("[data-play]") as HTMLElement;
           void import("./target.ts").then((m) => {
             if (!at.isConnected) return;
             pyramid = new m.TargetView(at, (a) => session?.act(a));
@@ -413,7 +415,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           });
           break;
         }
-        view = new PlayView(ctx.root.querySelector("[data-play]") as HTMLElement, {
+        view = new PlayView(at, {
           answer: (v) => session?.answer(v),
           announce: ctx.announce,
         });
@@ -506,7 +508,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
     keydown(ev) {
       if (view) view.key(ev);
       else if (tview) tview.keydown(ev);
-      else if (bal) bal.key(ev);
+      else if (bal && !ps?.hostAway) bal.key(ev);
       else if (ev.key === "Enter" && (ev.target as HTMLElement).matches?.("[data-code]"))
         void knock();
     },
