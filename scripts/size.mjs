@@ -51,6 +51,8 @@ const budgetOf = (g) => BIG_GAMES[g] ?? GAME_BUDGET;
 const TOTAL_SHARE = { gulp: 7.25 * 1024, reef: 7.5 * 1024, juggle: 7.5 * 1024 };
 /** Room in the total for the practice screen's copy of a child's last race. */
 const ZOO_SOLO_EXTRA = 512;
+/** Cracked crates add 2 KB to the total; the race cap's own rise above covers 1.5 KB of it. */
+const ZOO_BOOSTS_EXTRA = 512;
 /** What kids' pages add by measuring the host's clock all through a room. */
 const HOST_CLOCK_EXTRA = 512;
 const PAGE_TOTAL_BUDGET =
@@ -58,6 +60,7 @@ const PAGE_TOTAL_BUDGET =
   SCREEN_GAMES.length * GAME_BUDGET +
   NEW_GAMES.reduce((n, g) => n + (TOTAL_SHARE[g] ?? budgetOf(g)), 0) +
   ZOO_SOLO_EXTRA +
+  ZOO_BOOSTS_EXTRA +
   HOST_CLOCK_EXTRA;
 const HELP_BUDGET = 24 * 1024;
 // 50 KB before knockout rounds seated late arrivals, and 51 KB before kids' pages kept measuring the host's clock.
