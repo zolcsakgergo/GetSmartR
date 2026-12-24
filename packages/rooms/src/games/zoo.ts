@@ -10,6 +10,8 @@ import {
 
 /** The pause between a child's cards, which is left out of the child's answer time. */
 const GAP_MS = 3000;
+/** How early a move may reach the host and still count: a child's page opens its card by an estimate of this clock. */
+const EARLY_MS = 500;
 /** How long a shortcut is on offer after the pause; then the usual card opens by itself. */
 const OFFER_MS = 5000;
 const CRATE_EVERY = 3;
@@ -246,7 +248,7 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
   if (a.use) return useItem(s, field ?? [], waited);
   if (a.fork !== undefined || a.stones !== undefined) {
     const run = a.stones as number | undefined;
-    if (!s.offer || stoneOffer(s) !== (run !== undefined) || waited < gap) return s;
+    if (!s.offer || stoneOffer(s) !== (run !== undefined) || waited < gap - EARLY_MS) return s;
     if (waited >= gap + OFFER_MS) return s;
     // The card opens now, so all the time gone is the pause's.
     if (run !== undefined)
@@ -266,8 +268,8 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
     };
   }
   const open = gap + (s.offer ? OFFER_MS : 0);
-  // The next card is not open until the pause, and any offer, has passed.
-  if (a.value === undefined || waited < open) return s;
+  // The next card opens once the pause, and any offer, has passed.
+  if (a.value === undefined || waited < open - EARLY_MS) return s;
   const f = s.fact;
   const ok = a.value === f.solution;
   const index = s.index + 1;

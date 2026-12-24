@@ -18,7 +18,8 @@ import { solve } from "./zoo-cards.ts";
  * own time limit split in thirds for 3, 2 and then 1 paces with no timeout; 3 seconds between cards; a missed sum
  * returns after two other cards; an answered or unopened card takes no answer; at three unsolved the buggy holds the
  * child until their next right answer, which earns nothing and clears the misses; the host times each child's card
- * separately; misses stay private.
+ * separately; misses stay private. A later ask moved "unopened" by half a second: a move that reaches the host up to
+ * 500 ms before its clock opens the card counts, as a child's page opens it by an estimate of that clock.
  * The plan's climbing maths part: two Zooms in a row raise the child's level by one within the chosen skills and a
  * miss lowers it by one; nobody's level moves in same-questions mode; no sum repeats by chance while the level has
  * unused ones; missing-number, doubling and halving cards take a typed number; solo starts at the chosen level.
@@ -110,7 +111,7 @@ it("refuses an answer to a card that has already been answered, or one that is n
   c.answer(true);
   const second = c.state();
   expect(zoo.act(second, "p1", { index: 0, value: 1 }, 5_000)).toBe(second);
-  expect(zoo.act(second, "p1", { index: 1, value: 1 }, PAUSE - 1)).toBe(second);
+  expect(zoo.act(second, "p1", { index: 1, value: 1 }, PAUSE - 501)).toBe(second);
 });
 
 it("brings a missed sum back after two other cards, and solving it clears it", () => {
@@ -470,8 +471,8 @@ it("offers a harder card after 30% of the course, worth 2 extra paces", () => {
   const usual = c.view().prompt;
   // Neither an answer nor a choice counts while the card or the offer is not yet open.
   expect(c.at({ value: c.sum() }, 1_000)).toBe(false);
-  expect(c.move({ fork: true }, PAUSE - 1)).toBe(false);
-  expect(c.at({ fork: true }, 2_000)).toBe(true);
+  expect(c.move({ fork: true }, PAUSE - 501)).toBe(false);
+  expect(c.move({ fork: true }, PAUSE - 500)).toBe(true);
   // One level up from this child's: sums to 10, not to 6.
   const harder = generateQuestion(defaultCatalog, "class-race|p1", "add.within10", 1, 3);
   expect(c.view()).toMatchObject({
@@ -524,7 +525,7 @@ it("pays 2, 5 or 9 extra paces for one, two or three stones, a pace for each and
     expect(c.at({ fork: true })).toBe(false);
     expect(c.at({ stones })).toBe(true);
     const landed = gains.map((_, i) => {
-      if (i) expect(c.move({ value: c.sum() }, PAUSE - 1)).toBe(false);
+      if (i) expect(c.move({ value: c.sum() }, PAUSE - 501)).toBe(false);
       expect(c.move({ value: c.sum() }, PAUSE + 1_000)).toBe(true);
       return c.view().gain;
     });
