@@ -1074,6 +1074,18 @@ it("asks a child at an operation's hardest for bigger arithmetic than any level 
   expect(solo.send({ boost: 1 }).prompt).toMatch(/^\d+ ÷ 1[345]$/);
 });
 
+// Project rule: frames stay compatible across one deploy, and such a page has nowhere to draw the owl's hints.
+it("never hands an older page the owl, whose second crate would otherwise offer it first", () => {
+  const c = child({ course: 56 });
+  c.light();
+  c.send({ fork: false }, 4_000);
+  c.light();
+  expect(c.view().pair).toEqual(["owl", "acorn"]);
+  expect(c.send({ fork: true }, 4_000)).toMatchObject({ pick: "acorn" });
+  // Right, and the acorn is at work where the older page shows it.
+  expect(c.answer(true)).toMatchObject({ double: true, owl: 0 });
+});
+
 // Project rule: frames stay compatible across one deploy. A page from before crates sends a shortcut's choice.
 it("takes an older page's shortcut choice as a crate's first boost, and its own card as a pass", () => {
   const took = child({ ladder: LADDER });

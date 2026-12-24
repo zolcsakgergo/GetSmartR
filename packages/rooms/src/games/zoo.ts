@@ -316,13 +316,18 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
   // Every card but the first appears after the pause, which is not the child's thinking time.
   const gap = s.index ? GAP_MS : 0;
   if (a.use) return useItem(s, field ?? [], waited);
-  // A page from before crates shows one as a shortcut: its "take" picks the first boost, its "my card" passes.
-  const choice = a.boost ?? (s.pair.length && a.fork !== undefined ? Number(a.fork) : undefined);
-  if (choice !== undefined) {
+  // A page from before crates shows one as a shortcut: "take" wins a boost, "my card" passes.
+  const old = a.boost === undefined && a.fork !== undefined && !!s.pair.length;
+  if (a.boost !== undefined || old) {
     // Offered from the answer that earned it, through the pause and the choice.
     if (!s.pair.length || waited >= gap + OFFER_MS) return s;
-    const pick = s.pair[Number(choice) - 1];
-    if (choice !== 0 && !pick) return s;
+    // That page cannot draw the owl's hints, so it never wins the owl: a tortoise always works without it.
+    const pick = old
+      ? a.fork
+        ? (s.pair.find((b) => b !== "owl") ?? "slow")
+        : undefined
+      : s.pair[Number(a.boost) - 1];
+    if (!old && a.boost !== 0 && !pick) return s;
     const card = pick ? swapped(s, harder(s) ?? beyond(s)) : undefined;
     // The card still waits for the end of the pause.
     return { ...s, ...card, pair: [], pick, spent: Math.min(waited, gap) };
