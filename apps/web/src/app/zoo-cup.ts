@@ -4,6 +4,14 @@ import type { RoundConfig } from "@getsmartr/rooms";
 /** Half of those still in go through, rounded up; five or fewer race a final. */
 export const cupPlaces = (still: number) => (still > 5 ? Math.ceil(still / 2) : 1);
 
+/** How many are still in at each knockout round from this one on, ending with the winner. */
+const ahead = (still: number): number[] =>
+  still > 5 ? [still, ...ahead(cupPlaces(still))] : still > 1 ? [still, 1] : [still];
+
+/** The knockout's round count, as the class screen announces it: the rounds already run, then those still to come. */
+export const cupRounds = (still: number, done: number) =>
+  done + Math.max(1, ahead(still).length - 1);
+
 /** Who goes through a finished round, best first, and the round that follows unless that leaves a winner. */
 export function cupNext(config: RoundConfig, rows: readonly { id: string }[]) {
   const cup = config.cup as NonNullable<RoundConfig["cup"]>;

@@ -309,9 +309,17 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await expect(d.locator(".zoo-hud b")).toHaveText("1 to pass");
   await expect(screen.locator(".trail s")).toBeVisible();
 
-  // a runs on to the first stepping stones at 21 paces, takes two and lands both.
-  for (let i = 0; i < 5; i++) await play(a);
+  // a runs on to the first stepping stones, takes two and lands both. Each right answer gains 1 to 3 paces by how fast
+  // it is given, so the sums that reach the stones vary with the load on the runner; the test answers until they show.
   const stones = a.getByRole("button", { name: "2 stones +5" });
+  let offered = false;
+  for (let i = 0; i < 30 && !offered; i++) {
+    await play(a);
+    offered = await stones.waitFor({ timeout: 3_500 }).then(
+      () => true,
+      () => false,
+    );
+  }
   await expect(stones).toBeVisible();
   const along = async () =>
     Number(
@@ -416,6 +424,24 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await screen.getByRole("button", { name: "Stop the knockout" }).click();
   await expect(screen).toHaveCount(0);
   await expect(host.locator("[data-act=start]")).toBeVisible();
+  expect(room.bad).toEqual([]);
+  await room.close();
+});
+
+// Source: the knockout needs two children at a table, as the start button's hint says. With two in the room it starts;
+// once one has left, the start button is disabled.
+test("a knockout cannot start once one of two children has left the room", async ({ browser }) => {
+  const room = await arena(browser, [390, 390]);
+  const host = room.host.page;
+  await hostGame(host, "zoo");
+  await host.locator("[data-v=same-questions]").click();
+  await host.getByRole("button", { name: "Knockout" }).click();
+  await expect(host.locator("[data-act=start]")).toBeEnabled();
+  await room.kids[1]?.context().close();
+  await expect(host.locator("[data-act=start]")).toBeDisabled({ timeout: 10_000 });
+  await expect(host.locator("#why")).toHaveText(
+    "This game needs two players at a table. Let in more players to start.",
+  );
   expect(room.bad).toEqual([]);
   await room.close();
 });
