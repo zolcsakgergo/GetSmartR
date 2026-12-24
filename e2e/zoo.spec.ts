@@ -394,6 +394,9 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
     await hostGame(host, "zoo");
     await host.locator("[data-v=same-questions]").click();
     await host.getByRole("button", { name: "Knockout" }).click();
+    // Start gives places to half of the children the teacher's page counts present, and that page hears of the two
+    // closed above only a moment later, so the race waits until six are counted.
+    await expect(host.locator(".crowd li:not(.away)")).toHaveCount(6, { timeout: 10_000 });
     await host.locator("[data-act=start]").click();
     await expect(screen.locator("h1")).toHaveText("Round 1 of 2");
     // With nobody moving, the places would go by nickname; a's one sum makes sure a is in the final.
