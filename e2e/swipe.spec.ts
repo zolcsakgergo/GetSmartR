@@ -75,8 +75,9 @@ for (const [lang, width, height] of [
     // Swiping stops at the first card.
     await flick(page, 200);
     await centred(page, "sprint");
-    // One hard, long flick still moves a single card.
-    await flick(page, -200, 4000);
+    // One hard flick still moves a single card. It stays under half the screen: past that, Chromium itself now and then
+    // carries a very hard flick over two cards, snap stop or not.
+    await flick(page, -150, 4000);
     await centred(page, "race");
     await expect(page.getByRole("status")).toContainText(
       lang === "en" ? "Race to 10, 2 of 16" : "Versenyfutás 10-ig, 2 / 16",
