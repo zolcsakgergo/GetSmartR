@@ -298,6 +298,8 @@ function racer(
   level = 0,
   mode: "own-level" | "same-questions" = "own-level",
   settings: Record<string, number> = {},
+  /** The version of the saved round being replayed. */
+  legacy?: number,
 ) {
   let state = zoo.init({
     seats: [{ id, levels: { "add.within10": level }, learner: newLearner() }],
@@ -307,6 +309,7 @@ function racer(
     mode,
     levels: { "add.within10": level },
     settings,
+    ...(legacy ? { legacy } : {}),
   });
   let others: (() => unknown)[] = [];
   const view = () => zoo.view(state, id) as unknown as Race;
@@ -372,6 +375,27 @@ it("earns the leader a leaf shield, whose next miss returns without bringing the
   // The shield took one miss only: missed again, the sum counts.
   expect(c.answer(false).unsolved).toBe(1);
 });
+
+/**
+ * Source: the accepted fix for the captain's report that the leaf shield did nothing: it covers every miss, a
+ * returned sum missed again included. A round saved by version 5 replays as it was played.
+ */
+it.each([
+  ["a new round", undefined, 0],
+  ["a round saved by version 5", 5, 1],
+])(
+  "leaves a returned sum missed under a leaf shield unsolved as %s plays it",
+  (_, legacy, unsolved) => {
+    const c = racer("p1", 0, "own-level", {}, legacy);
+    expect(c.run(3, SLOW).item).toBe("leaf");
+    const missed = c.view().prompt;
+    expect(c.answer(false).unsolved).toBe(1);
+    c.run(2, SLOW);
+    expect(c.view().prompt).toBe(missed);
+    expect(c.at({ use: true })).toBe(true);
+    expect(c.answer(false)).toMatchObject({ shield: false, unsolved });
+  },
+);
 
 it("earns the middle a golden acorn, which waits out a miss and doubles the next right answer", () => {
   const c = racer();

@@ -137,7 +137,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   root.innerHTML = `<section class="panel zoo">\
 <div class="zoo-view"><div class="zoo-hud"><b></b><strong></strong><time></time><button type="button" class="zoo-full">⛶</button><button type="button" class="zoo-shrink"></button></div>\
 <div class="zoo-map" role="img"><div><span></span><i></i><b></b></div></div>\
-<div class="zoo-stage" aria-hidden="true">${"<u></u>".repeat(7)}<s class="zoo-post"></s><s class="zoo-post"></s><s class="zoo-gate"></s><s class="zoo-cart"></s><i class="me"><s></s><em></em></i>${"<q><s></s><s></s><s></s><em></em></q>".repeat(3)}<b></b></div></div>\
+<div class="zoo-stage" aria-hidden="true">${"<u></u>".repeat(8)}<s class="zoo-post"></s><s class="zoo-post"></s><s class="zoo-gate"></s><s class="zoo-cart"></s><i class="me"><s></s><em></em></i>${"<q><s></s><s></s><s></s><em></em></q>".repeat(3)}<b></b></div></div>\
 <div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><div class="zoo-ask"><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" hidden>${"<button type=button></button>".repeat(3)}<i></i></div></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const get = <T extends HTMLElement = HTMLElement>(q: string) => all<T>(q)[0] as T;
@@ -152,7 +152,6 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     cart = get(".zoo-cart"),
     mark = get(".zoo-map i"),
     piles = get(".zoo-map span"),
-    ground = all(".zoo-stage u"),
     posts = all(".zoo-post"),
     full = get<HTMLButtonElement>(".zoo-full"),
     shrink = get<HTMLButtonElement>(".zoo-shrink"),
@@ -178,6 +177,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     swung = 0,
     swing = 0,
     blocked = false,
+    // The ground's playback rate, 1 at a cruise.
+    speed = 1,
     filled = false,
     /** The Go time of the race that has already filled the page, so a child who left it is not pulled back. */
     filledFor = 0;
@@ -304,8 +305,20 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     text(get("time"), formatClock(Math.min(duration, ends - now)));
     stage.classList.toggle("dash", now < moved && v?.boost === 3);
     stage.classList.toggle("boost", now < moved && !!v?.boost);
-    stage.classList.toggle("trip", now < moved && v?.right === false);
-    me.classList.toggle("go", now < moved && v?.right !== false);
+    const fell = now < moved && !v?.right;
+    stage.classList.toggle("trip", fell && !blocked);
+    stage.classList.toggle("guard", fell && blocked);
+    const held = (v?.unsolved ?? 0) >= 3;
+    const aim =
+      now < moved && (v?.boost || v?.gain)
+        ? 2 + (v.boost || 1)
+        : held || (fell && !blocked)
+          ? 0.3
+          : 1;
+    // A race over stops at once: alone, no further tick comes to ease it.
+    speed = finished ? 0 : speed + (aim - speed) * (aim > speed ? 0.7 : 0.35);
+    for (const a of stage.getAnimations({ subtree: true }))
+      if (/trail|pass|gate/.test((a as CSSAnimation).animationName)) a.updatePlaybackRate(speed);
     if (!finished && now >= ends) sync(race);
     const share = (now - opens) / (v?.limitMs ?? 1);
     let best = 0;
@@ -324,7 +337,9 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // The sign ends with the run it names.
     else if (between && v && now < moved)
       cry = !v.right
-        ? word("Oops!", "Hoppá!")
+        ? blocked
+          ? itemName("leaf")
+          : word("Oops!", "Hoppá!")
         : v.run
           ? landed(v)
           : v.boost
@@ -334,7 +349,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     text(get(".zoo-stage b"), cry);
   }
   let looked = { shape: "", score: -1, eye: 0 };
-  /** Places everything from one camera value, so the ground, the runners and the map move as one. */
+  /** Places the runners by their paces from the child, so gaps agree with the map; the ground runs by itself. */
   function draw(pace: number) {
     if (!drawn) return;
     const { me: own, rows, course } = drawn;
@@ -342,12 +357,11 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       height = stage.clientHeight;
     if (!width || !height) return;
     const unit = Math.min(height / UNITS_HIGH, width / UNITS_WIDE),
-      wide = width / unit,
-      end = course * PACE;
+      wide = width / unit;
     const near = rivals(rows, own, course, runners);
     const low = near.filter((r) => r.score < own.score).length;
     // The camera looks where the company is: ahead while rivals are level or in front, back when they chase.
-    // It only turns while the child runs or the stage changes shape, or the ground would slide under them.
+    // It only turns when the child's paces or the stage's shape change, or a rival's answer would shift the child.
     const shape = `${width}x${height}/${course}`;
     const stood = shape === looked.shape && own.score === looked.score;
     const eye = stood
@@ -358,32 +372,25 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     looked = { shape, score: own.score, eye };
     const cam = eye - own.score * PACE;
     stage.style.setProperty("--pace", `${pace}ms`);
-    stage.style.setProperty("--cam", String(cam));
     stage.style.setProperty("--eye", String(eye));
 
-    // Each place is a stretch of the trail, and the waterfall's picture puts its fall at the finish.
-    const falls = Math.max(end - 1240, (end * 2) / 3 + 200);
-    const marks = [-1920, end / 3, (end * 2) / 3, falls, falls + 3840];
-    for (const [i, el] of ground.slice(2, 6).entries()) {
-      el.style.setProperty("--at", String(marks[i]));
-      // 160 past the next mark, under the fade the next picture comes in with.
-      el.style.setProperty("--long", String((marks[i + 1] as number) - (marks[i] as number) + 160));
-    }
-    ground[5]?.style.setProperty("--shift", String(end - 1240 - falls));
-    for (const [i, el] of posts.entries()) {
-      el.style.setProperty("--at", String(marks[i + 1]));
+    for (const [i, el] of posts.entries())
       text(el, i ? word("Jungle", "Dzsungel") : word("Forest", "Erdő"));
-    }
 
     const size = (lane: number) => 192 - 7 * Math.abs(lane);
-    const put = (el: HTMLElement, r: Racer, lane: number, at = r.score * PACE + lane * LANE) => {
+    const put = (
+      el: HTMLElement,
+      r: Racer,
+      lane: number,
+      at = cam + r.score * PACE + lane * LANE,
+    ) => {
       el.style.setProperty("--at", String(at));
       el.style.setProperty("--lane", String(lane));
       el.style.setProperty("--size", String(lane ? size(lane) : 232));
       el.style.zIndex = String(10 - lane);
     };
     const kind = (r: Racer) => ANIMALS[zooAnimal(r)] as string;
-    me.className = `me ${kind(own)}${own.score === course ? " home" : ""}${me.classList.contains("go") ? " go" : ""}`;
+    me.className = `me ${kind(own)}${own.score === course ? " home" : ""}`;
     put(me, own, 0);
     text(me.lastElementChild as Element, word("You", "Te"));
 
@@ -399,8 +406,6 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       if (lane > 0) ahead++;
       seen.add(r.id);
       let el = runners.get(r.id);
-      const running = !!el && (el.classList.contains("go") || el.dataset.score !== String(r.score));
-      const stepped = !!el && el.dataset.score !== String(r.score);
       if (!el) {
         el = document.createElement("i");
         el.innerHTML = "<s></s><em></em>";
@@ -408,15 +413,13 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         runners.set(r.id, el);
         // A newcomer runs in from the edge it belongs to.
         if (pace) {
-          put(el, r, lane, (r.score < own.score ? -200 : wide + 200) - cam);
+          put(el, r, lane, r.score < own.score ? -200 : wide + 200);
           void el.offsetWidth;
         }
       }
-      el.dataset.score = String(r.score);
       // Two of one animal wear different coats.
-      el.className = `${kind(r)}${animals.has(kind(r)) ? " twin" : ""}${r.score === course ? " home" : ""}${running ? " go" : ""}`;
+      el.className = `${kind(r)}${animals.has(kind(r)) ? " twin" : ""}${r.score === course ? " home" : ""}`;
       animals.add(kind(r));
-      if (stepped) setTimeout(() => el.classList.remove("go"), pace);
       put(el, r, lane);
       const s = size(lane),
         foot = FOOT + RISE * lane;
@@ -435,7 +438,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       const r = rows.find((x) => x.id === id);
       if (!r || !pace || still()) el.remove();
       else {
-        put(el, r, 0, (r.score < own.score ? -200 : wide + 200) - cam);
+        put(el, r, 0, r.score < own.score ? -200 : wide + 200);
         setTimeout(() => el.remove(), pace);
       }
     }
@@ -637,7 +640,9 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     if (!finished && now < opens && opens !== Number.POSITIVE_INFINITY)
       gap = window.setTimeout(() => sync(race), (now < from ? from : opens) - now);
     if (finished) moved = 0;
-    stage.className = `zoo-stage ${free ? "escaped" : finished ? "over" : started ? "running" : "ready"}`;
+    // Only the race's state is swapped: rewriting the whole list would restart a trip, or a leaf, on every board.
+    stage.classList.remove("escaped", "over", "running", "ready");
+    stage.classList.add(free ? "escaped" : finished ? "over" : started ? "running" : "ready");
     stage.dataset.armed = `${v?.shield ? "leaf " : ""}${v?.double ? "acorn" : ""}`;
     stage.dataset.zone = free
       ? "falls"
@@ -700,7 +705,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         small = held
           ? trapped
           : blocked
-            ? word("Leaf shield: no buggy.", "Levélpajzs: nincs kisautó.")
+            ? word("The leaf took the fall: no buggy.", "A levél felfogta az esést: nincs kisautó.")
             : word("It will come back.", "Később visszatér.");
       } else {
         big = v.run
@@ -745,7 +750,10 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
                 "A következő nem köves jó válasz duplán ér.",
               )
             : v?.shield
-              ? itemName("leaf")
+              ? word(
+                  "Leaf on: your next miss will not trip you.",
+                  "Levélpajzs: a következő hibánál nem botlasz el.",
+                )
               : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     }
     if (s.hostAway && !finished) small = ui("hostAway");

@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { hostGame } from "./support/picker.ts";
 import { open, type Screen } from "./support/screens.ts";
-import { answerTo, card, paces, play } from "./support/zoo.ts";
+import { answerTo, card, moving, paces, play } from "./support/zoo.ts";
 
 // Zoo Escape in a Brain Arena: the whole class in one race (the approved plan and the answers to it).
 
@@ -61,6 +61,10 @@ test("six children race as one class, see where the others are and keep their mi
   await expect(a.locator(".zoo-stage q:visible")).toHaveText("1 more level");
   await expect(a.locator(".zoo-stage i.me em")).toHaveText("You");
   await expect(c.locator(".zoo-stage i.me em")).toHaveText("Te");
+  // Reported bug: runners stood between sums, in a room too: all five run before any answer.
+  await expect
+    .poll(async () => (await moving(a)).filter((name) => name === "zoo-run").length)
+    .toBe(5);
   // The class screen takes the host's page too; its cross returns to the live board and the race can be put back.
   const big = host.locator(".zoo-class .trail i");
   await expect(big).toHaveCount(6);

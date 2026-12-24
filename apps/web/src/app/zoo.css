@@ -113,10 +113,7 @@ html.zoo-lock {
   border-radius: 3px 3px 0 0;
   background: #c9c6ee;
 }
-/*
- * The stage draws in units of its own, --u: the scenery is 518 high, and a narrow stage still shows 700 across.
- * --cam is how far the trail has been run past, so every place on it moves from that one value.
- */
+/* The stage draws in units of its own, --u: the scenery is 518 high, and a narrow stage still shows 700 across. */
 .zoo-stage {
   --u: min(0.193cqh, 0.1428cqw);
   container-type: size;
@@ -139,76 +136,99 @@ html.zoo-lock {
   position: absolute;
   left: 0;
 }
+/*
+ * Every layer of ground is one picture repeated, --tile units wide, and runs one picture to the left for ever.
+ * None of the moving layers carries a mask, which a phone would pay for on every frame.
+ */
 .zoo-stage u {
   bottom: 0;
+  width: calc(100% + var(--tile) * var(--u));
   height: calc(518 * var(--u));
   background: 0 0 / auto 100% repeat-x;
 }
-.zoo-stage u:nth-of-type(-n + 2) {
-  right: 0;
-}
 .zoo-stage u:nth-of-type(1) {
+  --tile: 960;
+  --far: 16;
   top: 0;
   bottom: auto;
   height: calc(259 * var(--u));
   background-image: url(/zoo/clouds.webp);
-  background-position-x: calc(var(--cam) * 0.06 * var(--u));
 }
 .zoo-stage u:nth-of-type(2) {
+  --tile: 1920;
+  --far: 4;
   bottom: calc(14 * var(--u));
   background-image: url(/zoo/far.webp);
-  background-position-x: calc(var(--cam) * 0.25 * var(--u));
-}
-.zoo-stage u:nth-of-type(n + 3):nth-of-type(-n + 6) {
-  width: calc(var(--long, 0) * var(--u));
-  translate: calc((var(--cam) + var(--at, 0)) * var(--u)) 0;
-  /* A taller stage shows sky above the pictures, whose treetops are cut flat. */
-  mask-image: linear-gradient(#0000, #000 calc(70 * var(--u)));
-}
-/* Each scenery fades in over the end of the one before it, so no edge scrolls by. */
-.zoo-stage u:nth-of-type(n + 4):nth-of-type(-n + 6) {
-  mask-image:
-    linear-gradient(#0000, #000 calc(70 * var(--u))),
-    linear-gradient(90deg, #0000, #000 calc(160 * var(--u)));
-  mask-composite: intersect;
 }
 .zoo-stage u:nth-of-type(3) {
+  --tile: 1440;
   background-image: url(/zoo/zoo.webp);
 }
 .zoo-stage u:nth-of-type(4) {
+  --tile: 1728;
   background-image: url(/zoo/forest.webp);
 }
 .zoo-stage u:nth-of-type(5) {
+  --tile: 1920;
   background-image: url(/zoo/jungle.webp);
 }
+/* The waterfall comes in on the answer that wins, and its painted line is run over then and only then. */
 .zoo-stage u:nth-of-type(6) {
+  width: calc(1920 * var(--u));
   background-image: url(/zoo/falls.webp);
-  background-position-x: calc(var(--shift, 0) * var(--u));
+  translate: max(calc((var(--eye) - 1240) * var(--u)), calc(100cqw - 1920 * var(--u))) 0;
+  /* Its left edge fades over the jungle where the picture does not reach across a wide stage. */
+  mask-image: linear-gradient(90deg, #0000, #000 calc(160 * var(--u)));
 }
-/* A stripe a pace, slanted the way the lanes are, so level racers stand on one line. */
+/* Scenery still to come fades in; scenery already covered stops being drawn once the next one is in. */
+.zoo-stage:not(.escaped) u:nth-of-type(6),
+.zoo-stage[data-zone="zoo"] u:nth-of-type(4),
+.zoo-stage:is([data-zone="zoo"], [data-zone="forest"]) u:nth-of-type(5) {
+  opacity: 0;
+  visibility: hidden;
+}
+.zoo-stage:is([data-zone="forest"], [data-zone="jungle"], [data-zone="falls"]) u:nth-of-type(3),
+.zoo-stage:is([data-zone="jungle"], [data-zone="falls"]) u:nth-of-type(4) {
+  visibility: hidden;
+}
 .zoo-stage u:nth-of-type(7) {
-  right: calc(-260 * var(--u));
+  --tile: 110;
   left: calc(-260 * var(--u));
+  width: calc(100% + 630 * var(--u));
   bottom: calc(44 * var(--u));
   height: calc(144 * var(--u));
   transform: skewX(-74deg);
   background: repeating-linear-gradient(
-      90deg,
-      #ffffff59 0 calc(2 * var(--u)),
-      transparent 0 calc(110 * var(--u))
-    )
-    calc((var(--cam) + 260) * var(--u)) 0;
+    90deg,
+    #ffffff59 0 calc(2 * var(--u)),
+    transparent 0 calc(110 * var(--u))
+  );
+}
+/* A taller stage shows sky above the pictures, whose treetops are cut flat: the sky's own colour fades them out. */
+.zoo-stage u:nth-of-type(8) {
+  width: 100%;
+  bottom: calc(448 * var(--u));
+  height: calc(70 * var(--u));
+  background:
+    linear-gradient(#58c4fb, #d8f6ff 65%) 0 calc(518 * var(--u) - 100cqh) / 100% 100cqh no-repeat;
+  mask-image: linear-gradient(#000, #0000);
 }
 .zoo-gate {
   bottom: calc(186 * var(--u));
   width: calc(390 * var(--u));
   height: calc(316 * var(--u));
-  translate: calc((var(--cam) + 40) * var(--u)) 0;
+  translate: calc(-400 * var(--u)) 0;
   background: url(/zoo/gate.webp) center / 100% 100%;
+}
+.zoo-stage.ready .zoo-gate {
+  translate: calc((var(--eye) + 40) * var(--u)) 0;
+}
+.zoo-stage:not([data-zone="zoo"]) .zoo-gate {
+  display: none;
 }
 .zoo-post {
   bottom: calc(400 * var(--u));
-  translate: calc((var(--cam) + var(--at, 0)) * var(--u) - 50%) 0;
+  translate: -400px 0;
   padding: 0 8px;
   border: 2px solid #7a4a22;
   border-radius: 2em;
@@ -231,7 +251,7 @@ html.zoo-lock {
   bottom: calc((80 + 28 * var(--lane) - 0.15 * var(--size)) * var(--u));
   width: calc(var(--size) * var(--u));
   height: calc(var(--size) * var(--u));
-  translate: calc((var(--cam) + var(--at) - var(--size) / 2) * var(--u)) 0;
+  translate: calc((var(--at) - var(--size) / 2) * var(--u)) 0;
 }
 .zoo-stage q[hidden],
 .zoo-stage q s[hidden] {
@@ -381,15 +401,29 @@ html.zoo-lock {
   background-position-x: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* One duration and one curve, so whatever moves in a run moves together. */
-  .zoo-stage u,
-  .zoo-stage i,
-  .zoo-gate,
-  .zoo-post {
+  /* 150 units a second at a cruise; the script sets one speed for all of it. */
+  .zoo-stage:not(.ready) u:nth-of-type(n + 2):nth-of-type(-n + 7):not(:nth-of-type(6)) {
+    animation: zoo-trail calc(var(--tile) * var(--far, 1) / 150 * 1s) linear infinite;
+  }
+  .zoo-stage u {
+    transition:
+      opacity 900ms,
+      visibility 900ms;
+  }
+  .zoo-stage:not(.ready) .zoo-gate {
+    animation: zoo-gate 5s linear;
+  }
+  .zoo-stage[data-zone="forest"] .zoo-post:nth-of-type(1),
+  .zoo-stage[data-zone="jungle"] .zoo-post:nth-of-type(2) {
+    animation: zoo-pass 11s linear;
+  }
+  .zoo-stage.escaped u:nth-of-type(6) {
+    animation: zoo-home 2.4s cubic-bezier(0.3, 0.4, 0.5, 1);
+  }
+  .zoo-stage i {
     transition:
       translate var(--pace, 0s) ease-in-out,
-      bottom var(--pace, 0s) ease-in-out,
-      background-position var(--pace, 0s) ease-in-out;
+      bottom var(--pace, 0s) ease-in-out;
   }
   .zoo-map:not(.big) i {
     transition: left var(--pace, 0s) ease-in-out;
@@ -397,20 +431,38 @@ html.zoo-lock {
   .zoo-cart {
     transition: translate 600ms ease-out;
   }
-  .zoo-stage.running i.go:not(.home) s {
+  .zoo-stage.running i s {
     animation: zoo-run 620ms steps(8) infinite;
   }
-  .zoo-stage.running.dash .me.go s {
+  /* The buggy's hold is a slow walk. */
+  .zoo-stage.running .zoo-cart[data-at="3"] ~ .me s {
+    animation-duration: 1.4s;
+  }
+  .zoo-stage.running.dash .me s {
     animation: zoo-dash 370ms steps(6) infinite;
   }
+  /* A trip and a swing turn the runner while the legs go on. */
   .zoo-stage.running.trip .me s {
-    animation: zoo-trip 700ms ease-out;
+    animation:
+      zoo-trip 700ms ease-out,
+      zoo-run 620ms steps(8) infinite;
   }
   .zoo-stage.escaped i.me s {
-    animation: zoo-leap 780ms 3;
+    animation:
+      zoo-dash 370ms steps(6) 5,
+      zoo-leap 780ms 1.85s 3;
+  }
+  .zoo-stage.running.guard .me::after {
+    content: "";
+    position: absolute;
+    inset: -4%;
+    background: url(/zoo/leaf.webp) center / contain no-repeat;
+    animation: zoo-guard 1100ms ease-out forwards;
   }
   .zoo-stage.running.swing .me s {
-    animation: zoo-swing 1200ms ease-in-out;
+    animation:
+      zoo-swing 1200ms ease-in-out,
+      zoo-run 620ms steps(8) infinite;
   }
   .zoo-item:not(:disabled) s {
     animation: zoo-pop 500ms ease-out;
@@ -436,6 +488,39 @@ html.zoo-lock {
       -14px -4px 0 1px #fff6dec0,
       -28px 1px 0 -1px #fff6de90;
     animation: zoo-dust 420ms ease-out infinite;
+  }
+}
+@keyframes zoo-trail {
+  to {
+    translate: calc(var(--tile) * -1 * var(--u)) 0;
+  }
+}
+@keyframes zoo-pass {
+  from {
+    translate: 100cqw 0;
+  }
+  to {
+    translate: calc(-500 * var(--u)) 0;
+  }
+}
+@keyframes zoo-gate {
+  from {
+    translate: calc((var(--eye) + 40) * var(--u)) 0;
+  }
+}
+@keyframes zoo-home {
+  from {
+    translate: 100cqw 0;
+  }
+}
+@keyframes zoo-guard {
+  from {
+    scale: 0.4;
+    opacity: 1;
+  }
+  to {
+    scale: 1.5;
+    opacity: 0;
   }
 }
 @keyframes zoo-run {

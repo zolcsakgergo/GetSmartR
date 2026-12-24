@@ -39,3 +39,11 @@ export async function play(page: Page, right = true): Promise<string> {
   await expect(page.locator("[data-fact]")).not.toContainText("=");
   return shown;
 }
+
+/** The names of the animations drawing on the stage now: what a child sees moving. */
+export const moving = (page: Page) =>
+  page
+    .locator(".zoo-stage")
+    .evaluate((stage) =>
+      stage.getAnimations({ subtree: true }).map((a) => (a as CSSAnimation).animationName),
+    );
