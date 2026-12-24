@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
-import { type Sum, sumCard } from "./common.ts";
 import type { GameDriver, HostedInit } from "./driver.ts";
+import { type Fact, sumCard } from "./sea-sums.ts";
 
 /** How long a ball takes to sink from the top at each speed, before any throw. */
 const SINK_MS = { slow: 32_000, medium: 25_000, fast: 18_000 } as const;
@@ -44,10 +44,10 @@ type State = {
   wrong: number;
   best: number;
   /** The child's latest answer: what was typed, and the sum it threw or, after a miss, the one now shown. */
-  move: (Sum & { value: number; ok: boolean; got: number; lane: number }) | null;
+  move: (Fact & { value: number; ok: boolean; got: number; lane: number }) | null;
   /** Balls the crab has carried off, and the latest few of them. */
   taken: number;
-  gone: (Sum & { id: number; lane: number; at: number })[];
+  gone: (Fact & { id: number; lane: number; at: number })[];
 };
 export type JuggleState = State;
 
@@ -61,13 +61,13 @@ const sinkMs = (s: State) => {
  * A sum whose answer no ball in the air has. A small level runs out of different answers before six balls do, and
  * then the next level up is used.
  */
-function deal(input: HostedInit, n: number, air: readonly Ball[], thrown?: string): Sum {
+function deal(input: HostedInit, n: number, air: readonly Ball[], thrown?: string): Fact {
   const { catalog, mode, seats, seed, skills, levels } = input;
   const seat = seats[0];
   if (!seat || !skills.length) throw new RangeError("Octo Juggle needs arithmetic");
   const own = mode === "same-questions" ? levels : seat.levels;
   const deck = mode === "same-questions" ? seed : `${seed}|${seat.id}`;
-  let sum: Sum | undefined;
+  let sum: Fact | undefined;
   for (let up = 0; up < 3; up++)
     for (let draw = 0; draw < 24; draw++) {
       const skill = skills[(n + draw) % skills.length] as string;
@@ -77,14 +77,14 @@ function deal(input: HostedInit, n: number, air: readonly Ball[], thrown?: strin
       const { text, solution } = sum;
       if (text !== thrown && !air.some((b) => b.solution === solution)) return sum;
     }
-  return sum as Sum;
+  return sum as Fact;
 }
 
-/** One more ball, at height `h`, in a free lane. */
-function add(s: State, h: number): State {
+/** One more ball, at height `h`, in a free lane; `thrown` is the sum just answered, which it may not repeat. */
+function add(s: State, h: number, thrown?: string): State {
   const lane = LANES.find((l) => !s.balls.some((b) => b.lane === l));
   if (lane === undefined) return s;
-  const ball = { id: s.made, lane, h, shown: false, ...deal(s.input, s.made, s.balls) };
+  const ball = { id: s.made, lane, h, shown: false, ...deal(s.input, s.made, s.balls, thrown) };
   const balls = [...s.balls, ball];
   return { ...s, balls, made: s.made + 1, best: Math.max(s.best, balls.length) };
 }
@@ -179,7 +179,7 @@ function step(raw: State, a: Record<string, unknown>): State {
     right: s.right + 1,
     move: { text: ball.text, solution: ball.solution, value, ok: true, got, lane: ball.lane },
   };
-  return thrown.throws % 3 === 0 && thrown.balls.length < MOST ? add(thrown, 1) : thrown;
+  return thrown.throws % 3 === 0 && thrown.balls.length < MOST ? add(thrown, 1, ball.text) : thrown;
 }
 
 export const driver: GameDriver = {

@@ -187,6 +187,27 @@ export function juggleScene() {
       os,
     );
 
+    // Under the balls: the answer a wrong one shows has to stay readable.
+    if (ink > 0) {
+      const k = still ? 1 : Math.min(1, (ink / 1000) * 1.6);
+      const wide = Math.min(w, 440 * u);
+      c.fillStyle = "#2a1f55";
+      c.globalAlpha = 0.6 * k;
+      c.beginPath();
+      for (let i = 0; i < 13; i++) {
+        const a = i * 0.483;
+        const far = (i % 2 ? 0.19 : 0.27) * (1.35 - k * 0.35);
+        const x = cx + Math.cos(a) * wide * far * 1.25;
+        const y = h * 0.6 + Math.sin(a) * h * far * 0.8;
+        const blot = (i % 3 ? 24 : 38) * u;
+        c.moveTo(x + blot, y);
+        c.arc(x, y, blot, 0, TAU);
+      }
+      c.moveTo(cx + wide * 0.24, h * 0.6);
+      c.ellipse(cx, h * 0.6, wide * 0.24, h * 0.17, 0, 0, TAU);
+      c.fill();
+      c.globalAlpha = 1;
+    }
     const lowest = balls.reduce<Ball | undefined>((a, b) => (!a || b.h < a.h ? b : a), undefined);
     for (const id of heights.keys()) if (!balls.some((b) => b.id === id)) heights.delete(id);
     for (const b of balls) {
@@ -248,26 +269,6 @@ export function juggleScene() {
       c.stroke();
     }
 
-    if (ink > 0) {
-      const k = still ? 1 : Math.min(1, (ink / 1000) * 1.6);
-      const wide = Math.min(w, 440 * u);
-      c.fillStyle = "#2a1f55";
-      c.globalAlpha = 0.6 * k;
-      c.beginPath();
-      for (let i = 0; i < 13; i++) {
-        const a = i * 0.483;
-        const far = (i % 2 ? 0.19 : 0.27) * (1.35 - k * 0.35);
-        const x = cx + Math.cos(a) * wide * far * 1.25;
-        const y = h * 0.6 + Math.sin(a) * h * far * 0.8;
-        const blot = (i % 3 ? 24 : 38) * u;
-        c.moveTo(x + blot, y);
-        c.arc(x, y, blot, 0, TAU);
-      }
-      c.moveTo(cx + wide * 0.24, h * 0.6);
-      c.ellipse(cx, h * 0.6, wide * 0.24, h * 0.17, 0, 0, TAU);
-      c.fill();
-      c.globalAlpha = 1;
-    }
     // On a narrow screen the chips already fill the top, and this label would cover the arms.
     const n = balls.length;
     if (n && !(crowded && w < 560)) {

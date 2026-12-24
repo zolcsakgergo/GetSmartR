@@ -126,6 +126,17 @@ it("keeps every ball's answer different through a long game, even where a level 
   }
 });
 
+it("never brings the sum just answered straight back, on the thrown ball or on the one a third throw adds", () => {
+  for (let i = 0; i < 300; i++) {
+    const kid = child({ seed: `again-${i}`, skills: ["add.within10"] });
+    for (let n = 1; n <= 9; n++) {
+      const { text } = kid.lowest();
+      kid.answer(n * 100);
+      expect(kid.view().balls.map((b) => b.text)).not.toContain(text);
+    }
+  }
+});
+
 it.each([
   ["slow", 32_000],
   ["medium", 25_000],
