@@ -28,6 +28,7 @@ import {
   conquestArt,
   detectivesArt,
   fortuneArt,
+  napArt,
   pinitArt,
   product4Art,
   pyramidArt,
@@ -74,6 +75,7 @@ const SECTIONS = [
   "product4",
   "tug",
   "target",
+  "nap",
   "zoo",
   "maths",
   "arena",
@@ -170,6 +172,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory, selected?: PickerGame)
       product4: gameName("product4"),
       tug: gameName("tug"),
       target: gameName("target"),
+      nap: gameName("nap"),
       zoo: gameName("zoo"),
       maths: tx.maths.nav,
       arena: tx.arena.nav,
@@ -294,6 +297,9 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory, selected?: PickerGame)
         shared("target", tx.where.both, tx.games.target.maths),
         { minutes: minutes(CONFIG.target.durationMs) },
       ),
+      game("nap", napArt(tx.games.nap.art), shared("nap", tx.where.both, tx.games.nap.maths), {
+        minutes: minutes(CONFIG.nap.durationMs),
+      }),
       game(
         "zoo",
         zooArt(tx.games.zoo.art, 4, 10),

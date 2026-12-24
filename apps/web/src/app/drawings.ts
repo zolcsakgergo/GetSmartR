@@ -326,6 +326,21 @@ export function tugArt(label: string, notches: number, knot: number): string {
   return svg("0 0 340 150", label, body);
 }
 
+/** A sleeping shark over a heap of pearls, with a fish carrying one away, on the sea games' water. */
+export function napArt(label: string): string {
+  /** One frame of a strip of `frames` square pictures. */
+  const cut = (name: string, frames: number, x: number, y: number, size: number, flip = false) =>
+    `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 1 1"><image href="/sea/${name}.webp" width="${frames}" height="1" preserveAspectRatio="none"${flip ? ' transform="matrix(-1 0 0 1 1 0)"' : ""}/></svg>`;
+  const pearls = [0, 1, 2, 3, 4]
+    .map(
+      (i) =>
+        `<image href="/sea/pearl.webp" x="${132 + i * 14}" y="${112 + (i % 2) * 6}" width="20" height="20"/>`,
+    )
+    .join("");
+  const body = `<rect width="340" height="150" rx="16" fill="#3cbcf5"/><rect y="118" width="340" height="32" fill="#f5e4ad"/>${cut("shark-nap", 7, 162, 8, 150, true)}${pearls}${cut("fish-orange", 6, 46, 52, 66)}<image href="/sea/pearl.webp" x="72" y="34" width="22" height="22"/>`;
+  return svg("0 0 340 150", label, body);
+}
+
 /** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */
 export function zooArt(label: string, done: number, total: number): string {
   const at = (i: number) => ({ x: 46 + i * 24, y: 96 - Math.round(Math.sin(i / 2) * 12) });

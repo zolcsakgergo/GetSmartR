@@ -18,8 +18,9 @@ export const CONFIG = {
   pyramid: { durationMs: 240_000 },
   target: { durationMs: 300_000 },
   zoo: { durationMs: 300_000 },
+  nap: { durationMs: 180_000 },
   product4: { durationMs: 600_000 },
 } satisfies Record<
-  LegacyGameId | "pinit" | "balance" | "pyramid" | "product4" | "target" | "zoo",
+  LegacyGameId | "pinit" | "balance" | "pyramid" | "product4" | "target" | "zoo" | "nap",
   Pick<RoundConfig, "durationMs" | "target" | "lives">
 >;

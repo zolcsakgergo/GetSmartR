@@ -118,6 +118,10 @@ export function hostScreen(ctx: Ctx): Screen {
   let zooRace: "5" | "3" | "cup" = "5";
   let classView: ReturnType<typeof import("./zooclass.ts").classScreen> | undefined;
   let classLoad: Promise<typeof import("./zooclass.ts")> | undefined;
+  /** How long the shark sleeps in the next Shark Nap round. */
+  let shark: "short" | "medium" | "long" = "medium";
+  let reef: ReturnType<typeof import("./nap.ts").napClass> | undefined;
+  let reefLoad: Promise<typeof import("./nap.ts")> | undefined;
   /** The race the host left the full page of, which stays on the board until asked back. */
   let classShut: number | undefined;
   /** The knockout round just finished: how it was run and who goes through. */
@@ -185,8 +189,48 @@ export function hostScreen(ctx: Ctx): Screen {
   };
   /** The round the class screen is showing, which its cross leaves. */
   let classShown = 0;
+  /** The Shark Nap round the class screen shows, unless the host has left the full page of it. */
+  const reefRound = (s: HostState | null) =>
+    (s?.phase === "countdown" || s?.phase === "round") &&
+    s.round?.config.gameId === "nap" &&
+    s.round.roundId !== classShut
+      ? s.round
+      : undefined;
+  function syncReef(): void {
+    if (stopped || !reefRound(hs)) {
+      reef?.remove();
+      reef = undefined;
+      return;
+    }
+    reefLoad ??= import("./nap.ts");
+    void reefLoad.then(
+      (m) => {
+        const round = reefRound(hs);
+        if (stopped || !round?.hosted || !hs) return;
+        reef ??= m.napClass(() => {
+          classShut = reefRound(hs)?.roundId;
+          syncReef();
+          draw();
+        });
+        const tables = round.hosted.tables.map((t) => {
+          const id = t.seats[0] as string;
+          const state = t.state as { ph: "nap"; out: boolean; carry: number; score: number };
+          return { id, name: hs?.players[id]?.nickname ?? "", ...state };
+        });
+        reef.update({
+          ph: tables[0]?.ph ?? "nap",
+          fish: tables.map(({ id, name, out, carry }) => ({ id, name, out, carry })),
+          total: tables.reduce((n, t) => n + t.score, 0),
+          startAt: round.startAt,
+          endsAt: round.startAt + round.config.durationMs,
+        });
+      },
+      () => {},
+    );
+  }
   /** Puts the class race over the page, keeps it current, or takes it away. */
   function syncClass(): void {
+    syncReef();
     if (stopped || !classRound(hs)) {
       classView?.remove();
       classView = undefined;
@@ -230,7 +274,8 @@ export function hostScreen(ctx: Ctx): Screen {
   let mode: RoomMode | null = null;
   let skills = new Set(warmupPool(defaultCatalog));
   let level = "";
-  const offered = (gen: string) => game !== "zoo" || /^(add|sub|mul|div)$/.test(gen);
+  const offered = (gen: string) =>
+    (game !== "zoo" && game !== "nap") || /^(add|sub|mul|div)$/.test(gen);
   const selectedSkills = () =>
     [...skills].filter((id) => offered(defaultCatalog.byId.get(id)?.gen ?? ""));
   let skillsOpen = false;
@@ -344,6 +389,7 @@ export function hostScreen(ctx: Ctx): Screen {
       ...(isMaterial(game) ? hostedConfig(game) : CONFIG[game]),
       ...(game === "balance" ? { settings: { grade } } : {}),
       ...(game === "zoo" ? zooConfig(hs) : {}),
+      ...(game === "nap" ? { settings: { shark } } : {}),
       ...(game === "product4" && negatives ? { settings: { negatives: true } } : {}),
       ...(mode === "same-questions" && level !== ""
         ? {
@@ -574,7 +620,7 @@ export function hostScreen(ctx: Ctx): Screen {
       draft
         ? `<h2>${esc(ui("chooseGame"))}</h2>${picker("host", draft)}`
         : `<div class="pick-confirmed"><div><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame"${starting ? " disabled" : ""}>${esc(ui("changeGame"))}</button></div>
-${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
+${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "nap" ? `<div class="field"><span class="lbl" id="l-shark">${word("Shark sleeps", "A cápa alvása")}</span><div class="segs" role="group" aria-labelledby="l-shark">${(["short", "medium", "long"] as const).map((m) => seg(`shark-${m}`, m === "short" ? word("Short", "Rövid") : m === "long" ? word("Long", "Hosszú") : word("Medium", "Közepes"), shark === m, "shark", m)).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
 ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`
     }</section>
@@ -615,10 +661,16 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     const approve = checks.length
       ? `<section class="panel checkcard"><h2>${esc(ui("detectives.approveTitle"))}</h2><ul class="knocks">${checks.map((t) => `<li><span class="name">${esc(names[t.seats[0] as string] ?? t.seats[0] ?? "")}</span><button class="btn yes" type="button" data-act="approve" data-id="${esc(t.seats[0] as string)}" data-fid="ok-${esc(t.seats[0] as string)}">${esc(ui("detectives.approve"))}</button></li>`).join("")}</ul></section>`
       : "";
+    const fill =
+      s.round && s.round.roundId === classShut
+        ? `<button class="btn" type="button" data-act="classfull" data-fid="classfull">${word("Fill the page", "Teljes oldal")}</button>`
+        : "";
     const trail =
       id === "zoo" && s.round
-        ? `${s.round.config.cup && pending(s).length ? `<button class="btn yes" type="button" data-act="admitAll" data-fid="all">${esc(ui("letAll"))} (${pending(s).length})</button>` : ""}${s.round.roundId === classShut ? `<button class="btn" type="button" data-act="classfull" data-fid="classfull">${word("Fill the page", "Teljes oldal")}</button>` : ""}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
-        : "";
+        ? `${s.round.config.cup && pending(s).length ? `<button class="btn yes" type="button" data-act="admitAll" data-fid="all">${esc(ui("letAll"))} (${pending(s).length})</button>` : ""}${fill}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
+        : id === "nap" && fill
+          ? `<p>${fill}</p>`
+          : "";
     return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
 
@@ -693,6 +745,9 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       draw();
     } else if (name === "length") {
       zooRace = el.dataset.v as typeof zooRace;
+      draw();
+    } else if (name === "shark") {
+      shark = el.dataset.v as typeof shark;
       draw();
     } else if (name === "cupnext") {
       void nextRound();

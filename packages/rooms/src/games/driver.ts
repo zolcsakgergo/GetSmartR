@@ -113,6 +113,8 @@ export interface GameDriver {
   timed?: boolean;
   /** The skills this game rates when they differ from the round's chosen ones. */
   rated?: readonly string[];
+  /** Solo games: the state at `atMs` since the round's start, the same object while nothing has happened by then. */
+  tick?(state: unknown, atMs: number): unknown;
   /** A move only the host may make for a seat (such as an HQ check); a kid's own action is never this. */
   hostAction?: Record<string, unknown>;
   init(input: HostedInit): unknown;

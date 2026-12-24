@@ -254,6 +254,22 @@
       "tip": "Look for a product that gets you near the target, then fix the rest with adding and subtracting.",
       "art": "Five tiles 7, 25, 5, 3 and 2 joined by × + − + to make the target 179."
     },
+    "nap": {
+      "goal": "Steal pearls from under a sleeping shark and bring them home: the most points at home wins.",
+      "steps": [
+        "Playing alone, pick how long the shark sleeps, then choose Play. In a Brain Arena the host picks it and starts the countdown for the whole class. One shark sleeps for everyone.",
+        "Tap the number pad or type, then press Go or Enter. A right answer sneaks your fish out and adds a pearl to the ones you carry.",
+        "Each pearl is worth more than the one before: the first is worth 1, the second 2, the third 3. Three pearls brought home are worth 6.",
+        "Swim home with the button or the H key to keep your points. Points at home are never lost.",
+        "A wrong answer drops one pearl and shows the right answer. It never wakes the shark.",
+        "The shark stirs before it wakes, and sometimes it only snores. When it wakes, you have 1 second to swim home. A fish still out after that loses the pearls it carries and is blown home. Nothing is answered until the shark sleeps again."
+      ],
+      "time": "{minutes} minutes, alone or in a Brain Arena",
+      "ends": "The time runs out; pearls still carried do not count",
+      "maths": "Adding, subtracting, multiplying and dividing whole numbers",
+      "tip": "A long load is worth a lot, but the shark takes all of it. Swim home before it is too big to lose.",
+      "art": "A sleeping shark, a heap of pearls, and a fish swimming off with one."
+    },
     "zoo": {
       "goal": "Race the class to the waterfall: the quicker your right answer, the further your zoo animal runs.",
       "steps": [

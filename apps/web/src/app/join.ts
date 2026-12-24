@@ -36,6 +36,28 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let pyramid: { sync(v: never): void } | null = null;
   let zoo: ReturnType<typeof import("./zoo.ts").zooBoard> | null = null;
   let privateRace: import("./zoo.ts").ZooView | null = null;
+  let nap: { root: HTMLElement; sync(s: PlayerState): void; stop(): void } | null = null;
+  function mountNap(at: HTMLElement) {
+    // Room redraws keep the board, so the fish and a half-typed answer stay where they are.
+    if (nap && ps) {
+      at.replaceWith(nap.root);
+      nap.sync(ps);
+      return;
+    }
+    void import("./nap.ts").then((m) => {
+      if (!at.isConnected || !ps) return;
+      const board = m.napBoard(at, (a) => session?.act(a));
+      nap = {
+        root: at,
+        sync(s) {
+          const round = m.napRound(s);
+          if (round) board.sync(round);
+        },
+        stop: board.stop,
+      };
+      nap.sync(ps);
+    });
+  }
   function mountZoo(at: HTMLElement) {
     // Keep the same form and feedback timer across room redraws and the handoff to results.
     if (zoo && ps) {
@@ -150,6 +172,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   }
 
   function cleanup(): void {
+    nap?.stop();
     zoo?.stop();
     stopTimer();
     unsubscribe?.();
@@ -186,6 +209,10 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       zoo = null;
       privateRace = null;
     }
+    if (s.phase !== "playing" || s.round?.start.roundId !== ps?.round?.start.roundId) {
+      nap?.stop();
+      nap = null;
+    }
     ps = s;
     if (s.round?.start.gameId === "zoo" && s.round.hosted?.view)
       privateRace = s.round.hosted.view as import("./zoo.ts").ZooView;
@@ -197,6 +224,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       announceChange(s);
     } else if (s.phase === "playing" && s.round) {
       zoo?.sync(s);
+      nap?.sync(s);
       view?.sync(snapshot(s));
       pin?.sync(s.round.hosted?.view as never);
       syncBalance(s);
@@ -317,6 +345,10 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         render(ctx.root, `${banner}<div data-play></div>`);
         if (s.round?.start.gameId === "zoo") {
           mountZoo(ctx.root.querySelector("[data-play]") as HTMLElement);
+          break;
+        }
+        if (s.round?.start.gameId === "nap") {
+          mountNap(ctx.root.querySelector("[data-play]") as HTMLElement);
           break;
         }
         if (s.round?.start.gameId === "pinit") {

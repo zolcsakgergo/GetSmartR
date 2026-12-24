@@ -7,8 +7,9 @@
 //   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
 //   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
 //   gzipped, but Zoo Escape's race may reach 10 KB for its full-page view, trail map, nearby rivals, crates and shortcuts,
-//   and the total rises by 5 KB for it. Its practice-only code and its class screen (`zooclass`) have separate 5 KB caps
-//   because a child racing in a Brain Arena never loads them.
+//   and Shark Nap 10 KB for its drawn sea, solo game and class screen; the total rises by 5 KB for each of the two.
+//   Zoo Escape's practice-only code and its class screen (`zooclass`) have separate 5 KB caps because a child racing in a
+//   Brain Arena never loads them.
 // - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
@@ -19,12 +20,23 @@ const PAGE_BUDGET = 63 * 1024;
 // The 66 KB total covers the first five games' code; each play screen of those five and each game added since
 // bring their own code, up to 5 KB.
 const SCREEN_GAMES = ["fortune", "archipelago", "detectives", "conquest", "tricks"];
-const NEW_GAMES = ["bingo", "pinit", "balance", "pyramid", "product4", "tug", "target", "zoo"];
+const NEW_GAMES = [
+  "bingo",
+  "pinit",
+  "balance",
+  "pyramid",
+  "product4",
+  "tug",
+  "target",
+  "zoo",
+  "nap",
+];
 const GAME_BUDGET = 5 * 1024;
-const ZOO_BUDGET = 10 * 1024;
-const ZOO_EXTRA = 5 * 1024;
+/** The games allowed more than `GAME_BUDGET`. */
+const BIG_GAMES = { zoo: 10 * 1024, nap: 10 * 1024 };
+const budgetOf = (g) => BIG_GAMES[g] ?? GAME_BUDGET;
 const PAGE_TOTAL_BUDGET =
-  66 * 1024 + (SCREEN_GAMES.length + NEW_GAMES.length) * GAME_BUDGET + ZOO_EXTRA;
+  66 * 1024 + SCREEN_GAMES.length * GAME_BUDGET + NEW_GAMES.reduce((n, g) => n + budgetOf(g), 0);
 const HELP_BUDGET = 24 * 1024;
 // 50 KB before knockout rounds seated late arrivals.
 const CORE_ROOMS_BUDGET = 51 * 1024;
@@ -110,8 +122,9 @@ console.log(
   `built page: first load ${kb(page.first)} of ${kb(PAGE_BUDGET)} gzipped; with the games loaded on demand ${kb(page.total)} of ${kb(PAGE_TOTAL_BUDGET)}; How to play ${kb(page.help)} of ${kb(HELP_BUDGET)} apart; printed decks ${kb(page.decks)} apart`,
 );
 console.log(
-  `zoo: race and rules ${kb(page.perGame.zoo)} of ${kb(ZOO_BUDGET)}; solo practice ${kb(page.zooSoloSize)} and class screen ${kb(classSize)} of ${kb(GAME_BUDGET)} each`,
+  `zoo: race and rules ${kb(page.perGame.zoo)} of ${kb(BIG_GAMES.zoo)}; solo practice ${kb(page.zooSoloSize)} and class screen ${kb(classSize)} of ${kb(GAME_BUDGET)} each`,
 );
+console.log(`nap: ${kb(page.perGame.nap)} of ${kb(BIG_GAMES.nap)}`);
 console.log(
   `core plus rooms: ${kb(lib.first)} of ${kb(CORE_ROOMS_BUDGET)} gzipped; with the games ${kb(lib.total)}`,
 );
@@ -125,10 +138,8 @@ for (const [name, m] of [
     fail(`${name}: game chunks loaded with the first load, not on demand: ${m.eager.join(", ")}`);
 }
 for (const g of NEW_GAMES)
-  if (page.perGame[g] > (g === "zoo" ? ZOO_BUDGET : GAME_BUDGET))
-    fail(
-      `${g}'s code (${kb(page.perGame[g])}) is over ${kb(g === "zoo" ? ZOO_BUDGET : GAME_BUDGET)}.`,
-    );
+  if (page.perGame[g] > budgetOf(g))
+    fail(`${g}'s code (${kb(page.perGame[g])}) is over ${kb(budgetOf(g))}.`);
 if (page.first === 0 || page.first > PAGE_BUDGET)
   fail("The page's first load is over budget (or nothing was built).");
 if (page.total > PAGE_TOTAL_BUDGET)
