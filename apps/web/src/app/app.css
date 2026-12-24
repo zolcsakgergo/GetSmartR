@@ -1815,20 +1815,18 @@ button.hex:disabled {
   min-width: 0;
   scroll-snap-align: center;
   scroll-snap-stop: always;
-  display: flex;
-  flex-direction: column;
+  padding: 16px;
+}
+/* The host's deck sits in a panel with less room at its sides than the page has. */
+.setup [data-deck] {
+  margin-inline: -8px;
+  padding-inline: 24px;
 }
 [data-deck] .pick-arrow {
   display: none;
 }
 [data-deck] .pick-nav {
   display: block;
-}
-[data-deck] .pick-art {
-  height: 150px;
-}
-[data-deck] .pick-actions {
-  margin-top: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-deck] {
