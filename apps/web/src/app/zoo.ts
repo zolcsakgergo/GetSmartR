@@ -3,6 +3,7 @@ import { t } from "@getsmartr/core";
 import type { HostedSeat, PlayerRound, PlayerState } from "@getsmartr/rooms";
 import { gameName, lang, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
+import type { Ghost } from "./zoo-ghost.ts";
 import { ANIMALS, type Racer, zooAnimal } from "./zoo-map.ts";
 
 type Card = { text: string; kind?: "double" | "half" | undefined };
@@ -44,6 +45,8 @@ type Race = Pick<PlayerState, "id" | "nickname"> & {
   hostAway?: boolean;
   lobby?: PlayerState["lobby"];
   results?: PlayerState["results"];
+  /** A child alone runs against their last race, which no board, count or place knows about. */
+  ghost?: Ghost | undefined;
   round: null | {
     start: Pick<PlayerRound["start"], "durationMs" | "tables" | "settings">;
     started: boolean;
@@ -184,7 +187,9 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     filledFor = 0;
   /** The rivals on the stage, by racer. */
   const runners = new Map<string, HTMLElement>();
-  let drawn: { me: Racer; rows: readonly Racer[]; course: number } | undefined;
+  let drawn:
+    | { me: Racer; rows: readonly Racer[]; course: number; ghost: Race["ghost"] }
+    | undefined;
   /** The knockout round being raced: its places and who is still in. Kept for the word on how it ended. */
   let knockout: { places: number; ids: string[] } | undefined;
   const page = document.documentElement;
@@ -352,13 +357,15 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   /** Places the runners by their paces from the child, so gaps agree with the map; the ground runs by itself. */
   function draw(pace: number) {
     if (!drawn) return;
-    const { me: own, rows, course } = drawn;
+    const { me: own, rows, course, ghost } = drawn;
     const width = stage.clientWidth,
       height = stage.clientHeight;
     if (!width || !height) return;
     const unit = Math.min(height / UNITS_HIGH, width / UNITS_WIDE),
       wide = width / unit;
     const near = rivals(rows, own, course, runners);
+    // Drawn as a rival, so the camera, the lanes and the names make room for it.
+    if (ghost) near.push({ id: "ghost", nickname: ghost.name, score: ghost.paces });
     const low = near.filter((r) => r.score < own.score).length;
     // The camera looks where the company is: ahead while rivals are level or in front, back when they chase.
     // It only turns when the child's paces or the stage's shape change, or a rival's answer would shift the child.
@@ -417,10 +424,15 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           void el.offsetWidth;
         }
       }
-      // Two of one animal wear different coats.
-      el.className = `${kind(r)}${animals.has(kind(r)) ? " twin" : ""}${r.score === course ? " home" : ""}`;
-      animals.add(kind(r));
+      // The last race wears the child's own coat, pale; two of one animal otherwise wear different ones.
+      const copy = r.id === "ghost";
+      const coat = copy ? kind(own) : kind(r);
+      const mine = copy ? " ghost" : animals.has(coat) ? " twin" : "";
+      el.className = `${coat}${mine}${r.score === course ? " home" : ""}`;
+      animals.add(coat);
       put(el, r, lane);
+      // Never over the child, although a lane behind is otherwise drawn in front.
+      if (copy) el.style.zIndex = "9";
       const s = size(lane),
         foot = FOOT + RISE * lane;
       text(el.lastElementChild as Element, r.nickname);
@@ -435,7 +447,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     for (const [id, el] of runners) {
       if (seen.has(id)) continue;
       runners.delete(id);
-      const r = rows.find((x) => x.id === id);
+      const r = near.find((x) => x.id === id) ?? rows.find((x) => x.id === id);
       if (!r || !pace || still()) el.remove();
       else {
         put(el, r, 0, r.score < own.score ? -200 : wide + 200);
@@ -486,6 +498,13 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // The map keeps the child's own face and counts the others at each pace.
     mark.className = `me ${kind(own)}`;
     mark.style.setProperty("--x", String(own.score / course));
+    if (ghost) {
+      const pale =
+        root.querySelector<HTMLElement>(".zoo-map .ghost") ?? document.createElement("i");
+      pale.className = `ghost ${kind(own)}`;
+      pale.style.setProperty("--x", String(ghost.paces / course));
+      if (!pale.isConnected) mark.after(pale);
+    }
     const counts = new Map<number, number>();
     for (const r of rows) if (r.id !== own.id) counts.set(r.score, (counts.get(r.score) ?? 0) + 1);
     piles.innerHTML = [...counts]
@@ -658,7 +677,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // The legs and the sign stop when the ground does, not at the next tick.
     if (moved > Date.now()) window.setTimeout(tick, moved - Date.now());
     const pace = !drawn ? 0 : ran ? paceMs(ran) : 700;
-    drawn = { me: { ...me, score }, rows, course };
+    drawn = { me: { ...me, score }, rows, course, ghost: s.ghost };
     draw(pace);
     const trapped = word(
       "The buggy holds you. One right answer sets you free.",
@@ -684,9 +703,12 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         small = through
           ? word(`${places} of you race on.`, `${places} versenyző fut tovább.`)
           : ownPlace;
-    } else if (free) big = word("You reached the waterfall!", "Elérted a vízesést!");
-    else if (finished) big = word("Round over.", "Vége a fordulónak.");
-    else if (start === Infinity) {
+    } else if (finished) {
+      big = free
+        ? word("You reached the waterfall!", "Elérted a vízesést!")
+        : word("Round over.", "Vége a fordulónak.");
+      small = s.ghost?.line ?? "";
+    } else if (start === Infinity) {
       big = word("Ready for the waterfall?", "Irány a vízesés?");
       small = word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     } else if (!started) {
@@ -733,13 +755,18 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       big =
         hop < run
           ? stone(hop + 1, run)
-          : !closest
-            ? word(`${course - score} to the waterfall`, `Még ${course - score} lépés a vízesésig`)
-            : !d
-              ? word(`Level with ${name}`, `Fej fej mellett: ${name}`)
-              : d > 0
-                ? word(`${n} behind ${name}`, `${name} ${n} lépéssel előtted`)
-                : word(`${n} ahead of ${name}`, `${name} ${n} lépéssel mögötted`);
+          : s.ghost
+            ? s.ghost.line
+            : !closest
+              ? word(
+                  `${course - score} to the waterfall`,
+                  `Még ${course - score} lépés a vízesésig`,
+                )
+              : !d
+                ? word(`Level with ${name}`, `Fej fej mellett: ${name}`)
+                : d > 0
+                  ? word(`${n} behind ${name}`, `${name} ${n} lépéssel előtted`)
+                  : word(`${n} ahead of ${name}`, `${name} ${n} lépéssel mögötted`);
       small = held
         ? trapped
         : v?.hard

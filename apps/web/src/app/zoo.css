@@ -289,6 +289,15 @@ html.zoo-lock {
 .zoo-stage i.twin s {
   filter: hue-rotate(200deg);
 }
+/* The child's last race. */
+.zoo-stage i.ghost s {
+  opacity: 0.45;
+}
+/* Set higher than the other faces, so that it still peeks out from under the child's when level. */
+.zoo-map i.ghost {
+  --y: 10;
+  opacity: 0.55;
+}
 .zoo-stage em {
   position: absolute;
   left: 50%;

@@ -14,6 +14,7 @@ import { homeScreen } from "./home.ts";
 import { lang, ui } from "./i18n.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { zooBoard } from "./zoo.ts";
+import { ghost, keep, pacesAt, type Run, reach, rivalFor } from "./zoo-ghost.ts";
 
 /** The two race lengths: minutes on the clock and paces to the waterfall, the class default first. */
 const LENGTHS = [
@@ -70,6 +71,10 @@ export function zooSoloScreen(ctx: Ctx): Screen {
   let disposed = false;
   let level = START_LEVEL;
   let length: (typeof LENGTHS)[number] = LENGTHS[0];
+  /** This race as it is run, the last one it is run against, and the paces that one was last drawn at. */
+  let run: Run = { course: length.course, at: [] };
+  let rival: Run | undefined;
+  let drawn = 0;
   const timedOut = () => Date.now() >= startedAt + length.durationMs;
 
   function deal() {
@@ -101,6 +106,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
         if (next === state) return;
         state = next;
         shownAt = now;
+        reach(run, driver.view(state, "p1").paces as number, now - startedAt);
         show();
       },
       `<label class="zoo-level"><span></span><select>${LEVELS.map((_, i) => `<option value="${i}"></option>`).join("")}</select></label><label class="zoo-level zoo-length"><span></span><select>${LENGTHS.map((l) => `<option value="${l.minutes}"></option>`).join("")}</select></label><button class="btn primary" data-act="start"></button><button class="btn primary" data-act="again"></button>`,
@@ -115,6 +121,17 @@ export function zooSoloScreen(ctx: Ctx): Screen {
     if (!board) return;
     const done = driver.finished(state) || timedOut();
     if (done) clearInterval(timer);
+    // Only a race run to its end is kept: one left half way does not replace it.
+    if (done) keep(run);
+    // A race that is over holds the last one where it stood then, however late this is drawn.
+    const home = run.at.length === run.course;
+    const ms = done
+      ? home
+        ? (run.at.at(-1) as number)
+        : length.durationMs
+      : Date.now() - startedAt;
+    const last = rival && ghost(rival, run, ms, done);
+    drawn = last?.paces ?? 0;
     const button = (action: string, label: string, hide = false) => {
       const el = ctx.root.querySelector(`[data-act=${action}]`) as HTMLButtonElement;
       el.hidden = hide;
@@ -135,6 +152,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
     button("again", ui("playAgain"), !done);
     button("home", ui("back"));
     board.sync({
+      ghost: last,
       id: "p1",
       nickname: ctx.me().nickname,
       round: {
@@ -164,6 +182,8 @@ export function zooSoloScreen(ctx: Ctx): Screen {
         length = LENGTHS.find((l) => String(l.minutes) === minutes) ?? LENGTHS[0];
         startedAt = Date.now() + COUNTDOWN_MS;
         shownAt = startedAt;
+        run = { course: length.course, at: [] };
+        rival = rivalFor(length.course);
         if (name === "again") init();
         else {
           deal();
@@ -174,7 +194,8 @@ export function zooSoloScreen(ctx: Ctx): Screen {
           if (counting && Date.now() >= startedAt) {
             counting = false;
             show();
-          } else if (timedOut()) show();
+          } else if (timedOut() || (rival && pacesAt(rival, Date.now() - startedAt) !== drawn))
+            show();
           else board?.tick();
         }, 200);
       }
