@@ -255,6 +255,96 @@ test("a reload leaves nothing of the run: the tab starts at home and a new run i
   await kid.context.close();
 });
 
+// Approved plan: a child alone races their last race of the same length, kept in the page's memory only.
+test("a child alone races a pale copy of their last race, which runs as they ran then", async ({
+  browser,
+}) => {
+  const kid = await open(browser, { width: 390, clock: true });
+  const { page } = kid;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toMenu(page);
+  await playGame(page, "zoo");
+  await short(page);
+  // Only the test moves the page's time from here, so the moment of every pace is exact.
+  await page.clock.pauseAt(Date.now() + 60_000);
+  const now = () => page.evaluate(() => Date.now());
+  const copy = page.locator(".ghost");
+  const along = () =>
+    page
+      .locator(".zoo-map .ghost")
+      .evaluate((el) => Number((el as HTMLElement).style.getPropertyValue("--x")));
+  const line = page.locator(".zoo-say b");
+  /** Presses `act` and answers how far the race's Go is after it, on the page's clock. */
+  const race = async (act: "start" | "again") => {
+    const go = (await now()) + 3_000;
+    await page.locator(`[data-act=${act}]`).click();
+    await page.clock.runFor(3_000);
+    return go;
+  };
+
+  let go = await race("start");
+  await expect(copy).toHaveCount(0);
+  /** When each answer of the first race ran, in ms after Go, and how far the child then was. */
+  const ran: { ms: number; paces: number }[] = [];
+  for (let n = 0; n < 12 && !(await page.locator(".zoo-stage.escaped").count()); n++) {
+    // The pause between cards, then an offer left to run out.
+    if (n) await page.clock.runFor(3_100);
+    if (await page.locator(".zoo-fork").isVisible()) await page.clock.runFor(5_100);
+    await page.clock.runFor(2_000);
+    await play(page);
+    const trail = (await page.locator(".zoo-map").getAttribute("aria-label")) as string;
+    ran.push({ ms: (await now()) - go, paces: Number(/You are (\d+)/.exec(trail)?.[1]) });
+  }
+  const [first, home] = [ran[0], ran.at(-1)] as [(typeof ran)[number], (typeof ran)[number]];
+  expect(home.paces).toBe(24);
+  await expect(copy).toHaveCount(0);
+
+  go = await race("again");
+  // The child's own animal, on the trail and on the map, and in no count of racers.
+  const animal = (await page.locator(".zoo-stage .me").getAttribute("class"))?.split(" ")[1];
+  await expect(page.locator(".zoo-stage .ghost")).toHaveClass(`${animal} ghost`);
+  await expect(page.locator(".zoo-stage .ghost em")).toHaveText("Your last race");
+  await expect(page.locator(".zoo-stage .ghost s")).toHaveCSS("opacity", "0.45");
+  await expect(page.locator(".zoo-map .ghost")).toHaveClass(`ghost ${animal}`);
+  await paces(page, 0);
+  await expect(line).toHaveText("Level with your last race");
+  const until = async (ms: number) => page.clock.runFor(go + ms - (await now()));
+  await until(first.ms - 300);
+  expect(await along()).toBe(0);
+  await until(first.ms + 300);
+  expect(await along()).toBe(first.paces / 24);
+  await expect(line).toHaveText(`${first.paces} paces behind your last race`);
+  await until(home.ms - 300);
+  expect(await along()).toBeLessThan(1);
+  await until(home.ms + 300);
+  expect(await along()).toBe(1);
+  await expect(line).toHaveText("24 paces behind your last race");
+
+  await until(180_300);
+  await expect(line).toHaveText("Round over.");
+  const seconds = Math.ceil(home.ms / 1000);
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  await expect(page.locator(".zoo-say small")).toHaveText(
+    `This time: 0 paces. Your last race: waterfall in ${clock}.`,
+  );
+
+  // Another length has no race to run against, and a reload forgets the one there was.
+  await page.getByLabel("Race length").selectOption("5");
+  await race("again");
+  await card(page);
+  await expect(copy).toHaveCount(0);
+  await page.clock.resume();
+  await page.reload();
+  await page.waitForSelector(".home");
+  await page.locator("[data-act=practise]").click();
+  await playGame(page, "zoo");
+  await short(page);
+  await page.locator("[data-act=start]").click();
+  await card(page);
+  await expect(copy).toHaveCount(0);
+  await kid.context.close();
+});
+
 test("with reduced motion nothing animates and the race still moves", async ({ browser }) => {
   const kid = await open(browser, { width: 390 });
   const { page } = kid;

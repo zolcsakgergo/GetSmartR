@@ -295,7 +295,7 @@ html.zoo-lock {
 }
 /* Set higher than the other faces, so that it still peeks out from under the child's when level. */
 .zoo-map i.ghost {
-  --y: 10;
+  --y: 14;
   opacity: 0.55;
 }
 .zoo-stage em {

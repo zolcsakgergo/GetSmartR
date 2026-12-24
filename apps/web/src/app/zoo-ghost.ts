@@ -22,10 +22,12 @@ export function reach(run: Run, paces: number, ms: number) {
 export const pacesAt = (run: Run, ms: number) => run.at.filter((t) => t <= ms).length;
 
 const paced = (n: number) => word(`${n} ${n === 1 ? "pace" : "paces"}`, `${n} lépés`);
-function how({ course, at }: Run) {
-  if (at.length < course) return paced(at.length);
-  const time = formatClock(at.at(-1) as number);
-  return word(`waterfall in ${time}`, `vízesés ${time} alatt`);
+const home = ({ course, at }: Run) => at.length === course;
+/** `bare` where both races got home: two times then say it all, and the line stays short on a phone. */
+function how(run: Run, bare: boolean) {
+  if (!home(run)) return paced(run.at.length);
+  const time = formatClock(run.at.at(-1) as number);
+  return bare ? time : word(`waterfall in ${time}`, `vízesés ${time} alatt`);
 }
 function gap(n: number) {
   if (!n) return word("Level with your last race", "Fej fej mellett az előző versenyeddel");
@@ -41,13 +43,14 @@ function gap(n: number) {
 /** `ms` is the time since Go, or, once `over`, the time at which this race ended. */
 export function ghost(rival: Run, run: Run, ms: number, over: boolean): Ghost {
   const paces = pacesAt(rival, ms);
+  const bare = home(run) && home(rival);
   return {
     paces,
     name: word("Your last race", "Az előző versenyed"),
     line: over
       ? word(
-          `This time: ${how(run)}. Your last race: ${how(rival)}.`,
-          `Most: ${how(run)}. Az előző versenyed: ${how(rival)}.`,
+          `This time: ${how(run, bare)}. Your last race: ${how(rival, bare)}.`,
+          `Most: ${how(run, bare)}. Az előző versenyed: ${how(rival, bare)}.`,
         )
       : gap(paces - run.at.length),
   };
