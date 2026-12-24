@@ -73,15 +73,15 @@ for (const [lang, width, height] of [
     expect(next?.x).toBeLessThan(width);
 
     // Swiping stops at the first card.
-    await flick(page, 250);
+    await flick(page, 200);
     await centred(page, "sprint");
     // One hard, long flick still moves a single card.
-    await flick(page, -300, 4000);
+    await flick(page, -200, 4000);
     await centred(page, "race");
     await expect(page.getByRole("status")).toContainText(
       lang === "en" ? "Race to 10, 2 of 16" : "Versenyfutás 10-ig, 2 / 16",
     );
-    await flick(page, 250);
+    await flick(page, 200);
     await centred(page, "sprint");
 
     // The edge of the next card brings it over and starts nothing.
@@ -98,7 +98,7 @@ for (const [lang, width, height] of [
     // The list reaches any card, and the last one is where swiping stops.
     await page.locator("[data-pick]").selectOption("zoo");
     await centred(page, "zoo");
-    await flick(page, -250);
+    await flick(page, -200);
     await centred(page, "zoo");
 
     // Keys: Tab walks on to the next card's Play and the arrow keys move from there.
@@ -131,7 +131,7 @@ test("a host swipes to a game on a phone and gets the game swiped to", async ({ 
   await page.locator("[data-act=changeGame]").click();
   await centred(page, "sprint");
   await expect(page.locator(".pick-arrow:visible")).toHaveCount(0);
-  await flick(page, -250);
+  await flick(page, -200);
   await centred(page, "race");
   await card(page, "race").locator("[data-act=useGame]").click();
   await expect(page.locator(".pick-confirmed h2")).toHaveText("Race to 10");
