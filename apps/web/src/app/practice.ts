@@ -16,7 +16,15 @@ import { loadHelp } from "./help-link.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
-import { catalog, type PickerGame, picker, pickerKey, pickerStep, position } from "./picker.ts";
+import {
+  catalog,
+  followDeck,
+  type PickerGame,
+  picker,
+  pickerKey,
+  pickerStep,
+  position,
+} from "./picker.ts";
 import { type PlaySnap, PlayView } from "./play.ts";
 import type { Solo } from "./practice-table.ts";
 import { resultsHtml } from "./results.ts";
@@ -45,11 +53,11 @@ export function practiceScreen(ctx: Ctx): Screen {
   let learner = saved ?? newLearner();
   let stage: Stage = learner.warmupLeft > 0 ? "intro" : "menu";
   let card = viewed.get(ctx) ?? "sprint";
-  function select(id: PickerGame) {
+  function select(id: PickerGame, swiped = false) {
     if (loading) return;
     card = id;
     viewed.set(ctx, id);
-    draw();
+    if (!swiped) draw();
     ctx.announce(`${gameName(id)}, ${position("solo", id)}`);
   }
   let gameId: LegacyGameId = "sprint";
@@ -303,6 +311,7 @@ export function practiceScreen(ctx: Ctx): Screen {
         ctx.root,
         `<div class="narrow stack"><h1>${esc(ui("chooseGame"))}</h1>${note ? `<p class="lead">${esc(note)}</p>` : ""}${error}${picker("solo", card, loading)}<button class="btn helpbtn" type="button" data-act="help" data-fid="help"${disabled}><span class="q" aria-hidden="true">?</span>${esc(ui("help"))}</button><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
       );
+      followDeck(ctx.root, card, select);
     } else if (stage === "setup") {
       render(
         ctx.root,

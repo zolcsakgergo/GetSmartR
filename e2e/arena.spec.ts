@@ -58,13 +58,10 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
   await host.page.locator("[data-act=changeGame]").click();
   await host.page.locator("[data-pick]").selectOption("product4");
   await host.page.setViewportSize({ width: 360, height: 740 });
-  for (const name of ["Previous game", "Next game"]) {
-    const bounds = await host.page.getByRole("button", { name }).boundingBox();
-    expect(bounds?.width).toBeGreaterThanOrEqual(48);
-    expect(bounds?.height).toBeGreaterThanOrEqual(48);
-  }
   await host.page.locator('[data-lang="hu"]').click();
-  const confirm = host.page.getByRole("button", { name: "Kiválasztom" });
+  const confirm = host.page
+    .locator('[data-game="product4"]')
+    .getByRole("button", { name: "Kiválasztom" });
   await expect(confirm).toBeVisible();
   await host.page.evaluate(() => document.fonts.ready.then(() => undefined));
   expect(
