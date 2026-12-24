@@ -232,7 +232,7 @@ export class PlayView {
     const fb = this.fb
       ? `<p class="fb ${this.fb.right ? "good" : "bad"}">${this.fb.right ? tickIcon : crossIcon}<span>${esc(this.fb.text)}</span></p>`
       : `<p class="fb"></p>`;
-    return `<div class="play" data-game="${s.gameId}">${head}${this.clockRow(s)}${s.rank ? `<p class="rank" data-bind="rank">${esc(this.rankText(s))}</p>` : ""}<div class="qa"><div class="qside"><p class="kind">${esc(kind)}</p><div class="panel qcard"><div class="eq" aria-label="${esc(questionText(q, lang()))}">${esc(questionText(q, lang()))}</div></div>${fb}<p class="hint" data-bind="pause" hidden>${esc(ui("wrongPause"))}</p></div><div class="answers"><h2 class="sr">${esc(ui(inputFor(q.answer) === "choice" ? "pickAnswer" : "typeAnswer"))}</h2>${pad}</div></div>${slotHtml("actions", { gameId: s.gameId, rows: [] })}</div>`;
+    return `<div class="play" data-game="${s.gameId}">${head}${this.clockRow(s)}${s.rank ? `<p class="rank" data-bind="rank">${esc(this.rankText(s))}</p>` : ""}<div class="qa"><div class="qside"><p class="kind">${esc(kind)}</p><div class="panel qcard"><div class="eq" data-q="${q.skillId}" aria-label="${esc(questionText(q, lang()))}">${esc(questionText(q, lang()))}</div></div>${fb}<p class="hint" data-bind="pause" hidden>${esc(ui("wrongPause"))}</p></div><div class="answers"><h2 class="sr">${esc(ui(inputFor(q.answer) === "choice" ? "pickAnswer" : "typeAnswer"))}</h2>${pad}</div></div>${slotHtml("actions", { gameId: s.gameId, rows: [] })}</div>`;
   }
 
   private clockRow(s: PlaySnap): string {
