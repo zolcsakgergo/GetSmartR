@@ -65,7 +65,8 @@ export function reefScene() {
     water(s, 0.36);
     bubbles(s);
     whale += dt;
-    whaleSwims(s, whale, h * 0.2, 190 * u);
+    // Low enough to pass under the line that announces it, behind the corals.
+    whaleSwims(s, whale, h * 0.47, 190 * u);
     if (grown) grown.age += dt;
     if (burst !== undefined) {
       const p = spot(s, burst);
@@ -198,9 +199,14 @@ export function reefClassScene() {
     const cw = w / (PATCHES + 0.3);
     const size = Math.min(cw / 3.7, h * 0.062);
     const names: [string, number, number][] = [];
+    const rows = Math.ceil(patches.length / PATCHES);
     patches.forEach((o, n) => {
-      const x0 = w * 0.018 + (n % PATCHES) * cw + cw / 2;
-      const y0 = h * (0.31 + Math.floor(n / PATCHES) * 0.152);
+      // A small class sits in the middle of the sand, not in its top corner.
+      const row = Math.floor(n / PATCHES);
+      // Only a lone row is centred on its own length; a short last row lines up under the others.
+      const across = rows > 1 ? PATCHES : patches.length;
+      const x0 = w / 2 + ((n % PATCHES) - (across - 1) / 2) * cw;
+      const y0 = h * (0.31 + (row + (5 - rows) / 2) * 0.152);
       seen[n] ??= { score: o.score, glow: 0 };
       const was = seen[n];
       if (o.score > was.score) was.glow = 1;

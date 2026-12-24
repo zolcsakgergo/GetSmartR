@@ -21,7 +21,8 @@ export function seaRound<View>(s: PlayerState): SeaRound<View> | null {
   return {
     id: s.id ?? "",
     view: (h?.view as View | undefined) ?? null,
-    waiting: !!s.hostAway || (!!h && h.seq > h.ack && !h.resync),
+    // While a reloaded host is taking the child back, an answer sent now would be lost.
+    waiting: !!s.hostAway || (!!h && (!!h.resync || h.seq > h.ack)),
     started: r.started,
     startsAt: r.startsAtLocal,
     durationMs: r.start.durationMs,

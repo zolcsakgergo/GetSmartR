@@ -224,7 +224,7 @@ export function reefBoard(
       : over
         ? word("Time is up.", "Lejárt az idő.")
         : hint;
-    for (const key of f.pad.querySelectorAll("button")) key.disabled = !open();
+    for (const key of f.pad.querySelectorAll("button")) key.disabled = !open() || !!v?.holding;
     label();
     if (counting) {
       f.over.hidden = round.started;
