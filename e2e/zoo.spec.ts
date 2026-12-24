@@ -134,7 +134,10 @@ test("six children race as one class, see where the others are and keep their mi
   // Everyone runs home; a, three answers ahead, wins alone.
   await Promise.all(
     room.kids.map(async (p) => {
+      // The last button passes an offer up, or takes the longest stones: left alone, it costs seconds of the test.
+      const pass = p.locator(".zoo-fork button:visible").last();
       while (!(await p.locator(".result").isVisible())) {
+        if (await pass.isVisible()) await pass.click({ timeout: 2000 }).catch(() => {});
         const open = (await p.locator("[data-fact]").isVisible())
           ? (await p.locator("[data-fact]").innerText()).includes("=")
           : false;
