@@ -148,7 +148,7 @@ export function pinSoloScreen(ctx: Ctx): Screen {
     }
     render(
       ctx.root,
-      `<div class="narrow stack"><div data-play></div><button class="btn" type="button" data-act="menu">${esc(ui("back"))}</button></div>`,
+      `<div class="narrow stack"><div data-play></div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
     );
     pinView = mountPin(ctx.root.querySelector("[data-play]") as HTMLElement, {
       announce: ctx.announce,
@@ -167,7 +167,7 @@ export function pinSoloScreen(ctx: Ctx): Screen {
       if (name === "again") {
         state = start();
         draw();
-      } else if (name === "menu" || name === "home") ctx.go(homeScreen);
+      } else if (name === "home") ctx.go(homeScreen);
     },
     destroy: () => pinView?.destroy(),
   };

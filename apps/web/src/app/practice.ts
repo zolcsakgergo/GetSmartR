@@ -268,10 +268,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
     if (!warm) {
       stage = "done";
       draw();
-    } else {
-      ctx.announce(ui("warmupDone"));
-      open();
-    }
+    } else open();
   }
 
   function tick(): void {

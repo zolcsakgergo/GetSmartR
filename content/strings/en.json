@@ -85,7 +85,6 @@
   "ui.ended.left": "You left the arena.",
   "ui.warmup": "Warm-up",
   "ui.warmupIntro": "Eight quick questions to find your level.",
-  "ui.warmupDone": "Warm-up done! Pick a game.",
   "ui.warmupCount": "Question {n} of {total}",
   "ui.chooseGame": "Choose a game",
   "ui.gameInfo.sprint": "Answer as many as you can in 60 seconds.",

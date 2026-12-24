@@ -85,7 +85,6 @@
   "ui.ended.left": "Kiléptél az arénából.",
   "ui.warmup": "Bemelegítés",
   "ui.warmupIntro": "Nyolc gyors kérdés, hogy megtaláljuk a szintedet.",
-  "ui.warmupDone": "Kész a bemelegítés! Válassz játékot.",
   "ui.warmupCount": "{n}. kérdés / {total}",
   "ui.chooseGame": "Válassz játékot",
   "ui.gameInfo.sprint": "Válaszolj, amennyit csak tudsz 60 másodperc alatt.",
