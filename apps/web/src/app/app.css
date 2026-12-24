@@ -679,6 +679,125 @@ h2 {
   }
 }
 
+/* The shared question screen only: table games draw their own boards in .tbl, and Target's tiles sit in .tgt. */
+@media (min-width: 321px) {
+  [data-play] > .play:not(.tbl) .answers .tiles:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* On a phone the keys sit at the bottom, under the thumb. A minimum height, never a fixed one, so a short screen scrolls. */
+@media (max-width: 599px) {
+  #app:has([data-play] > .play:not(.tbl) > .qa > .answers:not(.tgt)) {
+    display: flex;
+    flex-direction: column;
+    /* dvh, unlike vh, is the height a phone's toolbars leave showing. */
+    min-height: 100dvh;
+    padding-block: 8px 12px;
+    .top {
+      margin-bottom: 8px;
+    }
+    main,
+    [data-play],
+    .play,
+    .qa {
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
+    }
+    .play {
+      width: 100%;
+      gap: 6px;
+    }
+    .qa {
+      gap: 6px;
+    }
+    .qside,
+    .answers {
+      gap: 6px;
+    }
+    .answers {
+      margin-top: auto;
+    }
+    .qcard {
+      min-height: 64px;
+      padding-block: 8px;
+    }
+    .hint {
+      font-size: 16px;
+    }
+    /* The skills whose questions run past one line at full size: word problems and long sums. */
+    .eq:is(
+      [data-q="measure"],
+      [data-q="expr.steps"],
+      [data-q="fraction.of"],
+      [data-q="mental.halfdouble"]
+    ) {
+      font-size: 1.6rem;
+      line-height: 1.2;
+    }
+    .pad {
+      gap: 6px;
+    }
+    .pad .btn {
+      min-height: 48px;
+    }
+  }
+}
+/* The smallest phones, with a rank line and a wrong answer's two notes on screen, need every row tighter. */
+@media (max-width: 599px) and (max-height: 680px) {
+  #app:has([data-play] > .play:not(.tbl) > .qa > .answers:not(.tgt)) {
+    .top .btn {
+      min-height: 44px;
+    }
+    .play,
+    .qa,
+    .qside,
+    .answers {
+      gap: 4px;
+    }
+    .who .sticker {
+      width: 32px;
+      height: 32px;
+    }
+    .chip {
+      min-height: 32px;
+    }
+    .rank,
+    .fb {
+      font-size: 16px;
+      line-height: 1.3;
+    }
+    .fb {
+      min-height: 32px;
+    }
+    .hint {
+      line-height: 1.25;
+    }
+    .typed {
+      min-height: 44px;
+      padding-block: 2px;
+      font-size: 28px;
+      /* With the border and padding this is the box's 44px, which centres the digits. */
+      line-height: 34px;
+    }
+    .pad .btn {
+      min-height: 46px;
+    }
+  }
+}
+/* A short phone has no room for OK's own row, so OK stands beside the four rows of keys. Narrower than this, four columns would not fit. */
+@media (min-width: 340px) and (max-width: 599px) and (max-height: 760px) {
+  [data-play] > .play:not(.tbl) > .qa {
+    .pad {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+    }
+    .pad .primary {
+      grid-area: 1 / 4 / span 4;
+      font-size: 20px;
+    }
+  }
+}
+
 /* Results and boards */
 .scores {
   list-style: none;
@@ -984,6 +1103,26 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.8em;
+}
+/* A phone's lobby is long. Start stays at the bottom of the screen until its own place scrolls into view, above End arena. */
+@media (max-width: 599px) {
+  /* Sticky holds only inside its parent, so Start has to be a direct child of the whole lobby. */
+  .host-view .arena {
+    display: flex;
+    flex-direction: column;
+  }
+  .arena .startbox {
+    display: contents;
+  }
+  .arena [data-act="start"] {
+    position: sticky;
+    bottom: 12px;
+    z-index: 1;
+  }
+  /* A control reached by keyboard scrolls clear of Start. */
+  html:has(.arena [data-act="start"]) {
+    scroll-padding-bottom: 96px;
+  }
 }
 .host-view.live .score {
   font-size: 1.1em;
