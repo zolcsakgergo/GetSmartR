@@ -4,10 +4,10 @@ import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui, word } from "./i18n.ts";
-import { finished } from "./picker.ts";
 import { type Ball, type Juggler, juggleCrowd, juggleScene } from "./juggle-scene.ts";
+import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
-import { type SeaRound, type Seated, seaChips, seaRound } from "./sea/board.ts";
+import { type SeaRound, seaChips, seaRound, seatOn } from "./sea/board.ts";
 import { classOverlay } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
 import { sea } from "./sea/stage.ts";
@@ -348,4 +348,4 @@ export function juggleSoloScreen(ctx: Ctx): Screen {
   };
 }
 
-export const seat = (seated: Seated) => seated(juggleBoard, juggleRound);
+export const seat = seatOn(juggleBoard, juggleRound);

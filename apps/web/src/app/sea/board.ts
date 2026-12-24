@@ -13,14 +13,41 @@ export type SeaRound<View> = {
   board?: PlayerRound["board"];
 };
 
-/** Puts a game's board on a room child's page and keeps it in step with the player state. */
-export type Seated = <R>(
-  board: (
-    root: HTMLElement,
+export type SeaGame = { root: HTMLElement; sync(s: PlayerState): void; stop(): void };
+
+/**
+ * A game's way onto a room child's page. It lives with the games and not on the first load, which has no bytes to
+ * spare for it.
+ */
+export const seatOn =
+  <R>(
+    board: (
+      root: HTMLElement,
+      send: (a: Record<string, unknown>) => void,
+    ) => { sync(r: R): void; stop(): void },
+    round: (s: PlayerState) => R | null,
+  ) =>
+  (
+    at: HTMLElement,
     send: (a: Record<string, unknown>) => void,
-  ) => { sync(r: R): void; stop(): void },
-  round: (s: PlayerState) => R | null,
-) => void;
+    state: () => PlayerState | null,
+    keep: (game: SeaGame) => void,
+  ): void => {
+    const first = state();
+    // The page may have moved on while the game was on its way.
+    if (!at.isConnected || !first) return;
+    const shown = board(at, send);
+    const game: SeaGame = {
+      root: at,
+      sync(s) {
+        const r = round(s);
+        if (r) shown.sync(r);
+      },
+      stop: shown.stop,
+    };
+    keep(game);
+    game.sync(first);
+  };
 
 /** A room round's part of the player state. */
 export function seaRound<View>(s: PlayerState): SeaRound<View> | null {

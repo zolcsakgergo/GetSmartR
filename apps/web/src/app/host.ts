@@ -16,7 +16,7 @@ import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
 import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { gameName, lang, modeName, skillName, ui, word } from "./i18n.ts";
+import { addStrings, gameName, lang, modeName, skillName, ui, word } from "./i18n.ts";
 import {
   catalog,
   followDeck,
@@ -70,7 +70,26 @@ const TEAMS_ONLY: GameKey = "tug";
 const canTeam = (id: GameKey): boolean => id in TEAM_GAMES;
 const maxTeams = (id: GameKey): number => TEAM_GAMES[id] ?? 2;
 
-/** The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen. */
+// Only the teacher's page says these, so they stay off the first load.
+addStrings(
+  {
+    startNeedsTwo: "This game needs two players at a table. Let in more players to start.",
+    startNeedsMode: "Choose how questions work to start.",
+    finishPicking: "Confirm or cancel your game choice first.",
+    tooManySkills: "Select at most eight maths skills.",
+    startNeedsPlayers: "Let at least one player in to start.",
+    setHostCheck: "I check each mission before it counts",
+  },
+  {
+    startNeedsTwo: "Ehhez a játékhoz két játékos kell egy asztalhoz. Engedj be még játékosokat.",
+    startNeedsMode: "A kezdéshez válaszd ki, hogyan jönnek a kérdések.",
+    finishPicking: "Előbb válassz játékot, vagy lépj vissza.",
+    tooManySkills: "Legfeljebb nyolc matematikai készséget válassz.",
+    startNeedsPlayers: "A kezdéshez engedj be legalább egy játékost.",
+    setHostCheck: "Minden küldetést én ellenőrzök, mielőtt számít",
+  },
+);
+
 type SeaSeat = { id: string; name: string; state: unknown };
 type SeaClass = {
   update(seats: SeaSeat[], startAt: number, endsAt: number): void;
@@ -147,6 +166,7 @@ const SEA_CLASSES: Record<"nap" | "gulp" | "reef" | "juggle", () => Promise<SeaO
   },
 };
 
+/** The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen. */
 export function hostScreen(ctx: Ctx): Screen {
   let host: HostSession | null = null;
   let hs: HostState | null = null;

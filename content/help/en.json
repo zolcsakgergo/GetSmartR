@@ -303,18 +303,17 @@
       "art": "A sandy bed with corals planted on it, a clownfish living in one and a glowing free spot."
     },
     "juggle": {
-      "goal": "Keep sums in the air with an octopus: most points wins.",
+      "goal": "Most points wins.",
       "steps": [
-        "Alone, pick how fast the balls sink, then choose Play. In a Brain Arena the host picks.",
-        "Tap or type the answer to any ball's sum, then press Go or Enter. The octopus throws that ball back up with a new sum.",
-        "A throw earns 1 point for each ball in the air. Every third throw adds a ball, up to six, and they sink faster.",
-        "A crab carries off a ball that lands; the last one is replaced. A wrong answer squirts ink and the lowest ball shows its answer: typing it saves the ball, for no points."
+        "Type any ball's answer, then Go or Enter, to throw it back with a new sum.",
+        "A throw earns 1 point for each ball in the air. Every third adds a ball.",
+        "A crab takes balls that land."
       ],
       "time": "{minutes} minutes, alone or in a Brain Arena",
       "ends": "The time runs out",
       "maths": "Adding, subtracting, multiplying and dividing whole numbers",
-      "tip": "Answer the lowest ball first. A red ring means it is about to land.",
-      "art": "An octopus under three beach balls, each with a sum."
+      "tip": "Lowest ball first.",
+      "art": "An octopus."
     },
     "zoo": {
       "goal": "Race the class to the waterfall: the quicker your right answer, the further your zoo animal runs.",

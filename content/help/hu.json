@@ -303,18 +303,17 @@
       "art": "Homokos meder korallokkal, az egyikben bohóchal lakik, mellette egy világító szabad hely."
     },
     "juggle": {
-      "goal": "Tartsd a levegőben a feladatokat egy polippal: a legtöbb pont nyer.",
+      "goal": "A legtöbb pont nyer.",
       "steps": [
-        "Egyedül válaszd ki, milyen gyorsan süllyedjenek a labdák, majd nyomd meg a Játék gombot. Az Agyarénában a házigazda választ.",
-        "Írd be bármelyik labda eredményét, majd nyomd meg a Kész gombot vagy az Entert. A polip visszadobja a labdát egy új feladattal.",
-        "Egy dobás annyi pontot ér, ahány labda van a levegőben. Minden harmadik dobás után jön még egy, legfeljebb hat, és gyorsabban süllyednek.",
-        "A leérkező labdát elviszi egy rák; az utolsó helyett jön egy új. Rossz válaszra tinta fröccsen, és a legalsó labda megmutatja az eredményét: ha beírod, megmenekül, de pont nem jár érte."
+        "Írd be egy labda eredményét, majd Kész vagy Enter: a polip visszadobja.",
+        "Egy dobás annyi pontot ér, ahány labda van a levegőben. Minden harmadik után jön még egy.",
+        "A leérkező labdát elviszi egy rák."
       ],
       "time": "{minutes} perc, egyedül vagy egy Agyaréna-körben",
       "ends": "Lejár az idő",
       "maths": "Egész számok összeadása, kivonása, szorzása és osztása",
-      "tip": "Először a legalsó labdára felelj. A piros karikás mindjárt leér.",
-      "art": "Egy polip három strandlabda alatt, mindegyiken egy feladat."
+      "tip": "Először a legalsó labda.",
+      "art": "Egy polip."
     },
     "zoo": {
       "goal": "Versenyezz az osztállyal a vízesésig: minél gyorsabb a jó válaszod, annál messzebb fut az állatod.",

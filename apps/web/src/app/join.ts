@@ -12,7 +12,6 @@ import { lang, ui } from "./i18n.ts";
 import { type PlaySnap, PlayView } from "./play.ts";
 import { awardsHtml, boardHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
-import type { Seated } from "./sea/board.ts";
 import { scoreUnitKey, slotHtml } from "./slots.ts";
 import { isMaterial, TableView, tableHead } from "./table.ts";
 import { teamName, withTeams } from "./teams.ts";
@@ -37,7 +36,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let pyramid: { sync(v: never): void } | null = null;
   let zoo: ReturnType<typeof import("./zoo.ts").zooBoard> | null = null;
   let privateRace: import("./zoo.ts").ZooView | null = null;
-  let seaGame: { root: HTMLElement; sync(s: PlayerState): void; stop(): void } | null = null;
+  let seaGame: import("./sea/board.ts").SeaGame | null = null;
   /** A sea game's board, kept across room redraws so the water and a half-typed answer stay as they are. */
   function mountSea(at: HTMLElement, id: "nap" | "gulp" | "reef" | "juggle") {
     if (seaGame && ps) {
@@ -45,19 +44,6 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       seaGame.sync(ps);
       return;
     }
-    const seated: Seated = (board, round) => {
-      if (!at.isConnected || !ps) return;
-      const shown = board(at, (a) => session?.act(a));
-      seaGame = {
-        root: at,
-        sync(s) {
-          const r = round(s);
-          if (r) shown.sync(r);
-        },
-        stop: shown.stop,
-      };
-      seaGame.sync(ps);
-    };
     // Each game seats itself, so that the first load carries one call for all of them.
     void (
       id === "nap"
@@ -67,7 +53,14 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
           : id === "reef"
             ? import("./reef.ts")
             : import("./juggle.ts")
-    ).then((m) => m.seat(seated));
+    ).then((m) =>
+      m.seat(
+        at,
+        (a) => session?.act(a),
+        () => ps,
+        (game) => (seaGame = game),
+      ),
+    );
   }
   function mountZoo(at: HTMLElement) {
     // Keep the same form and feedback timer across room redraws and the handoff to results.
