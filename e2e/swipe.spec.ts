@@ -88,8 +88,9 @@ for (const [lang, width, height] of [
       await flick(page, -130, 16);
       await centred(page, game);
     }
+    const games = await page.locator("[data-pick] option").count();
     await expect(page.getByRole("status")).toContainText(
-      lang === "en" ? "Maths Fortune, 4 of 16" : "Matek Szerencse, 4 / 16",
+      lang === "en" ? `Maths Fortune, 4 of ${games}` : `Matek Szerencse, 4 / ${games}`,
     );
     await page.locator("[data-pick]").selectOption("race");
     await centred(page, "race");

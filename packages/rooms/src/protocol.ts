@@ -37,6 +37,7 @@ export const HOSTED_GAME_IDS = [
   "pinit",
   "balance",
   "zoo",
+  "nap",
   "pyramid",
   "product4",
   "tug",

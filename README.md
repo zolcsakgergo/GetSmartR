@@ -1,6 +1,6 @@
 # GetSmartR
 
-A maths game for children, built so that nothing about a child is stored on a server. This repository holds the browser-only engine and study rooms ("Brain Arenas"); the web app plays all eight games, solo and in a Brain Arena.
+A maths game for children, built so that nothing about a child is stored on a server. This repository holds the browser-only engine and study rooms ("Brain Arenas"); the web app plays every game in a Brain Arena, and alone from the practice menu.
 
 ## Layout
 
@@ -43,6 +43,10 @@ Five rounds: the child joins every tile with + − × ÷ (usual precedence, ever
 ## Tug of War
 
 Tug of War is in `packages/core/src/tug.ts`: two sides pull one rope, and every member of a side answers their own stream of questions (at their own level in own-level mode, the shared level in same-questions mode). A side's pull is its right answers per member, so teams of different sizes pull fairly. The knot moves one notch for each half answer of lead, from −10 to 10, and a side that reaches 10 notches wins at once; otherwise the side with the furthest pull wins at the bell (3 minutes by default). A wrong answer pulls nothing and moves the member on to their next question. The arena driver is `packages/rooms/src/games/tug.ts`: the host plays it as two teams (`TeamRules.each` lets every member's answer act on the team's seat on its own), and its screen is `apps/web/src/app/games/tug.ts`, whose rope the host's board draws. Solo practice pulls against a pacer that answers at the kid's recent rate.
+
+## Shark Nap
+
+A sea game in which right answers steal pearls from under a sleeping shark, and only the pearls swum home before it wakes count; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena, with a class screen, and alone from the practice menu. `pnpm size` caps its code at 10 KB gzipped and counts neither its styles nor its pictures.
 
 ## Zoo Escape
 

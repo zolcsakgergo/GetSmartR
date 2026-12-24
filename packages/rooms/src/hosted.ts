@@ -573,6 +573,24 @@ export function hostedHostAction(
   return { state, effects: [...viewEffects(ctx, state, next, result.table), { type: "persist" }] };
 }
 
+/** A game with a clock of its own moves every table on; nothing is saved, since the clock alone rebuilds it. */
+function tickTables(ctx: Games, s: HostState, round: RoundRun, now: number): Step | null {
+  const { tick } = driverOf(ctx, round.config.gameId);
+  const hosted = round.hosted as HostedRun;
+  const moved: TableRun[] = [];
+  const tables = hosted.tables.map((t) => {
+    const state = tick?.(t.state, now - round.startAt);
+    if (state === t.state) return t;
+    const next = { ...t, state, rev: t.rev + 1 };
+    moved.push(next);
+    return next;
+  });
+  if (!moved.length) return null;
+  const current = { ...round, hosted: { ...hosted, tables } };
+  const state = { ...s, round: current };
+  return { state, effects: moved.flatMap((t) => viewEffects(ctx, state, current, t)) };
+}
+
 /**
  * The turn timer: a seat the table waits on, whose time has run out, is passed by the host. A seat whose connection
  * dropped is held for SEAT_HOLD_MS instead, then passed.
@@ -580,6 +598,7 @@ export function hostedHostAction(
 export function hostedTimers(ctx: Games, s: HostState, round: RoundRun, now: number): Step | null {
   const driver = driverOf(ctx, round.config.gameId);
   const hosted = round.hosted as HostedRun;
+  if (driver.tick) return tickTables(ctx, s, round, now);
   if (driver.kind !== "table" || !driver.waiting || !driver.pass) return null;
   let current = round;
   let state = s;

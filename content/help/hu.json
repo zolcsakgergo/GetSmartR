@@ -254,6 +254,22 @@
       "tip": "Keress egy szorzatot, ami közel visz a célhoz, aztán igazítsd összeadással és kivonással.",
       "art": "Öt lap, 7, 25, 5, 3 és 2, × + − + jelekkel összekötve, a cél 179."
     },
+    "nap": {
+      "goal": "Lopj gyöngyöt az alvó cápa alól, és vidd haza: az nyer, akinek otthon a legtöbb pontja van.",
+      "steps": [
+        "Egyedül válaszd ki, mennyit alszik a cápa, majd nyomd meg a Játék gombot. Az Agyarénában a házigazda választ, és az egész osztálynak indítja a visszaszámlálást. Mindenkinek ugyanaz a cápa alszik.",
+        "Koppints a számbillentyűkre vagy gépelj, majd nyomd meg a Kész gombot vagy az Entert. A jó válasszal a halad kioson, és eggyel több gyöngy lesz nála.",
+        "Minden gyöngy többet ér az előzőnél: az első 1-et, a második 2-t, a harmadik 3-at. Három hazavitt gyöngy összesen 6 pont.",
+        "A Hazaúszás gombbal vagy a H billentyűvel biztonságba viheted a pontjaidat. Ami otthon van, az nem vész el.",
+        "A rossz válasszal egy gyöngy elgurul, és megjelenik a helyes eredmény. A cápát ettől sosem ébreszted fel.",
+        "A cápa mocorog, mielőtt felébred, de néha csak horkol. Ha felébred, 1 másodperced van hazaúszni. Aki utána is kint van, elveszíti a nála lévő gyöngyöket, és hazasodródik. Amíg a cápa ébren van, nem lehet válaszolni."
+      ],
+      "time": "{minutes} perc, egyedül vagy egy Agyaréna-körben",
+      "ends": "Lejár az idő; a még nálad lévő gyöngy nem számít",
+      "maths": "Egész számok összeadása, kivonása, szorzása és osztása",
+      "tip": "A nagy zsákmány sokat ér, de a cápa mindet elviszi. Ússz haza, mielőtt túl sok lenne a veszteni való.",
+      "art": "Egy alvó cápa, egy halom gyöngy, és egy hal, amely elúszik eggyel."
+    },
     "zoo": {
       "goal": "Versenyezz az osztállyal a vízesésig: minél gyorsabb a jó válaszod, annál messzebb fut az állatod.",
       "steps": [
