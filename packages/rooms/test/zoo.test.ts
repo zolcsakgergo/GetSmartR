@@ -992,10 +992,17 @@ it("takes a pick for eight seconds from the answer, and no pick or a skip brings
     c.light();
     return c;
   };
+  const passing = offered();
+  expect(passing.send({ boost: 0 }, 8_000).pair).toEqual(["leaf", "slow"]);
+  expect(passing.send({ boost: 3 }, 2_000).pair).toEqual(["leaf", "slow"]);
+  // A tap made on the last of the bar, held up as in a full class: the child keeps the choice, and the harder sum's
+  // speed counts from when it arrived.
   const late = offered();
-  expect(late.send({ boost: 1 }, 8_000).pair).toEqual(["leaf", "slow"]);
-  expect(late.send({ boost: 3 }, 2_000).pair).toEqual(["leaf", "slow"]);
-  expect(late.send({ boost: 1 }, 7_999)).toMatchObject({ pair: [], pick: "leaf" });
+  expect(late.send({ boost: 1 }, 8_883)).toMatchObject({ pair: [], pick: "leaf" });
+  expect(late.send({ value: solve(late.view().prompt) }, 1_000)).toMatchObject({
+    boost: 3,
+    gain: 6,
+  });
   const skipped = offered();
   const usual = skipped.view().prompt;
   expect(skipped.send({ boost: 0 })).toMatchObject({ pair: [], prompt: usual, offerMs: 0 });

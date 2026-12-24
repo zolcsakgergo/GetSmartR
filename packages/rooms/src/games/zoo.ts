@@ -319,15 +319,17 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
   // A page from before crates shows one as a shortcut: "take" wins a boost, "my card" passes.
   const old = a.boost === undefined && a.fork !== undefined && !!s.pair.length;
   if (a.boost !== undefined || old) {
-    // Offered from the answer that earned it, through the pause and the choice.
-    if (!s.pair.length || waited >= gap + OFFER_MS) return s;
+    // Offered from the answer that earned it. A page shows the choices for OFFER_MS only, so a pick that arrives later
+    // was tapped in time and held up on the way: it counts until the child answers. A late pass is refused, as it would
+    // only restart the usual card's clock.
+    if (!s.pair.length) return s;
     // That page cannot draw the owl's hints, so it never wins the owl: a tortoise always works without it.
     const pick = old
       ? a.fork
         ? (s.pair.find((b) => b !== "owl") ?? "slow")
         : undefined
       : s.pair[Number(a.boost) - 1];
-    if (!old && a.boost !== 0 && !pick) return s;
+    if (!pick && (waited >= gap + OFFER_MS || (!old && a.boost !== 0))) return s;
     const card = pick ? swapped(s, harder(s) ?? beyond(s)) : undefined;
     // The card still waits for the end of the pause.
     return { ...s, ...card, pair: [], pick, spent: Math.min(waited, gap) };
