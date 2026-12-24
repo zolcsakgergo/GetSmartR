@@ -261,6 +261,26 @@ export function followDeck(
       tab.ariaPressed = String(tab.dataset.kind === games[now].kind);
     select(now, true);
   };
+  // Chromium picks a flick's stop a few frames after the finger lifts, counting from where the cards are by then: a quick
+  // or wide flick is past the next card already, and scroll-snap-stop holds it at the one after. So while a finger
+  // scrolls, only the card it started on and its neighbours are stops. A second finger is a pinch, not a new swipe.
+  const stops = (from?: number) =>
+    cards.forEach((card, i) => {
+      card.style.scrollSnapAlign = Math.abs(i - (from ?? i)) > 1 ? "none" : "";
+    });
+  let held = false;
+  deck.ontouchstart = () => {
+    if (!held) stops(Math.round(deck.scrollLeft / step()));
+    held = true;
+  };
+  deck.ontouchend = deck.ontouchcancel = (ev) => {
+    held = ev.touches.length > 0;
+  };
+  // Catching cards still on the move ends their scroll under the new finger, whose stops must stay.
+  deck.onscrollend = () => held || stops();
+  // A touch that scrolled nothing has no scroll end, and the next key may take the focus to any card. Told of the key,
+  // not the focus: the browser has already aimed its scroll by the time the focus event comes.
+  window.onkeydown = () => stops();
   // A tap on a card that only peeks in brings it over, and does nothing else.
   deck.onclick = (ev) => {
     const tapped = (ev.target as Element).closest<HTMLElement>("[data-game]");
