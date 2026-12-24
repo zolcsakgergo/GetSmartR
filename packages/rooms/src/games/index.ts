@@ -32,6 +32,7 @@ const loaders: Record<HostedGameId, () => Promise<{ driver: GameDriver }>> = {
   balance: () => import("./balance.ts"),
   zoo: () => import("./zoo.ts"),
   nap: () => import("./nap.ts"),
+  reef: () => import("./reef.ts"),
   pyramid: () => import("./pyramid.ts"),
   product4: () => import("./product4.ts"),
   tug: () => import("./tug.ts"),

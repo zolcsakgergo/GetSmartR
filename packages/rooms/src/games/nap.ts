@@ -1,6 +1,7 @@
-import { generateQuestion, rngFromString } from "@getsmartr/core";
+import { rngFromString } from "@getsmartr/core";
 import * as z from "zod/mini";
 import type { GameDriver, HostedInit } from "./driver.ts";
+import { dealSum, type Fact } from "./sea-sums.ts";
 
 /** How long the shark sleeps at each speed, in seconds. */
 const SLEEPS = { short: [7, 13], medium: [11, 20], long: [16, 30] } as const;
@@ -39,37 +40,11 @@ function plan(seed: string, speed: unknown): Beat[] {
   return beats;
 }
 
-const SIGN = { add: "+", sub: "−", mul: "×", div: "÷" } as const;
-type Fact = { text: string; solution: number };
-
-/** Card number `n` of a child; a sum among the last few asked is passed over while the level has others. */
-function deal(input: HostedInit, n: number, recent: readonly string[]): Fact {
-  const { catalog, mode, seats, seed, skills, levels } = input;
-  const seat = seats[0];
-  const skill = skills[n % skills.length];
-  if (!seat || !skill) throw new RangeError("Shark Nap needs arithmetic");
-  const own = mode === "same-questions" ? levels : seat.levels;
-  const deck = mode === "same-questions" ? seed : `${seed}|${seat.id}`;
-  let fact: Fact | undefined;
-  for (let draw = 0; draw < 20; draw++) {
-    const level = own[skill] ?? levels[skill] ?? 0;
-    const q = generateQuestion(catalog, deck, skill, level, n + draw * 10_000);
-    if (
-      !(q.op === "add" || q.op === "sub" || q.op === "mul" || q.op === "div") ||
-      q.answer.kind !== "number"
-    )
-      throw new RangeError("Shark Nap needs arithmetic");
-    fact = { text: `${q.a} ${SIGN[q.op]} ${q.b}`, solution: q.answer.value };
-    if (!recent.includes(fact.text)) break;
-  }
-  return fact as Fact;
-}
-
 /** The nth pearl carried is worth n. */
 const worth = (carry: number) => (carry * (carry + 1)) / 2;
 
 function start(input: HostedInit) {
-  const fact = deal(input, 0, []);
+  const fact = dealSum(input, 0, []);
   return {
     input,
     beats: plan(input.seed, input.settings.shark),
@@ -118,7 +93,7 @@ function step(raw: NapState, a: Record<string, unknown>): NapState {
   if (s.ph === "wake" || a.n !== s.n || a.value === undefined) return raw;
   const ok = a.value === s.fact.solution;
   const n = s.n + 1;
-  const fact = deal(s.input, n, s.recent);
+  const fact = dealSum(s.input, n, s.recent);
   return {
     ...s,
     n,

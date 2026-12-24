@@ -341,6 +341,15 @@ export function napArt(label: string): string {
   return svg("0 0 340 150", label, body);
 }
 
+/** A bed of corals on the sea games' water, two anemones side by side and a clownfish living in a third. */
+export function reefArt(label: string): string {
+  const coral = (kind: number, x: number, y: number) =>
+    `<image href="/sea/coral-${kind}.webp" x="${x}" y="${y}" width="58" height="58"/>`;
+  const fish = `<svg x="220" y="28" width="68" height="68" viewBox="0 0 1 1"><image href="/sea/fish-orange.webp" width="6" height="1" preserveAspectRatio="none"/></svg>`;
+  const body = `<rect width="340" height="150" rx="16" fill="#3cbcf5"/><rect y="76" width="340" height="74" fill="#f5e4ad"/>${coral(3, 40, 46)}${coral(1, 118, 44)}${coral(0, 54, 86)}${coral(0, 116, 86)}${coral(2, 184, 84)}${coral(0, 228, 66)}${fish}<ellipse cx="208" cy="80" rx="24" ry="9" fill="#ffc933" stroke="#17153b" stroke-width="2" stroke-dasharray="4 4"/>`;
+  return svg("0 0 340 150", label, body);
+}
+
 /** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */
 export function zooArt(label: string, done: number, total: number): string {
   const at = (i: number) => ({ x: 46 + i * 24, y: 96 - Math.round(Math.sin(i / 2) * 12) });

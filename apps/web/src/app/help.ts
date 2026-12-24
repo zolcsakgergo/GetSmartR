@@ -33,6 +33,7 @@ import {
   product4Art,
   pyramidArt,
   raceArt,
+  reefArt,
   sprintArt,
   survivalArt,
   targetArt,
@@ -76,6 +77,7 @@ const SECTIONS = [
   "tug",
   "target",
   "nap",
+  "reef",
   "zoo",
   "maths",
   "arena",
@@ -173,6 +175,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory, selected?: PickerGame)
       tug: gameName("tug"),
       target: gameName("target"),
       nap: gameName("nap"),
+      reef: gameName("reef"),
       zoo: gameName("zoo"),
       maths: tx.maths.nav,
       arena: tx.arena.nav,
@@ -299,6 +302,9 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory, selected?: PickerGame)
       ),
       game("nap", napArt(tx.games.nap.art), shared("nap", tx.where.both, tx.games.nap.maths), {
         minutes: minutes(CONFIG.nap.durationMs),
+      }),
+      game("reef", reefArt(tx.games.reef.art), shared("reef", tx.where.both, tx.games.reef.maths), {
+        minutes: minutes(CONFIG.reef.durationMs),
       }),
       game(
         "zoo",

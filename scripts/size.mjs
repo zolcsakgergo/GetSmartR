@@ -7,9 +7,10 @@
 //   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
 //   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
 //   gzipped, but Zoo Escape's race may reach 10.5 KB for its full-page view, trail map, nearby rivals, crates, shortcuts
-//   and a lone child's last race, and Shark Nap 10 KB for its drawn sea, solo game and class screen; the total rises
-//   by 6 KB for Zoo Escape and 5 KB for Shark Nap. Zoo Escape's practice-only code and its class screen (`zooclass`)
-//   have separate 5 KB caps because a child racing in a Brain Arena never loads them.
+//   and a lone child's last race, and Shark Nap and Reef Builder 10 KB each for their drawn sea, solo game and class
+//   screen. The total rises by 6 KB for Zoo Escape, 5 KB for Shark Nap and 7.5 KB for Reef Builder, which needs no
+//   more than that. Zoo Escape's practice-only code and its class screen (`zooclass`) have separate 5 KB caps because a child
+//   racing in a Brain Arena never loads them.
 // - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
 // Printed decks are content, fetched only when a host picks printed play, and are counted apart.
 import { readdirSync, readFileSync } from "node:fs";
@@ -30,17 +31,20 @@ const NEW_GAMES = [
   "target",
   "zoo",
   "nap",
+  "reef",
 ];
 const GAME_BUDGET = 5 * 1024;
 /** The games allowed more than `GAME_BUDGET`. */
-const BIG_GAMES = { zoo: 10.5 * 1024, nap: 10 * 1024 };
+const BIG_GAMES = { zoo: 10.5 * 1024, nap: 10 * 1024, reef: 10 * 1024 };
 const budgetOf = (g) => BIG_GAMES[g] ?? GAME_BUDGET;
+/** What a game adds to the total, where that is less than its own cap. */
+const TOTAL_SHARE = { reef: 7.5 * 1024 };
 /** Room in the total for the practice screen's copy of a child's last race. */
 const ZOO_SOLO_EXTRA = 512;
 const PAGE_TOTAL_BUDGET =
   66 * 1024 +
   SCREEN_GAMES.length * GAME_BUDGET +
-  NEW_GAMES.reduce((n, g) => n + budgetOf(g), 0) +
+  NEW_GAMES.reduce((n, g) => n + (TOTAL_SHARE[g] ?? budgetOf(g)), 0) +
   ZOO_SOLO_EXTRA;
 const HELP_BUDGET = 24 * 1024;
 // 50 KB before knockout rounds seated late arrivals.
@@ -129,7 +133,7 @@ console.log(
 console.log(
   `zoo: race and rules ${kb(page.perGame.zoo)} of ${kb(BIG_GAMES.zoo)}; solo practice ${kb(page.zooSoloSize)} and class screen ${kb(classSize)} of ${kb(GAME_BUDGET)} each`,
 );
-console.log(`nap: ${kb(page.perGame.nap)} of ${kb(BIG_GAMES.nap)}`);
+for (const g of ["nap", "reef"]) console.log(`${g}: ${kb(page.perGame[g])} of ${kb(BIG_GAMES[g])}`);
 console.log(
   `core plus rooms: ${kb(lib.first)} of ${kb(CORE_ROOMS_BUDGET)} gzipped; with the games ${kb(lib.total)}`,
 );

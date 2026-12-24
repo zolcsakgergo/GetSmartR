@@ -29,6 +29,7 @@ const PLAYABLE = [
   "tug",
   "target",
   "nap",
+  "reef",
   "zoo",
 ] as const;
 
