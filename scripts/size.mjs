@@ -29,7 +29,14 @@ const HELP_BUDGET = 24 * 1024;
 // 50 KB before knockout rounds seated late arrivals.
 const CORE_ROOMS_BUDGET = 51 * 1024;
 const GAMES = [...SCREEN_GAMES, ...NEW_GAMES];
-const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
+// Exact bytes beside the rounded figure: a change can be tens of bytes from a limit.
+const kb = (n) => `${(n / 1024).toFixed(1)} KB (${n} B)`;
+// gzip output, and so every figure here, differs between Node patches.
+const pinned = readFileSync(new URL("../.nvmrc", import.meta.url), "utf8").trim();
+if (process.versions.node !== pinned)
+  console.warn(
+    `Node ${process.versions.node}: CI measures with ${pinned}, so its figures will differ.`,
+  );
 const fail = (msg) => {
   console.error(msg);
   process.exit(1);
@@ -101,6 +108,9 @@ const lib = measure(libDir, ["core-rooms.js"]);
 
 console.log(
   `built page: first load ${kb(page.first)} of ${kb(PAGE_BUDGET)} gzipped; with the games loaded on demand ${kb(page.total)} of ${kb(PAGE_TOTAL_BUDGET)}; How to play ${kb(page.help)} of ${kb(HELP_BUDGET)} apart; printed decks ${kb(page.decks)} apart`,
+);
+console.log(
+  `zoo: race and rules ${kb(page.perGame.zoo)} of ${kb(ZOO_BUDGET)}; solo practice ${kb(page.zooSoloSize)} and class screen ${kb(classSize)} of ${kb(GAME_BUDGET)} each`,
 );
 console.log(
   `core plus rooms: ${kb(lib.first)} of ${kb(CORE_ROOMS_BUDGET)} gzipped; with the games ${kb(lib.total)}`,

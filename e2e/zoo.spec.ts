@@ -78,7 +78,7 @@ test("six children race as one class, see where the others are and keep their mi
         ).size,
       marks,
     );
-  expect(await places(host, ".zoo-class .trail i")).toBe(6);
+  await expect.poll(() => places(host, ".zoo-class .trail i")).toBe(6);
   await host.getByRole("button", { name: "Back to the page" }).click();
   await expect(host.locator(".zoo-class")).toHaveCount(0);
   await expect(host.locator(".zoo-map.big i")).toHaveCount(6);
@@ -109,7 +109,9 @@ test("six children race as one class, see where the others are and keep their mi
   // Four level rivals keep their places beside b, so a, now ahead, is counted in the pack ahead.
   const leader = await host.locator(".zoo-class em:visible").innerText();
   await expect(b.locator(".zoo-stage q").nth(2)).toHaveText("1 ahead");
-  await expect(b.locator(".zoo-stage i:not(.me)", { hasText: leader })).toHaveCount(0);
+  // The exact name: two children can draw the same one, and the host then numbers the second, as in "Bold Fox 2".
+  const tagged = { has: b.getByText(leader, { exact: true }) };
+  await expect(b.locator(".zoo-stage i:not(.me)").filter(tagged)).toHaveCount(0);
   await expect(b.locator(".zoo-say b")).toHaveText(/^Level with /);
   await expect.poll(fill).toBeLessThan(before);
   await play(a);

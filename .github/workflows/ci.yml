@@ -1,15 +1,19 @@
 name: CI
 
-# Runs the full suite on every pull request to main, so no one has to run it on their own machine.
+# Runs the full suite on every pull request to main and on main itself, so no one has to run it on their own machine.
 on:
   pull_request:
+    branches: [main]
+  # Two green pull requests can still break main together, and only a run on the merged code sees it.
+  push:
     branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  # A push has no pull request number; its commit keeps each merge's run from cancelling another's.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -23,8 +27,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          # Pinned to the exact patch: gzip output (and so the size budgets) varies with the zlib a Node patch ships.
-          node-version: 24.24.0
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
@@ -38,8 +41,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          # Pinned to the exact patch: gzip output (and so the size budgets) varies with the zlib a Node patch ships.
-          node-version: 24.24.0
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install Chromium for Playwright

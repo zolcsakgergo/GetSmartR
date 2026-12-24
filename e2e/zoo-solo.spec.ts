@@ -151,7 +151,7 @@ test("missed sums return, and three unsolved hold the child until a right answer
   await expect(cart).toHaveAttribute("data-at", "3");
   await expect(page.locator(".zoo-say small")).toContainText("The buggy holds you");
   // The buggy stops behind the child, who stays on the ground with the tag at their feet.
-  expect(await tagAbove()).toBeCloseTo(ground, 0);
+  await expect.poll(tagAbove).toBeCloseTo(ground, 0);
   await play(page);
   await expect(page.locator(".zoo-say b")).toHaveText("You are free!");
   await expect(cart).toHaveAttribute("data-at", "0");
