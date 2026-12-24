@@ -1995,6 +1995,11 @@ body:has(.home) {
   flex: 0 0 110px;
   height: 72px;
 }
+/* A sea game's results panel is narrow; a smaller drawing keeps a long game name from breaking mid-word. */
+.sea-over .up-next .pick-art {
+  flex-basis: 64px;
+  height: 52px;
+}
 .up-next span:last-child {
   min-width: 0;
   overflow-wrap: anywhere;
