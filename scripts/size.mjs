@@ -38,7 +38,10 @@ const budgetOf = (g) => BIG_GAMES[g] ?? GAME_BUDGET;
 /** Room in the total for the practice screen's copy of a child's last race. */
 const ZOO_SOLO_EXTRA = 512;
 const PAGE_TOTAL_BUDGET =
-  66 * 1024 + SCREEN_GAMES.length * GAME_BUDGET + NEW_GAMES.reduce((n, g) => n + budgetOf(g), 0) + ZOO_SOLO_EXTRA;
+  66 * 1024 +
+  SCREEN_GAMES.length * GAME_BUDGET +
+  NEW_GAMES.reduce((n, g) => n + budgetOf(g), 0) +
+  ZOO_SOLO_EXTRA;
 const HELP_BUDGET = 24 * 1024;
 // 50 KB before knockout rounds seated late arrivals.
 const CORE_ROOMS_BUDGET = 51 * 1024;
