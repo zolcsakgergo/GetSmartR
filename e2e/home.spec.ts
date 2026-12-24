@@ -92,7 +92,7 @@ test("the four tabs jump the deck and follow it, and All opens a sheet of every 
 
   await page.locator("[data-act=games]").click();
   await expect(page.locator(".games h3")).toHaveText(["Quick", "Adventure", "Versus", "Puzzle"]);
-  await expect(page.locator(".games .tiles button")).toHaveCount(19);
+  await expect(page.locator(".games .tiles button")).toHaveCount(20);
   await page.keyboard.press("Escape");
   await expect(page.locator(".games")).toBeHidden();
   await choose(page, "balance");
