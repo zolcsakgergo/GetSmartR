@@ -4,6 +4,7 @@ import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui, word } from "./i18n.ts";
+import { finished } from "./picker.ts";
 import {
   aCoral,
   coralAt,
@@ -392,7 +393,7 @@ export function reefSoloScreen(ctx: Ctx): Screen {
     const comes = done
       ? ""
       : `<label><span>${word("Corals come", "Így jönnek a korallok")}</span> <select>${MIXES.map(([id, en, hu]) => `<option value="${id}"${id === mix ? " selected" : ""}>${word(en, hu)}</option>`).join("")}</select></label>`;
-    const html = `<div class="panel"><h1>${head}</h1><p>${words}</p>${comes}<button type="button" class="btn primary" data-act="start">${done ? ui("playAgain") : word("Play", "Játék")}</button></div>`;
+    const html = `<div class="panel"><h1>${head}</h1><p>${words}</p>${comes}${done ? finished(ctx, "reef") : ""}<button type="button" class="btn${done ? "" : " primary"}" data-act="start">${done ? ui("playAgain") : word("Play", "Játék")}</button></div>`;
     // Written only when it changes, so an open list is not closed under the child.
     if (el.dataset.html !== html) {
       el.dataset.html = html;

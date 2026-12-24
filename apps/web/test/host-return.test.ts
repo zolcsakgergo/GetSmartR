@@ -13,8 +13,11 @@ import { solve } from "../../../packages/rooms/test/zoo-cards.ts";
 // Source: the bug where a child's answer, given just as the teacher's reloaded page came back, was lost without a
 // word, so the card stayed.
 
-// Shark Nap's board reads the page's address as it loads.
-vi.hoisted(() => vi.stubGlobal("location", new URL("https://getsmartr.test/")));
+// Shark Nap's board reads the page's address as it loads, and the games it offers next read its width.
+vi.hoisted(() => {
+  vi.stubGlobal("location", new URL("https://getsmartr.test/"));
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+});
 const { napRound } = await import("../src/app/nap.ts");
 
 const storage = (): StorageLike => {

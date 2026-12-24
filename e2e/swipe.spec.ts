@@ -115,10 +115,10 @@ for (const [lang, width, height] of [
     await expect(page.locator("[data-picker]")).toBeVisible();
 
     // The sheet reaches any card, and the last one is where swiping stops.
-    await choose(page, "target");
-    await centred(page, "target");
+    await choose(page, "reef");
+    await centred(page, "reef");
     await flick(page, -200);
-    await centred(page, "target");
+    await centred(page, "reef");
 
     // Keys: Tab walks on to the next card's Play and the arrow keys move from there.
     await choose(page, "sprint");
