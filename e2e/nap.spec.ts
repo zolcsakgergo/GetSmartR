@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
-import { hostGame, playGame } from "./support/picker.ts";
-import { answer, open, type Screen, solve } from "./support/screens.ts";
+import { hostGame, playGame, toHome } from "./support/picker.ts";
+import { open, type Screen, solve } from "./support/screens.ts";
 
 // Shark Nap, as the approved plan describes it: a right answer sneaks out and adds a pearl, the nth carried is worth n,
 // swimming home banks them, a wrong answer drops one and shows the answer, the shark takes what is still carried, and
@@ -85,16 +84,6 @@ const reachable = async (page: Page) => {
     await expect(page.locator(at)).toBeInViewport({ ratio: 1 });
 };
 
-async function toMenu(page: Page, lang: "en" | "hu") {
-  if (lang === "hu") await page.locator('[data-lang="hu"]').click();
-  await page.locator("[data-act=practise]").click();
-  await page.locator("[data-act=warmup]").click();
-  for (let i = 0; i < WARMUP_QUESTIONS; i++) {
-    await page.waitForSelector(".eq");
-    await answer(page, true, lang);
-  }
-}
-
 for (const lang of ["en", "hu"] as const)
   for (const [device, width, height] of [
     ["phone", 360, 640],
@@ -107,7 +96,7 @@ for (const lang of ["en", "hu"] as const)
       const sockets: string[] = [];
       page.on("pageerror", (e) => bad.push(String(e)));
       page.on("websocket", (w) => sockets.push(w.url()));
-      await toMenu(page, lang);
+      await toHome(page, lang);
       await playGame(page, "nap");
       await expect(page.locator(".sea-over h1")).toHaveText(say.name);
       await page.getByLabel(say.speed).selectOption("short");

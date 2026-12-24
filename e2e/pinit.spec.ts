@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { hostGame, playGame } from "./support/picker.ts";
+import { hostGame, playGame, toHome } from "./support/picker.ts";
 import { answer, open, type Screen } from "./support/screens.ts";
 
 /** Moves the pin with the slider to a thousandths position and drops it. */
@@ -48,13 +48,7 @@ for (const lang of ["en", "hu"] as const) {
     const { page } = kid;
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    if (lang === "hu") await page.locator('[data-lang="hu"]').click();
-    await page.locator("[data-act=practise]").click();
-    await page.locator("[data-act=warmup]").click();
-    for (let i = 0; i < 8; i++) {
-      await page.waitForSelector(".eq");
-      await answer(page, true, lang);
-    }
+    await toHome(page, lang);
     await playGame(page, "pinit");
     // The slider steps by 5 thousandths, so one arrow press moves the pin from the middle (500) to 505.
     await page.locator("[data-range]").press("ArrowRight");
@@ -68,6 +62,7 @@ for (const lang of ["en", "hu"] as const) {
     }
     await expect(page.locator(".result, .bigscore")).toBeVisible();
     await expect(page.locator(".bigscore")).toContainText(lang === "hu" ? "csillag" : "stars");
+    await expect(page.locator(".stamps .stamp.on")).toBeVisible();
     await expect(
       page.getByText(
         lang === "hu"

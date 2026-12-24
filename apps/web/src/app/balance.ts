@@ -4,6 +4,7 @@ import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { addStrings, gameName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
+import { finished } from "./picker.ts";
 import { resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
@@ -209,7 +210,7 @@ export function balanceScreen(ctx: Ctx): Screen {
       const r = driver.result(state, "solo");
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1><p class="lead">${esc(ui("balance.done"))}</p>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: r.score, unit: "scales", right: r.right, wrong: r.wrong, bestStreak: 0, fastestRightMs: null })}<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1><p class="lead">${esc(ui("balance.done"))}</p>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: r.score, unit: "scales", right: r.right, wrong: r.wrong, bestStreak: 0, fastestRightMs: null })}${finished(ctx, "balance")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
       );
     } else {
       render(ctx.root, `<div data-play></div>`);

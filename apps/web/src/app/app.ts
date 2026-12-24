@@ -5,6 +5,7 @@ import { homeScreen } from "./home.ts";
 import { browserLang, lang, setLang, ui } from "./i18n.ts";
 import { loadIdentity, type Me, reroll } from "./identity.ts";
 import { joinScreen } from "./join.ts";
+import type { PickerGame } from "./picker.ts";
 import type { Ctx, Screen, ScreenFactory } from "./screen.ts";
 
 /** The page shell: header with the wordmark and language switch, one screen at a time, one live region. */
@@ -71,6 +72,13 @@ export function startApp(host: HTMLElement): void {
     if (target.closest("[data-top]")) go(homeScreen);
   });
   root.addEventListener("click", (e) => {
+    // The results of every game offer the next one, so the page opens it for all of them.
+    const next = (e.target as Element).closest<HTMLElement>("[data-next]")?.dataset.next;
+    if (next) {
+      // Already loaded: every game played alone was opened through it.
+      void import("./practice.ts").then((m) => go((c) => m.practiceScreen(c, next as PickerGame)));
+      return;
+    }
     const el = (e.target as Element).closest<HTMLElement>("[data-act]");
     if (el && !(el as HTMLButtonElement).disabled) screen?.act?.(el.dataset.act as string, el, e);
   });

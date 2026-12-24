@@ -20,7 +20,7 @@ import { randomToken } from "@getsmartr/rooms";
 import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { addStrings, lang, ui } from "./i18n.ts";
-import { practiceScreen } from "./practice.ts";
+import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
 // The words only this screen uses travel with it, so the page's first load stays under its limit.
@@ -141,14 +141,14 @@ export function pinSoloScreen(ctx: Ctx): Screen {
     if (v.done) {
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1><div class="panel center"><p class="bigscore"><b>${v.stars}</b> <span>${esc(ui("unit.stars"))}</span></p><p>${esc(ui("pinDone", { n: v.stars, total: PIN_THROWS }))}</p></div><button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1><div class="panel center"><p class="bigscore"><b>${v.stars}</b> <span>${esc(ui("unit.stars"))}</span></p><p>${esc(ui("pinDone", { n: v.stars, total: PIN_THROWS }))}</p></div>${finished(ctx, "pinit")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
       );
       ctx.announce(ui("pinDone", { n: v.stars, total: PIN_THROWS }));
       return;
     }
     render(
       ctx.root,
-      `<div class="narrow stack"><div data-play></div><button class="btn" type="button" data-act="menu">${esc(ui("back"))}</button></div>`,
+      `<div class="narrow stack"><div data-play></div><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
     );
     pinView = mountPin(ctx.root.querySelector("[data-play]") as HTMLElement, {
       announce: ctx.announce,
@@ -167,8 +167,7 @@ export function pinSoloScreen(ctx: Ctx): Screen {
       if (name === "again") {
         state = start();
         draw();
-      } else if (name === "menu") ctx.go(practiceScreen);
-      else if (name === "home") ctx.go(homeScreen);
+      } else if (name === "home") ctx.go(homeScreen);
     },
     destroy: () => pinView?.destroy(),
   };

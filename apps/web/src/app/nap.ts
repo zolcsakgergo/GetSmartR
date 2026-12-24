@@ -5,6 +5,7 @@ import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui, word } from "./i18n.ts";
 import { type Fish, napScene, type Phase } from "./nap-scene.ts";
+import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { type SeaRound, seaChips, seaRound } from "./sea/board.ts";
 import { classOverlay } from "./sea/class.ts";
@@ -307,7 +308,7 @@ export function napSoloScreen(ctx: Ctx): Screen {
     const sleeps = done
       ? ""
       : `<label><span>${word("Shark sleeps", "A cápa alvása")}</span> <select>${SPEEDS.map(([id, en, hu]) => `<option value="${id}"${id === speed ? " selected" : ""}>${word(en, hu)}</option>`).join("")}</select></label>`;
-    const html = `<div class="panel"><h1>${head}</h1><p>${words}</p>${sleeps}<button type="button" class="btn primary" data-act="start">${done ? ui("playAgain") : word("Play", "Játék")}</button></div>`;
+    const html = `<div class="panel"><h1>${head}</h1><p>${words}</p>${sleeps}${done ? finished(ctx, "nap") : ""}<button type="button" class="btn${done ? "" : " primary"}" data-act="start">${done ? ui("playAgain") : word("Play", "Játék")}</button></div>`;
     // Written only when it changes, so an open list is not closed under the child.
     if (el.dataset.html !== html) {
       el.dataset.html = html;

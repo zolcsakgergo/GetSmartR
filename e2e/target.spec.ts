@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { evalTarget, type TargetOp } from "../packages/core/src/index.ts";
-import { hostGame, playGame } from "./support/picker.ts";
+import { hostGame, playGame, toHome } from "./support/picker.ts";
 import { answer, open } from "./support/screens.ts";
 
 const OPS: TargetOp[] = ["+", "-", "*", "/"];
@@ -57,16 +57,11 @@ for (const lang of ["en", "hu"] as const) {
     const { page } = kid;
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    if (lang === "hu") await page.locator('[data-lang="hu"]').click();
-    await page.locator("[data-act=practise]").click();
-    await page.locator("[data-act=warmup]").click();
-    for (let i = 0; i < 8; i++) {
-      await page.waitForSelector(".eq");
-      await answer(page, true, lang);
-    }
+    await toHome(page, lang);
     await playGame(page, "target");
     for (let i = 0; i < 5; i++) await playRound(page);
     await expect(page.locator(".result .bigscore b")).toHaveText("15");
+    await expect(page.locator(".stamps .stamp.on")).toBeVisible();
     expect(errors).toEqual([]);
     await kid.context.close();
   });

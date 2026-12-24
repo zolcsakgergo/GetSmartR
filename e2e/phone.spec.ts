@@ -31,7 +31,7 @@ async function oneRow(page: Page): Promise<void> {
 }
 
 async function warmUp(page: Page): Promise<void> {
-  await page.locator("[data-act=practise]").click();
+  await page.locator('[data-game="sprint"] [data-act=useGame]').click();
   await page.locator("[data-act=warmup]").click();
 }
 

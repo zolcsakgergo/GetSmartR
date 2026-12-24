@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { hostGame, playGame } from "./support/picker.ts";
+import { hostGame, playGame, toHome } from "./support/picker.ts";
 import { answer, open, type Screen } from "./support/screens.ts";
 
 const OVER = /four in a row|Grid done|A tie|négyet|Vége|Döntetlen/;
@@ -48,19 +48,14 @@ for (const lang of ["en", "hu"] as const) {
     const { page } = kid;
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    if (lang === "hu") await page.locator('[data-lang="hu"]').click();
-    await page.locator("[data-act=practise]").click();
-    await page.locator("[data-act=warmup]").click();
-    for (let i = 0; i < 8; i++) {
-      await page.waitForSelector(".eq");
-      await answer(page, true, lang);
-    }
+    await toHome(page, lang);
     await playGame(page, "product4");
     await page.locator("[data-act=p4go][data-v='1']").click();
     await expect(page.locator(".p4-grid .p4-c")).toHaveCount(36);
     await expect(page.locator(".p4-strip .p4-f")).toHaveCount(18);
     const text = await playOut(page);
     expect(text).toMatch(OVER);
+    await expect(page.locator(".stamps .stamp.on")).toBeVisible();
     await expect(page.locator(".p4-grid .p4-c:not([disabled])")).toHaveCount(0);
     await page.locator("[data-act=p4new]").click();
     await expect(page.locator(".p4-c.q0, .p4-c.q1")).toHaveCount(0);

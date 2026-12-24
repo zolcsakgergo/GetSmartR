@@ -25,6 +25,8 @@ export interface MemoryShape {
   detectiveProgress: Partial<
     Record<"red" | "blue" | "gold" | "orange" | "green" | "silver", number>
   >;
+  /** Games finished alone in this tab, each shown with a star. */
+  stamps: string[];
   /** Token a player uses to rejoin a room from this tab. */
   rejoinToken: string;
   /** Host's room snapshot, kept so a reload can reclaim the room. */

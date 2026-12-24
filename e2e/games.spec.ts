@@ -1,18 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { strings } from "../apps/web/src/app/games/strings.ts";
-import { hostGame, playGame } from "./support/picker.ts";
+import { hostGame, playGame, toHome } from "./support/picker.ts";
 import { answer, open, solve } from "./support/screens.ts";
 
 const SHOTS = process.env.GAME_SHOTS;
 
 async function toMenu(page: Page, lang: "en" | "hu"): Promise<void> {
-  if (lang === "hu") await page.locator('[data-lang="hu"]').click();
-  await page.locator("[data-act=practise]").click();
-  await page.locator("[data-act=warmup]").click();
-  for (let i = 0; i < 8; i++) {
-    await page.waitForSelector(".eq");
-    await answer(page, true, lang);
-  }
+  await toHome(page, lang);
 }
 
 /** Types a number on the keypad and sends it; Hungarian writes the decimal comma. */
