@@ -375,6 +375,8 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await screen.getByRole("button", { name: "Let everyone in (1)" }).click();
   await expect(final.page.locator(".zoo-hud b")).toHaveText("Own place");
   await play(final.page);
+  // A newcomer must not take the focus from the answer box of a child who is already racing.
+  await expect(b.locator(".zoo input")).toBeFocused();
   await skip("05:00");
   await expect(screen.locator(".end h2")).toHaveText(/ wins the cup$/);
   await expect(screen.locator(".end button")).toHaveCount(0);

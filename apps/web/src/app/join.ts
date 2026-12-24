@@ -189,13 +189,15 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   }
 
   function key(s: PlayerState): string {
+    // The race reads the roster itself, and a redraw would take the focus from a child's answer box.
+    const racing = s.phase === "playing" && s.round?.start.gameId === "zoo";
     return [
       s.phase,
       s.denied,
       s.endedReason,
       s.hostAway,
-      s.locked,
-      s.lobby.map((p) => p.id).join(","),
+      racing || s.locked,
+      racing || s.lobby.map((p) => p.id).join(","),
       s.results?.roundId,
       s.round?.start.gameId === "zoo"
         ? s.round.start.roundId
