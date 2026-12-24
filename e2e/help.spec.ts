@@ -105,7 +105,9 @@ test("How to play explains every game the practice menu offers, and Back returns
   await prev.click();
   await expect(jump).toHaveValue("zoo");
   await expect(prev).toBeFocused();
-  await expect(page.getByRole("status")).toHaveText(`Zoo Escape, ${PLAYABLE.length} of ${PLAYABLE.length}`);
+  await expect(page.getByRole("status")).toHaveText(
+    `Zoo Escape, ${PLAYABLE.length} of ${PLAYABLE.length}`,
+  );
   await prev.press("ArrowRight");
   await expect(jump).toHaveValue("sprint");
   await expect(prev).toBeFocused();
