@@ -157,7 +157,7 @@ export function hostScreen(ctx: Ctx): Screen {
       `<button class="btn${kind}" type="button" data-act="${act}" data-fid="${act}">${label}</button>`;
     const body = winner
       ? `<h2>${esc(word(`${name} wins the cup`, `${name} nyerte a kupát`))}</h2>`
-      : `<h2>${word(`${through.length} go through`, `${through.length}-an jutottak tovább`)}</h2><p>${word("Next round in", "Következő forduló:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
+      : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><p>${word("Next round in", "Következő forduló:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
     const knocks = pending(s).length ? ` ${button("admitAll", ui("letAll"), " yes")}` : "";
     return `<section class="panel center cup">${body}${knocks}</section>`;
   }

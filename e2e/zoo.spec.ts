@@ -415,3 +415,38 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   expect(room.bad).toEqual([]);
   await room.close();
 });
+
+// Bug: three Hungarian lines had one fixed ending for every number, so a class of seven read "a 7-ból" and "4-an".
+test("a Hungarian class of seven reads its race and its knockout without a wrong number ending", async ({
+  browser,
+}) => {
+  const room = await arena(browser, [390, 390, 390, 390, 390, 390, 390], true);
+  const host = room.host.page;
+  const pages = [host, ...room.kids];
+  for (const p of pages) await p.locator("[data-lang=hu]").click();
+  const skip = (time: string) => Promise.all(pages.map((p) => p.clock.fastForward(time)));
+  const screen = host.locator(".zoo-class");
+  await hostGame(host, "zoo");
+  await host.locator("[data-v=same-questions]").click();
+  await host.getByRole("button", { name: "3 perc" }).click();
+  await host.locator("[data-act=start]").click();
+  await expect(screen.locator("header b")).toHaveText("Célban: 0 / 7");
+  await skip("03:10");
+  await screen.getByRole("button", { name: "Vissza az oldalra" }).click();
+  await host.locator("[data-act=again]").click();
+  await hostGame(host, "zoo");
+  await host.locator("[data-v=same-questions]").click();
+  await host.getByRole("button", { name: "Kieséses" }).click();
+  await host.locator("[data-act=start]").click();
+  await expect(screen.locator("header b")).toHaveText("Szabad hely: 4 / 4");
+  await skip("05:10");
+  await expect(screen.locator(".end h2")).toHaveText("4 versenyző jutott tovább");
+  // With nobody moving, the places go by nickname, so any four of the seven are the ones told who races on.
+  const told = async () =>
+    (await Promise.all(room.kids.map((p) => p.locator(".zoo-say small").innerText()))).filter(
+      (said) => said === "4 versenyző fut tovább.",
+    ).length;
+  await expect.poll(told).toBe(4);
+  expect(room.bad).toEqual([]);
+  await room.close();
+});

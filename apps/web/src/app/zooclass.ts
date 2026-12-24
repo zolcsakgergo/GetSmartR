@@ -107,7 +107,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
         : word(`Round ${cup.round} of ${cup.rounds}`, `Forduló: ${cup.round} / ${cup.rounds}`)
       : gameName("zoo");
     part("header b").textContent = !cup
-      ? word(`${home.length} of ${rows.length} home`, `${home.length} célban a ${rows.length}-ból`)
+      ? word(`${home.length} of ${rows.length} home`, `Célban: ${home.length} / ${rows.length}`)
       : final
         ? word(
             "First finalist home, or furthest at 5:00, wins",

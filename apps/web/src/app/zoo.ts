@@ -677,7 +677,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           : word("Out of the cup", "Kiestél a kupából");
       if (!winner)
         small = through
-          ? word(`${places} of you race on.`, `${places}-an futtok tovább.`)
+          ? word(`${places} of you race on.`, `${places} versenyző fut tovább.`)
           : ownPlace;
     } else if (free) big = word("You reached the waterfall!", "Elérted a vízesést!");
     else if (finished) big = word("Round over.", "Vége a fordulónak.");
