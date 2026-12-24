@@ -149,7 +149,7 @@ test("missed sums return, and three unsolved hold the child until a right answer
   await play(page, false);
   await play(page, false);
   await expect(cart).toHaveAttribute("data-at", "3");
-  await expect(page.locator(".zoo-say small")).toContainText("The buggy holds you");
+  await expect(page.locator(".zoo-say small")).toHaveText("Solve a harder sum to swing free.");
   // The miss that brings the buggy puts the vine on offer; left alone, the usual card frees the child as before.
   await expect(page.locator(".zoo-fork button:visible b")).toHaveText([
     "Vine swing",
