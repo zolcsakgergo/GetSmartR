@@ -35,7 +35,7 @@ const WORDS = {
     sum: "{a} × {b} = ?",
     wrong: "Nem talált. A kör átadódik.",
     line: "{name} négyet kötött egy sorba!",
-    more: "Betelt a tábla. {name} több mezőt szerzett.",
+    more: "Vége a játéknak. {name} több mezőt szerzett.",
     tie: "Döntetlen.",
     cpu: "Gép",
     clip: "{c}. kapocs",

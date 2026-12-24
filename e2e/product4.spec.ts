@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { hostGame, playGame } from "./support/picker.ts";
 import { answer, open, type Screen } from "./support/screens.ts";
 
-const OVER = /four in a row|Grid done|A tie|négyet|Betelt|Döntetlen/;
+const OVER = /four in a row|Grid done|A tie|négyet|Vége|Döntetlen/;
 
 /**
  * One step of a child's turn: pick a clip's factor, work out the product, tap its square, or change clips when this
