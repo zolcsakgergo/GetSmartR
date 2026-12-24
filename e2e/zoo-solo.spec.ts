@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
 import { choose, playGame, toHome } from "./support/picker.ts";
-import { answer, open } from "./support/screens.ts";
+import { open } from "./support/screens.ts";
 import { answerTo, card, moving, paces, play, solved } from "./support/zoo.ts";
 
 // Zoo Escape alone, from Home: the class race's rules with no room and no rivals (approved plan).
@@ -333,7 +332,6 @@ test("a child alone races a pale copy of their last race, which runs as they ran
   await page.clock.resume();
   await page.reload();
   await page.waitForSelector(".home");
-  await page.locator("[data-act=practise]").click();
   await playGame(page, "zoo");
   await short(page);
   await page.locator("[data-act=start]").click();
