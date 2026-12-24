@@ -78,7 +78,7 @@ test("six children race as one class, see where the others are and keep their mi
         ).size,
       marks,
     );
-  expect(await places(host, ".zoo-class .trail i")).toBe(6);
+  await expect.poll(() => places(host, ".zoo-class .trail i")).toBe(6);
   await host.getByRole("button", { name: "Back to the page" }).click();
   await expect(host.locator(".zoo-class")).toHaveCount(0);
   await expect(host.locator(".zoo-map.big i")).toHaveCount(6);

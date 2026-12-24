@@ -56,15 +56,15 @@ const BOOSTS = [
   ["Trot", "Ügetés"],
   ["Dash", "Vágta"],
   ["Zoom", "Száguldás"],
-] as const;
+] satisfies [string, string][];
 /** The paces of one, two and three stones, as the host pays them. */
 const STONES = [2, 5, 9];
 const ITEMS = {
   leaf: ["Leaf shield", "Levélpajzs"],
   acorn: ["Golden acorn", "Aranymakk"],
   vine: ["Vine swing", "Indahinta"],
-} as const;
-const itemName = (item: keyof typeof ITEMS) => word(ITEMS[item][0], ITEMS[item][1]);
+} satisfies Record<string, [string, string]>;
+const itemName = (item: keyof typeof ITEMS) => word(...ITEMS[item]);
 /** The card as the child reads it, with `answer` in its place once given. */
 function written(text: string, kind: Card["kind"], answer?: number) {
   const parts = text.split(" ");
@@ -83,8 +83,7 @@ function landed({ run = 0, hop = 0 }: ZooView) {
     : word(`Across! +${STONES[run - 1]}`, `Átértél! +${STONES[run - 1]}`);
 }
 function boostName(tier: number, paces = tier) {
-  const [en, hu] = BOOSTS[tier - 1] ?? BOOSTS[0];
-  return `${word(en, hu)} +${paces}`;
+  return `${word(...((BOOSTS[tier - 1] ?? BOOSTS[0]) as [string, string]))} +${paces}`;
 }
 
 /*
@@ -134,11 +133,12 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       ? `<button type="button" data-key="">⌫</button>`
       : `<button type="button" data-key="${k}">${k}</button>`,
   );
-  root.innerHTML = `<section class="panel zoo">
-    <div class="zoo-view"><div class="zoo-hud"><b></b><strong></strong><time></time><button type="button" class="zoo-full">⛶</button><button type="button" class="zoo-shrink"></button></div>
-    <div class="zoo-map" role="img"><div><span></span><i></i><b></b></div></div>
-    <div class="zoo-stage" aria-hidden="true">${"<u></u>".repeat(7)}<s class="zoo-post"></s><s class="zoo-post"></s><s class="zoo-gate"></s><s class="zoo-cart"></s><i class="me"><s></s><em></em></i>${"<q><s></s><s></s><s></s><em></em></q>".repeat(3)}<b></b></div></div>
-    <div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><div class="zoo-ask"><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" hidden>${"<button type=button></button>".repeat(3)}<i></i></div></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
+  // The template's lines end in a backslash and start at the margin: indentation would be sent to every child.
+  root.innerHTML = `<section class="panel zoo">\
+<div class="zoo-view"><div class="zoo-hud"><b></b><strong></strong><time></time><button type="button" class="zoo-full">⛶</button><button type="button" class="zoo-shrink"></button></div>\
+<div class="zoo-map" role="img"><div><span></span><i></i><b></b></div></div>\
+<div class="zoo-stage" aria-hidden="true">${"<u></u>".repeat(7)}<s class="zoo-post"></s><s class="zoo-post"></s><s class="zoo-gate"></s><s class="zoo-cart"></s><i class="me"><s></s><em></em></i>${"<q><s></s><s></s><s></s><em></em></q>".repeat(3)}<b></b></div></div>\
+<div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><div class="zoo-ask"><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" hidden>${"<button type=button></button>".repeat(3)}<i></i></div></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const get = <T extends HTMLElement = HTMLElement>(q: string) => all<T>(q)[0] as T;
   const form = get<HTMLFormElement>("form"),
