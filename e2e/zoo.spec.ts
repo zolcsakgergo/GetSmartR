@@ -462,7 +462,6 @@ test("a Hungarian class of seven reads its race and its knockout without a wrong
   await host.locator("[data-act=start]").click();
   await expect(screen.locator("header b")).toHaveText("Célban: 0 / 7");
   await skip("03:10");
-  await screen.getByRole("button", { name: "Vissza az oldalra" }).click();
   await host.locator("[data-act=again]").click();
   await hostGame(host, "zoo");
   await host.locator("[data-v=same-questions]").click();
