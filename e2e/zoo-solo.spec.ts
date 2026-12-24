@@ -185,6 +185,8 @@ test("the finish line is crossed only on the answer that ends the race", async (
   test.setTimeout(150_000);
   const kid = await open(browser, { width: 1366, height: 768, clock: true });
   const { page } = kid;
+  // Poses jump, so each look is at where things end up and not part way through a step.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await toMenu(page);
   await playGame(page, "zoo");
   await page.locator("[data-act=start]").click();
