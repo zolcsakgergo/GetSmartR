@@ -18,6 +18,9 @@ function picture(name: string): HTMLImageElement | undefined {
   return im.complete && im.naturalWidth ? im : undefined;
 }
 
+/** Whether a picture has arrived, so that a copy made from it is not kept blank. */
+export const pictureReady = (name: string): boolean => !!picture(name);
+
 export type Stage = {
   c: CanvasRenderingContext2D;
   w: number;

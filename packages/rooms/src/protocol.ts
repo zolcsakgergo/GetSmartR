@@ -40,6 +40,7 @@ export const HOSTED_GAME_IDS = [
   "nap",
   "gulp",
   "reef",
+  "juggle",
   "pyramid",
   "product4",
   "tug",

@@ -302,6 +302,19 @@
       "tip": "Plan before you plant: keep free spots next to corals that are waiting for a third.",
       "art": "A sandy bed with corals planted on it, a clownfish living in one and a glowing free spot."
     },
+    "juggle": {
+      "goal": "Most points wins.",
+      "steps": [
+        "Type any ball's answer, then Go or Enter, to throw it back with a new sum.",
+        "A throw earns 1 point for each ball in the air. Every third adds a ball.",
+        "A crab takes balls that land."
+      ],
+      "time": "{minutes} minutes, alone or in a Brain Arena",
+      "ends": "The time runs out",
+      "maths": "Adding, subtracting, multiplying and dividing whole numbers",
+      "tip": "Lowest ball first.",
+      "art": "An octopus."
+    },
     "zoo": {
       "goal": "Race the class to the waterfall: the quicker your right answer, the further your zoo animal runs.",
       "steps": [

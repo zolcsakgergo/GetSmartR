@@ -370,6 +370,10 @@ export function reefArt(label: string): string {
   );
 }
 
+/** An octopus under three beach balls, each with a sum. A picture: the first load has no room to draw it. */
+export const juggleArt = (label: string): string =>
+  svg("0 0 340 150", label, '<image href="/sea/juggle-card.webp" width="340" height="150"/>');
+
 /** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */
 export function zooArt(label: string, done: number, total: number): string {
   const at = (i: number) => ({ x: 46 + i * 24, y: 96 - Math.round(Math.sin(i / 2) * 12) });

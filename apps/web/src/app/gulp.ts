@@ -15,8 +15,7 @@ import { homeScreen } from "./home.ts";
 import { gameName, ui, word } from "./i18n.ts";
 import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
-import type { Seated } from "./sea/board.ts";
-import { type SeaRound, seaChips, seaRound } from "./sea/board.ts";
+import { type SeaRound, seaChips, seaRound, seatOn } from "./sea/board.ts";
 import { classOverlay } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
 import { sea } from "./sea/stage.ts";
@@ -407,4 +406,4 @@ export function gulpSoloScreen(ctx: Ctx): Screen {
   };
 }
 
-export const seat = (seated: Seated) => seated(gulpBoard, gulpRound);
+export const seat = seatOn(gulpBoard, gulpRound);

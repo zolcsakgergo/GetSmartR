@@ -7,9 +7,9 @@
 //   the first five and for each of those five's play screens (How to play and printed decks apart). A play screen of
 //   the first five is a chunk of its own, `screen-<game>`; it, and each later game's own chunks, may not pass 5 KB
 //   gzipped, but Zoo Escape's race may reach 10.5 KB for its full-page view, trail map, nearby rivals, crates, shortcuts
-//   and a lone child's last race, and Shark Nap, Big Gulp and Reef Builder 10 KB each for their drawn sea, solo game and class
-//   screen. The total rises by 6 KB for Zoo Escape, 5 KB for Shark Nap and 7.5 KB for Reef Builder, which needs no
-//   more than that, 7.25 KB for Big Gulp, which uses the same sea code, and by 0.5 KB for keeping kids' pages on the
+//   and a lone child's last race, and Shark Nap, Big Gulp, Reef Builder and Octo Juggle 10 KB each for their drawn sea,
+//   solo game and class screen. The total rises by 6 KB for Zoo Escape, 5 KB for Shark Nap and 7.5 KB each for Reef Builder and Octo Juggle,
+//   which need no more than that, 7.25 KB for Big Gulp, which uses the same sea code, and by 0.5 KB for keeping kids' pages on the
 //   host's clock. Zoo Escape's practice-only code and its class screen (`zooclass`) have separate 5 KB caps because a
 //   child racing in a Brain Arena never loads them.
 // - How to play, its code and its texts in both languages, under 24 KB, fetched only when someone opens it.
@@ -34,13 +34,20 @@ const NEW_GAMES = [
   "nap",
   "gulp",
   "reef",
+  "juggle",
 ];
 const GAME_BUDGET = 5 * 1024;
 /** The games allowed more than `GAME_BUDGET`. */
-const BIG_GAMES = { zoo: 10.5 * 1024, nap: 10 * 1024, gulp: 10 * 1024, reef: 10 * 1024 };
+const BIG_GAMES = {
+  zoo: 10.5 * 1024,
+  nap: 10 * 1024,
+  gulp: 10 * 1024,
+  reef: 10 * 1024,
+  juggle: 10 * 1024,
+};
 const budgetOf = (g) => BIG_GAMES[g] ?? GAME_BUDGET;
 /** What a game adds to the total, where that is less than its own cap. */
-const TOTAL_SHARE = { gulp: 7.25 * 1024, reef: 7.5 * 1024 };
+const TOTAL_SHARE = { gulp: 7.25 * 1024, reef: 7.5 * 1024, juggle: 7.5 * 1024 };
 /** Room in the total for the practice screen's copy of a child's last race. */
 const ZOO_SOLO_EXTRA = 512;
 /** What kids' pages add by measuring the host's clock all through a room. */
@@ -138,7 +145,7 @@ console.log(
 console.log(
   `zoo: race and rules ${kb(page.perGame.zoo)} of ${kb(BIG_GAMES.zoo)}; solo practice ${kb(page.zooSoloSize)} and class screen ${kb(classSize)} of ${kb(GAME_BUDGET)} each`,
 );
-for (const g of ["nap", "gulp", "reef"])
+for (const g of ["nap", "gulp", "reef", "juggle"])
   console.log(`${g}: ${kb(page.perGame[g])} of ${kb(BIG_GAMES[g])}`);
 console.log(
   `core plus rooms: ${kb(lib.first)} of ${kb(CORE_ROOMS_BUDGET)} gzipped; with the games ${kb(lib.total)}`,

@@ -302,6 +302,19 @@
       "tip": "Ültetés előtt gondolkodj: hagyj szabad helyet azok mellett a korallok mellett, amelyek a harmadikra várnak.",
       "art": "Homokos meder korallokkal, az egyikben bohóchal lakik, mellette egy világító szabad hely."
     },
+    "juggle": {
+      "goal": "A legtöbb pont nyer.",
+      "steps": [
+        "Írd be egy labda eredményét, majd Kész vagy Enter: a polip visszadobja.",
+        "Egy dobás annyi pontot ér, ahány labda van a levegőben. Minden harmadik után jön még egy.",
+        "A leérkező labdát elviszi egy rák."
+      ],
+      "time": "{minutes} perc, egyedül vagy egy Agyaréna-körben",
+      "ends": "Lejár az idő",
+      "maths": "Egész számok összeadása, kivonása, szorzása és osztása",
+      "tip": "Először a legalsó labda.",
+      "art": "Egy polip."
+    },
     "zoo": {
       "goal": "Versenyezz az osztállyal a vízesésig: minél gyorsabb a jó válaszod, annál messzebb fut az állatod.",
       "steps": [

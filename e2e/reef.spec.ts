@@ -194,7 +194,7 @@ test("a full reef ends a game played alone before the time does", async ({ brows
   }
   await expect(page.locator(".sea-over h1 + p")).toHaveText(WORDS.en.full);
   // The approved first screen stamps every finished solo game.
-  await expect(page.locator(".sea-over .stamps")).toHaveText("1 of 19 stamps");
+  await expect(page.locator(".sea-over .stamps")).toHaveText("1 of 20 stamps");
   await expect(page.locator(".sea-over h1")).toHaveText("0 creatures");
   await context.close();
 });

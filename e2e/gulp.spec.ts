@@ -16,7 +16,7 @@ const WORDS = {
     turtle: "You're a turtle!",
     dizzy: (sum: string) => `${sum}. Dizzy for 2 seconds.`,
     again: "Play again",
-    stamps: "1 of 19 stamps",
+    stamps: "1 of 20 stamps",
     shut: "Back to the page",
     fill: "Fill the page",
   },
@@ -28,7 +28,7 @@ const WORDS = {
     turtle: "Teknős lettél!",
     dizzy: (sum: string) => `${sum}. Szédülés: 2 mp.`,
     again: "Új játék",
-    stamps: "Pecsét: 1 / 19",
+    stamps: "Pecsét: 1 / 20",
     shut: "Vissza az oldalra",
     fill: "Teljes oldal",
   },
@@ -59,14 +59,14 @@ async function pickFish(page: Page, lang: Lang, right: boolean) {
  * clock while the creature is still on its way, as on a slow device.
  */
 async function eat(page: Page, lang: Lang, right = true, keys = false, late = 0) {
-  let fish: Awaited<ReturnType<typeof pickFish>>;
-  await expect
-    .poll(async () => {
-      fish = await pickFish(page, lang, right);
-      if (!fish) await page.clock.fastForward(1000);
-      return !!fish;
-    })
-    .toBe(true);
+  // Only one fish in six may be wrong, and a newcomer swims in from a side, so the wait can take many seconds of the
+  // round. It is counted on the page's clock: a count of real time would let a slow computer see less of the sea.
+  let fish = await pickFish(page, lang, right);
+  for (let waited = 0; !fish && waited < 60; waited++) {
+    await page.clock.fastForward(1000);
+    fish = await pickFish(page, lang, right);
+  }
+  expect(fish, "no such fish came onto the water").toBeDefined();
   const chosen = fish as NonNullable<typeof fish>;
   const told = page.locator(".sea-stage p.sr");
   // Two fish can carry the same sum, so the last news is wiped: only this fish's can satisfy the wait.
