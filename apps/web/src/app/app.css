@@ -1744,6 +1744,9 @@ button.hex:disabled {
      not scroll to it. */
   padding: 16px 18px;
 }
+[data-deck] .far {
+  scroll-snap-align: none;
+}
 /* The host's deck sits in a panel with less room at its sides than the page has. */
 .setup [data-deck] {
   margin-inline: -8px;

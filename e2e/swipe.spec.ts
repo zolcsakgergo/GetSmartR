@@ -1,5 +1,6 @@
 // The ask these journeys serve: on a phone the game cards swipe under a finger and the small arrows, which made a
 // child zoom by tapping twice, are gone; a laptop keeps its one card and arrows.
+import { setTimeout } from "node:timers/promises";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { choose, toHome } from "./support/picker.ts";
 
@@ -46,26 +47,33 @@ async function outOfSight(page: Page, game: string): Promise<void> {
 }
 
 /**
- * A finger dragged across the cards and let go; a negative distance moves on to the next card. The browser reads the
- * finger's speed from the timestamps, so it is the same on a busy machine. These are touch events because Chromium's
- * synthesized scroll gesture moves nothing on headless Linux.
+ * A finger dragged across the cards and let go; a negative distance moves on to the next card. The touches leave at the
+ * finger's own pace, as from a 120 Hz screen: waiting for the page to answer each one holds the finger down for
+ * longer than the flick and mostly hides a deck that skips cards. The browser reads the finger's speed from the
+ * timestamps, so it is the same on a busy machine. These are touch events because Chromium's synthesized scroll gesture
+ * moves nothing on headless Linux.
  */
 async function flick(page: Page, distance: number, ms = 150): Promise<void> {
   await page.locator("[data-deck]").evaluate((el) => el.scrollIntoView({ block: "center" }));
   const box = await page.locator("[data-deck]").boundingBox();
   const x = (page.viewportSize()?.width ?? 0) / 2 - distance / 2;
   const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
-  const start = Date.now() / 1000;
   const cdp = await page.context().newCDPSession(page);
+  const start = Date.now();
   const touch = (type: "touchStart" | "touchMove" | "touchEnd", part: number) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
-      timestamp: start + (part * ms) / 1000,
+      timestamp: (start + part * ms) / 1000,
       touchPoints: type === "touchEnd" ? [] : [{ x: x + distance * part, y }],
     });
-  await touch("touchStart", 0);
-  for (let i = 1; i <= 6; i++) await touch("touchMove", i / 6);
-  await touch("touchEnd", 1);
+  const steps = Math.round(ms / 8);
+  const sent = [touch("touchStart", 0)];
+  for (let i = 1; i <= steps; i++) {
+    await setTimeout(Math.max(0, start + (i / steps) * ms - Date.now()));
+    sent.push(touch("touchMove", i / steps));
+  }
+  sent.push(touch("touchEnd", 1));
+  await Promise.all(sent);
   await cdp.detach();
 }
 
@@ -88,10 +96,9 @@ for (const [lang, width, height] of [
     // Swiping stops at the first card.
     await flick(page, 200);
     await centred(page, "sprint");
-    // A hard flick still moves a single card: short and very fast, because Chromium itself can carry a longer one over
-    // two. Without snap stop it overshoots most times but not all, so it is asked three times over.
+    // A hard flick still moves a single card, though the browser alone would carry one this quick and wide over two.
     for (const game of ["race", "survival", "bingo"]) {
-      await flick(page, -130, 16);
+      await flick(page, -240, 60);
       await centred(page, game);
     }
     await outOfSight(page, "survival");
@@ -120,7 +127,14 @@ for (const [lang, width, height] of [
     await flick(page, -200);
     await centred(page, "reef");
 
-    // Keys: Tab walks on to the next card's Play and the arrow keys move from there.
+    // Keys: Tab walks on to the next card's Play and the arrow keys move from there. Two quick Tabs reach the second card
+    // over, also straight after a finger that moved nothing.
+    await choose(page, "sprint");
+    await flick(page, 200);
+    await card(page, "sprint").locator("[data-act=useGame]").focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await centred(page, "survival");
     await choose(page, "sprint");
     await card(page, "sprint").locator("[data-act=useGame]").focus();
     await page.keyboard.press("Tab");
