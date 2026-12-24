@@ -7,8 +7,8 @@ export default defineConfig({
     modulePreload: false,
     rollupOptions: {
       output: {
-        // Every import repeats its file's hash, which gzip cannot shrink: six characters in place of Vite's eight take
-        // about 200 bytes off the page's code, and still tell two versions of one file apart.
+        // Every import repeats its file's hash, which gzip cannot shrink: six characters in place of Vite's eight take a
+        // few hundred bytes off the page's code, and still tell two versions of one file apart.
         entryFileNames: "assets/[name]-[hash:6].js",
         // Printed decks are content fetched only for printed play; naming them apart keeps them out of a game's code chunk.
         chunkFileNames: (chunk) =>
