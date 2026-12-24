@@ -40,20 +40,27 @@ async function centred(page: Page, game: string): Promise<void> {
   await expect(page.locator("[data-pick]")).toHaveValue(game);
 }
 
-/** A finger dragged across the cards and let go. A negative distance moves on to the next card. */
-async function flick(page: Page, distance: number, speed = 1200): Promise<void> {
+/**
+ * A finger dragged across the cards and let go; a negative distance moves on to the next card. The browser reads the
+ * finger's speed from the timestamps, so it is the same on a busy machine. These are touch events because Chromium's
+ * synthesized scroll gesture moves nothing on headless Linux.
+ */
+async function flick(page: Page, distance: number, ms = 150): Promise<void> {
   await page.locator("[data-deck]").evaluate((el) => el.scrollIntoView({ block: "center" }));
   const box = await page.locator("[data-deck]").boundingBox();
+  const x = (page.viewportSize()?.width ?? 0) / 2 - distance / 2;
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  const start = Date.now() / 1000;
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.synthesizeScrollGesture", {
-    x: (page.viewportSize()?.width ?? 0) / 2 - distance / 2,
-    y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
-    xDistance: distance,
-    speed,
-    // Without momentum a simulated finger could never overshoot, and the one-card limit would go unproved.
-    preventFling: false,
-    gestureSourceType: "touch",
-  });
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", part: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      timestamp: start + (part * ms) / 1000,
+      touchPoints: type === "touchEnd" ? [] : [{ x: x + distance * part, y }],
+    });
+  await touch("touchStart", 0);
+  for (let i = 1; i <= 6; i++) await touch("touchMove", i / 6);
+  await touch("touchEnd", 1);
   await cdp.detach();
 }
 
@@ -75,13 +82,17 @@ for (const [lang, width, height] of [
     // Swiping stops at the first card.
     await flick(page, 200);
     await centred(page, "sprint");
-    // One hard flick still moves a single card. It stays under half the screen: past that, Chromium itself now and then
-    // carries a very hard flick over two cards, snap stop or not.
-    await flick(page, -150, 4000);
-    await centred(page, "race");
+    // A hard flick still moves a single card. Without that limit momentum overshoots only some of the time, so it is
+    // asked three times over.
+    for (const game of ["race", "survival", "fortune"]) {
+      await flick(page, -200, 40);
+      await centred(page, game);
+    }
     await expect(page.getByRole("status")).toContainText(
-      lang === "en" ? "Race to 10, 2 of 16" : "Versenyfutás 10-ig, 2 / 16",
+      lang === "en" ? "Maths Fortune, 4 of 16" : "Matek Szerencse, 4 / 16",
     );
+    await page.locator("[data-pick]").selectOption("race");
+    await centred(page, "race");
     await flick(page, 200);
     await centred(page, "sprint");
 
