@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
 import { playGame } from "./support/picker.ts";
 import { answer, open } from "./support/screens.ts";
-import { answerTo, card, paces, play, solved } from "./support/zoo.ts";
+import { answerTo, card, moving, paces, play, solved } from "./support/zoo.ts";
 
 // Zoo Escape alone, from the practice menu: the class race's rules with no room and no rivals (approved plan).
 
@@ -135,6 +135,8 @@ test("missed sums return, and three unsolved hold the child until a right answer
       );
   const ground = await tagAbove();
   const missed = await play(page, false);
+  // Without a leaf shield a miss trips the runner.
+  expect(await moving(page)).toContain("zoo-trip");
   await expect(page.locator(".zoo-say b")).toHaveText(solved(missed));
   await expect(page.locator(".zoo-say small")).toHaveText("It will come back.");
   await expect(cart).toHaveAttribute("data-at", "1");
@@ -156,6 +158,56 @@ test("missed sums return, and three unsolved hold the child until a right answer
   await expect(page.locator(".zoo-say b")).toHaveText("You are free!");
   await expect(cart).toHaveAttribute("data-at", "0");
   await paces(page, 9);
+  await kid.context.close();
+});
+
+// Reported bug: the runner stood still from the end of one step to the next right answer.
+test("the runner and the ground keep moving while the child thinks", async ({ browser }) => {
+  const kid = await open(browser, { width: 390 });
+  const { page } = kid;
+  await start(page);
+  await play(page);
+  // The next card is up, so the step, at most 1.5 s, and the 3 s pause are over.
+  await card(page);
+  const ground = () =>
+    page
+      .locator(".zoo-stage u")
+      .nth(2)
+      .evaluate((el) => el.getBoundingClientRect().left);
+  const was = await ground();
+  await expect.poll(ground, { intervals: [100] }).not.toBe(was);
+  expect(await moving(page)).toContain("zoo-run");
+  await kid.context.close();
+});
+
+// Reported bug: in the 5-minute race the runner crossed the drawn finish line with two answers still to give.
+test("the finish line is crossed only on the answer that ends the race", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const kid = await open(browser, { width: 1366, height: 768, clock: true });
+  const { page } = kid;
+  await toMenu(page);
+  await playGame(page, "zoo");
+  await page.locator("[data-act=start]").click();
+  await page.clock.runFor(3_500);
+  /** Whether the line painted in the waterfall's picture, its x 273 to 333, shows behind the runner. */
+  const crossed = () =>
+    page.locator(".zoo-stage").evaluate((stage) => {
+      const falls = stage.querySelectorAll("u")[5] as HTMLElement;
+      const picture = falls.getBoundingClientRect();
+      const me = (stage.querySelector(".me") as Element).getBoundingClientRect();
+      const line = picture.left + (333 * picture.height) / 518;
+      return falls.checkVisibility({ checkVisibilityCSS: true }) && me.left + me.width / 2 > line;
+    });
+  const home = page.locator(".zoo-stage.escaped");
+  // 60 paces at up to 3 an answer, and the shortcuts nobody takes.
+  for (let n = 0; n < 24 && !(await home.count()); n++) {
+    expect(await crossed(), `before answer ${n + 1}`).toBe(false);
+    await play(page);
+    await page.clock.runFor(3_200);
+    if (await page.locator(".zoo-fork").isVisible()) await page.clock.runFor(5_100);
+  }
+  await expect(home).toHaveCount(1);
+  await expect.poll(crossed).toBe(true);
   await kid.context.close();
 });
 
@@ -355,9 +407,16 @@ test("a child alone takes a shortcut, shields a miss, keeps their own card and l
   await page.keyboard.press("Enter");
   await expect(page.locator(".zoo-stage")).toHaveAttribute("data-armed", /leaf/);
   await expect(page.locator(".zoo input")).toBeFocused();
-  await expect(page.locator(".zoo-say small")).toHaveText("Leaf shield");
+  await expect(page.locator(".zoo-say small")).toHaveText(
+    "Leaf on: your next miss will not trip you.",
+  );
   await play(page, false);
-  await expect(page.locator(".zoo-say small")).toHaveText("Leaf shield: no buggy.");
+  // The leaf takes the fall: it is drawn round the runner, who neither trips nor stops.
+  const seen = await moving(page);
+  expect(seen).toContain("zoo-guard");
+  expect(seen).toContain("zoo-run");
+  expect(seen).not.toContain("zoo-trip");
+  await expect(page.locator(".zoo-say small")).toHaveText("The leaf took the fall: no buggy.");
   await expect(page.locator(".zoo-cart")).toHaveAttribute("data-at", "0");
   // 17 paces is past 63% of the course: the second offer, taken back to the usual card.
   await play(page);

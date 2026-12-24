@@ -287,7 +287,8 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
   // A miss returns after two other cards. The right answer that ends a hold clears every miss.
   let back = s.back;
   if (!ok) {
-    const safe = s.shield && (!f.again || !!f.safe);
+    // Before version 6 a sum that had already returned once used the leaf up and still counted.
+    const safe = s.shield && ((s.input.legacy ?? 6) >= 6 || !f.again || !!f.safe);
     back = [...back, { at: index + 2, fact: { ...f, again: true as const, safe } }];
   } else if (held) back = [];
   const due = back[0] && back[0].at <= index ? back[0].fact : null;
@@ -345,7 +346,7 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
 export const driver: GameDriver = {
   id: "zoo",
   kind: "solo",
-  version: 5,
+  version: 6,
   timed: true,
   seats: { min: 1, max: 1 },
   actionSchema: z.object({
