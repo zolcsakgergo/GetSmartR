@@ -82,10 +82,10 @@ for (const [lang, width, height] of [
     // Swiping stops at the first card.
     await flick(page, 200);
     await centred(page, "sprint");
-    // A hard flick still moves a single card. Without that limit momentum overshoots only some of the time, so it is
-    // asked three times over.
+    // A hard flick still moves a single card: short and very fast, because Chromium itself can carry a longer one over
+    // two. Without snap stop it overshoots most times but not all, so it is asked three times over.
     for (const game of ["race", "survival", "fortune"]) {
-      await flick(page, -200, 40);
+      await flick(page, -150, 16);
       await centred(page, game);
     }
     await expect(page.getByRole("status")).toContainText(
