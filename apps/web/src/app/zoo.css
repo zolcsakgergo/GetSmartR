@@ -87,302 +87,84 @@ html.zoo-lock {
 .zoo-hud button[hidden] {
   display: none;
 }
-.zoo-map:not(.big) {
-  flex: none;
-  height: 36px;
-  padding: 0 44px 0 20px;
-}
-.zoo-map:not(.big) > div,
-.zoo-map:not(.big) span {
-  position: absolute;
-  inset: 0;
-}
-.zoo-map:not(.big) {
-  position: relative;
-}
-.zoo-map:not(.big) > div {
-  inset: 0 44px 0 20px;
-}
-.zoo-map u {
-  position: absolute;
-  left: calc(var(--x) * 100%);
-  bottom: 13px;
-  width: max(4px, 0.9%);
-  height: calc(var(--n) * 1px);
-  translate: -50%;
-  border-radius: 3px 3px 0 0;
-  background: #c9c6ee;
-}
-/* The stage draws in units of its own, --u: the scenery is 518 high, and a narrow stage still shows 700 across. */
+/* The toy board on one canvas, with the corner map of everyone over it. */
 .zoo-stage {
-  --u: min(0.193cqh, 0.1428cqw);
-  container-type: size;
   position: relative;
   isolation: isolate;
-  height: min(43cqw, max(240px, 100svh - 440px));
+  height: clamp(240px, 62cqw, max(240px, 100svh - 440px));
   overflow: hidden;
-  background: linear-gradient(#58c4fb, #d8f6ff 65%);
+  background: #58cdf2;
 }
 .zoo-fill .zoo-stage {
   flex: 1 1 0;
   min-height: 0;
   height: auto;
 }
-.zoo-stage u,
-.zoo-stage i,
-.zoo-gate,
-.zoo-cart,
-.zoo-post {
-  position: absolute;
-  left: 0;
-}
-/*
- * Every layer of ground is one picture repeated, --tile units wide, and runs one picture to the left for ever.
- * None of the moving layers carries a mask, which a phone would pay for on every frame.
- */
-.zoo-stage u {
-  bottom: 0;
-  width: calc(100% + var(--tile) * var(--u));
-  height: calc(518 * var(--u));
-  background: 0 0 / auto 100% repeat-x;
-}
-.zoo-stage u:nth-of-type(1) {
-  --tile: 960;
-  --far: 16;
-  top: 0;
-  bottom: auto;
-  height: calc(259 * var(--u));
-  background-image: url(/zoo/clouds.webp);
-}
-.zoo-stage u:nth-of-type(2) {
-  --tile: 1920;
-  --far: 4;
-  bottom: calc(14 * var(--u));
-  background-image: url(/zoo/far.webp);
-}
-.zoo-stage u:nth-of-type(3) {
-  --tile: 1440;
-  background-image: url(/zoo/zoo.webp);
-}
-.zoo-stage u:nth-of-type(4) {
-  --tile: 1728;
-  background-image: url(/zoo/forest.webp);
-}
-.zoo-stage u:nth-of-type(5) {
-  --tile: 1920;
-  background-image: url(/zoo/jungle.webp);
-}
-/* The waterfall comes in on the answer that wins, and its painted line is run over then and only then. */
-.zoo-stage u:nth-of-type(6) {
-  width: calc(1920 * var(--u));
-  background-image: url(/zoo/falls.webp);
-  translate: max(calc((var(--eye) - 1240) * var(--u)), calc(100cqw - 1920 * var(--u))) 0;
-  /* Its left edge fades over the jungle where the picture does not reach across a wide stage. */
-  mask-image: linear-gradient(90deg, #0000, #000 calc(160 * var(--u)));
-}
-/* Scenery still to come fades in; scenery already covered stops being drawn once the next one is in. */
-.zoo-stage:not(.escaped) u:nth-of-type(6),
-.zoo-stage[data-zone="zoo"] u:nth-of-type(4),
-.zoo-stage:is([data-zone="zoo"], [data-zone="forest"]) u:nth-of-type(5) {
-  opacity: 0;
-  visibility: hidden;
-}
-.zoo-stage:is([data-zone="forest"], [data-zone="jungle"], [data-zone="falls"]) u:nth-of-type(3),
-.zoo-stage:is([data-zone="jungle"], [data-zone="falls"]) u:nth-of-type(4) {
-  visibility: hidden;
-}
-.zoo-stage u:nth-of-type(7) {
-  --tile: 110;
-  left: calc(-260 * var(--u));
-  width: calc(100% + 630 * var(--u));
-  bottom: calc(44 * var(--u));
-  height: calc(144 * var(--u));
-  transform: skewX(-74deg);
-  background: repeating-linear-gradient(
-    90deg,
-    #ffffff59 0 calc(2 * var(--u)),
-    transparent 0 calc(110 * var(--u))
-  );
-}
-/* A taller stage shows sky above the pictures, whose treetops are cut flat: the sky's own colour fades them out. */
-.zoo-stage u:nth-of-type(8) {
-  width: 100%;
-  bottom: calc(448 * var(--u));
-  height: calc(70 * var(--u));
-  background:
-    linear-gradient(#58c4fb, #d8f6ff 65%) 0 calc(518 * var(--u) - 100cqh) / 100% 100cqh no-repeat;
-  mask-image: linear-gradient(#000, #0000);
-}
-.zoo-gate {
-  bottom: calc(186 * var(--u));
-  width: calc(390 * var(--u));
-  height: calc(316 * var(--u));
-  translate: calc(-400 * var(--u)) 0;
-  background: url(/zoo/gate.webp) center / 100% 100%;
-}
-.zoo-stage.ready .zoo-gate {
-  translate: calc((var(--eye) + 40) * var(--u)) 0;
-}
-.zoo-stage:not([data-zone="zoo"]) .zoo-gate {
-  display: none;
-}
-.zoo-post {
-  bottom: calc(400 * var(--u));
-  translate: -400px 0;
-  padding: 0 8px;
-  border: 2px solid #7a4a22;
-  border-radius: 2em;
-  background: #fff6de;
-  font-size: max(11px, calc(20 * var(--u)));
-  text-decoration: none;
-  white-space: nowrap;
-}
-.zoo-post::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  width: calc(18 * var(--u));
-  height: calc(220 * var(--u));
-  translate: -50%;
-  background: #7a4a22;
-}
-.zoo-stage i {
-  bottom: calc((80 + 28 * var(--lane) - 0.15 * var(--size)) * var(--u));
-  width: calc(var(--size) * var(--u));
-  height: calc(var(--size) * var(--u));
-  translate: calc((var(--at) - var(--size) / 2) * var(--u)) 0;
-}
-.zoo-stage q[hidden],
-.zoo-stage q s[hidden] {
-  display: none;
-}
-.zoo-stage i s {
+.zoo-stage canvas {
   position: absolute;
   inset: 0;
-  /* Standing still: the run sheet's third frame. */
-  background: 13.333% 0 / 1600% 100%;
-  filter: drop-shadow(0 4px 2px #17153b40);
+  width: 100%;
+  height: 100%;
 }
-.zoo-stage i.me::before {
-  content: "";
+.zoo-mini {
   position: absolute;
-  inset: 76% 20% 8%;
-  border: 3px solid var(--brand);
+  top: 8px;
+  right: 8px;
+  width: clamp(48px, 13cqw, 108px);
+  max-height: calc(100% - 16px);
+  aspect-ratio: 896 / 1872;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: url(/zoo/board-24.webp) center / 100% 100%;
+  cursor: pointer;
+}
+.zoo-mini[data-course="56"] {
+  background-image: url(/zoo/board-56.webp);
+}
+.zoo-mini i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border: 1px solid var(--ink);
   border-radius: 50%;
+  background: #ff7a3d;
 }
-.zoo-stage i.fox s {
-  background-image: url(/zoo/fox-run.webp);
+.zoo-mini .rabbit {
+  background: #ffb9c4;
 }
-.zoo-stage i.rabbit s {
-  background-image: url(/zoo/rabbit-run.webp);
+.zoo-mini .panda {
+  background: white;
 }
-.zoo-stage i.panda s {
-  background-image: url(/zoo/panda-run.webp);
+.zoo-mini .elephant {
+  background: #7fb0ff;
 }
-.zoo-stage i.elephant s {
-  background-image: url(/zoo/elephant-run.webp);
+.zoo-mini .lion {
+  background: #b9772f;
 }
-.zoo-stage i.lion s {
-  background-image: url(/zoo/lion-run.webp);
-}
-.zoo-stage i.twin s {
-  filter: hue-rotate(200deg);
-}
-/* The child's last race. */
-.zoo-stage i.ghost s {
-  opacity: 0.45;
-}
-/* Set higher than the other faces, so that it still peeks out from under the child's when level. */
-.zoo-map i.ghost {
-  --y: 14;
+.zoo-mini .ghost {
   opacity: 0.55;
 }
-.zoo-stage em {
-  position: absolute;
-  left: 50%;
-  bottom: 88%;
-  translate: -50%;
-  white-space: nowrap;
-  border-radius: 2em;
-  padding: 1px 6px;
-  background: #17153be0;
-  color: white;
-  font-style: normal;
-  font-size: clamp(11px, 1.3cqw, 15px);
+/* Not "me": the pages' own rule of that name pads it. */
+.zoo-mini .you {
+  width: 13px;
+  height: 13px;
+  border-width: 2px;
+  background: var(--sun);
 }
-/* At the feet: the lanes of racers level with this one start right above its head. */
-.zoo-stage .me em {
-  background: var(--brand);
-  bottom: -4%;
-  font-size: clamp(13px, 1.6cqw, 18px);
+/* With the whole board open, the button closes it. */
+.zoo-mini[aria-pressed="true"] {
+  width: 44px;
+  aspect-ratio: 1;
+  background: white;
 }
-/* The buggy stops behind the child it holds, and waits off the stage while it holds nobody. */
-.zoo-cart {
-  bottom: calc(61 * var(--u));
-  width: calc(224 * var(--u));
-  height: calc(224 * var(--u));
-  translate: calc(-260 * var(--u)) 0;
-  background: url(/zoo/buggy.webp) center / contain no-repeat;
+.zoo-mini[aria-pressed="true"] i {
+  display: none;
 }
-.zoo-cart[data-at="1"] {
-  translate: calc((var(--eye) - 280) * var(--u)) 0;
-}
-.zoo-cart[data-at="2"] {
-  translate: calc((var(--eye) - 250) * var(--u)) 0;
-}
-.zoo-cart[data-at="3"] {
-  translate: calc((var(--eye) - 218) * var(--u)) 0;
-}
-.zoo-stage q {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  display: flex;
-  align-items: center;
-  border-radius: 2em;
-  padding: 2px 8px 2px 2px;
-  background: #17153be8;
-  color: white;
-  quotes: none;
-  z-index: 20;
-}
-.zoo-stage q:nth-of-type(2) {
-  top: auto;
-  bottom: 6px;
-  left: auto;
-  right: 6px;
-}
-.zoo-stage q:nth-of-type(3) {
-  left: auto;
-  right: 6px;
-}
-.zoo-stage q s {
-  width: 20px;
-  height: 20px;
-  margin-right: -6px;
-  border: 1px solid white;
-  border-radius: 50%;
-  background: white url(/zoo/heads.webp) 0 / 500% 100%;
-}
-.zoo-stage q .rabbit {
-  background-position-x: 25%;
-}
-.zoo-stage q .panda {
-  background-position-x: 50%;
-}
-.zoo-stage q .elephant {
-  background-position-x: 75%;
-}
-.zoo-stage q .lion {
-  background-position-x: 100%;
-}
-.zoo-stage q em {
-  position: static;
-  translate: none;
-  padding-left: 10px;
-  background: none;
-  font-size: 13px;
+.zoo-mini[aria-pressed="true"]::after {
+  content: "✕";
+  color: var(--ink);
 }
 .zoo-stage > b {
   position: absolute;
@@ -395,181 +177,19 @@ html.zoo-lock {
   background: var(--ink);
   color: var(--sun);
   font-size: clamp(20px, 4cqw, 40px);
-  z-index: 21;
+  pointer-events: none;
 }
 .zoo-stage > b:empty {
   display: none;
 }
-.zoo-stage.trip .me s {
-  background-position-x: 93.333%;
-}
-.zoo-stage.dash .me s {
-  background-position-x: 53.333%;
-}
-.zoo-stage i.home s {
-  background-position-x: 100%;
-}
 @media (prefers-reduced-motion: no-preference) {
-  /* 150 units a second at a cruise; the script sets one speed for all of it. */
-  .zoo-stage:not(.ready) u:nth-of-type(n + 2):nth-of-type(-n + 7):not(:nth-of-type(6)) {
-    animation: zoo-trail calc(var(--tile) * var(--far, 1) / 150 * 1s) linear infinite;
-  }
-  .zoo-stage u {
+  .zoo-mini i {
     transition:
-      opacity 900ms,
-      visibility 900ms;
-  }
-  .zoo-stage:not(.ready) .zoo-gate {
-    animation: zoo-gate 5s linear;
-  }
-  .zoo-stage[data-zone="forest"] .zoo-post:nth-of-type(1),
-  .zoo-stage[data-zone="jungle"] .zoo-post:nth-of-type(2) {
-    animation: zoo-pass 11s linear;
-  }
-  .zoo-stage.escaped u:nth-of-type(6) {
-    animation: zoo-home 2.4s cubic-bezier(0.3, 0.4, 0.5, 1);
-  }
-  .zoo-stage i {
-    transition:
-      translate var(--pace, 0s) ease-in-out,
-      bottom var(--pace, 0s) ease-in-out;
-  }
-  .zoo-map:not(.big) i {
-    transition: left var(--pace, 0s) ease-in-out;
-  }
-  .zoo-cart {
-    transition: translate 600ms ease-out;
-  }
-  .zoo-stage.running i s {
-    animation: zoo-run 620ms steps(8) infinite;
-  }
-  /* The buggy's hold is a slow walk. */
-  .zoo-stage.running .zoo-cart[data-at="3"] ~ .me s {
-    animation-duration: 1.4s;
-  }
-  .zoo-stage.running.dash .me s {
-    animation: zoo-dash 370ms steps(6) infinite;
-  }
-  /* A trip and a swing turn the runner while the legs go on. */
-  .zoo-stage.running.trip .me s {
-    animation:
-      zoo-trip 700ms ease-out,
-      zoo-run 620ms steps(8) infinite;
-  }
-  .zoo-stage.escaped i.me s {
-    animation:
-      zoo-dash 370ms steps(6) 5,
-      zoo-leap 780ms 1.85s 3;
-  }
-  .zoo-stage.running.guard .me::after {
-    content: "";
-    position: absolute;
-    inset: -4%;
-    background: url(/zoo/leaf.webp) center / contain no-repeat;
-    animation: zoo-guard 1100ms ease-out forwards;
-  }
-  .zoo-stage.running.swing .me s {
-    animation:
-      zoo-swing 1200ms ease-in-out,
-      zoo-run 620ms steps(8) infinite;
+      left 600ms ease-in-out,
+      top 600ms ease-in-out;
   }
   .zoo-item:not(:disabled) s {
     animation: zoo-pop 500ms ease-out;
-  }
-  /* A boost's speed lines and dust; without motion the pose and the cry say it. */
-  .zoo-stage.running.boost .me::after {
-    content: "";
-    position: absolute;
-    inset: 38% 74% 24% -26%;
-    background: repeating-linear-gradient(#fff 0 3px, transparent 3px 13px) 0 0 / 70% 100%;
-    animation: zoo-lines 260ms linear infinite;
-  }
-  .zoo-stage.running.boost .me s::after {
-    content: "";
-    position: absolute;
-    left: 14%;
-    bottom: 6%;
-    width: 11%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #fff6dee0;
-    box-shadow:
-      -14px -4px 0 1px #fff6dec0,
-      -28px 1px 0 -1px #fff6de90;
-    animation: zoo-dust 420ms ease-out infinite;
-  }
-}
-@keyframes zoo-trail {
-  to {
-    translate: calc(var(--tile) * -1 * var(--u)) 0;
-  }
-}
-@keyframes zoo-pass {
-  from {
-    translate: 100cqw 0;
-  }
-  to {
-    translate: calc(-500 * var(--u)) 0;
-  }
-}
-@keyframes zoo-gate {
-  from {
-    translate: calc((var(--eye) + 40) * var(--u)) 0;
-  }
-}
-@keyframes zoo-home {
-  from {
-    translate: 100cqw 0;
-  }
-}
-@keyframes zoo-guard {
-  from {
-    scale: 0.4;
-    opacity: 1;
-  }
-  to {
-    scale: 1.5;
-    opacity: 0;
-  }
-}
-@keyframes zoo-run {
-  from {
-    background-position-x: 0;
-  }
-  to {
-    background-position-x: 53.333%;
-  }
-}
-@keyframes zoo-dash {
-  from {
-    background-position-x: 53.333%;
-  }
-  to {
-    background-position-x: 93.333%;
-  }
-}
-@keyframes zoo-trip {
-  40% {
-    transform: rotate(-14deg) translateY(4%);
-  }
-}
-@keyframes zoo-lines {
-  to {
-    background-position-x: -200%;
-  }
-}
-@keyframes zoo-dust {
-  to {
-    transform: translate(-22px, -8px) scale(1.5);
-    opacity: 0;
-  }
-}
-@keyframes zoo-swing {
-  30% {
-    transform: translate(-8%, -30%) rotate(-18deg);
-  }
-  70% {
-    transform: translate(8%, -34%) rotate(16deg);
   }
 }
 @keyframes zoo-pop {
@@ -578,11 +198,6 @@ html.zoo-lock {
   }
   60% {
     scale: 1.25;
-  }
-}
-@keyframes zoo-leap {
-  50% {
-    transform: translateY(-14%);
   }
 }
 .zoo-dock {
@@ -596,40 +211,52 @@ html.zoo-lock {
 .zoo form:not([hidden]) {
   display: contents;
 }
+/* The crate, the sum and the boost at work, with the time's paws under the sum. */
 .zoo-ask {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
+  --box: 62px;
+  /* The sum is sized by the room between the two boxes, which the dock's width decides and the page's does not. */
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: var(--box) minmax(0, 1fr) var(--box);
+  grid-template-areas: "item sum work" "item paws work";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 5px;
 }
-.zoo-item {
-  position: absolute;
-  right: 0;
-  top: 0;
+.zoo-item,
+.zoo-work {
   display: grid;
   justify-items: center;
-  align-content: end;
-  width: 70px;
-  height: 54px;
-  padding: 0 2px 2px;
+  align-content: center;
+  width: var(--box);
+  height: 66px;
+  padding: 0 2px;
   border: 3px solid var(--ink);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--sun);
-  box-shadow: 0 3px var(--ink);
   color: var(--ink);
   font:
     800 11px / 1.05 "Baloo 2",
     sans-serif;
+  text-align: center;
+}
+.zoo-item {
+  grid-area: item;
+  box-shadow: 0 3px var(--ink);
   cursor: pointer;
 }
-.zoo-item:disabled {
+.zoo-work {
+  grid-area: work;
+}
+.zoo-item:disabled,
+.zoo-work[data-item=""] {
   border-style: dashed;
   background: white;
   box-shadow: none;
   cursor: default;
 }
 .zoo-item[hidden],
+.zoo-work[hidden],
 .zoo-fork[hidden] {
   display: none;
 }
@@ -638,67 +265,44 @@ html.zoo-lock {
 .zoo-meter[hidden] {
   visibility: hidden;
 }
-.zoo-item s {
-  width: 26px;
-  height: 26px;
+.zoo-item s,
+.zoo-work s {
+  width: 30px;
+  height: 30px;
   background: url(/zoo/crate.webp) center / contain no-repeat;
+}
+.zoo-work[data-item=""] s {
+  display: none;
 }
 .zoo-item[data-item="crate"] s {
   opacity: 0.55;
 }
 .zoo [data-item="leaf"] b::before,
-.zoo-item[data-item="leaf"] s,
-.zoo-stage[data-armed*="leaf"] .me em::before {
+.zoo [data-item="leaf"] > s {
   background-image: url(/zoo/leaf.webp);
 }
 .zoo [data-item="acorn"] b::before,
-.zoo-item[data-item="acorn"] s,
-.zoo-stage[data-armed*="acorn"] .me em::after {
+.zoo [data-item="acorn"] > s {
   background-image: url(/zoo/acorn.webp);
 }
 .zoo [data-item="vine"] b::before,
-.zoo-item[data-item="vine"] s {
+.zoo [data-item="vine"] > s {
   background-image: url(/zoo/vine.webp);
 }
 .zoo [data-item="slow"] b::before,
-.zoo-stage[data-armed*="slow"] .me span:nth-of-type(2) {
+.zoo [data-item="slow"] > s {
   background-image: url(/zoo/tortoise.webp);
 }
 .zoo [data-item="owl"] b::before,
-.zoo-stage[data-armed*="owl"] .me span:nth-of-type(1) {
+.zoo [data-item="owl"] > s {
   background-image: url(/zoo/owl.webp);
 }
-/* The owl rides over the runner's shoulder and the tortoise trots at its heels. */
-.zoo-stage .me span {
-  position: absolute;
-  left: -12%;
-  top: 4%;
-  width: 36%;
-  height: 36%;
-  background: center / contain no-repeat;
+/* An offer takes the place of the keys, which keep their room so nothing moves. */
+.zoo-keys {
+  position: relative;
 }
-.zoo-stage .me span:nth-of-type(2) {
-  top: auto;
-  bottom: 12%;
-  left: -22%;
-}
-/* What is armed rides beside the runner's own name. */
-.zoo-stage[data-armed*="leaf"] .me em::before,
-.zoo-stage[data-armed*="acorn"] .me em::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 100%;
-  width: 26px;
-  height: 26px;
-  translate: 0 -50%;
-  background-position: center;
-  background-size: contain;
-  background-repeat: no-repeat;
-}
-.zoo-stage[data-armed*="acorn"] .me em::after {
-  right: auto;
-  left: 100%;
+.zoo-pad.away {
+  visibility: hidden;
 }
 .zoo-fork {
   position: absolute;
@@ -706,12 +310,17 @@ html.zoo-lock {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 8px;
-  gap: 6px 8px;
+  gap: 8px;
 }
 .zoo-fork button {
-  padding: 0 6px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px;
   border: 3px solid var(--ink);
-  border-radius: 12px;
+  border-radius: 16px;
   background: white;
   box-shadow: 0 3px var(--ink);
   color: var(--ink);
@@ -727,42 +336,31 @@ html.zoo-lock {
 .zoo-fork small:empty {
   display: none;
 }
-/* A crate: a button for each boost, its picture by its name, and a narrow one to pass it up. */
+/* A crate: a button for each boost, its picture over its name, and one across to pass it up. */
 .zoo-fork[data-kind="crate"] {
-  /* A boost's two lines of words need more room than the sum has; they take it from the space above. */
-  top: -10px;
-  grid-template-columns: 1fr 1fr 70px;
+  grid-template-rows: 1fr 56px 8px;
 }
 /* Focus rests on the crate itself so no boost is taken by a habitual Enter; its buttons ring when tabbed to. */
 .zoo-fork:focus {
   outline: none;
 }
 .zoo-fork[data-kind="crate"] button {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  min-width: 0;
-  padding: 0 2px;
   background: var(--sun);
-  font-size: 14px;
-  line-height: 1.1;
 }
 /* The vine comes alone. */
 .zoo-fork[data-kind="crate"] button[data-item="vine"] {
-  grid-column: 1 / 3;
+  grid-column: 1 / -1;
 }
 .zoo-fork[data-kind="crate"] button:last-of-type {
-  grid-column: 3;
+  grid-column: 1 / -1;
   background: white;
-  font-size: 12px;
 }
 .zoo-fork[data-kind="crate"] b::before {
   content: "";
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  margin-right: 3px;
-  vertical-align: -5px;
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 4px;
   /* Not the shorthand, which would take back the picture each boost sets. */
   background-position: center;
   background-size: contain;
@@ -774,7 +372,7 @@ html.zoo-lock {
 .zoo-fork small {
   color: var(--ink);
   font:
-    700 11px / 1.15 Andika,
+    700 13px / 1.2 Andika,
     sans-serif;
 }
 .zoo-fork button[hidden] {
@@ -833,12 +431,12 @@ html.zoo-lock {
   white-space: nowrap;
 }
 .zoo-say {
-  min-height: 58px;
+  min-height: 42px;
   text-align: center;
 }
 .zoo-say b {
   display: block;
-  font-size: 20px;
+  font-size: 18px;
 }
 .zoo-say small {
   display: block;
@@ -848,17 +446,19 @@ html.zoo-lock {
     sans-serif;
 }
 .zoo-ask label {
+  grid-area: sum;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   height: 54px;
-  padding-right: 74px;
-  font-size: min(34px, 6.4cqw);
+  /* The longest sum, "10 × ? = 100" and its answer's box, is eight of these wide. */
+  font-size: min(34px, (100cqw - 2 * var(--box) - 16px) / 8);
   white-space: nowrap;
 }
 .zoo input {
-  width: 3em;
+  width: 2.5em;
   min-height: 0;
   height: 52px;
   padding: 0;
@@ -866,38 +466,40 @@ html.zoo-lock {
   border-radius: 14px;
   background: white;
   font:
-    700 min(30px, 7cqw) Andika,
+    700 0.9em Andika,
     sans-serif;
   text-align: center;
 }
-/* The bar alone: the names of the three speeds are read out, not shown. */
+/* Three paws, one for each pace still to win; they fade as the time runs. Their speeds are read out, not shown. */
 .zoo-meter {
+  grid-area: paws;
   display: flex;
-  gap: 5px;
-  height: 12px;
+  justify-content: center;
+  gap: 8px;
+  height: 20px;
 }
 .zoo-meter span {
-  flex: 1;
-  overflow: hidden;
+  width: 20px;
   font-size: 0;
 }
 .zoo-meter span::before {
   content: "";
   display: block;
-  height: 12px;
-  border-radius: 6px;
-  background: linear-gradient(#86a8ff 0 0) 0 / calc(var(--fill, 0) * 100%) 100% no-repeat #d5d8e6;
-}
-.zoo-meter span:nth-child(2)::before {
-  background-image: linear-gradient(#2fd9a3 0 0);
-}
-.zoo-meter span:nth-child(3)::before {
-  background-image: linear-gradient(#ffc933 0 0);
+  width: 20px;
+  height: 20px;
+  background:
+    radial-gradient(circle at 17% 38%, var(--brand) 0 13%, #0000 15%),
+    radial-gradient(circle at 37% 17%, var(--brand) 0 13%, #0000 15%),
+    radial-gradient(circle at 63% 17%, var(--brand) 0 13%, #0000 15%),
+    radial-gradient(circle at 83% 38%, var(--brand) 0 13%, #0000 15%),
+    radial-gradient(ellipse 30% 26% at 50% 70%, var(--brand) 98%, #0000);
+  opacity: calc(0.16 + 0.84 * var(--fill, 0));
+  scale: calc(0.8 + 0.2 * var(--fill, 0));
 }
 .zoo-pad {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: 46px;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 56px;
   gap: 8px 7px;
   width: 100%;
   max-width: 440px;
@@ -911,7 +513,7 @@ html.zoo-lock {
   box-shadow: 0 3px var(--ink);
   color: var(--ink);
   font: inherit;
-  font-size: 23px;
+  font-size: 27px;
   touch-action: manipulation;
   cursor: pointer;
 }
@@ -924,37 +526,54 @@ html.zoo-lock {
 }
 @media (prefers-reduced-motion: no-preference) {
   .zoo-meter span::before {
-    transition: background-size 200ms linear;
+    transition:
+      opacity 200ms linear,
+      scale 200ms linear;
   }
 }
-/* A tablet or a laptop: the sum and the keys side by side, together in the middle. */
-@container (min-width: 900px) {
-  .zoo-dock {
-    display: grid;
-    grid-template-columns: minmax(0, 440px) 320px;
+/* A laptop, or a phone on its side: the race on the left, the sum and the keys on the right. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .zoo-fill > .zoo {
+    flex-direction: row;
+  }
+  .zoo-fill .zoo-dock {
     justify-content: center;
-    align-content: center;
-    column-gap: 36px;
+    width: clamp(300px, 30%, 380px);
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 3px solid var(--ink);
+    padding: 6px 12px 10px;
+    gap: 6px;
   }
-  .zoo-say,
-  .zoo-ask {
-    grid-column: 1;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .zoo-fill .zoo-dock {
+    justify-content: safe center;
+    width: 320px;
+    gap: 4px;
+    padding-block: 4px 8px;
   }
-  .zoo-ask label {
-    font-size: 40px;
+  .zoo-fill .zoo-say {
+    min-height: 34px;
   }
-  .zoo-pad {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    grid-auto-rows: 44px;
+  .zoo-fill .zoo-say b {
+    font-size: 15px;
   }
-  .zoo-dock > :not(.zoo-say, form) {
-    grid-column: 1 / -1;
-    justify-self: center;
+  .zoo-fill .zoo-say small {
+    font-size: 11px;
+  }
+  .zoo-fill .zoo-pad {
+    gap: 5px 7px;
+  }
+  .zoo-fill .zoo-ask {
+    --box: 52px;
+  }
+  .zoo-fill .zoo-hud {
+    min-height: 46px;
+    font-size: 16px;
   }
 }
 @container (max-width: 640px) {
-  .zoo-fill .zoo-hud b[data-cup="off"],
   .zoo-hud b[data-cup="off"] {
     display: none;
   }
@@ -965,54 +584,6 @@ html.zoo-lock {
   .zoo-hud b:not([data-cup="off"]) ~ strong {
     font-size: 13px;
     line-height: 1.2;
-  }
-  .zoo-stage {
-    height: 62cqw;
-  }
-}
-/* A phone on its side: the race on the left, the sum and the keys on the right. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .zoo-fill > .zoo {
-    flex-direction: row;
-  }
-  .zoo-fill .zoo-dock {
-    display: flex;
-    justify-content: center;
-    width: 330px;
-    border-top: 0;
-    border-left: 3px solid var(--ink);
-    padding: 6px 10px 9px;
-  }
-  .zoo-fill .zoo-say {
-    min-height: 50px;
-  }
-  .zoo-fill .zoo-say b {
-    font-size: 17px;
-  }
-  .zoo-fill .zoo-ask label {
-    height: 46px;
-    font-size: 28px;
-  }
-  .zoo-fill .zoo input {
-    height: 46px;
-    font-size: 26px;
-  }
-  .zoo-fill .zoo-item {
-    height: 46px;
-  }
-  .zoo-fill .zoo-item s {
-    width: 20px;
-    height: 20px;
-  }
-  .zoo-fill .zoo-pad {
-    grid-auto-rows: 44px;
-  }
-  .zoo-fill .zoo-hud {
-    min-height: 46px;
-    font-size: 16px;
-  }
-  .zoo-fill .zoo-hud b[data-cup="off"] {
-    display: none;
   }
 }
 .zoo-level:not([hidden]) {
