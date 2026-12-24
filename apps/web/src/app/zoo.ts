@@ -99,6 +99,8 @@ const ITEMS = {
 } satisfies Record<string, [[string, string], [string, string]]>;
 type Boost = keyof typeof ITEMS;
 const itemName = (item: Boost) => word(...(ITEMS[item][0] as [string, string]));
+const swingFree = () =>
+  word("Solve a harder sum to swing free.", "Oldj meg egy nehezebbet, és kiszabadulsz.");
 const itemDoes = (item: Boost) => word(...(ITEMS[item][1] as [string, string]));
 /** The card as the child reads it, with `answer` in its place once given. */
 function written(text: string, kind: Card["kind"], answer?: number) {
@@ -734,10 +736,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     );
     const solved = (finished && v?.cracked) || [];
     cracked.hidden = !solved.length;
-    text(
-      cracked.firstElementChild as Element,
-      word("Harder sums you cracked", "Feltört nehezebb feladatok"),
-    );
+    text(cracked.firstElementChild as Element, word("Harder sums cracked", "Feltört nehezebbek"));
     (cracked.lastElementChild as Element).replaceChildren(
       ...solved.map((sum) => Object.assign(document.createElement("li"), { textContent: sum })),
     );
@@ -829,23 +828,15 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         // The vine comes on the miss that brings the buggy, whose right answer the child must still see.
         small =
           pair[0] === "vine" && choosing()
-            ? word(
-                "The buggy holds you. A harder sum swings you free.",
-                "A kisautó tart. Egy nehezebb feladat kiszabadít.",
-              )
+            ? swingFree()
             : held
               ? trapped
-              : calm
+              : blocked
                 ? word(
-                    "No boost, no harm. It will come back.",
-                    "Most nincs erő, de baj sincs. Visszatér.",
+                    "The leaf took the fall: no buggy.",
+                    "A levél felfogta az esést: nincs kisautó.",
                   )
-                : blocked
-                  ? word(
-                      "The leaf took the fall: no buggy.",
-                      "A levél felfogta az esést: nincs kisautó.",
-                    )
-                  : word("It will come back.", "Később visszatér.");
+                : word("It will come back.", "Később visszatér.");
       } else if (v.tried) {
         big = `${itemName(v.tried)}!`;
         small = itemDoes(v.tried);
@@ -872,7 +863,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
               : word("A shortcut!", "Rövidút!");
       small =
         pair[0] === "vine"
-          ? word("Solve a harder sum to swing free.", "Oldj meg egy nehezebbet, és kiszabadulsz.")
+          ? swingFree()
           : pair.length
             ? word(
                 "Pick a boost, then solve a harder sum.",

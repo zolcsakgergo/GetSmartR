@@ -25,12 +25,18 @@ export type Boost = (typeof BOOSTS)[number] | "vine";
 /** What a harder sum pays on top of its speed, and what the vine swing adds. */
 const HARDER = 3;
 const SWING = 2;
-/** A harder sum for a child already on an operation's hardest: what the level's own numbers give way to. */
-const BEYOND: Record<string, Record<string, unknown>> = {
-  add: { sumMax: 200, minOperand: 25 },
-  sub: { max: 200, minOperand: 25 },
-  mul: { tables: [13, 14, 15], maxMultiplier: 12 },
-  div: { divisors: [13, 14, 15], maxQuotient: 12 },
+/**
+ * A harder sum for a child already on an operation's hardest: what the level's own numbers give way to. Each
+ * generator reads only its own of these.
+ */
+const BEYOND = {
+  sumMax: 200,
+  max: 200,
+  minOperand: 25,
+  tables: [13, 14, 15],
+  divisors: [13, 14, 15],
+  maxMultiplier: 12,
+  maxQuotient: 12,
 };
 /** The sums or right answers a tortoise or an owl lasts. */
 const LASTS = 3;
@@ -161,8 +167,8 @@ function harder({
   return next && [{ skill: next.id, level: levelOf(input, next.id) }];
 }
 /** The source above the top: the replaced card's operation, with bigger numbers than any level has. */
-function beyond({ input: { catalog }, source: { skill, level } }: State): SumSource[] {
-  return [{ skill, level, params: { ...BEYOND[getSkill(catalog, skill).gen] } }];
+function beyond({ source: { skill, level } }: State): SumSource[] {
+  return [{ skill, level, params: BEYOND }];
 }
 function start(given: HostedInit) {
   const { ladder, settings, skills } = given;

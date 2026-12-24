@@ -35,7 +35,5 @@ export function owlSteps(card: string, kind?: "double" | "half"): string {
   const first = ten && b > ten ? ten : b > 10 ? 10 : b > 1 ? 1 : 0;
   if (first) return `${a} ${op} ${first} ${op} ${b - first}`;
   if (!b) return unchanged(op, b);
-  return op === "+"
-    ? word(`${a} → one step up`, `${a} → egy lépés fel`)
-    : word(`${a} → one step down`, `${a} → egy lépés le`);
+  return word("One step", "Egy lépés");
 }
