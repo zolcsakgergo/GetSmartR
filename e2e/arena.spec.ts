@@ -4,7 +4,7 @@ import { answer, open, type Screen } from "./support/screens.ts";
 
 const tapStart = async (page: Page, lang: "en" | "hu") => {
   if (lang === "hu") await page.locator('[data-lang="hu"]').click();
-  await page.locator("[data-act=practise]").click();
+  await page.locator('[data-game="sprint"] [data-act=useGame]').click();
 };
 
 for (const lang of ["en", "hu"] as const) {
@@ -22,7 +22,6 @@ for (const lang of ["en", "hu"] as const) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
     }
-    await playGame(page, "sprint");
     for (let i = 0; i < 3; i++) {
       await page.waitForSelector(".eq");
       await answer(page, true, lang);
@@ -30,7 +29,7 @@ for (const lang of ["en", "hu"] as const) {
     // A Sprint lasts a minute: jump the page clock rather than wait it out.
     await page.clock.fastForward(61_000);
     await expect(page.locator(".result .bigscore b")).toBeVisible();
-    await expect(page.locator("[data-act=menu]")).toBeVisible();
+    await expect(page.locator("[data-act=again]")).toBeVisible();
     await page.locator("[data-act=home]").click();
     await expect(page.locator(".home")).toBeVisible();
     // Progress lives in this tab only.

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { hostGame, playGame } from "./support/picker.ts";
+import { hostGame, playGame, toHome } from "./support/picker.ts";
 import { answer, open, type Screen, solve } from "./support/screens.ts";
 
 /** One answer as a child gives it, through the screen's own controls: a comparison by its tiles, anything else on the keypad. */
@@ -32,12 +32,7 @@ test("a child pulls the rope against the pacer in Tug of War to the end", async 
   const { page } = kid;
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.locator("[data-act=practise]").click();
-  await page.locator("[data-act=warmup]").click();
-  for (let i = 0; i < 8; i++) {
-    await page.waitForSelector(".eq", { timeout: 5000 });
-    await answer(page, true, "en");
-  }
+  await toHome(page);
   await playGame(page, "tug");
   await expect(page.locator(".tug")).toBeVisible();
   await expect(page.locator(".tug-s")).toHaveCount(2);

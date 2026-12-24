@@ -7,8 +7,9 @@ import {
 } from "@getsmartr/core";
 import { randomToken } from "@getsmartr/rooms";
 import { esc, render } from "./dom.ts";
+import { homeScreen } from "./home.ts";
 import { addStrings, gameName, lang, ui } from "./i18n.ts";
-import { practiceScreen } from "./practice.ts";
+import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
 // The words of this game live with its code, so the first page load does not carry them.
@@ -174,6 +175,8 @@ export function product4Solo(ctx: Ctx): Screen {
 
   function show(): void {
     if (state) board?.set(product4.view(state, "you"));
+    const done = ctx.root.querySelector("[data-done]");
+    if (done && state?.finished) done.innerHTML = finished(ctx, "product4");
     if (state && !state.finished && state.turn === "cpu") {
       timer = setTimeout(() => {
         if (!state) return;
@@ -188,7 +191,7 @@ export function product4Solo(ctx: Ctx): Screen {
     state ??= product4.init({ seats: ["you", "cpu"], seed: randomToken(8), negatives });
     render(
       ctx.root,
-      `<div class="narrow stack"><div data-p4></div><div class="row"><button class="btn" type="button" data-act="p4new" data-fid="p4-new">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="p4back" data-fid="p4-back">${esc(ui("back"))}</button></div></div>`,
+      `<div class="narrow stack"><div data-p4></div><div class="stack" data-done></div><div class="row"><button class="btn" type="button" data-act="p4new" data-fid="p4-new">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="p4back" data-fid="p4-back">${esc(ui("back"))}</button></div></div>`,
     );
     board = new Board(ctx.root.querySelector("[data-p4]") as HTMLElement, {
       names: { you: ctx.me().nickname, cpu: w("cpu") },
@@ -219,7 +222,7 @@ export function product4Solo(ctx: Ctx): Screen {
       } else if (name === "p4new") {
         state = null;
         begin();
-      } else if (name === "p4back") ctx.go(practiceScreen);
+      } else if (name === "p4back") ctx.go(homeScreen);
     },
     destroy: stop,
   };

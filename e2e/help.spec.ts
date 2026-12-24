@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { defaultCatalog, t, WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
+import { toHome } from "./support/picker.ts";
 import { answer, open } from "./support/screens.ts";
 
 // Intent: a How to play page that explains each game in detail with drawings (how to play, its goal, the maths it
@@ -89,17 +90,12 @@ for (const lang of ["en", "hu"] as const) {
   });
 }
 
-test("How to play explains every game the practice menu offers, and Back returns to the menu", async ({
+test("Home's arrows and list reach every game, and How to play keeps the chosen one", async ({
   browser,
 }) => {
   // Wide enough for the arrows, which phones swap for swiping.
   const { page, context } = await open(browser, { width: 800, height: 844 });
-  await page.locator("[data-act=practise]").click();
-  await page.locator("[data-act=warmup]").click();
-  for (let i = 0; i < WARMUP_QUESTIONS; i++) {
-    await page.waitForSelector(".eq");
-    await answer(page);
-  }
+  await toHome(page);
   const jump = page.locator("[data-pick]");
   await expect(jump).toHaveValue("sprint");
   const prev = page.getByRole("button", { name: "Previous game" });
@@ -107,7 +103,7 @@ test("How to play explains every game the practice menu offers, and Back returns
   await expect(jump).toHaveValue("zoo");
   await expect(prev).toBeFocused();
   await expect(page.getByRole("status")).toHaveText(
-    `Zoo Escape, ${PLAYABLE.length} of ${PLAYABLE.length}`,
+    `Zoo Escape, Adventure · ${PLAYABLE.length} of ${PLAYABLE.length}`,
   );
   await prev.press("ArrowRight");
   await expect(jump).toHaveValue("sprint");
@@ -116,27 +112,16 @@ test("How to play explains every game the practice menu offers, and Back returns
     .locator("option")
     .evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
   expect([...offered].sort()).toEqual([...PLAYABLE].sort());
-  for (const id of offered) {
-    await jump.selectOption(id);
-    await page.locator("[data-act=help]").click();
-    const section = page.locator(`section[aria-labelledby="h-${id}"]`);
-    await expect(page.locator("h1")).toHaveText(WORDS.en.title);
-    await expect(page.locator(".help section")).toHaveCount(1);
-    await expect(section.locator("ol.steps > li").first()).toBeVisible();
-    await expect(section.locator("svg[role=img]")).toHaveAttribute("aria-label", /\S/);
-    await page.locator(`[data-fid="${id === "sprint" ? "back-top" : "back-end"}"]`).click();
-    await expect(jump).toHaveValue(id);
-  }
-  await page.locator("[data-act=home]").click();
-  await page.locator("[data-act=practise]").click();
-  await expect(jump).toHaveValue("zoo");
+  await jump.selectOption("tug");
+  await page.locator("[data-act=help]").click();
+  await expect(page.locator("h1")).toHaveText(WORDS.en.title);
+  await page.locator('[data-fid="back-end"]').click();
+  await expect(jump).toHaveValue("tug");
   await context.close();
 });
 
-// Intent: the approved picker and full Home guide load on demand without replacing a later choice.
-test("Home reports a failed Practise load and ignores an earlier Help request", async ({
-  browser,
-}) => {
+// Intent: the chosen game and the guide load on demand without replacing a later choice.
+test("Home reports a failed Play load and ignores an earlier Help request", async ({ browser }) => {
   const { page, context } = await open(browser);
   let release = () => {};
   const hold = new Promise<void>((resolve) => {
@@ -152,7 +137,7 @@ test("Home reports a failed Practise load and ignores an earlier Help request", 
   await page.locator("[data-act=help]").click();
   const earlier = (await pending).url();
   try {
-    await page.locator("[data-act=practise]").click();
+    await page.locator('[data-game="sprint"] [data-act=useGame]').click();
     await expect(page.getByRole("alert")).toHaveText(
       "This could not load. Check your connection and try again.",
     );

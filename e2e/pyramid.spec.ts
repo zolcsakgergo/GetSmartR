@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { hostGame, playGame } from "./support/picker.ts";
+import { hostGame, playGame, toHome } from "./support/picker.ts";
 import { answer, open } from "./support/screens.ts";
 
 /**
@@ -75,16 +75,12 @@ test("a child plays five Number Pyramid towers alone and sees the results", asyn
   const { page } = kid;
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.locator("[data-act=practise]").click();
-  await page.locator("[data-act=warmup]").click();
-  for (let i = 0; i < 8; i++) {
-    await page.waitForSelector(".eq");
-    await answer(page, true);
-  }
+  await toHome(page);
   await playGame(page, "pyramid");
   await solveAll(page);
   await expect(page.locator(".result .bigscore b")).toBeVisible();
   await expect(page.locator("[data-act=again]")).toBeVisible();
+  await expect(page.locator(".stamps")).toHaveText("1 of 16 stamps");
   expect(errors).toEqual([]);
   await kid.context.close();
 });

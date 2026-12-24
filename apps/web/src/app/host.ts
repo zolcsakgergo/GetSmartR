@@ -21,6 +21,8 @@ import {
   catalog,
   followDeck,
   type HostGame as GameKey,
+  gameArt,
+  kindClass,
   picker,
   pickerKey,
   pickerStep,
@@ -675,7 +677,7 @@ export function hostScreen(ctx: Ctx): Screen {
 <section class="panel setup">${
       draft
         ? `<h2>${esc(ui("chooseGame"))}</h2>${picker("host", draft)}`
-        : `<div class="pick-confirmed"><div><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame"${starting ? " disabled" : ""}>${esc(ui("changeGame"))}</button></div>
+        : `<div class="pick-confirmed ${kindClass(game)}">${gameArt(game)}<div class="grow"><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame"${starting ? " disabled" : ""}>${esc(ui("changeGame"))}</button></div>
 ${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "nap" ? `<div class="field"><span class="lbl" id="l-shark">${word("Shark sleeps", "A cápa alvása")}</span><div class="segs" role="group" aria-labelledby="l-shark">${(["short", "medium", "long"] as const).map((m) => seg(`shark-${m}`, m === "short" ? word("Short", "Rövid") : m === "long" ? word("Long", "Hosszú") : word("Medium", "Közepes"), shark === m, "shark", m)).join("")}</div></div>` : ""}${game === "reef" ? `<div class="field"><span class="lbl" id="l-corals">${word("Corals come", "Így jönnek a korallok")}</span><div class="segs" role="group" aria-labelledby="l-corals">${(["calm", "wild"] as const).map((m) => seg(`corals-${m}`, m === "calm" ? word("In small groups", "Kis csoportokban") : word("All mixed", "Teljesen vegyesen"), corals === m, "corals", m)).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
 ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`

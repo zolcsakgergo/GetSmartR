@@ -20,6 +20,7 @@ import { crossIcon, esc, render, stickerHtml, tickIcon } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, lang, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
+import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { formatClock } from "./view.ts";
 
@@ -140,7 +141,7 @@ export function bingoScreen(ctx: Ctx): Screen {
     if (stage === "done") {
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(w("done"))}</h1><div class="panel center">${who}<p class="chips"><span class="chip sun">${esc(ui("points"))} <b>${score}</b></span><span class="chip">${esc(w("marks"))} <b>${s.right}</b></span><span class="chip">${esc(w("lines"))} <b>${bingoLines(s.marked)}</b></span></p></div>${bingoCardHtml(s, false)}<button class="btn primary big" type="button" data-act="bingo-go" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(w("done"))}</h1><div class="panel center">${who}<p class="chips"><span class="chip sun">${esc(ui("points"))} <b>${score}</b></span><span class="chip">${esc(w("marks"))} <b>${s.right}</b></span><span class="chip">${esc(w("lines"))} <b>${bingoLines(s.marked)}</b></span></p></div>${bingoCardHtml(s, false)}${finished(ctx, "bingo")}<button class="btn" type="button" data-act="bingo-go" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
       );
       return;
     }

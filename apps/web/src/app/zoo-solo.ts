@@ -12,6 +12,7 @@ import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { lang, ui } from "./i18n.ts";
+import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { zooBoard } from "./zoo.ts";
 import { ghost, keep, pacesAt, type Run, reach, rivalFor } from "./zoo-ghost.ts";
@@ -94,7 +95,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
     board?.stop();
     render(
       ctx.root,
-      `<div class="stack"><div data-zoo></div><button class="btn" data-act="home"></button></div>`,
+      `<div class="stack"><div data-zoo></div><div class="narrow stack" data-done></div><button class="btn" data-act="home"></button></div>`,
     );
     board = zooBoard(
       ctx.root.querySelector("[data-zoo]") as HTMLElement,
@@ -132,6 +133,8 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       : Date.now() - startedAt;
     const last = rival && ghost(rival, run, ms, done);
     drawn = last?.paces ?? 0;
+    const after = ctx.root.querySelector("[data-done]") as HTMLElement;
+    after.innerHTML = done ? finished(ctx, "zoo") : "";
     const button = (action: string, label: string, hide = false) => {
       const el = ctx.root.querySelector(`[data-act=${action}]`) as HTMLButtonElement;
       el.hidden = hide;

@@ -17,6 +17,7 @@ import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { addStrings, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
+import { finished } from "./picker.ts";
 import { resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
@@ -142,7 +143,7 @@ export function pyramidScreen(ctx: Ctx): Screen {
         wrong: state.wrong,
         bestStreak: 0,
         fastestRightMs: null,
-      })}<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+      })}${finished(ctx, "pyramid")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
     );
   }
 

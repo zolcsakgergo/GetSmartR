@@ -1,20 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 import { WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
-import { playGame } from "./support/picker.ts";
+import { choose, playGame, toHome } from "./support/picker.ts";
 import { answer, open } from "./support/screens.ts";
 import { answerTo, card, moving, paces, play, solved } from "./support/zoo.ts";
 
-// Zoo Escape alone, from the practice menu: the class race's rules with no room and no rivals (approved plan).
+// Zoo Escape alone, from Home: the class race's rules with no room and no rivals (approved plan).
 
-/** Gets to the practice menu through the warm-up, as any new tab does. */
+/** Gets to the game cards through the warm-up, as any new tab does. */
 async function toMenu(page: Page, lang: "en" | "hu" = "en"): Promise<void> {
-  if (lang === "hu") await page.locator('[data-lang="hu"]').click();
-  await page.locator("[data-act=practise]").click();
-  await page.locator("[data-act=warmup]").click();
-  for (let i = 0; i < WARMUP_QUESTIONS; i++) {
-    await page.waitForSelector(".eq");
-    await answer(page, true, lang);
-  }
+  await toHome(page, lang);
 }
 
 /** The 3-minute race, 24 paces to the waterfall; solo offers the 5-minute one of 60 first. */
@@ -50,7 +44,7 @@ for (const lang of ["en", "hu"] as const) {
       if (/\/zoo\/|\/assets\/zoo-/.test(r.url())) zooFiles.push(r.url());
     });
     await toMenu(page, lang);
-    await page.locator("[data-pick]").selectOption("zoo");
+    await choose(page, "zoo");
     await expect(page.locator('[data-game="zoo"] h2')).toHaveText(
       lang === "en" ? "Zoo Escape" : "Szökés az állatkertből",
     );
@@ -107,10 +101,14 @@ for (const lang of ["en", "hu"] as const) {
     );
     await expect(page.locator(".zoo-stage")).toHaveAttribute("data-zone", "falls");
     await expect(page.locator(".zoo form")).toBeHidden();
+    // The finished race earns its star and offers the next game; a new race clears both.
+    await expect(page.locator(".stamps .stamp.on")).toBeVisible();
+    await expect(page.locator("[data-next]")).toBeVisible();
     await fits(page);
     await page.locator("[data-act=again]").click();
     await card(page);
     await paces(page, 0);
+    await expect(page.locator("[data-next]")).toHaveCount(0);
     expect(sockets).toEqual([]);
     expect(bad).toEqual([]);
     await kid.context.close();
@@ -249,7 +247,6 @@ test("a reload leaves nothing of the run: the tab starts at home and a new run i
   expect(await keys()).toEqual(before);
   await page.reload();
   await page.waitForSelector(".home");
-  await page.locator("[data-act=practise]").click();
   await playGame(page, "zoo");
   await paces(page, 0);
   await kid.context.close();

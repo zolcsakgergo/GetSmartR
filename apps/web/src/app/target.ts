@@ -17,6 +17,7 @@ import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, lang, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
+import { finished } from "./picker.ts";
 import { resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
@@ -181,7 +182,7 @@ export function targetSoloScreen(ctx: Ctx): Screen {
       const me = ctx.me();
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${esc(say("last", { v: (state.last as NonNullable<typeof state.last>).value, n: (state.last as NonNullable<typeof state.last>).stars, s: (state.last as NonNullable<typeof state.last>).solution }))}</p><button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${esc(say("last", { v: (state.last as NonNullable<typeof state.last>).value, n: (state.last as NonNullable<typeof state.last>).stars, s: (state.last as NonNullable<typeof state.last>).solution }))}</p>${finished(ctx, "target")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
       );
       view = null;
       return;
