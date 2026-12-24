@@ -153,6 +153,19 @@ describe("player: getting in", () => {
     ]);
   });
 
+  // Source: the same lost-answer bug; a round can run out before a reloaded host sends this kid's board again.
+  it("stops saying the host is away when the round ends before the board is sent again", () => {
+    const k = inLobby();
+    k.host(start({ gameId: "zoo", tables: [{ id: "t1", seats: ["p1"] }] }));
+    k.host({ type: "view", roundId: 1, tableId: "t1", rev: 1, ack: 0, view: { index: 0 } });
+    k.send({ type: "peer", slot: 0, up: false });
+    k.send({ type: "peer", slot: 0, up: true });
+    expect(k.state.hostAway).toBe(true);
+    const awards = { bestStreak: null, fastestRight: null, mostImproved: null };
+    k.host({ type: "roundEnd", roundId: 1, awards, results: [] });
+    expect(k.state).toMatchObject({ phase: "results", hostAway: false });
+  });
+
   it("goes back to connecting when the link drops, and ends when the host closes the room", () => {
     const k = inLobby();
     k.send({ type: "linkDown" });
