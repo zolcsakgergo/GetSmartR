@@ -1761,6 +1761,11 @@ button.hex:disabled {
   }
 }
 
+/* The narrower column can wrap this link onto its own line, where it must start where the text does. */
+.home .note .link {
+  padding-left: 0;
+}
+
 /* Each kind of game has its own colour; yellow stays for Play. */
 .k-quick {
   --kind: #8fe0f2;
