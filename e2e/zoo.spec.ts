@@ -446,6 +446,59 @@ test("a knockout cannot start once one of two children has left the room", async
   await room.close();
 });
 
+// Source: the teacher may pick only adding, subtracting, multiplying and dividing for Zoo Escape. The catalog has 13
+// such skills (add 5, sub 5, mul 2, div 1) among its 18 entries, so the list shows 13 and never a missing number.
+test("the teacher's Zoo Escape sums are only the four operations", async ({ browser }) => {
+  const host = await open(browser, { width: 1280 });
+  await host.page.locator("[data-act=host]").click();
+  await hostGame(host.page, "zoo");
+  await host.page.locator("[data-fid=skills-sum]").click();
+  await expect(host.page.locator("input[data-skill]")).toHaveCount(13);
+  await expect(host.page.locator('[data-skill="add.within10"]')).toBeVisible();
+  await expect(host.page.locator('[data-skill="missing.number"]')).toHaveCount(0);
+  await expect(host.page.locator('[data-skill="fraction.of"]')).toHaveCount(0);
+  await host.context.close();
+});
+
+// Source: the 5-minute race is the default and runs 60 paces; the 3-minute one runs 24.
+test("a class race that is not changed runs 5 minutes and 60 paces", async ({ browser }) => {
+  const room = await arena(browser, [390], true);
+  const host = room.host.page;
+  const [a] = room.kids as [Page];
+  await hostGame(host, "zoo");
+  await host.locator("[data-v=same-questions]").click();
+  await host.locator("[data-act=start]").click();
+  await card(a);
+  await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 0 of 60 /);
+  expect(room.bad).toEqual([]);
+  await room.close();
+});
+
+// Source: when the teacher's page drops out during a race, the child is told the host is away, cannot answer, and
+// carries on once the teacher is back.
+test("a child is told the teacher is away during a race, cannot answer, and carries on when they return", async ({
+  browser,
+}) => {
+  const room = await arena(browser, [390]);
+  const host = room.host.page;
+  const [a] = room.kids as [Page];
+  await hostGame(host, "zoo");
+  await host.locator("[data-v=same-questions]").click();
+  await host.getByRole("button", { name: "3 minutes" }).click();
+  await host.locator("[data-act=start]").click();
+  await card(a);
+  await host.reload();
+  await expect(a.locator(".zoo-say small")).toHaveText(
+    "The host's connection dropped. Waiting for them to come back…",
+  );
+  await expect(a.locator(".zoo input")).toHaveJSProperty("readOnly", true);
+  await host.locator("[data-act=host]").click();
+  await play(a);
+  await expect(a.locator(".zoo-say small")).not.toHaveText(/connection dropped/);
+  expect(room.bad).toEqual([]);
+  await room.close();
+});
+
 // Bug: three Hungarian lines had one fixed ending for every number, so a class of seven read "a 7-ból" and "4-an".
 test("a Hungarian class of seven reads its race and its knockout without a wrong number ending", async ({
   browser,
