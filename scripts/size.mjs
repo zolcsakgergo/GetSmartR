@@ -34,13 +34,14 @@ const NEW_GAMES = [
   "nap",
   "gulp",
   "reef",
+  "juggle",
 ];
 const GAME_BUDGET = 5 * 1024;
 /** The games allowed more than `GAME_BUDGET`. */
-const BIG_GAMES = { zoo: 10.5 * 1024, nap: 10 * 1024, gulp: 10 * 1024, reef: 10 * 1024 };
+const BIG_GAMES = { zoo: 10.5 * 1024, nap: 10 * 1024, gulp: 10 * 1024, reef: 10 * 1024, juggle: 10 * 1024 };
 const budgetOf = (g) => BIG_GAMES[g] ?? GAME_BUDGET;
 /** What a game adds to the total, where that is less than its own cap. */
-const TOTAL_SHARE = { gulp: 7.25 * 1024, reef: 7.5 * 1024 };
+const TOTAL_SHARE = { gulp: 7.25 * 1024, reef: 7.5 * 1024, juggle: 7.5 * 1024 };
 /** Room in the total for the practice screen's copy of a child's last race. */
 const ZOO_SOLO_EXTRA = 512;
 /** What kids' pages add by measuring the host's clock all through a room. */
@@ -138,7 +139,7 @@ console.log(
 console.log(
   `zoo: race and rules ${kb(page.perGame.zoo)} of ${kb(BIG_GAMES.zoo)}; solo practice ${kb(page.zooSoloSize)} and class screen ${kb(classSize)} of ${kb(GAME_BUDGET)} each`,
 );
-for (const g of ["nap", "gulp", "reef"])
+for (const g of ["nap", "gulp", "reef", "juggle"])
   console.log(`${g}: ${kb(page.perGame[g])} of ${kb(BIG_GAMES[g])}`);
 console.log(
   `core plus rooms: ${kb(lib.first)} of ${kb(CORE_ROOMS_BUDGET)} gzipped; with the games ${kb(lib.total)}`,

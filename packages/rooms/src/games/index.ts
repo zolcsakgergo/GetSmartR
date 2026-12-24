@@ -41,6 +41,7 @@ const loaders: Record<HostedGameId, () => Promise<{ driver: GameDriver }>> = {
   nap: () => import("./nap.ts"),
   gulp: () => import("./gulp.ts"),
   reef: () => import("./reef.ts"),
+  juggle: () => import("./juggle.ts"),
   pyramid: () => import("./pyramid.ts"),
   product4: () => import("./product4.ts"),
   tug: () => import("./tug.ts"),

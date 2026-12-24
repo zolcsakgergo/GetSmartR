@@ -39,7 +39,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let privateRace: import("./zoo.ts").ZooView | null = null;
   let seaGame: { root: HTMLElement; sync(s: PlayerState): void; stop(): void } | null = null;
   /** A sea game's board, kept across room redraws so the water and a half-typed answer stay as they are. */
-  function mountSea(at: HTMLElement, id: "nap" | "gulp" | "reef") {
+  function mountSea(at: HTMLElement, id: "nap" | "gulp" | "reef" | "juggle") {
     if (seaGame && ps) {
       at.replaceWith(seaGame.root);
       seaGame.sync(ps);
@@ -60,7 +60,13 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     };
     // Each game seats itself, so that the first load carries one call for all of them.
     void (
-      id === "nap" ? import("./nap.ts") : id === "gulp" ? import("./gulp.ts") : import("./reef.ts")
+      id === "nap"
+        ? import("./nap.ts")
+        : id === "gulp"
+          ? import("./gulp.ts")
+          : id === "reef"
+            ? import("./reef.ts")
+            : import("./juggle.ts")
     ).then((m) => m.seat(seated));
   }
   function mountZoo(at: HTMLElement) {
@@ -357,7 +363,8 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         if (
           s.round?.start.gameId === "nap" ||
           s.round?.start.gameId === "gulp" ||
-          s.round?.start.gameId === "reef"
+          s.round?.start.gameId === "reef" ||
+          s.round?.start.gameId === "juggle"
         ) {
           mountSea(ctx.root.querySelector("[data-play]") as HTMLElement, s.round.start.gameId);
           break;

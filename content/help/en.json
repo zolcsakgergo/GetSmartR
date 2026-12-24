@@ -278,6 +278,16 @@
         "Six fish swim at a time. Eat four and you get a new number.",
         "You grow into a turtle at 4 fish eaten, a shark at 10 and a whale at 20.",
         "A wrong fish puffs up and shows what its sum really makes. You are dizzy for 2 seconds, 2 seconds longer for each miss in a row, up to 8."
+    },
+    "juggle": {
+      "goal": "Keep sums in the air with an octopus: the most points when the time is up wins.",
+      "steps": [
+        "Playing alone, pick how fast the balls sink, then choose Play. In a Brain Arena the host picks it and starts the countdown for the whole class. Everyone juggles their own balls.",
+        "Every ball carries a sum and sinks slowly. You start with three.",
+        "Work out any ball's sum, tap the number pad or type, then press Go or Enter. The octopus throws that ball back up with a new sum.",
+        "A throw earns 1 point for each ball in the air. Every third throw adds a ball, up to six, and the balls sink a little faster as you go.",
+        "A ball that lands is carried off by a crab, so your throws earn less. When the last one goes, another arrives.",
+        "A wrong answer squirts ink for one and a half seconds, and the lowest ball shows its answer. Typing it saves the ball, but earns no points."
       ],
       "time": "{minutes} minutes, alone or in a Brain Arena",
       "ends": "The time runs out",
@@ -301,6 +311,9 @@
       "maths": "Adding, subtracting, multiplying and dividing whole numbers",
       "tip": "Plan before you plant: keep free spots next to corals that are waiting for a third.",
       "art": "A sandy bed with corals planted on it, a clownfish living in one and a glowing free spot."
+    },
+      "tip": "Answer the lowest ball first. A ball with a red ring is about to land.",
+      "art": "An octopus under three beach balls, each with a sum."
     },
     "zoo": {
       "goal": "Race the class to the waterfall: the quicker your right answer, the further your zoo animal runs.",

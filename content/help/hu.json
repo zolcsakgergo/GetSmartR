@@ -278,6 +278,16 @@
         "Egyszerre hat hal úszik. Ha négyet megettél, új számot kapsz.",
         "A 4. megevett halnál teknős leszel, a 10. halnál cápa, a 20. halnál bálna.",
         "A rossz hal felfújódik, és megmutatja, mennyi a művelete valójában. 2 másodpercig szédülsz, minden egymás utáni hibánál 2 másodperccel tovább, legfeljebb 8 másodpercig."
+    },
+    "juggle": {
+      "goal": "Tartsd a levegőben a feladatokat egy polippal: az nyer, akinek a végén a legtöbb pontja van.",
+      "steps": [
+        "Egyedül válaszd ki, milyen gyorsan süllyedjenek a labdák, majd nyomd meg a Játék gombot. Az Agyarénában a házigazda választ, és az egész osztálynak indítja a visszaszámlálást. Mindenki a saját labdáival zsonglőrködik.",
+        "Minden labdán egy feladat van, és a labda lassan süllyed. Három labdával kezdesz.",
+        "Számold ki bármelyik labda feladatát, koppints a számbillentyűkre vagy gépelj, majd nyomd meg a Kész gombot vagy az Entert. A polip visszadobja a labdát egy új feladattal.",
+        "Egy dobás annyi pontot ér, ahány labda van a levegőben. Minden harmadik dobás után jön még egy labda, legfeljebb hat, és a labdák egyre gyorsabban süllyednek.",
+        "A leérkező labdát elviszi egy rák, így a dobásaid kevesebbet érnek. Ha az utolsó is elfogy, érkezik egy új.",
+        "A rossz válaszra a polip tintát fúj másfél másodpercig, és a legalsó labda megmutatja az eredményét. Ha beírod, a labda megmenekül, de nem jár érte pont."
       ],
       "time": "{minutes} perc, egyedül vagy egy Agyaréna-körben",
       "ends": "Lejár az idő",
@@ -301,6 +311,9 @@
       "maths": "Egész számok összeadása, kivonása, szorzása és osztása",
       "tip": "Ültetés előtt gondolkodj: hagyj szabad helyet azok mellett a korallok mellett, amelyek a harmadikra várnak.",
       "art": "Homokos meder korallokkal, az egyikben bohóchal lakik, mellette egy világító szabad hely."
+    },
+      "tip": "Először a legalsó labdára felelj. A piros karikás labda mindjárt leér.",
+      "art": "Egy polip három strandlabda alatt, mindegyiken egy feladat."
     },
     "zoo": {
       "goal": "Versenyezz az osztállyal a vízesésig: minél gyorsabb a jó válaszod, annál messzebb fut az állatod.",

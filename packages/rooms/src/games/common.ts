@@ -1,4 +1,9 @@
-import { type Question, withoutHiddenOperand } from "@getsmartr/core";
+import {
+  type Catalog,
+  generateQuestion,
+  type Question,
+  withoutHiddenOperand,
+} from "@getsmartr/core";
 import * as z from "zod/mini";
 import type { Levels } from "../levels.ts";
 import type { HostedInit, SeatInfo } from "./driver.ts";
@@ -134,4 +139,26 @@ export function cardsWith<T extends { id: string }>(deck: unknown, prefix: strin
   const cards = (deck as T[]).filter((c) => c.id.startsWith(prefix));
   if (cards.length === 0) throw new RangeError(`No printed cards for ${prefix}`);
   return cards;
+}
+
+const SIGN = { add: "+", sub: "−", mul: "×", div: "÷" } as const;
+
+/** A sum as the sea games show it, with its answer. */
+export type Sum = { text: string; solution: number };
+
+/** Draw `index` of the deck for a skill at a level, for a game that asks plain sums. */
+export function sumCard(
+  catalog: Catalog,
+  deck: string,
+  skill: string,
+  level: number,
+  index: number,
+): Sum {
+  const q = generateQuestion(catalog, deck, skill, level, index);
+  if (
+    !(q.op === "add" || q.op === "sub" || q.op === "mul" || q.op === "div") ||
+    q.answer.kind !== "number"
+  )
+    throw new RangeError("This game needs arithmetic");
+  return { text: `${q.a} ${SIGN[q.op]} ${q.b}`, solution: q.answer.value };
 }

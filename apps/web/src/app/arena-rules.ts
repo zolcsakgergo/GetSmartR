@@ -21,6 +21,7 @@ export const CONFIG = {
   nap: { durationMs: 180_000 },
   gulp: { durationMs: 120_000 },
   reef: { durationMs: 240_000 },
+  juggle: { durationMs: 120_000 },
   product4: { durationMs: 600_000 },
 } satisfies Record<
   | LegacyGameId
@@ -32,6 +33,7 @@ export const CONFIG = {
   | "zoo"
   | "nap"
   | "gulp"
-  | "reef",
+  | "reef"
+  | "juggle",
   Pick<RoundConfig, "durationMs" | "target" | "lives">
 >;

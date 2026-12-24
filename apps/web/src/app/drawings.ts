@@ -370,6 +370,17 @@ export function reefArt(label: string): string {
   );
 }
 
+/** An octopus under three beach balls, each with a sum, on the sea games' water. */
+export function juggleArt(label: string): string {
+  // The size is set in style: .hart text sets its own, which an attribute would not override.
+  const ball = (x: number, y: number, fill: string, sum: string) =>
+    `<circle cx="${x}" cy="${y}" r="27" fill="${fill}" stroke="#17153b" stroke-width="2.5"/><rect x="${x - 24}" y="${y - 10}" width="48" height="20" rx="10" fill="#f5f6ff" stroke="#17153b" stroke-width="2"/><text x="${x}" y="${y + 4.5}" style="font-size:13px">${sum}</text>`;
+  // The first of the picture's three faces.
+  const octopus = `<svg x="114" y="46" width="112" height="112" viewBox="0 0 1 1"><image href="/sea/octopus.webp" width="3" height="1" preserveAspectRatio="none"/></svg>`;
+  const body = `<rect width="340" height="150" rx="16" fill="#3cbcf5"/><path d="M0 124H340V134Q340 150 324 150H16Q0 150 0 134Z" fill="#f5e4ad"/>${octopus}${ball(70, 74, "#ff7a5c", "3 + 4")}${ball(170, 31, "#ffc933", "9 − 2")}${ball(272, 58, "#2fd9a3", "6 + 5")}`;
+  return svg("0 0 340 150", label, body);
+}
+
 /** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */
 export function zooArt(label: string, done: number, total: number): string {
   const at = (i: number) => ({ x: 46 + i * 24, y: 96 - Math.round(Math.sin(i / 2) * 12) });

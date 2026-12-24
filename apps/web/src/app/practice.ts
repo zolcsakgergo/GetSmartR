@@ -381,6 +381,9 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
       case "gulp":
         launch(() => import("./gulp.ts").then((m) => m.gulpSoloScreen));
         break;
+      case "juggle":
+        launch(() => import("./juggle.ts").then((m) => m.juggleSoloScreen));
+        break;
       case "nap":
         launch(() => import("./nap.ts").then((m) => m.napSoloScreen));
         break;
