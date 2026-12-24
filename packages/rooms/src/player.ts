@@ -259,8 +259,10 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
       if (e.slot !== 0) return same(s);
       // The host came back (after a reload): knock again with the same token to take the seat back.
       const back = e.up && (s.id !== null || s.phase === "waiting" || s.phase === "knocking");
+      // A kid with a board stays held until the host sends it again: the host is back on the relay before it
+      // can take a move, and drops one without a word. Kept in hostAway, which every board already locks on.
       return {
-        state: { ...s, hostAway: !e.up },
+        state: { ...s, hostAway: !e.up || (back && !!s.round?.hosted?.view) },
         effects: back ? [{ type: "send", msg: hello(s.identity) }] : [],
       };
     }
@@ -402,7 +404,7 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         view: msg.view,
         seq: h.resync ? msg.ack : Math.max(h.seq, msg.ack),
       };
-      return same({ ...s, round: { ...r, hosted: seat } });
+      return same({ ...s, hostAway: false, round: { ...r, hosted: seat } });
     }
     case "board": {
       const r = s.round;
@@ -416,6 +418,8 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
         state: {
           ...s,
           phase: "results",
+          // A round that ran out while the host was away ends with no view to release the hold.
+          hostAway: false,
           results: msg,
           round: null,
           identity: mine?.levels ? { ...s.identity, levels: mine.levels } : s.identity,
