@@ -1030,19 +1030,13 @@ it("counts a harder sum answered up to half a second before the pause ends", () 
   expect(c.send({ value: solve(harder) }, 1_500)).toMatchObject({ paces: 12, tried: "leaf" });
 });
 
-it("still asks a harder sum in the same operation of a child at its hardest", () => {
-  // The level above the last of the list, and the one above a room's last division and addition.
-  const solo = child({ ladder: LADDER, startLevel: 2 });
-  solo.light();
-  expect(solo.send({ boost: 1 }).prompt).toMatch(/^\d+ ÷ 1[345]$/);
-  for (const [skill, form] of [
-    ["div.facts", /^\d+ ÷ 1[345]$/],
-    ["add.within100.carry", /^(2[5-9]|[3-9]\d|1\d\d) \+ (2[5-9]|[3-9]\d|1\d\d)$/],
-  ] as const) {
+it("asks a child at an operation's hardest for bigger arithmetic than any level of it holds", () => {
+  /** The sum a boost brings a child who has just lit a crate on `skill`'s top level. */
+  const top = (skill: string, seed: string) => {
     const levels = { [skill]: 2 };
     let state = zoo.init({
       seats: [{ id: "p1", levels, learner: newLearner() }],
-      seed: "class-race",
+      seed,
       catalog: defaultCatalog,
       skills: [skill],
       mode: "own-level",
@@ -1055,8 +1049,43 @@ it("still asks a harder sum in the same operation of a child at its hardest", ()
       state = zoo.act(state, "p1", { index, value: solve(prompt) }, 7_000);
     }
     state = zoo.act(state, "p1", { index: view().index, boost: 1 }, 1_000);
-    expect(view().prompt).toMatch(form);
+    const [a, sign, b] = view().prompt.split(" ");
+    return [Number(a), sign, Number(b)] as const;
+  };
+  // Levels stop at sums to 100 and at tables of 12, whose facts include × 1; many seeds reach the edges.
+  for (let n = 0; n < 60; n++) {
+    const [a, plus, b] = top("add.within100.carry", `top-${n}`);
+    expect([plus, Math.min(a, b) >= 60, a + b <= 200]).toEqual(["+", true, true]);
+    const [c, minus, d] = top("sub.within100.borrow", `top-${n}`);
+    expect([minus, c > 100, d >= 60, c - d >= 41]).toEqual(["−", true, true, true]);
+    const [e, times, f] = top("times.allto10", `top-${n}`);
+    const [table, other] = e >= 13 ? [e, f] : [f, e];
+    expect([times, table >= 13 && table <= 15, other >= 6 && other <= 9]).toEqual([
+      "×",
+      true,
+      true,
+    ]);
+    const [g, over, h] = top("div.facts", `top-${n}`);
+    expect([over, h >= 13 && h <= 15, g / h >= 6 && g / h <= 9]).toEqual(["÷", true, true]);
   }
+  // Alone, the level above the last of the list asks the same.
+  const solo = child({ ladder: LADDER, startLevel: 2 });
+  solo.light();
+  expect(solo.send({ boost: 1 }).prompt).toMatch(/^\d+ ÷ 1[345]$/);
+});
+
+// Project rule: frames stay compatible across one deploy. A page from before crates sends a shortcut's choice.
+it("takes an older page's shortcut choice as a crate's first boost, and its own card as a pass", () => {
+  const took = child({ ladder: LADDER });
+  took.light();
+  const usual = took.view().prompt;
+  expect(took.send({ fork: true }, 4_000)).toMatchObject({ pick: "leaf" });
+  expect(took.view().prompt).not.toBe(usual);
+  const passed = child({ ladder: LADDER });
+  passed.light();
+  const kept = passed.view().prompt;
+  expect(passed.send({ fork: false }, 4_000)).toMatchObject({ prompt: kept, offerMs: 0 });
+  expect(passed.view().pick).toBeUndefined();
 });
 
 it("keeps the old rules through every heat of a knockout saved on the 60-pace course", () => {

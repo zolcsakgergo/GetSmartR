@@ -32,8 +32,8 @@ it("goes through the ten, and breaks a product into ones a child knows", () => {
   expect(owlSteps("8 + ? = 15")).toBe("15 − 8");
   // Too small to split, and still a hint: each of the owl's three sums gets one.
   expect(owlSteps("7 × 1")).toBe("× 1 changes nothing");
-  expect(owlSteps("8 + 1")).toBe("One step");
-  expect(owlSteps("8 − 1")).toBe("One step");
+  expect(owlSteps("8 + 1")).toBe("Count on one");
+  expect(owlSteps("8 − 1")).toBe("Count back one");
 });
 
 it("makes steps that come to their sum, for every level's sums", () => {

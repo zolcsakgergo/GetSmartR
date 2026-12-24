@@ -1,4 +1,4 @@
-import { generateQuestion, getSkill } from "@getsmartr/core";
+import { BEYOND, generateQuestion, getSkill } from "@getsmartr/core";
 import * as z from "zod/mini";
 import {
   type GameDriver,
@@ -25,19 +25,6 @@ export type Boost = (typeof BOOSTS)[number] | "vine";
 /** What a harder sum pays on top of its speed, and what the vine swing adds. */
 const HARDER = 3;
 const SWING = 2;
-/**
- * A harder sum for a child already on an operation's hardest: what the level's own numbers give way to. Each
- * generator reads only its own of these.
- */
-const BEYOND = {
-  sumMax: 200,
-  max: 200,
-  minOperand: 25,
-  tables: [13, 14, 15],
-  divisors: [13, 14, 15],
-  maxMultiplier: 12,
-  maxQuotient: 12,
-};
 /** The sums or right answers a tortoise or an owl lasts. */
 const LASTS = 3;
 /** The paces on the long course at which stepping stones open. */
@@ -329,11 +316,13 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
   // Every card but the first appears after the pause, which is not the child's thinking time.
   const gap = s.index ? GAP_MS : 0;
   if (a.use) return useItem(s, field ?? [], waited);
-  if (a.boost !== undefined) {
+  // A page from before crates shows one as a shortcut: its "take" picks the first boost, its "my card" passes.
+  const choice = a.boost ?? (s.pair.length && a.fork !== undefined ? Number(a.fork) : undefined);
+  if (choice !== undefined) {
     // Offered from the answer that earned it, through the pause and the choice.
     if (!s.pair.length || waited >= gap + OFFER_MS) return s;
-    const pick = s.pair[Number(a.boost) - 1];
-    if (a.boost !== 0 && !pick) return s;
+    const pick = s.pair[Number(choice) - 1];
+    if (choice !== 0 && !pick) return s;
     const card = pick ? swapped(s, harder(s) ?? beyond(s)) : undefined;
     // The card still waits for the end of the pause.
     return { ...s, ...card, pair: [], pick, spent: Math.min(waited, gap) };
