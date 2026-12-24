@@ -18,6 +18,7 @@ import { type HubOptions, type Port, type Refusal, RoomHub } from "@getsmartr/ro
 
 export interface Env {
   ROOMS: DurableObjectNamespace<RoomDO>;
+  ASSETS: Fetcher;
   /** Comma-separated origins allowed to open a socket besides the Worker's own origin. */
   ALLOWED_ORIGINS?: string;
   /** "1" on a developer's machine only: the local runtime cannot pin a jurisdiction, so rooms are unpinned there. Says nothing about origins. */
@@ -42,6 +43,16 @@ export function roomNamespace(
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/") {
+      const page = await env.ASSETS.fetch(request);
+      return new HTMLRewriter()
+        .on('meta[property="og:image"]', {
+          element(el) {
+            el.setAttribute("content", url.origin + el.getAttribute("content"));
+          },
+        })
+        .transform(page);
+    }
     if (url.pathname === "/arena/health") {
       const ns = roomNamespace(env);
       return ns.get(ns.idFromName(HEALTH_OBJECT)).fetch(request);
