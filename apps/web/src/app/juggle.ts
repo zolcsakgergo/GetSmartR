@@ -4,9 +4,10 @@ import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui, word } from "./i18n.ts";
+import { finished } from "./picker.ts";
 import { type Ball, type Juggler, juggleCrowd, juggleScene } from "./juggle-scene.ts";
 import type { Ctx, Screen } from "./screen.ts";
-import { type Seated, type SeaRound, seaChips, seaRound } from "./sea/board.ts";
+import { type SeaRound, type Seated, seaChips, seaRound } from "./sea/board.ts";
 import { classOverlay } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
 import { sea } from "./sea/stage.ts";
@@ -272,7 +273,7 @@ export function juggleSoloScreen(ctx: Ctx): Screen {
     const speeds = done
       ? ""
       : `<label><span>${word("Balls sink", "A labdák süllyednek")}</span> <select>${SPEEDS.map(([id, en, hu]) => `<option value="${id}"${id === speed ? " selected" : ""}>${word(en, hu)}</option>`).join("")}</select></label>`;
-    const html = `<div class="panel"><h1>${head}</h1><p>${words}</p>${speeds}<button type="button" class="btn primary" data-act="start">${done ? ui("playAgain") : word("Play", "Játék")}</button></div>`;
+    const html = `<div class="panel"><h1>${head}</h1><p>${words}</p>${speeds}${done ? finished(ctx, "juggle") : ""}<button type="button" class="btn${done ? "" : " primary"}" data-act="start">${done ? ui("playAgain") : word("Play", "Játék")}</button></div>`;
     // Written only when it changes, so an open list is not closed under the child.
     if (el.dataset.html !== html) {
       el.dataset.html = html;

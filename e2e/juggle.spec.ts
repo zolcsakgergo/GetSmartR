@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
-import { hostGame, playGame } from "./support/picker.ts";
-import { answer, open, type Screen, solve } from "./support/screens.ts";
+import { hostGame, playGame, toHome } from "./support/picker.ts";
+import { open, type Screen, solve } from "./support/screens.ts";
 
 // Octo Juggle, as the approved plan describes it: typing any ball's answer throws it back up with a new sum and pays
 // 1 point per ball in the air, every third throw adds a ball, a wrong answer is ink and the lowest ball shows its
@@ -22,6 +21,8 @@ const WORDS = {
     best: (n: number) => `${n} balls up at once was your best.`,
     shut: "Back to the page",
     fill: "Fill the page",
+    stamps: "1 of 20 stamps",
+    next: "Zoo Escape",
   },
   hu: {
     name: "Polipzsonglőr",
@@ -36,6 +37,8 @@ const WORDS = {
     best: (n: number) => `Egyszerre legtöbb labda a levegőben: ${n}.`,
     shut: "Vissza az oldalra",
     fill: "Teljes oldal",
+    stamps: "Pecsét: 1 / 20",
+    next: "Szökés az állatkertből",
   },
 };
 
@@ -73,16 +76,6 @@ const reachable = async (page: Page) => {
     await expect(page.locator(at)).toBeInViewport({ ratio: 1 });
 };
 
-async function toMenu(page: Page, lang: "en" | "hu") {
-  if (lang === "hu") await page.locator('[data-lang="hu"]').click();
-  await page.locator("[data-act=practise]").click();
-  await page.locator("[data-act=warmup]").click();
-  for (let i = 0; i < WARMUP_QUESTIONS; i++) {
-    await page.waitForSelector(".eq");
-    await answer(page, true, lang);
-  }
-}
-
 for (const lang of ["en", "hu"] as const)
   for (const [device, width, height] of [
     ["phone", 360, 640],
@@ -95,7 +88,7 @@ for (const lang of ["en", "hu"] as const)
       const sockets: string[] = [];
       page.on("pageerror", (e) => bad.push(String(e)));
       page.on("websocket", (w) => sockets.push(w.url()));
-      await toMenu(page, lang);
+      await toHome(page, lang);
       await playGame(page, "juggle");
       await expect(page.locator(".sea-over h1")).toHaveText(say.name);
       await page.getByLabel(say.speed).selectOption("slow");
@@ -128,7 +121,11 @@ for (const lang of ["en", "hu"] as const)
       await fits(page);
       await page.clock.fastForward(120_000);
       await expect(page.locator(".sea-over h1")).toHaveText(say.points(9));
-      await expect(page.locator(".sea-over p")).toHaveText(say.best(4));
+      await expect(page.locator(".sea-over .panel > p:not(.stamps)")).toHaveText(say.best(4));
+      // A finished game earns its stamp and offers the next one, on a screen still wide enough for it.
+      await expect(page.locator(".sea-over .stamps")).toHaveText(say.stamps);
+      await expect(page.locator(".sea-over [data-next]")).toContainText(say.next);
+      await fits(page);
       await expect(page.locator(".sea-over [data-act=start]")).toHaveText(say.again);
       await page.locator(".sea-over [data-act=start]").click();
       await expect(page.locator(".sea-hud strong")).toHaveText(say.points(0));
