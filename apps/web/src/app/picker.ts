@@ -241,6 +241,7 @@ export function followDeck(
   if (!deck) return;
   const cards = [...deck.children] as HTMLElement[];
   const step = () => (cards[1] as HTMLElement).offsetLeft - (cards[0] as HTMLElement).offsetLeft;
+  const at = () => Math.round(deck.scrollLeft / step());
   const shown = deck.querySelector<HTMLElement>(`[data-game=${id}]`) as HTMLElement;
   // A redraw hands focus back to the first card's button of that name; it belongs on the card shown.
   if (deck.contains(document.activeElement))
@@ -252,7 +253,7 @@ export function followDeck(
   deck.onscroll = () => {
     // Widening the screen scrolls the old deck before narrow.onchange fires; that is not the child's choice.
     if (!narrow.matches) return;
-    const now = cards[Math.round(deck.scrollLeft / step())]?.dataset.game as PickerGame | undefined;
+    const now = cards[at()]?.dataset.game as PickerGame | undefined;
     if (!now || now === last) return;
     last = now;
     const list = root.querySelector<HTMLSelectElement>("[data-pick]");
@@ -262,25 +263,23 @@ export function followDeck(
     select(now, true);
   };
   // Chromium picks a flick's stop a few frames after the finger lifts, counting from where the cards are by then: a quick
-  // or wide flick is past the next card already, and scroll-snap-stop holds it at the one after. So while a finger
-  // scrolls, only the card it started on and its neighbours are stops. A second finger is a pinch, not a new swipe.
-  const stops = (from?: number) =>
-    cards.forEach((card, i) => {
-      card.style.scrollSnapAlign = Math.abs(i - (from ?? i)) > 1 ? "none" : "";
-    });
+  // or wide flick is past the next card already, and scroll-snap-stop holds it at the one after. So from a finger's
+  // landing until the cards rest, only the card it landed on and its neighbours are stops.
   let held = false;
-  deck.ontouchstart = () => {
-    if (!held) stops(Math.round(deck.scrollLeft / step()));
-    held = true;
+  const stops = () => {
+    const from = at();
+    cards.forEach((card, i) => {
+      card.classList.toggle("far", held && Math.abs(i - from) > 1);
+    });
   };
-  deck.ontouchend = deck.ontouchcancel = (ev) => {
+  deck.ontouchstart = deck.ontouchend = (ev) => {
     held = ev.touches.length > 0;
+    if (held) stops();
   };
-  // Catching cards still on the move ends their scroll under the new finger, whose stops must stay.
-  deck.onscrollend = () => held || stops();
-  // A touch that scrolled nothing has no scroll end, and the next key may take the focus to any card. Told of the key,
-  // not the focus: the browser has already aimed its scroll by the time the focus event comes.
-  window.onkeydown = () => stops();
+  // Catching cards still on the move ends their scroll under the new finger, so this can come while it is held. A touch
+  // that scrolled nothing has no scroll end, and the next key may take the focus to any card. Told of the key, not the
+  // focus: the browser has already aimed its scroll by the time the focus event comes.
+  deck.onscrollend = window.onkeydown = stops;
   // A tap on a card that only peeks in brings it over, and does nothing else.
   deck.onclick = (ev) => {
     const tapped = (ev.target as Element).closest<HTMLElement>("[data-game]");
