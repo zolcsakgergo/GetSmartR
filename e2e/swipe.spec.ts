@@ -50,6 +50,8 @@ async function flick(page: Page, distance: number, speed = 1200): Promise<void> 
     y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
     xDistance: distance,
     speed,
+    // Without momentum a simulated finger could never overshoot, and the one-card limit would go unproved.
+    preventFling: false,
     gestureSourceType: "touch",
   });
   await cdp.detach();
