@@ -1870,7 +1870,7 @@ body:has(.home) {
   width: 20px;
   height: 20px;
   background: currentColor;
-  mask: url("/kinds/grid.svg") center / contain no-repeat;
+  mask: url("/kinds/grid.png") center / contain no-repeat;
 }
 .kinds {
   display: grid;
@@ -1893,16 +1893,16 @@ body:has(.home) {
   box-shadow: none;
 }
 .kinds .k-quick::before {
-  mask-image: url("/kinds/quick.svg");
+  mask-image: url("/kinds/quick.png");
 }
 .kinds .k-adventure::before {
-  mask-image: url("/kinds/adventure.svg");
+  mask-image: url("/kinds/adventure.png");
 }
 .kinds .k-versus::before {
-  mask-image: url("/kinds/versus.svg");
+  mask-image: url("/kinds/versus.png");
 }
 .kinds .k-puzzle::before {
-  mask-image: url("/kinds/puzzle.svg");
+  mask-image: url("/kinds/puzzle.png");
 }
 
 /* A star for each game finished in this tab. */
@@ -1929,7 +1929,7 @@ body:has(.home) {
   width: 18px;
   height: 18px;
   background: var(--ink);
-  mask: url("/kinds/star.svg") center / contain no-repeat;
+  mask: url("/kinds/star.png") center / contain no-repeat;
 }
 .games .stamp:not(.on) {
   display: none;
