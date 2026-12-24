@@ -25,6 +25,13 @@ export type Boost = (typeof BOOSTS)[number] | "vine";
 /** What a harder sum pays on top of its speed, and what the vine swing adds. */
 const HARDER = 3;
 const SWING = 2;
+/** A harder sum for a child already on an operation's hardest: what the level's own numbers give way to. */
+const BEYOND: Record<string, Record<string, unknown>> = {
+  add: { sumMax: 200, minOperand: 25 },
+  sub: { max: 200, minOperand: 25 },
+  mul: { tables: [13, 14, 15], maxMultiplier: 12 },
+  div: { divisors: [13, 14, 15], maxQuotient: 12 },
+};
 /** The sums or right answers a tortoise or an owl lasts. */
 const LASTS = 3;
 /** The paces on the long course at which stepping stones open. */
@@ -153,8 +160,17 @@ function harder({
   const next = catalog.skills.slice(at + 1).find((k) => k.gen === spec?.gen);
   return next && [{ skill: next.id, level: levelOf(input, next.id) }];
 }
-function start(input: HostedInit) {
-  const { ladder, settings, skills } = input;
+/** The source above the top: the replaced card's operation, with bigger numbers than any level has. */
+function beyond({ input: { catalog }, source: { skill, level } }: State): SumSource[] {
+  return [{ skill, level, params: { ...BEYOND[getSkill(catalog, skill).gen] } }];
+}
+function start(given: HostedInit) {
+  const { ladder, settings, skills } = given;
+  // A knockout carried over the update still names the old long course: its later heats keep the old rules.
+  const input =
+    given.legacy === undefined && settings.course === ZOO_OLD_LONG_COURSE
+      ? { ...given, legacy: 6 }
+      : given;
   const rung = ladder ? clamp(Number(settings.startLevel ?? 0), ladder.length - 1) : 0;
   const from: readonly SumSource[] =
     ladder?.[rung] ?? skills.map((skill) => ({ skill, level: levelOf(input, skill) }));
@@ -312,8 +328,7 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
     if (!s.pair.length || waited >= gap + OFFER_MS) return s;
     const pick = s.pair[Number(a.boost) - 1];
     if (a.boost !== 0 && !pick) return s;
-    // A child already on the hardest sums is offered one of their own level, so no child is left without boosts.
-    const card = pick ? swapped(s, harder(s) ?? s.from) : undefined;
+    const card = pick ? swapped(s, harder(s) ?? beyond(s)) : undefined;
     // The card still waits for the end of the pause.
     return { ...s, ...card, pair: [], pick, spent: Math.min(waited, gap) };
   }
@@ -349,7 +364,7 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
       ? 1
       : (STONES[run - 1] as number) - run + 1
     : won === "vine"
-      ? HARDER + SWING
+      ? HARDER * (s.double ? 2 : 1) + SWING
       : boost && (boost + (s.pick ? HARDER : s.hard ? 2 : 0)) * (s.double ? 2 : 1);
   const pos = Math.min(s.course, s.pos + gain);
   // A miss returns after two other cards. The right answer that ends a hold clears every miss.
@@ -403,8 +418,8 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
     shield: (s.shield && (ok || free)) || won === "leaf",
     slow: won === "slow" ? LASTS : s.slow - Number(!!s.slow && !!boost && !stone),
     owl: won === "owl" ? LASTS : Math.max(0, s.owl - 1),
-    // Neither a freeing answer nor a stone is doubled, so the acorn waits.
-    double: (s.double && (stone || !boost)) || won === "acorn",
+    // Neither a freeing answer nor a stone is doubled, so the acorn waits; a vine's harder sum takes it.
+    double: (s.double && (stone || !(boost || won === "vine"))) || won === "acorn",
     pair: [],
     pick: undefined,
     tried: s.pick,

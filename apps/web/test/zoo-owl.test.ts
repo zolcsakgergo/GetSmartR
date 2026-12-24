@@ -30,6 +30,10 @@ it("goes through the ten, and breaks a product into ones a child knows", () => {
   expect(owlSteps("7 × 4")).toBe("7 × 3 + 7");
   expect(owlSteps("42 ÷ 6")).toBe("6 × ? = 42");
   expect(owlSteps("8 + ? = 15")).toBe("15 − 8");
+  // Too small to split, and still a hint: each of the owl's three sums gets one.
+  expect(owlSteps("7 × 1")).toBe("× 1 changes nothing");
+  expect(owlSteps("8 + 1")).toBe("8 → one step up");
+  expect(owlSteps("8 − 1")).toBe("8 → one step down");
 });
 
 it("makes steps that come to their sum, for every level's sums", () => {
@@ -42,9 +46,11 @@ it("makes steps that come to their sum, for every level's sums", () => {
         if (!(q.op === "add" || q.op === "sub" || q.op === "mul" || q.op === "div")) continue;
         const card = `${q.a} ${sign[q.op]} ${q.b}`;
         const steps = owlSteps(card);
-        // A division is turned round into a product with a gap, and a sum too small to split has no steps.
-        if (!steps) continue;
+        expect(steps, card).not.toBe("");
+        // A sum too small to split is helped in words, which have nothing to add up.
+        if (!/^[\d ×÷+−?=]+$/.test(steps)) continue;
         checked++;
+        // A division is turned round into a product with a gap.
         if (q.op === "div") expect(steps).toBe(`${q.b} × ? = ${q.a}`);
         else expect(value(steps), `${card} as ${steps}`).toBe(solve(card));
         const total = solve(card);

@@ -212,7 +212,7 @@ export function hostScreen(ctx: Ctx): Screen {
   const screens = new Map<string, GameUi>();
   /** Only the class screen's cross uncovers the board's trail, so the code that draws it is in by then. */
   let zooMap: typeof import("./zooclass.ts").zooMap | undefined;
-  /** The next zoo race: 5 minutes and 60 paces, 3 minutes and 24, or a knockout of 5-minute rounds. */
+  /** The next zoo race: 5 minutes and 56 paces, 3 minutes and 24, or a knockout of 5-minute rounds. */
   let zooRace: "5" | "3" | "cup" = "5";
   let classView: ReturnType<typeof import("./zooclass.ts").classScreen> | undefined;
   let classLoad: Promise<typeof import("./zooclass.ts")> | undefined;

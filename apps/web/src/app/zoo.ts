@@ -26,7 +26,7 @@ export type ZooView = {
    * only before Go, when no card shows.
    */
   shownAt?: number;
-  /* A host from before version 7 sends none of these: its crates are free and it offers shortcuts. */
+  /* A host from before version 7, or one finishing a round begun then, sends none of these: crates there are free. */
   /** The boosts a lit crate offers now. */
   pair?: Boost[];
   /** The boost the card on screen wins, and the one the last answered card was for. */

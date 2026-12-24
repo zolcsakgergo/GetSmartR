@@ -522,12 +522,15 @@ test("a child alone cracks a crate for the leaf shield, passes the next one up a
 test("a crate nobody cracks gives the usual card after eight seconds, in Hungarian and without motion", async ({
   browser,
 }) => {
-  const kid = await open(browser, { width: 390 });
+  const kid = await open(browser, { width: 390, clock: true });
   const { page } = kid;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await start(page, "hu", 3);
   for (let n = 0; n < 3; n++) await play(page);
   const offer = page.locator(".zoo-fork");
+  await expect(offer).toBeVisible();
+  // A second short of the eight the offer is still there; the assertions below take the rest.
+  await page.clock.runFor(7_000);
   await expect(offer.locator("button:visible b")).toHaveText([
     "Levélpajzs",
     "Teknősidő",
@@ -539,7 +542,8 @@ test("a crate nobody cracks gives the usual card after eight seconds, in Hungari
       () => document.querySelector(".zoo")?.getAnimations({ subtree: true }).length,
     ),
   ).toBe(0);
-  await expect(offer).toBeHidden({ timeout: 9_000 });
+  await page.clock.runFor(1_500);
+  await expect(offer).toBeHidden({ timeout: 500 });
   await play(page);
   await paces(page, 12);
   await kid.context.close();

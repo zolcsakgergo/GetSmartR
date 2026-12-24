@@ -820,7 +820,8 @@ html.zoo-lock {
   padding: 0;
   overflow-y: auto;
   list-style: none;
-  font-size: 16px;
+  /* The page's own face draws a division sign that reads as a plus at this size. */
+  font: 700 18px / 1.4 system-ui, sans-serif;
 }
 .zoo-cracked li {
   border: 2px solid var(--ink);

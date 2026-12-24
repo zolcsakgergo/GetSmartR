@@ -284,8 +284,8 @@ it("races a class of 40 in one order, timing each child's own card and keeping m
   const row = (id: string) => rows.find((r) => r.id === id);
   expect(row("p3")?.tiebreak).toEqual(row("p6")?.tiebreak);
   expect([row("p3")?.rank, row("p6")?.rank, row("p2")?.rank]).toEqual([1, 1, 3]);
-  // p2 starts this run on 5 paces: one late answer at 100 s makes 6, then six answers of 3, 4 s apart. Twice a
-  // shortcut is on offer, so the usual card opens 5 s later and the answer 4 s on is refused: 8 s more.
+  // p2 starts this run on 5 paces: one late answer at 100 s makes 6, then six answers of 3, 4 s apart. Once a
+  // crate is on offer, so the usual card opens 8 s later and the two answers sent meanwhile are refused: 8 s more.
   expect(row("p2")?.tiebreak).toEqual({ value: 132_000, order: "lower" });
   expect(row("p1")).toMatchObject({ rank: 4, score: 5 });
   for (const r of rows) {
@@ -1001,7 +1001,7 @@ it("takes a pick for eight seconds from the answer, and no pick or a skip brings
   expect(skipped.send({ boost: 0 })).toMatchObject({ pair: [], prompt: usual, offerMs: 0 });
   expect(skipped.view().pick).toBeUndefined();
   // The card still waits for the end of the pause.
-  expect(skipped.send({ value: solve(usual) }, 1_999).prompt).toBe(usual);
+  expect(skipped.send({ value: solve(usual) }, 1_499).prompt).toBe(usual);
   expect(skipped.send({ value: solve(usual) }, 3_000).paces).toBe(9);
 });
 
@@ -1020,14 +1020,74 @@ it("asks a sum a level harder for a boost, which pays 3 extra paces and starts b
   });
 });
 
-it("charges nothing for a missed harder sum, which comes back later without counting", () => {
+it("counts a harder sum answered up to half a second before the pause ends", () => {
   const c = child({ ladder: LADDER });
+  c.light();
+  // Picked a second after the answer that lit the crate, so the card opens 2 s on.
+  c.send({ boost: 1 });
+  const harder = c.view().prompt;
+  expect(c.send({ value: solve(harder) }, 1_499).prompt).toBe(harder);
+  expect(c.send({ value: solve(harder) }, 1_500)).toMatchObject({ paces: 12, tried: "leaf" });
+});
+
+it("still asks a harder sum in the same operation of a child at its hardest", () => {
+  // The level above the last of the list, and the one above a room's last division and addition.
+  const solo = child({ ladder: LADDER, startLevel: 2 });
+  solo.light();
+  expect(solo.send({ boost: 1 }).prompt).toMatch(/^\d+ ÷ 1[345]$/);
+  for (const [skill, form] of [
+    ["div.facts", /^\d+ ÷ 1[345]$/],
+    ["add.within100.carry", /^(2[5-9]|[3-9]\d|1\d\d) \+ (2[5-9]|[3-9]\d|1\d\d)$/],
+  ] as const) {
+    const levels = { [skill]: 2 };
+    let state = zoo.init({
+      seats: [{ id: "p1", levels, learner: newLearner() }],
+      seed: "class-race",
+      catalog: defaultCatalog,
+      skills: [skill],
+      mode: "own-level",
+      levels,
+      settings: {},
+    });
+    const view = () => zoo.view(state, "p1") as unknown as View;
+    for (let i = 0; i < 3; i++) {
+      const { index, prompt } = view();
+      state = zoo.act(state, "p1", { index, value: solve(prompt) }, 7_000);
+    }
+    state = zoo.act(state, "p1", { index: view().index, boost: 1 }, 1_000);
+    expect(view().prompt).toMatch(form);
+  }
+});
+
+it("keeps the old rules through every heat of a knockout saved on the 60-pace course", () => {
+  const c = child({ course: 60 });
+  for (let i = 0; i < 4; i++) c.send({ value: solve(c.view().prompt), field: [] }, 4_000);
+  // A shortcut at 10 paces, where the new rules would light a crate.
+  expect(c.view()).toMatchObject({ paces: 11, offerMs: 5_000, stones: false });
+  expect(c.view().pair).toBeUndefined();
+});
+
+it("doubles a vine's harder sum for an armed acorn, and leaves the vine's two paces single", () => {
+  const c = child({ course: 56 });
+  c.light();
+  c.light();
+  c.send({ boost: 2 });
+  const before = c.answer(true, STEADY).paces;
+  c.answer(false);
+  c.answer(false);
+  expect(c.answer(false)).toMatchObject({ double: true, pair: ["vine"] });
+  c.send({ boost: 1 });
+  expect(c.answer(true, QUICK)).toMatchObject({ paces: before + 8, double: false });
+});
+
+it("charges nothing for a missed harder sum, which comes back later without counting", () => {
+  const c = child({ ladder: LADDER, startLevel: 1 });
   c.light();
   const harder = c.send({ boost: 1 }).prompt;
   const missed = c.answer(false);
   expect(missed).toMatchObject({ paces: 6, unsolved: 0, shield: false, crateIn: 3, cracked: [] });
   // No level is lost, and the harder sum is the third card after it.
-  expect(sign(missed)).toBe("+");
+  expect(sign(missed)).toBe("×");
   c.answer(true, STEADY);
   expect(c.answer(true, STEADY).prompt).toBe(harder);
 });
