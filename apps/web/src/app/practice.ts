@@ -394,6 +394,8 @@ export function practiceScreen(ctx: Ctx): Screen {
             return launch(() => import("./balance.ts").then((m) => m.balanceScreen));
           case "target":
             return launch(() => import("./target.ts").then((m) => m.targetSoloScreen));
+          case "reef":
+            return launch(() => import("./reef.ts").then((m) => m.reefSoloScreen));
           case "nap":
             return launch(() => import("./nap.ts").then((m) => m.napSoloScreen));
           case "zoo":

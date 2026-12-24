@@ -38,6 +38,7 @@ export const HOSTED_GAME_IDS = [
   "balance",
   "zoo",
   "nap",
+  "reef",
   "pyramid",
   "product4",
   "tug",
@@ -55,6 +56,7 @@ export const unit = z.enum([
   "stars",
   "scales",
   "boosts",
+  "creatures",
 ]);
 /** Breaks a tie between equal scores: `lower` or `higher` value wins. */
 export const tiebreak = z.nullable(

@@ -270,6 +270,23 @@
       "tip": "A nagy zsákmány sokat ér, de a cápa mindet elviszi. Ússz haza, mielőtt túl sok lenne a veszteni való.",
       "art": "Egy alvó cápa, egy halom gyöngy, és egy hal, amely elúszik eggyel."
     },
+    "reef": {
+      "goal": "Ültess korallokat, és népesítsd be a zátonyodat: az nyer, akinek a zátonyában a legtöbb lény él.",
+      "steps": [
+        "Egyedül válaszd ki, hogyan jöjjenek a korallok, majd nyomd meg a Játék gombot. Az Agyarénában a házigazda választ, és az egész osztálynak indítja a visszaszámlálást.",
+        "Koppints a számbillentyűkre vagy gépelj, majd nyomd meg a Kész gombot vagy az Entert. A jó válaszért tiéd a feladat mellett látható korall.",
+        "Koppints egy szabad helyre, és elülteted. Billentyűzeten a nyílbillentyűkkel lépkedhetsz, és az Enterrel ültetsz.",
+        "Ha három vagy több egyforma korall oldalával összeér, eggyé válik ott, ahova az utolsót ültetted: beköltözik egy lény, a többi hely pedig felszabadul. A tengeri rózsába bohóchal, a tengerifűbe csikóhal, a szivacsba teknős, a kagylóba polip költözik.",
+        "Ha mind a négy lény a zátonyodban él, megnézi egy bálna is.",
+        "A rossz válasszal az a korall elvész, és megjelenik a helyes eredmény. Amit már elültettél, az megmarad.",
+        "A korallok kis csoportokban jönnek, kétfélék. A teljesen vegyes beállítás más fajtákat is ad hozzá, ez nehezebb."
+      ],
+      "time": "{minutes} perc, egyedül vagy egy Agyaréna-körben",
+      "ends": "Lejár az idő, vagy megtelik a zátonyod",
+      "maths": "Egész számok összeadása, kivonása, szorzása és osztása",
+      "tip": "Ültetés előtt gondolkodj: hagyj szabad helyet azok mellett a korallok mellett, amelyek a harmadikra várnak.",
+      "art": "Homokos meder korallokkal, az egyikben bohóchal lakik, mellette egy világító szabad hely."
+    },
     "zoo": {
       "goal": "Versenyezz az osztállyal a vízesésig: minél gyorsabb a jó válaszod, annál messzebb fut az állatod.",
       "steps": [

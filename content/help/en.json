@@ -270,6 +270,23 @@
       "tip": "A long load is worth a lot, but the shark takes all of it. Swim home before it is too big to lose.",
       "art": "A sleeping shark, a heap of pearls, and a fish swimming off with one."
     },
+    "reef": {
+      "goal": "Plant corals and bring sea creatures to your reef: the most creatures wins.",
+      "steps": [
+        "Playing alone, pick how the corals come, then choose Play. In a Brain Arena the host picks it and starts the countdown for the whole class.",
+        "Tap the number pad or type, then press Go or Enter. A right answer earns the coral shown beside the sum.",
+        "Tap a free spot of the bed to plant it. By keyboard, move with the arrow keys and press Enter.",
+        "Three or more corals alike that touch side by side become one, where you planted the last: a creature moves in and the other spots come free. An anemone brings a clownfish, sea grass a seahorse, a sponge a turtle and a shell an octopus.",
+        "When all four creatures live in your reef, a whale comes to look.",
+        "A wrong answer loses that coral and shows the right answer. Nothing you have planted is lost.",
+        "Corals come in small groups of two kinds. All mixed adds other kinds, which is harder."
+      ],
+      "time": "{minutes} minutes, alone or in a Brain Arena",
+      "ends": "The time runs out, or your reef is full",
+      "maths": "Adding, subtracting, multiplying and dividing whole numbers",
+      "tip": "Plan before you plant: keep free spots next to corals that are waiting for a third.",
+      "art": "A sandy bed with corals planted on it, a clownfish living in one and a glowing free spot."
+    },
     "zoo": {
       "goal": "Race the class to the waterfall: the quicker your right answer, the further your zoo animal runs.",
       "steps": [

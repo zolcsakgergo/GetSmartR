@@ -1,18 +1,12 @@
 import { defaultCatalog, newLearner } from "@getsmartr/core";
-import {
-  COUNTDOWN_MS,
-  type GameDriver,
-  loadGame,
-  type PlayerRound,
-  type PlayerState,
-  randomToken,
-} from "@getsmartr/rooms";
+import { COUNTDOWN_MS, type GameDriver, loadGame, randomToken } from "@getsmartr/rooms";
 import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { gameName, lang, ui, word } from "./i18n.ts";
+import { gameName, ui, word } from "./i18n.ts";
 import { type Fish, napScene, type Phase } from "./nap-scene.ts";
 import type { Ctx, Screen } from "./screen.ts";
+import { type SeaRound, seaChips, seaRound } from "./sea/board.ts";
 import { classOverlay } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
 import { sea } from "./sea/stage.ts";
@@ -34,38 +28,10 @@ export type NapView = {
   last: { text: string; solution: number; ok: boolean; dropped: boolean } | null;
 };
 
-export type NapRound = {
-  id: string;
-  /** The view and how many moves are sent and answered; a move waits for the one before. */
-  view: NapView | null;
-  waiting?: boolean;
-  started: boolean;
-  startsAt: number;
-  durationMs: number;
-  board?: PlayerRound["board"];
-};
-
-/** How a child's place reads on a chip. */
-const place = (n: number) =>
-  lang() === "hu"
-    ? `${n}.`
-    : `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
+export type NapRound = SeaRound<NapView>;
 
 /** A room round's part of the player state, as the board reads it. */
-export function napRound(s: PlayerState): NapRound | null {
-  const r = s.round;
-  if (!r) return null;
-  const h = r.hosted;
-  return {
-    id: s.id ?? "",
-    view: (h?.view as NapView | undefined) ?? null,
-    waiting: !!s.hostAway || (!!h && h.seq > h.ack && !h.resync),
-    started: r.started,
-    startsAt: r.startsAtLocal,
-    durationMs: r.start.durationMs,
-    board: r.board,
-  };
-}
+export const napRound = seaRound<NapView>;
 
 export function napBoard(
   root: HTMLElement,
@@ -162,28 +128,6 @@ export function napBoard(
       );
   }
 
-  function chips(): void {
-    const rows = [...(round?.board ?? [])].sort((a, b) => a.rank - b.rank);
-    const me = rows.findIndex((r) => r.id === round?.id);
-    const show =
-      rows.length > 1 && me >= 0
-        ? [...new Set([0, me - 1, me, me + 1])].filter((i) => rows[i])
-        : [];
-    f.chips.replaceChildren(
-      ...show.map((i) => {
-        const r = rows[i] as NonNullable<NapRound["board"]>[number];
-        const el = document.createElement("span");
-        el.classList.toggle("me", i === me);
-        const who = document.createElement("em");
-        who.textContent = `${place(r.rank)} ${i === me ? word("You", "Te") : r.nickname}`;
-        const score = document.createElement("b");
-        score.textContent = String(r.score);
-        el.append(who, score);
-        return el;
-      }),
-    );
-  }
-
   function show(): void {
     if (!round) return;
     const over = round.started && left() <= 0;
@@ -236,7 +180,7 @@ export function napBoard(
       if (v && !was)
         hint = word("Answer to sneak out and grab a pearl.", "Felelj, és ossonj ki egy gyöngyért!");
       else if (v && was) news(was, v);
-      chips();
+      seaChips(f.chips, round);
       show();
     },
     stop() {

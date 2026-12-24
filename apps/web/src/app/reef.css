@@ -1,0 +1,31 @@
+.reef-spots button {
+  position: absolute;
+  width: 64px;
+  height: 50px;
+  padding: 0;
+  translate: -50% -62%;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+.reef-spots button[aria-disabled="true"] {
+  cursor: default;
+}
+.reef-spots button:focus-visible {
+  outline: 3px solid #3f3df5;
+}
+.reef-coral {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #bfeaff center / 92% no-repeat;
+}
+/* A whole sentence, where Shark Nap shouts a word: it must fit a phone on two lines. */
+.reef .sea-big {
+  font-size: 26px;
+}
+/* The reef fills the class screen's width; its one line stands over all of it. */
+.sea-class.reef-class .sea-stage p {
+  width: 100%;
+}

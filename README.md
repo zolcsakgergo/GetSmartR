@@ -48,6 +48,10 @@ Tug of War is in `packages/core/src/tug.ts`: two sides pull one rope, and every 
 
 A sea game in which right answers steal pearls from under a sleeping shark, and only the pearls swum home before it wakes count; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena, with a class screen, and alone from the practice menu. `pnpm size` caps its code at 10 KB gzipped and counts neither its styles nor its pictures.
 
+## Reef Builder
+
+A sea game in which each right answer is a coral to plant, and three alike that touch bring a sea creature to live there; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena, with a class screen, and alone from the practice menu. `pnpm size` caps its code at 10 KB gzipped and counts neither its styles nor its pictures.
+
 ## Zoo Escape
 
 A class race to the waterfall in which each right answer runs further the quicker it comes, missed sums return, and a round lasts five or three minutes, or a knockout of five-minute rounds halves the class down to one winner; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena and, alone, from the practice menu (`zooSoloScreen`, which runs the room's driver in the tab). `pnpm size` caps the race's code at 10.5 KB gzipped, above other games' 5 KB, and counts neither its styles nor its pictures. The practice menu loads the `zoo-solo` screen on demand. It has a separate 5 KB cap and counts toward the page total; a child racing in a Brain Arena never downloads it.

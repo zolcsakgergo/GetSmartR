@@ -36,27 +36,36 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let pyramid: { sync(v: never): void } | null = null;
   let zoo: ReturnType<typeof import("./zoo.ts").zooBoard> | null = null;
   let privateRace: import("./zoo.ts").ZooView | null = null;
-  let nap: { root: HTMLElement; sync(s: PlayerState): void; stop(): void } | null = null;
-  function mountNap(at: HTMLElement) {
-    // Room redraws keep the board, so the fish and a half-typed answer stay where they are.
-    if (nap && ps) {
-      at.replaceWith(nap.root);
-      nap.sync(ps);
+  let seaGame: { root: HTMLElement; sync(s: PlayerState): void; stop(): void } | null = null;
+  /** A sea game's board, kept across room redraws so the water and a half-typed answer stay as they are. */
+  function mountSea(at: HTMLElement, id: "nap" | "reef") {
+    if (seaGame && ps) {
+      at.replaceWith(seaGame.root);
+      seaGame.sync(ps);
       return;
     }
-    void import("./nap.ts").then((m) => {
+    const seated = <R>(
+      board: (
+        root: HTMLElement,
+        send: (a: Record<string, unknown>) => void,
+      ) => { sync(r: R): void; stop(): void },
+      round: (s: PlayerState) => R | null,
+    ) => {
       if (!at.isConnected || !ps) return;
-      const board = m.napBoard(at, (a) => session?.act(a));
-      nap = {
+      const shown = board(at, (a) => session?.act(a));
+      seaGame = {
         root: at,
         sync(s) {
-          const round = m.napRound(s);
-          if (round) board.sync(round);
+          const r = round(s);
+          if (r) shown.sync(r);
         },
-        stop: board.stop,
+        stop: shown.stop,
       };
-      nap.sync(ps);
-    });
+      seaGame.sync(ps);
+    };
+    void (id === "nap"
+      ? import("./nap.ts").then((m) => seated(m.napBoard, m.napRound))
+      : import("./reef.ts").then((m) => seated(m.reefBoard, m.reefRound)));
   }
   function mountZoo(at: HTMLElement) {
     // Keep the same form and feedback timer across room redraws and the handoff to results.
@@ -172,7 +181,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   }
 
   function cleanup(): void {
-    nap?.stop();
+    seaGame?.stop();
     zoo?.stop();
     stopTimer();
     unsubscribe?.();
@@ -210,8 +219,8 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       privateRace = null;
     }
     if (s.phase !== "playing" || s.round?.start.roundId !== ps?.round?.start.roundId) {
-      nap?.stop();
-      nap = null;
+      seaGame?.stop();
+      seaGame = null;
     }
     ps = s;
     if (s.round?.start.gameId === "zoo" && s.round.hosted?.view)
@@ -224,7 +233,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
       announceChange(s);
     } else if (s.phase === "playing" && s.round) {
       zoo?.sync(s);
-      nap?.sync(s);
+      seaGame?.sync(s);
       view?.sync(snapshot(s));
       pin?.sync(s.round.hosted?.view as never);
       syncBalance(s);
@@ -347,8 +356,8 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           mountZoo(ctx.root.querySelector("[data-play]") as HTMLElement);
           break;
         }
-        if (s.round?.start.gameId === "nap") {
-          mountNap(ctx.root.querySelector("[data-play]") as HTMLElement);
+        if (s.round?.start.gameId === "nap" || s.round?.start.gameId === "reef") {
+          mountSea(ctx.root.querySelector("[data-play]") as HTMLElement, s.round.start.gameId);
           break;
         }
         if (s.round?.start.gameId === "pinit") {

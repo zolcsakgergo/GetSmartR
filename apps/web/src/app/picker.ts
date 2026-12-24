@@ -16,8 +16,8 @@ const common = [
 ] as const;
 const extra = ["pinit", "balance", "pyramid", "product4"] as const;
 export const catalog = {
-  solo: [...common, "tug", "bingo", ...extra, "target", "nap", "zoo"],
-  host: [...common, ...extra, "tug", "target", "nap", "zoo"],
+  solo: [...common, "tug", "bingo", ...extra, "target", "nap", "reef", "zoo"],
+  host: [...common, ...extra, "tug", "target", "nap", "reef", "zoo"],
 } as const;
 export type PickerGame = (typeof catalog.solo)[number];
 export type HostGame = (typeof catalog.host)[number];
@@ -44,6 +44,7 @@ const illustrations: Record<PickerGame, (name: string) => string> = {
   product4: (n) => art.product4Art(n, [6, 7]),
   target: (n) => art.targetArt(n, [7, 25, 5, 3, 2], "×+−+", 179),
   nap: art.napArt,
+  reef: art.reefArt,
   zoo: (n) => art.zooArt(n, 4, 10),
 };
 export function position(context: Context, id: PickerGame) {
