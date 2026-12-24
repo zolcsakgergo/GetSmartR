@@ -50,7 +50,7 @@ A sea game in which right answers steal pearls from under a sleeping shark, and 
 
 ## Zoo Escape
 
-A class race to the waterfall in which each right answer runs further the quicker it comes, missed sums return, and a round lasts five or three minutes, or a knockout of five-minute rounds halves the class down to one winner; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena and, alone, from the practice menu (`zooSoloScreen`, which runs the room's driver in the tab). `pnpm size` caps the race's code at 10 KB gzipped, above other games' 5 KB, and counts neither its styles nor its pictures. The practice menu loads the `zoo-solo` screen on demand. It has a separate 5 KB cap and counts toward the page total; a child racing in a Brain Arena never downloads it.
+A class race to the waterfall in which each right answer runs further the quicker it comes, missed sums return, and a round lasts five or three minutes, or a knockout of five-minute rounds halves the class down to one winner; see [docs/rooms.md](docs/rooms.md). It runs in a Brain Arena and, alone, from the practice menu (`zooSoloScreen`, which runs the room's driver in the tab). `pnpm size` caps the race's code at 10.5 KB gzipped, above other games' 5 KB, and counts neither its styles nor its pictures. The practice menu loads the `zoo-solo` screen on demand. It has a separate 5 KB cap and counts toward the page total; a child racing in a Brain Arena never downloads it.
 
 ## Privacy rules
 
