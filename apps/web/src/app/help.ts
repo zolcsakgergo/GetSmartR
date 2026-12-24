@@ -27,6 +27,7 @@ import {
   conquestArt,
   detectivesArt,
   fortuneArt,
+  gulpArt,
   napArt,
   pinitArt,
   product4Art,
@@ -76,6 +77,7 @@ const SECTIONS = [
   "tug",
   "target",
   "nap",
+  "gulp",
   "reef",
   "zoo",
   "maths",
@@ -174,6 +176,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       tug: gameName("tug"),
       target: gameName("target"),
       nap: gameName("nap"),
+      gulp: gameName("gulp"),
       reef: gameName("reef"),
       zoo: gameName("zoo"),
       maths: tx.maths.nav,
@@ -300,6 +303,9 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       ),
       game("nap", napArt(tx.games.nap.art), shared("nap", tx.where.both, tx.games.nap.maths), {
         minutes: minutes(CONFIG.nap.durationMs),
+      }),
+      game("gulp", gulpArt(tx.games.gulp.art), shared("gulp", tx.where.both, tx.games.gulp.maths), {
+        minutes: minutes(CONFIG.gulp.durationMs),
       }),
       game("reef", reefArt(tx.games.reef.art), shared("reef", tx.where.both, tx.games.reef.maths), {
         minutes: minutes(CONFIG.reef.durationMs),

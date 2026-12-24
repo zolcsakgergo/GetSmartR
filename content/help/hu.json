@@ -270,6 +270,21 @@
       "tip": "A nagy zsákmány sokat ér, de a cápa mindet elviszi. Ússz haza, mielőtt túl sok lenne a veszteni való.",
       "art": "Egy alvó cápa, egy halom gyöngy, és egy hal, amely elúszik eggyel."
     },
+    "gulp": {
+      "goal": "Edd meg a halakat, amelyek a számodat adják, és nőj nagyra: az nyer, aki a legtöbb halat eszi meg.",
+      "steps": [
+        "Egyedül válaszd ki, milyen gyorsan ússzanak a halak, majd nyomd meg a Játék gombot. Az Agyarénában a házigazda választ, és az egész osztálynak indítja a visszaszámlálást. Mindenkinek saját tengere van.",
+        "A felső felirat megmondja, mit kell enni. Koppints egy halra, amelyiknek a művelete ezt a számot adja. Billentyűzeten a nyilakkal vagy a Tab billentyűvel válassz halat, majd nyomj Entert.",
+        "Egyszerre hat hal úszik. Ha négyet megettél, új számot kapsz.",
+        "A 4. megevett halnál teknős leszel, a 10. halnál cápa, a 20. halnál bálna.",
+        "A rossz hal felfújódik, és megmutatja, mennyi a művelete valójában. 2 másodpercig szédülsz, minden egymás utáni hibánál 2 másodperccel tovább, legfeljebb 8 másodpercig."
+      ],
+      "time": "{minutes} perc, egyedül vagy egy Agyaréna-körben",
+      "ends": "Lejár az idő",
+      "maths": "Egész számok összeadása, kivonása, szorzása és osztása",
+      "tip": "A találgatás időbe kerül: előbb számolj, aztán koppints.",
+      "art": "Egy teknős és egy cápa kis halak felé úszik, amelyek műveleteket visznek."
+    },
     "reef": {
       "goal": "Ültess korallokat, és népesítsd be a zátonyodat: az nyer, akinek a zátonyában a legtöbb lény él.",
       "steps": [

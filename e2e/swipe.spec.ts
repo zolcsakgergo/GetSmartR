@@ -96,7 +96,7 @@ for (const [lang, width, height] of [
     }
     await outOfSight(page, "survival");
     await expect(page.getByRole("status")).toContainText(
-      lang === "en" ? "Maths Bingo, Quick · 4 of 4" : "Matek Bingó, Gyors · 4 / 4",
+      lang === "en" ? "Maths Bingo, Quick · 4 of 5" : "Matek Bingó, Gyors · 4 / 5",
     );
     await choose(page, "race");
     await centred(page, "race");

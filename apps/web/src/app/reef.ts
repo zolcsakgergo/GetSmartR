@@ -17,6 +17,7 @@ import {
   spot,
 } from "./reef-scene.ts";
 import type { Ctx, Screen } from "./screen.ts";
+import type { Seated } from "./sea/board.ts";
 import { type SeaRound, seaChips, seaRound } from "./sea/board.ts";
 import { classOverlay } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
@@ -462,3 +463,5 @@ export function reefSoloScreen(ctx: Ctx): Screen {
     },
   };
 }
+
+export const seat = (seated: Seated) => seated(reefBoard, reefRound);
