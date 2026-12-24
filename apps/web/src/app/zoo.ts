@@ -687,15 +687,12 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     get("[data-key='']").setAttribute("aria-label", word("Delete", "Törlés"));
     for (const [i, el] of meter.entries()) text(el, boostName(i + 1));
     const shortcut = word("Shortcut +2", "Rövidút +2");
-    const pair = v?.pair ?? [];
+    const pair = v?.pair ?? [],
+      vine = pair[0] === "vine";
     fork.dataset.kind = pair.length ? "crate" : v?.stones ? "stones" : "";
     fork.setAttribute(
       "aria-label",
-      pair[0] === "vine"
-        ? itemName("vine")
-        : pair.length
-          ? word("Crate", "Láda")
-          : word("Choose", "Válassz"),
+      vine ? itemName("vine") : pair.length ? word("Crate", "Láda") : word("Choose", "Válassz"),
     );
     for (const [i, b] of forks.entries()) {
       // The last button of a crate passes it up; before it, one for each boost.
@@ -821,13 +818,13 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
               "First finalist home, or furthest at 5:00, wins.",
               "A döntősök közül az első a célban vagy 5:00-kor elöl nyer.",
             );
-    } else if (between && v?.last && (!choosing() || pair[0] === "vine")) {
+    } else if (between && v?.last && (!choosing() || vine)) {
       const fact = written(v.last.text, v.last.kind, v.last.solution);
       if (!v.right) {
         big = fact;
         // The vine comes on the miss that brings the buggy, whose right answer the child must still see.
         small =
-          pair[0] === "vine" && choosing()
+          vine && choosing()
             ? swingFree()
             : held
               ? trapped
@@ -853,25 +850,20 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
             : fact;
       }
     } else if (choosing()) {
-      big =
-        pair[0] === "vine"
-          ? word("A vine!", "Egy inda!")
-          : pair.length
-            ? word("Crack the crate!", "Törd fel a ládát!")
-            : v?.stones
-              ? word("Stepping stones!", "Lépőkövek!")
-              : word("A shortcut!", "Rövidút!");
-      small =
-        pair[0] === "vine"
-          ? swingFree()
-          : pair.length
-            ? word(
-                "Pick a boost, then solve a harder sum.",
-                "Válassz, és jön egy nehezebb feladat.",
-              )
-            : v?.stones
-              ? word("More sums, more paces.", "Több feladat, több lépés.")
-              : word("A harder card for 2 extra paces?", "Nehezebb kártya 2 plusz lépésért?");
+      big = vine
+        ? word("A vine!", "Egy inda!")
+        : pair.length
+          ? word("Crack the crate!", "Törd fel a ládát!")
+          : v?.stones
+            ? word("Stepping stones!", "Lépőkövek!")
+            : word("A shortcut!", "Rövidút!");
+      small = vine
+        ? swingFree()
+        : pair.length
+          ? word("Pick a boost, then solve a harder sum.", "Válassz, és jön egy nehezebb feladat.")
+          : v?.stones
+            ? word("More sums, more paces.", "Több feladat, több lépés.")
+            : word("A harder card for +2?", "Nehezebb kártya +2?");
     } else {
       const d = closest ? closest.score - score : 0;
       const n = Math.abs(d);
