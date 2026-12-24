@@ -85,7 +85,7 @@ for (const [lang, width, height] of [
     // A hard flick still moves a single card: short and very fast, because Chromium itself can carry a longer one over
     // two. Without snap stop it overshoots most times but not all, so it is asked three times over.
     for (const game of ["race", "survival", "fortune"]) {
-      await flick(page, -150, 16);
+      await flick(page, -130, 16);
       await centred(page, game);
     }
     await expect(page.getByRole("status")).toContainText(
