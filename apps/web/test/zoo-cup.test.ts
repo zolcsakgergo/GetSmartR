@@ -12,7 +12,7 @@ import {
 } from "@getsmartr/rooms";
 import { expect, it } from "vitest";
 import { solve } from "../../../packages/rooms/test/zoo-cards.ts";
-import { cupNext, cupPlaces } from "../src/app/zoo-cup.ts";
+import { cupNext, cupPlaces, cupRounds } from "../src/app/zoo-cup.ts";
 
 /**
  * Source: the approved knockout rule. Half of those still in go through, rounded up, and five or fewer race a final;
@@ -270,3 +270,19 @@ it("seats a child who is out and was away when the round started, on coming back
   expect(final.rows.find((row) => row.id === "p9")?.right).toBe(1);
   expect(final.through).not.toContain("p9");
 });
+
+// Source: the knockout's round count on the class screen ("Round 1 of 3"). Half of those still in go through, rounded up,
+// and five or fewer race a final, so 11 children take three rounds: 11, then 6, then 3 in the final.
+it.each([
+  { still: 11, done: 0, rounds: 3 },
+  { still: 6, done: 1, rounds: 3 },
+  { still: 6, done: 0, rounds: 2 },
+  { still: 13, done: 0, rounds: 3 },
+  { still: 5, done: 0, rounds: 1 },
+  { still: 2, done: 0, rounds: 1 },
+])(
+  "a knockout of $still still in after $done rounds runs $rounds rounds",
+  ({ still, done, rounds }) => {
+    expect(cupRounds(still, done)).toBe(rounds);
+  },
+);

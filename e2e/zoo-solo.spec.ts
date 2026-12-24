@@ -496,3 +496,21 @@ test("the race fills the page without scrolling on phones, tablets and laptops",
   await expect(page.locator(".zoo-fill")).toHaveCount(1);
   await kid.context.close();
 });
+
+// Source: after a click on the race, typed digits and Enter still reach the answer box, so a child need not refocus it.
+test("typing after a click elsewhere on the race still answers the card", async ({ browser }) => {
+  const kid = await open(browser, { width: 390 });
+  const { page } = kid;
+  await start(page);
+  const shown = await card(page);
+  await page.locator(".zoo-stage").click({ position: { x: 4, y: 4 } });
+  const digits = String(answerTo(shown));
+  await page.keyboard.type(digits);
+  await expect(page.locator(".zoo input")).toHaveValue(digits);
+  await page.keyboard.press("Backspace");
+  await expect(page.locator(".zoo input")).toHaveValue(digits.slice(0, -1));
+  await page.keyboard.type(digits.slice(-1));
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-fact]")).not.toContainText("=");
+  await kid.context.close();
+});

@@ -33,7 +33,7 @@ import { slotHtml } from "./slots.ts";
 import { type GameUi, isMaterial, loadScreen, type MaterialGame } from "./table.ts";
 import { teamName } from "./teams.ts";
 import { formatClock } from "./view.ts";
-import { cupNext, cupPlaces } from "./zoo-cup.ts";
+import { cupNext, cupPlaces, cupRounds } from "./zoo-cup.ts";
 
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Tug of War rounds are short, so the host's choices add three minutes to the arena's. */
@@ -141,9 +141,6 @@ export function hostScreen(ctx: Ctx): Screen {
     }
     return deadline[1];
   }
-  /** How many are still in at each knockout round from this one on, ending with the winner. */
-  const ahead = (still: number): number[] =>
-    still > 5 ? [still, ...ahead(cupPlaces(still))] : still > 1 ? [still, 1] : [still];
   /**
    * What the teacher reads between two knockout rounds, and at the end of the last. The seconds are left for the tick
    * to write, so the markup stays the same and no button is replaced under the teacher's finger.
@@ -221,7 +218,7 @@ export function hostScreen(ctx: Ctx): Screen {
             places: Number(settings?.places),
             ids: cup.in,
             round: cup.path.length + 1,
-            rounds: cup.path.length + Math.max(1, ahead(cup.in.length).length - 1),
+            rounds: cupRounds(cup.in.length, cup.path.length),
           },
           end: !round.startAt && hs ? cupPanel(hs) : "",
           knocking: cup && round.startAt && hs ? pending(hs).length : 0,
