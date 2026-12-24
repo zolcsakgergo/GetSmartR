@@ -67,11 +67,57 @@ export function pickerKey(ev: KeyboardEvent) {
   if (act) ev.preventDefault();
   return act;
 }
+/** Phones swipe a deck of every card; wider screens keep one card with its arrows. */
+const narrow = matchMedia("(max-width:599px)");
 export function picker(context: Context, id: PickerGame, disabled = false) {
   const host = context === "host";
-  const title = gameName(id);
   const lock = disabled ? " disabled" : "";
   const arrow = (act: string, symbol: string) =>
     `<button class="btn pick-arrow ${act}" data-act="${act}" data-fid="${act}" type="button" aria-label="${esc(ui(act))}"${lock}>${symbol}</button>`;
-  return `<div class="picker" data-picker><div class="pick-head"><label>${esc(ui("allGames"))}<select data-pick data-fid="jump"${lock}>${catalog[context].map((g) => `<option value="${g}"${g === id ? " selected" : ""}>${esc(gameName(g))}</option>`).join("")}</select></label></div><div class="panel pick-card"><div class="pick-nav"><span class="pick-count">${esc(position(context, id))}</span>${arrow("previousGame", "←")}<div class="pick-art">${illustrations[id](title)}</div>${arrow("nextGame", "→")}</div><h2>${esc(title)}</h2><p>${esc(ui(`${host && ["tug", "conquest", "tricks"].includes(id) ? "hostInfo" : "gameInfo"}.${id}`))}</p><div class="pick-actions">${host ? `<button type="button" class="btn" data-act="cancelGame" data-fid="cancelGame">${esc(ui("cancelGame"))}</button>` : ""}<button type="button" class="btn primary big" data-act="useGame" data-fid="useGame"${lock}>${esc(ui(host ? "useGame" : "play"))}</button></div></div></div>`;
+  const card = (id: PickerGame) => {
+    const title = gameName(id);
+    return `<div class="panel pick-card" data-game="${id}"><div class="pick-nav"><span class="pick-count">${esc(position(context, id))}</span>${arrow("previousGame", "←")}<div class="pick-art">${illustrations[id](title)}</div>${arrow("nextGame", "→")}</div><h2>${esc(title)}</h2><p>${esc(ui(`${host && ["tug", "conquest", "tricks"].includes(id) ? "hostInfo" : "gameInfo"}.${id}`))}</p><div class="pick-actions">${host ? `<button type="button" class="btn" data-act="cancelGame" data-fid="cancelGame">${esc(ui("cancelGame"))}</button>` : ""}<button type="button" class="btn primary big" data-act="useGame" data-fid="useGame"${lock}>${esc(ui(host ? "useGame" : "play"))}</button></div></div>`;
+  };
+  return `<div class="picker" data-picker><div class="pick-head"><label>${esc(ui("allGames"))}<select data-pick data-fid="jump"${lock}>${catalog[context].map((g) => `<option value="${g}"${g === id ? " selected" : ""}>${esc(gameName(g))}</option>`).join("")}</select></label></div>${narrow.matches ? `<div data-deck>${catalog[context].map(card).join("")}</div>` : card(id)}</div>`;
+}
+/**
+ * Puts the deck on the chosen card and reports each card a swipe reaches. A swipe must not redraw, which would pull the
+ * cards from under the finger, so `select` is told when the deck already shows the card.
+ */
+export function followDeck(
+  root: HTMLElement,
+  id: PickerGame,
+  select: (id: PickerGame, swiped?: boolean) => void,
+) {
+  let last = id;
+  // Turning a phone can cross the width between the deck and the single card.
+  narrow.onchange = () => root.querySelector("[data-picker]") && select(last);
+  const deck = root.querySelector<HTMLElement>("[data-deck]");
+  if (!deck) return;
+  const cards = [...deck.children] as HTMLElement[];
+  const step = () => (cards[1] as HTMLElement).offsetLeft - (cards[0] as HTMLElement).offsetLeft;
+  const shown = deck.querySelector<HTMLElement>(`[data-game=${id}]`) as HTMLElement;
+  // A redraw hands focus back to the first card's button of that name; it belongs on the card shown.
+  if (deck.contains(document.activeElement))
+    shown.querySelector<HTMLElement>(".primary")?.focus({ preventScroll: true });
+  deck.scrollTo({
+    left: shown.offsetLeft - (cards[0] as HTMLElement).offsetLeft,
+    behavior: "instant",
+  });
+  deck.onscroll = () => {
+    // Widening the screen scrolls the old deck before narrow.onchange fires; that is not the child's choice.
+    if (!narrow.matches) return;
+    const now = cards[Math.round(deck.scrollLeft / step())]?.dataset.game as PickerGame | undefined;
+    if (!now || now === last) return;
+    last = now;
+    (root.querySelector("[data-pick]") as HTMLSelectElement).value = now;
+    select(now, true);
+  };
+  // A tap on a card that only peeks in brings it over, and does nothing else.
+  deck.onclick = (ev) => {
+    const tapped = (ev.target as Element).closest<HTMLElement>("[data-game]");
+    if (!tapped || tapped.dataset.game === last) return;
+    ev.stopPropagation();
+    tapped.scrollIntoView({ inline: "center", block: "nearest" });
+  };
 }

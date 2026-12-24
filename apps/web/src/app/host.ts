@@ -19,6 +19,7 @@ import { homeScreen } from "./home.ts";
 import { gameName, lang, modeName, skillName, ui, word } from "./i18n.ts";
 import {
   catalog,
+  followDeck,
   type HostGame as GameKey,
   picker,
   pickerKey,
@@ -76,9 +77,9 @@ export function hostScreen(ctx: Ctx): Screen {
   let draft: GameKey | null = null;
   let starting = false;
   let startFailed = false;
-  function browse(id: GameKey) {
+  function browse(id: GameKey, swiped = false) {
     draft = id;
-    draw();
+    if (!swiped) draw();
     ctx.announce(`${gameName(id)}, ${position("host", id)}`);
   }
   function closePicker(): void {
@@ -660,6 +661,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       ctx.root,
       `<div class="host-view${s && s.phase !== "lobby" ? " live" : ""}">${body}</div>`,
     );
+    if (draft) followDeck(ctx.root, draft, browse as (id: string, swiped?: boolean) => void);
   }
 
   void open();

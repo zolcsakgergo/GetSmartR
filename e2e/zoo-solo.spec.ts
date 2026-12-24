@@ -51,7 +51,7 @@ for (const lang of ["en", "hu"] as const) {
     });
     await toMenu(page, lang);
     await page.locator("[data-pick]").selectOption("zoo");
-    await expect(page.locator(".pick-card h2")).toHaveText(
+    await expect(page.locator('[data-game="zoo"] h2')).toHaveText(
       lang === "en" ? "Zoo Escape" : "Szökés az állatkertből",
     );
     expect(zooFiles).toEqual([]);

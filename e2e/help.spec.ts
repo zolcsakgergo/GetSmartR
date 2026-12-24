@@ -90,7 +90,8 @@ for (const lang of ["en", "hu"] as const) {
 test("How to play explains every game the practice menu offers, and Back returns to the menu", async ({
   browser,
 }) => {
-  const { page, context } = await open(browser, { width: 390, height: 844 });
+  // Wide enough for the arrows, which phones swap for swiping.
+  const { page, context } = await open(browser, { width: 800, height: 844 });
   await page.locator("[data-act=practise]").click();
   await page.locator("[data-act=warmup]").click();
   for (let i = 0; i < WARMUP_QUESTIONS; i++) {
