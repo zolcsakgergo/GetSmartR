@@ -117,7 +117,7 @@
   "ui.lives": "Élet",
   "ui.livesLeft": "{n} élet maradt {total}-ból",
   "ui.timeLeft": "Hátralévő idő",
-  "ui.progress": "{n} jó válasz {total}-ból",
+  "ui.progress": "{total} jó válaszból {n} megvan",
   "ui.pickAnswer": "Válassz választ",
   "ui.typeAnswer": "Írd be a válaszod",
   "ui.answerField": "A válaszod",
