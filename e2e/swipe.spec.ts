@@ -124,14 +124,17 @@ for (const [lang, width, height] of [
     await page.keyboard.press("ArrowLeft");
     await centred(page, "race");
 
-    // Turning the phone keeps the chosen game, with one card when wide and the deck again upright.
+    // Turning the phone keeps the chosen game, with one card when wide and the deck again upright. A game far along the
+    // row, because widening the cards moves such a one furthest before the deck is redrawn.
+    await page.locator("[data-pick]").selectOption("product4");
+    await centred(page, "product4");
     await page.setViewportSize({ width: height, height: width });
     await expect(page.locator("[data-deck]")).toHaveCount(0);
-    await expect(page.locator(".pick-card")).toHaveAttribute("data-game", "race");
+    await expect(page.locator(".pick-card")).toHaveAttribute("data-game", "product4");
     await page.setViewportSize({ width, height });
-    await centred(page, "race");
+    await centred(page, "product4");
 
-    await card(page, "race").locator("[data-act=useGame]").click();
+    await card(page, "product4").locator("[data-act=useGame]").click();
     await expect(page.locator("[data-picker]")).toBeHidden();
     await context.close();
   });

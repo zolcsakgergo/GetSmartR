@@ -105,6 +105,8 @@ export function followDeck(
     behavior: "instant",
   });
   deck.onscroll = () => {
+    // Widening the screen scrolls the old deck before narrow.onchange fires; that is not the child's choice.
+    if (!narrow.matches) return;
     const now = cards[Math.round(deck.scrollLeft / step())]?.dataset.game as PickerGame | undefined;
     if (!now || now === last) return;
     last = now;
