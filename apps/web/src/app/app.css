@@ -1815,7 +1815,9 @@ button.hex:disabled {
   min-width: 0;
   scroll-snap-align: center;
   scroll-snap-stop: always;
-  padding: 16px;
+  /* With the border, the sides are wider than the neighbour's 20px edge: were any of its Play button showing, Tab would
+     not scroll to it. */
+  padding: 16px 18px;
 }
 /* The host's deck sits in a panel with less room at its sides than the page has. */
 .setup [data-deck] {
