@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { BroadcastConnector } from "../src/broadcast.ts";
 import {
-  BroadcastConnector,
   ConnectError,
   type Frame,
   HostSession,

@@ -6,6 +6,7 @@ import {
   MAX_HOST_CT,
   MAX_PLAYER_CT,
   MAX_PLAYERS,
+  ROOM_LIFE_MS,
 } from "./protocol.ts";
 
 /**
@@ -50,7 +51,7 @@ export const DEFAULT_HUB_OPTIONS: HubOptions = {
   hostFramesPerSecond: 100,
   hostBurstFrames: 200,
   hostGraceMs: 2 * 60 * 1000,
-  maxLifeMs: 3 * 60 * 60 * 1000,
+  maxLifeMs: ROOM_LIFE_MS,
   hostMaxFrameChars: MAX_HOST_CT + 256,
   playerMaxFrameChars: MAX_PLAYER_CT + 256,
   now: () => Date.now(),
