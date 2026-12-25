@@ -780,7 +780,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         : (id === "nap" || id === "gulp" || id === "reef" || id === "juggle") && fill
           ? `<p>${fill}</p>`
           : "";
-    return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, gameId: id, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
+    return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
 
   function roundHeader(s: HostState, title: string, clock: boolean): string {
@@ -811,7 +811,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         ? ui("roundTitle", { n: res.roundId, game: gameName(s.lastGameId) })
         : ui("roundNumber", { n: res.roundId });
       const end = cupEnd(s);
-      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div>${cupPanel(s)}<div class="bgrid"><div class="col"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, gameId: id, showAll })}${res.results.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row">${end?.next ? "" : `<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button>`}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
+      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div>${cupPanel(s)}<div class="bgrid"><div class="col"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, showAll })}${res.results.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row">${end?.next ? "" : `<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button>`}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
     } else {
       body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(ui("ended.host-ended"))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
     }

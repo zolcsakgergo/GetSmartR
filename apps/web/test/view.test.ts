@@ -104,7 +104,7 @@ describe("table games on the shared screens", () => {
     setLang("en");
     const html = boardHtml(
       [{ id: "p1", rank: 1, nickname: "Ada", avatar: "a", score: 7, unit: "squares" }],
-      { ownId: null, gameId: "archipelago" },
+      { ownId: null },
     );
     expect(html).toContain("7 <small>squares</small>");
   });
@@ -129,7 +129,7 @@ describe("table games on the shared screens", () => {
       const shown = (score: number) => {
         const who = { avatar: "a", score, unit };
         const row = { id: "p1", rank: 1, nickname: "Ada", ...who };
-        const board = boardHtml([row], { ownId: null, gameId: "sprint" });
+        const board = boardHtml([row], { ownId: null });
         const own = resultsHtml({ name: "Ada", seat: 1, right: 0, ...who });
         return [
           /<b class="pts">(.*?)<\/b>/.exec(board)?.[1],

@@ -1,7 +1,6 @@
 import { formatNumber } from "@getsmartr/core";
 import { esc, stickerHtml } from "./dom.ts";
 import { lang, ui } from "./i18n.ts";
-import { scoreUnitKey } from "./slots.ts";
 import { boardView, type RankedRow } from "./view.ts";
 
 interface Seated extends RankedRow {
@@ -9,7 +8,7 @@ interface Seated extends RankedRow {
   avatar: string;
   score: number;
   /** What the score counts: every row names it, and the legacy games' rows say points. */
-  unit?: string;
+  unit: string;
 }
 
 /** One kid's own results: sticker, name, score and the figures behind it. */
@@ -35,7 +34,7 @@ export function resultsHtml(r: {
     r.bestStreak === undefined
       ? ""
       : `<div><dt>${esc(ui("bestStreak"))}</dt><dd>${r.bestStreak}</dd></div><div><dt>${esc(ui("fastest"))}</dt><dd>${esc(fastest)}</dd></div>`;
-  return `<section class="panel result"><div class="who">${stickerHtml(r.avatar, r.seat)}<strong class="name">${esc(r.name)}</strong></div>${r.rank ? `<p class="rank">${esc(ui(r.rank.tied ? "placeTied" : "place", { rank: r.rank.rank, total: r.rank.total }))}</p>` : ""}<p class="bigscore"><b>${r.score}</b> <span>${esc(ui(r.unit ? `unit.${r.unit}` : scoreUnitKey("sprint"), { n: r.score }))}</span></p><dl class="facts"><div><dt>${esc(ui("rightCount"))}</dt><dd>${r.right}</dd></div>${r.wrong === undefined ? "" : `<div><dt>${esc(ui("wrongCount"))}</dt><dd>${r.wrong}</dd></div>`}${timed}</dl></section>`;
+  return `<section class="panel result"><div class="who">${stickerHtml(r.avatar, r.seat)}<strong class="name">${esc(r.name)}</strong></div>${r.rank ? `<p class="rank">${esc(ui(r.rank.tied ? "placeTied" : "place", { rank: r.rank.rank, total: r.rank.total }))}</p>` : ""}<p class="bigscore"><b>${r.score}</b> <span>${esc(ui(`unit.${r.unit ?? "points"}`, { n: r.score }))}</span></p><dl class="facts"><div><dt>${esc(ui("rightCount"))}</dt><dd>${r.right}</dd></div>${r.wrong === undefined ? "" : `<div><dt>${esc(ui("wrongCount"))}</dt><dd>${r.wrong}</dd></div>`}${timed}</dl></section>`;
 }
 
 /**
@@ -44,14 +43,14 @@ export function resultsHtml(r: {
  */
 export function boardHtml(
   rows: readonly Seated[],
-  opts: { ownId: string | null; gameId: string; showAll?: boolean; limit?: number },
+  opts: { ownId: string | null; showAll?: boolean; limit?: number },
 ): string {
   const view = boardView(rows, opts.ownId, opts.limit ?? 8);
   const shown = opts.showAll ? rows : view.top;
   const item = (r: Seated, own: boolean) => {
     const tied = view.tiedIds.has(r.id);
     const label = ui(tied ? "rankLabelTied" : "rankLabel", { rank: r.rank });
-    return `<li class="score${own ? " own" : ""}" data-id="${esc(r.id)}"><span class="badge" aria-label="${esc(label)}">${r.rank}${tied ? '<sup aria-hidden="true">=</sup>' : ""}</span>${stickerHtml(r.avatar, r.id, "")}<strong class="name">${esc(r.nickname)}${own ? ` <small>(${esc(ui("you"))})</small>` : ""}</strong><b class="pts">${r.score} <small>${esc(ui(r.unit ? `unit.${r.unit}` : scoreUnitKey(opts.gameId), { n: r.score }))}</small></b></li>`;
+    return `<li class="score${own ? " own" : ""}" data-id="${esc(r.id)}"><span class="badge" aria-label="${esc(label)}">${r.rank}${tied ? '<sup aria-hidden="true">=</sup>' : ""}</span>${stickerHtml(r.avatar, r.id, "")}<strong class="name">${esc(r.nickname)}${own ? ` <small>(${esc(ui("you"))})</small>` : ""}</strong><b class="pts">${r.score} <small>${esc(ui(`unit.${r.unit}`, { n: r.score }))}</small></b></li>`;
   };
   const own = view.own && !view.own.shown && !opts.showAll ? item(view.own.row, true) : "";
   const rest = opts.showAll ? 0 : view.rest;

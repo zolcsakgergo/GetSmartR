@@ -12,7 +12,7 @@ import { lang, ui } from "./i18n.ts";
 import { type PlaySnap, PlayView } from "./play.ts";
 import { awardsHtml, boardHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
-import { scoreUnitKey, slotHtml } from "./slots.ts";
+import { scoreUnit, slotHtml } from "./slots.ts";
 import { isMaterial, TableView, tableHead } from "./table.ts";
 import { teamName, withTeams } from "./teams.ts";
 import { seatFill } from "./view.ts";
@@ -272,7 +272,7 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
         avatar: s.identity.avatar,
         seat: id,
         score: row?.score ?? null,
-        unit: row?.unit ?? scoreUnitKey(r.start.gameId).slice("unit.".length),
+        unit: row?.unit ?? scoreUnit(r.start.gameId),
         endsAt,
       }),
       endsAt,
@@ -461,7 +461,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
             rank: { rank: mine.rank, tied, total: rows.length },
           })
         : ""
-    }<section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: s.id, gameId, showAll })}${rows.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}</section><section class="stack"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, rows)}</section>${slotHtml("table", { gameId, rows: [] })}<p class="note">${esc(ui("waitHost"))}</p><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`;
+    }<section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: s.id, showAll })}${rows.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}</section><section class="stack"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, rows)}</section>${slotHtml("table", { gameId, rows: [] })}<p class="note">${esc(ui("waitHost"))}</p><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`;
   }
 
   return {

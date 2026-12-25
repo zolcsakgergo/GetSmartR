@@ -48,6 +48,10 @@ const TEXT = {
 const say = (key: keyof (typeof TEXT)["en"], vars: Record<string, string | number> = {}): string =>
   TEXT[lang()][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k]));
 
+/** How the last round went: what the tiles made, the stars for it and a way to hit the target. */
+const lastRound = (r: NonNullable<TargetSnap["last"]>): string =>
+  esc(say("last", { v: r.value, n: scored(r.stars, "stars"), s: r.solution }));
+
 const SIGNS: Record<TargetOp, string> = { "+": "+", "-": "−", "*": "×", "/": "÷" };
 
 /** Draws a round and builds the kid's expression tile by tile: a tile, a sign, a tile, until every tile is used. */
@@ -115,7 +119,7 @@ export class TargetView {
       )
       .join("");
     const last = s.last
-      ? `<p class="fb ${s.last.stars === 3 ? "good" : ""}">${esc(say("last", { v: s.last.value, n: scored(s.last.stars, "stars"), s: s.last.solution }))}</p>`
+      ? `<p class="fb ${s.last.stars === 3 ? "good" : ""}">${lastRound(s.last)}</p>`
       : `<p class="fb"></p>`;
     render(
       this.root,
@@ -182,7 +186,7 @@ export function targetSoloScreen(ctx: Ctx): Screen {
       const me = ctx.me();
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${esc(say("last", { v: (state.last as NonNullable<typeof state.last>).value, n: (state.last as NonNullable<typeof state.last>).stars, s: (state.last as NonNullable<typeof state.last>).solution }))}</p>${finished(ctx, "target")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${lastRound(state.last as NonNullable<typeof state.last>)}</p>${finished(ctx, "target")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
       );
       view = null;
       return;

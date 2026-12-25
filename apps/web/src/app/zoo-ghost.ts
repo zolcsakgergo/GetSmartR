@@ -1,5 +1,5 @@
 /** A child alone races their own last race. Recording and comparing only: the race's board draws it. */
-import { word } from "./i18n.ts";
+import { scored, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 
 /** One solo race as it was run: `at[n]` is how long after Go, in ms, the child reached pace n + 1. */
@@ -21,7 +21,7 @@ export function reach(run: Run, paces: number, ms: number) {
 }
 export const pacesAt = (run: Run, ms: number) => run.at.filter((t) => t <= ms).length;
 
-const paced = (n: number) => word(`${n} ${n === 1 ? "pace" : "paces"}`, `${n} lépés`);
+const paced = (n: number) => scored(n, "boosts");
 const home = ({ course, at }: Run) => at.length === course;
 /** `bare` where both races got home: two times then say it all, and the line stays short on a phone. */
 function how(run: Run, bare: boolean) {
