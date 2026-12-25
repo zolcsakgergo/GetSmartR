@@ -15,7 +15,7 @@ import {
 import { randomToken } from "@getsmartr/rooms";
 import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { gameName, lang, ui } from "./i18n.ts";
+import { gameName, lang, scored, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { finished } from "./picker.ts";
 import { resultsHtml } from "./results.ts";
@@ -35,18 +35,22 @@ const TEXT = {
     goal: "Target: {n}",
     round: "Round {n} of {total}",
     undo: "Undo",
-    last: "You made {v}: +{n} stars. One way: {s}",
+    last: "You made {v}: +{n}. One way: {s}",
   },
   hu: {
     goal: "Cél: {n}",
     round: "{n}. kör / {total}",
     undo: "Vissza",
-    last: "Ennyi lett: {v}: +{n} csillag. Egy megoldás: {s}",
+    last: "Ennyi lett: {v}: +{n}. Egy megoldás: {s}",
   },
 };
 /** This screen's own words live in its chunk, so the first load does not carry them. */
 const say = (key: keyof (typeof TEXT)["en"], vars: Record<string, string | number> = {}): string =>
   TEXT[lang()][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k]));
+
+/** How the last round went: what the tiles made, the stars for it and a way to hit the target. */
+const lastRound = (r: NonNullable<TargetSnap["last"]>): string =>
+  esc(say("last", { v: r.value, n: scored(r.stars, "stars"), s: r.solution }));
 
 const SIGNS: Record<TargetOp, string> = { "+": "+", "-": "−", "*": "×", "/": "÷" };
 
@@ -88,7 +92,7 @@ export class TargetView {
     else
       render(
         this.root,
-        `<div class="panel center"><h2>${esc(ui("roundOver"))}</h2><p class="bigscore"><b>${v.stars}</b> ${esc(ui("unit.stars"))}</p></div>`,
+        `<div class="panel center"><h2>${esc(ui("roundOver"))}</h2><p class="bigscore"><b>${v.stars}</b> ${esc(ui("unit.stars", { n: v.stars }))}</p></div>`,
       );
   }
 
@@ -115,7 +119,7 @@ export class TargetView {
       )
       .join("");
     const last = s.last
-      ? `<p class="fb ${s.last.stars === 3 ? "good" : ""}">${esc(say("last", { v: s.last.value, n: s.last.stars, s: s.last.solution }))}</p>`
+      ? `<p class="fb ${s.last.stars === 3 ? "good" : ""}">${lastRound(s.last)}</p>`
       : `<p class="fb"></p>`;
     render(
       this.root,
@@ -182,7 +186,7 @@ export function targetSoloScreen(ctx: Ctx): Screen {
       const me = ctx.me();
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${esc(say("last", { v: (state.last as NonNullable<typeof state.last>).value, n: (state.last as NonNullable<typeof state.last>).stars, s: (state.last as NonNullable<typeof state.last>).solution }))}</p>${finished(ctx, "target")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${lastRound(state.last as NonNullable<typeof state.last>)}</p>${finished(ctx, "target")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
       );
       view = null;
       return;

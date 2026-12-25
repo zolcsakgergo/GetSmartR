@@ -2,6 +2,9 @@ import { expect, type Page, test } from "@playwright/test";
 import { hostGame, playGame, toHome } from "./support/picker.ts";
 import { answer, open, type Screen } from "./support/screens.ts";
 
+/** A score in stars: where the numbers fall is random, so a game can end on exactly one. */
+const STARS = "(1 star|(?!1 )\\d+ stars)";
+
 /** Moves the pin with the slider to a thousandths position and drops it. */
 const pin = async (page: Page, at: number) => {
   await page.locator("[data-range]").fill(String(at));
@@ -61,13 +64,15 @@ for (const lang of ["en", "hu"] as const) {
       await pin(page, 500);
     }
     await expect(page.locator(".result, .bigscore")).toBeVisible();
-    await expect(page.locator(".bigscore")).toContainText(lang === "hu" ? "csillag" : "stars");
+    await expect(page.locator(".bigscore")).toHaveText(
+      new RegExp(lang === "hu" ? "^\\d+ csillag$" : `^${STARS}$`),
+    );
     await expect(page.locator(".stamps .stamp.on")).toBeVisible();
     await expect(
       page.getByText(
         lang === "hu"
           ? /^Mind a\(z\) 10 tű a helyén: \d+ csillag\.$/
-          : /^All 10 pins placed: \d+ stars\.$/,
+          : new RegExp(`^All 10 pins placed: ${STARS}\\.$`),
       ),
     ).toBeVisible();
     await page.locator("[data-act=again]").click();
@@ -101,7 +106,9 @@ test("a host runs Pin It for a kid, who pins ten times and sees stars on the res
     });
     await pin(kid.page, 500);
   }
-  await expect(kid.page.locator(".result .bigscore")).toContainText("stars", { timeout: 20_000 });
+  await expect(kid.page.locator(".result .bigscore")).toHaveText(new RegExp(`^${STARS}$`), {
+    timeout: 20_000,
+  });
   await expect(host.page.locator("[data-act=again]")).toBeVisible({ timeout: 20_000 });
   await host.page.locator("[data-act=close]").click();
   await kid.context.close();

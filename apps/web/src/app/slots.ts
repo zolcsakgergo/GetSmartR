@@ -32,18 +32,14 @@ export function slotHtml(slot: SlotName, ctx: SlotContext): string {
   return `<div class="slot" data-slot="${slot}">${inner}</div>`;
 }
 
-/** The unit a game's score is counted in; the engine's games count points. */
-export const SCORE_UNITS: Record<string, string> = {
-  sprint: "unit.points",
-  race: "unit.points",
-  survival: "unit.points",
-  fortune: "unit.tokens",
-  archipelago: "unit.squares",
-  detectives: "unit.missions",
-  conquest: "unit.points",
-  tricks: "unit.cards",
+/** The unit of the games that do not count points, for a score shown before its first board row arrives. */
+const SCORE_UNITS: Record<string, string> = {
+  fortune: "tokens",
+  archipelago: "squares",
+  detectives: "missions",
+  tricks: "cards",
 };
-export const scoreUnitKey = (gameId: string): string => SCORE_UNITS[gameId] ?? "unit.points";
+export const scoreUnit = (gameId: string): string => SCORE_UNITS[gameId] ?? "points";
 
 /** A slot renderer for the games with shared tables: one card per table, drawn from its public part. */
 export function tableCards(

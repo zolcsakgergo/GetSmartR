@@ -3,7 +3,7 @@ import { COUNTDOWN_MS, type GameDriver, randomToken } from "@getsmartr/rooms";
 import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { gameName, ui, word } from "./i18n.ts";
+import { gameName, scored, ui, word } from "./i18n.ts";
 import { type Ball, type Juggler, juggleCrowd, juggleScene } from "./juggle-scene.ts";
 import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
@@ -129,7 +129,7 @@ export function juggleBoard(
     if (!round) return;
     const over = round.started && elapsed() >= round.durationMs;
     f.title.textContent = gameName("juggle");
-    f.score.textContent = word(`${v?.score ?? 0} points`, `${v?.score ?? 0} pont`);
+    f.score.textContent = scored(v?.score ?? 0, "points");
     f.time.textContent = formatClock(round.durationMs - elapsed());
     write(f.fact, v && round.started && !over ? word("Any ball", "Bármelyik labda") : "");
     f.typed.textContent = typed;
@@ -191,7 +191,7 @@ export function juggleClass(shut: () => void) {
     crowd(s, kids);
     const air = kids.reduce((n, k) => n + k.balls, 0);
     screen.head(
-      word(`${air} balls in the air`, `Labdák a levegőben: ${air}`),
+      word(`${air} ball${air === 1 ? "" : "s"} in the air`, `Labdák a levegőben: ${air}`),
       endsAt - Math.max(Date.now(), startAt),
       "",
     );
@@ -261,7 +261,7 @@ export function juggleSoloScreen(ctx: Ctx): Screen {
       return;
     }
     const v = driver.view(state, "p1") as JuggleView;
-    const head = done ? word(`${v.score} points`, `${v.score} pont`) : gameName("juggle");
+    const head = done ? scored(v.score, "points") : gameName("juggle");
     const words = done
       ? word(
           `${v.best} balls up at once was your best.`,

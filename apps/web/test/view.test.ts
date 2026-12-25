@@ -1,3 +1,4 @@
+import type { Unit } from "@getsmartr/rooms";
 import { describe, expect, it, vi } from "vitest";
 import {
   boardView,
@@ -103,8 +104,53 @@ describe("table games on the shared screens", () => {
     setLang("en");
     const html = boardHtml(
       [{ id: "p1", rank: 1, nickname: "Ada", avatar: "a", score: 7, unit: "squares" }],
-      { ownId: null, gameId: "archipelago" },
+      { ownId: null },
     );
     expect(html).toContain("7 <small>squares</small>");
   });
+
+  // Intent: a teacher's live board read "1 creatures". A new unit does not compile until its three words are here.
+  const words: Record<Unit, [one: string, many: string, hu: string]> = {
+    points: ["point", "points", "pont"],
+    tokens: ["token", "tokens", "zseton"],
+    squares: ["square", "squares", "mező"],
+    missions: ["mission", "missions", "küldetés"],
+    cards: ["card", "cards", "kártya"],
+    stars: ["star", "stars", "csillag"],
+    scales: ["scale", "scales", "mérleg"],
+    boosts: ["pace", "paces", "lépés"],
+    creatures: ["creature", "creatures", "lény"],
+  };
+  it.each(Object.entries(words))(
+    "counts %s on the boards, results and sea games: one of it, many of it, Hungarian unchanged",
+    async (unit, [one, many, hu]) => {
+      const { boardHtml, resultsHtml } = await import("../src/app/results.ts");
+      const { scored, setLang } = await import("../src/app/i18n.ts");
+      const shown = (score: number) => {
+        const who = { avatar: "a", score, unit };
+        const row = { id: "p1", rank: 1, nickname: "Ada", ...who };
+        const board = boardHtml([row], { ownId: null });
+        const own = resultsHtml({ name: "Ada", seat: 1, right: 0, ...who });
+        return [
+          /<b class="pts">(.*?)<\/b>/.exec(board)?.[1],
+          /<p class="bigscore">(.*?)<\/p>/.exec(own)?.[1],
+          scored(score, unit),
+        ];
+      };
+      const counted = (n: number, word: string) => [
+        `${n} <small>${word}</small>`,
+        `<b>${n}</b> <span>${word}</span>`,
+        `${n} ${word}`,
+      ];
+      setLang("en");
+      for (const [n, word] of [
+        [0, many],
+        [1, one],
+        [2, many],
+      ] as const)
+        expect(shown(n)).toEqual(counted(n, word));
+      setLang("hu");
+      for (const n of [0, 1, 2]) expect(shown(n)).toEqual(counted(n, hu));
+    },
+  );
 });

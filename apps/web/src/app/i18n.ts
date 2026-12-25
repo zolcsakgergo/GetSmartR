@@ -15,12 +15,17 @@ export function addStrings(en: Record<string, string>, hu: Record<string, string
   Object.assign(later.hu, hu);
 }
 
-/** A UI string in the page language, with {name} placeholders filled in. A missing key throws, so a typo shows up at once. */
+/**
+ * A UI string in the page language, with {name} placeholders filled in. A missing key throws, so a typo shows up at once.
+ * {s} is the English plural ending: gone when `n` is 1. Hungarian counts in the singular, so its strings have none.
+ */
 export function ui(key: string, vars: Record<string, string | number> = {}): string {
   return (later[current][key] ?? t(current, `ui.${key}`)).replace(/\{(\w+)\}/g, (_, k: string) =>
-    String(vars[k] ?? ""),
+    String(vars[k] ?? (k === "s" && vars.n !== 1 ? k : "")),
   );
 }
+/** A score in its unit, such as 1 creature. */
+export const scored = (n: number, unit: string): string => `${n} ${ui(`unit.${unit}`, { n })}`;
 export const skillName = (id: string): string => t(current, `skill.${id}`);
 export const gameName = (id: string): string => t(current, `game.${id}`);
 export const modeName = (mode: "own-level" | "same-questions"): string =>
