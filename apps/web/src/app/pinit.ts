@@ -31,7 +31,7 @@ addStrings(
     pinRound: "Pin {n} of {total}",
     pinSlider: "Move the pin along the number line",
     pinLast: "{target} was here. You earned {n} of 3 stars.",
-    pinDone: "All {total} pins placed: {n} stars.",
+    pinDone: "All {total} pins placed: {n} star{s}.",
     pinWait: "Waiting for the first number…",
     pinLine: "Number line from {min} to {max}",
   },
@@ -141,7 +141,7 @@ export function pinSoloScreen(ctx: Ctx): Screen {
     if (v.done) {
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1><div class="panel center"><p class="bigscore"><b>${v.stars}</b> <span>${esc(ui("unit.stars"))}</span></p><p>${esc(ui("pinDone", { n: v.stars, total: PIN_THROWS }))}</p></div>${finished(ctx, "pinit")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1><div class="panel center"><p class="bigscore"><b>${v.stars}</b> <span>${esc(ui("unit.stars", { n: v.stars }))}</span></p><p>${esc(ui("pinDone", { n: v.stars, total: PIN_THROWS }))}</p></div>${finished(ctx, "pinit")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
       );
       ctx.announce(ui("pinDone", { n: v.stars, total: PIN_THROWS }));
       return;

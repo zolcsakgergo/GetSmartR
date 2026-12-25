@@ -3,7 +3,7 @@ import { COUNTDOWN_MS, type GameDriver, randomToken } from "@getsmartr/rooms";
 import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { gameName, ui, word } from "./i18n.ts";
+import { gameName, scored, ui, word } from "./i18n.ts";
 import { finished } from "./picker.ts";
 import {
   aCoral,
@@ -45,8 +45,6 @@ export const reefRound = seaRound<ReefView>;
 
 /** A whale in every this many creatures of the class. */
 const CLASS_WHALE = 25;
-
-const creatures = (n: number) => word(`${n} ${n === 1 ? "creature" : "creatures"}`, `${n} lény`);
 
 export function reefBoard(
   root: HTMLElement,
@@ -202,7 +200,7 @@ export function reefBoard(
     if (!round) return;
     const over = round.started && left() <= 0;
     f.title.textContent = gameName("reef");
-    f.score.textContent = creatures(v?.score ?? 0);
+    f.score.textContent = scored(v?.score ?? 0, "creatures");
     const ms = round.started ? left() : round.durationMs;
     // A full reef's clock stops where it was.
     if (!v?.full) f.time.textContent = formatClock(Math.max(0, Math.min(round.durationMs, ms)));
@@ -309,7 +307,7 @@ export function reefClass(shut: () => void) {
     whales = now;
     scene.draw(s, patches);
     screen.head(
-      creatures(total),
+      scored(total, "creatures"),
       endsAt - Math.max(Date.now(), startAt),
       s.t < until
         ? word("A whale came to look!", "Jött egy bálna megnézni!")
@@ -382,7 +380,7 @@ export function reefSoloScreen(ctx: Ctx): Screen {
     }
     const v = view();
     const kinds = new Set(v.cells.filter(lives).map(coralAt)).size;
-    const head = done ? creatures(v.score) : gameName("reef");
+    const head = done ? scored(v.score, "creatures") : gameName("reef");
     const words = !done
       ? word(
           "Each right answer is a coral to plant. Put three alike side by side and a creature moves in.",

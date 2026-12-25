@@ -3,7 +3,7 @@ import { COUNTDOWN_MS, type GameDriver, randomToken } from "@getsmartr/rooms";
 import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { gameName, ui, word } from "./i18n.ts";
+import { gameName, scored, ui, word } from "./i18n.ts";
 import { type Fish, napScene, type Phase } from "./nap-scene.ts";
 import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
@@ -134,7 +134,7 @@ export function napBoard(
     if (!round) return;
     const over = round.started && left() <= 0;
     f.title.textContent = gameName("nap");
-    f.score.textContent = word(`${v?.score ?? 0} points`, `${v?.score ?? 0} pont`);
+    f.score.textContent = scored(v?.score ?? 0, "points");
     const ms = round.started ? left() : round.durationMs;
     f.time.textContent = formatClock(Math.max(0, Math.min(round.durationMs, ms)));
     f.fact.textContent = v && round.started && !over ? `${v.prompt} =` : "";
@@ -215,7 +215,7 @@ export function napClass(shut: () => void) {
     const out = fish.filter((f) => f.out).length;
     scene.draw(s, ph, fish, true);
     screen.head(
-      word(`${total} points`, `${total} pont`),
+      scored(total, "points"),
       endsAt - Math.max(Date.now(), startAt),
       word(
         `${out} out, ${fish.length - out} hiding`,
@@ -295,9 +295,7 @@ export function napSoloScreen(ctx: Ctx): Screen {
             `The shark caught you out: ${v.caught}.`,
             `Ennyiszer kapott el a cápa: ${v.caught}.`,
           );
-    const head = done
-      ? word(`${v.score} points`, `${v.score} pont`)
-      : word("Shark Nap", "Cápaszundi");
+    const head = done ? scored(v.score, "points") : word("Shark Nap", "Cápaszundi");
     const words = done
       ? v.carry
         ? word("Pearls you were still carrying don't count.", "A még nálad lévő gyöngy nem számít.")
