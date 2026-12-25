@@ -1,5 +1,5 @@
 import { defaultCatalog, newLearner } from "@getsmartr/core";
-import { COUNTDOWN_MS, type GameDriver, loadGame, randomToken } from "@getsmartr/rooms";
+import { COUNTDOWN_MS, type GameDriver, randomToken } from "@getsmartr/rooms";
 import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
@@ -23,6 +23,7 @@ import { seaFrame } from "./sea/frame.ts";
 import { sea } from "./sea/stage.ts";
 import { formatClock } from "./view.ts";
 import "./reef.css";
+import { loadSolo } from "./sea/solo.ts";
 
 // The board, the class screen and the solo game are one file: apart, they cost the page more bytes than its limit has.
 
@@ -439,16 +440,16 @@ export function reefSoloScreen(ctx: Ctx): Screen {
       if (over()) clearInterval(timer);
     }, 100);
   }
-  void loadGame("reef")
-    .then((game) => {
-      if (disposed) return;
+  loadSolo(
+    "reef",
+    () => !disposed,
+    (game) => {
       driver = game;
       deal();
       init();
-    })
-    .catch(() => {
-      if (!disposed) ctx.go(homeScreen);
-    });
+    },
+    () => ctx.go(homeScreen),
+  );
   return {
     render: show,
     act(name) {
