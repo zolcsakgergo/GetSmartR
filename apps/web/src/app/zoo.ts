@@ -365,7 +365,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     stage.classList.toggle("boost", now < moved && !!v?.boost);
     const fell = now < moved && !v?.right;
     stage.classList.toggle("trip", fell && !blocked && !calm);
-    stage.classList.toggle("guard", fell && blocked && !calm);
+    stage.classList.toggle("guard", fell && blocked);
     const held = (v?.unsolved ?? 0) >= 3;
     const aim =
       now < moved && (v?.boost || v?.gain)
@@ -732,7 +732,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           : word(`Crate in ${v?.crateIn}`, `Láda: még ${v?.crateIn}`),
     );
     const solved = (finished && v?.cracked) || [];
-    cracked.hidden = !solved.length;
+    cracked.hidden = !solved[0];
     text(cracked.firstElementChild as Element, word("Harder sums cracked", "Feltört nehezebbek"));
     (cracked.lastElementChild as Element).replaceChildren(
       ...solved.map((sum) => Object.assign(document.createElement("li"), { textContent: sum })),
