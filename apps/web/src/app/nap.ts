@@ -1,5 +1,5 @@
 import { defaultCatalog, newLearner } from "@getsmartr/core";
-import { COUNTDOWN_MS, type GameDriver, loadGame, randomToken } from "@getsmartr/rooms";
+import { COUNTDOWN_MS, type GameDriver, randomToken } from "@getsmartr/rooms";
 import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
@@ -10,6 +10,7 @@ import type { Ctx, Screen } from "./screen.ts";
 import { type SeaRound, seaChips, seaRound, seatOn } from "./sea/board.ts";
 import { classOverlay } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
+import { loadSolo } from "./sea/solo.ts";
 import { sea } from "./sea/stage.ts";
 import { formatClock } from "./view.ts";
 
@@ -359,16 +360,16 @@ export function napSoloScreen(ctx: Ctx): Screen {
       if (over()) clearInterval(timer);
     }, 100);
   }
-  void loadGame("nap")
-    .then((game) => {
-      if (disposed) return;
+  loadSolo(
+    "nap",
+    () => !disposed,
+    (game) => {
       driver = game;
       deal();
       init();
-    })
-    .catch(() => {
-      if (!disposed) ctx.go(homeScreen);
-    });
+    },
+    () => ctx.go(homeScreen),
+  );
   return {
     render: show,
     act(name) {

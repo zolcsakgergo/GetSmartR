@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./broadcast": "./src/broadcast.ts",
     "./hub": "./src/hub.ts",
     "./codes": "./src/codes.ts"
   },

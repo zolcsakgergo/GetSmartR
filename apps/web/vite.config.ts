@@ -7,14 +7,15 @@ export default defineConfig({
     modulePreload: false,
     rollupOptions: {
       output: {
-        // Every import repeats its file's hash, which gzip cannot shrink: six characters in place of Vite's eight take a
-        // few hundred bytes off the page's code, and still tell two versions of one file apart.
-        entryFileNames: "assets/[name]-[hash:6].js",
+        // Every import repeats its file's hash, which gzip cannot shrink, so the hash is kept short. Seven characters,
+        // not six: Rolldown refuses six once a build has more than 64 files (INVALID_OPTION), and seven costs about 40
+        // bytes over six on the first load while still telling two versions of one file apart.
+        entryFileNames: "assets/[name]-[hash:7].js",
         // Printed decks are content fetched only for printed play; naming them apart keeps them out of a game's code chunk.
         chunkFileNames: (chunk) =>
           chunk.facadeModuleId?.includes("/content/decks/")
-            ? "assets/deck-[name]-[hash:6].js"
-            : "assets/[name]-[hash:6].js",
+            ? "assets/deck-[name]-[hash:7].js"
+            : "assets/[name]-[hash:7].js",
       },
     },
   },

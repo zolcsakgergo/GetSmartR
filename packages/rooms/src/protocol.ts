@@ -9,6 +9,8 @@ export const HOST_SLOT = 0;
 /** Longest sealed text a frame may carry. A full round's results for 40 kids is about 14,000 characters sealed; a kid's own frames stay far below the smaller limit. */
 export const MAX_HOST_CT = 32_768;
 export const MAX_PLAYER_CT = 4096;
+/** How long a room stays open before the relay ends it. The help page quotes it, so it lives beside the other limits. */
+export const ROOM_LIFE_MS = 3 * 60 * 60 * 1000;
 
 const text = (max: number) => z.string().check(z.minLength(1), z.maxLength(max));
 const int = (min: number, max: number) => z.int().check(z.gte(min), z.lte(max));

@@ -14,8 +14,13 @@ import {
   WARMUP_QUESTIONS,
   warmupPool,
 } from "@getsmartr/core";
-import { CODE_LENGTH, COUNTDOWN_MS, MAX_PLAYERS, TABLE_SIZES } from "@getsmartr/rooms";
-import { DEFAULT_HUB_OPTIONS } from "@getsmartr/rooms/hub";
+import {
+  CODE_LENGTH,
+  COUNTDOWN_MS,
+  MAX_PLAYERS,
+  ROOM_LIFE_MS,
+  TABLE_SIZES,
+} from "@getsmartr/rooms";
 import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import "./help.css";
 import { crossIcon, esc, render, tickIcon } from "./dom.ts";
@@ -145,7 +150,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       countdown: sec(COUNTDOWN_MS),
       every: MINIGAME_DEFAULTS.levelEvery,
       codeLength: CODE_LENGTH,
-      hours: formatNumber(DEFAULT_HUB_OPTIONS.maxLifeMs / 3_600_000, lang()),
+      hours: formatNumber(ROOM_LIFE_MS / 3_600_000, lang()),
       roundMinutes: choices(MINUTES),
       turnSeconds: choices(TURN_SECONDS),
       sprint: gameName("sprint"),
