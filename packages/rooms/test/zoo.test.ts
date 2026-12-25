@@ -986,19 +986,20 @@ it("puts the lights out at a miss, so the three have to come again", () => {
   expect(c.answer(true).pair).toEqual(["leaf", "slow"]);
 });
 
-it("takes a pick for eight seconds from the answer, and no pick or a skip brings the usual sum", () => {
+it("takes a pick up to two seconds past the eight it shows, and no pick or a skip brings the usual sum", () => {
   const offered = () => {
     const c = child({ ladder: LADDER });
     c.light();
     return c;
   };
   const passing = offered();
-  expect(passing.send({ boost: 0 }, 8_000).pair).toEqual(["leaf", "slow"]);
+  expect(passing.send({ boost: 0 }, 10_000).pair).toEqual(["leaf", "slow"]);
   expect(passing.send({ boost: 3 }, 2_000).pair).toEqual(["leaf", "slow"]);
-  // A tap made on the last of the bar, held up as in a full class: the child keeps the choice, and the harder sum's
-  // speed counts from when it arrived.
+  // The approved late-tap rule: two seconds' grace past the eight. A tap held up that long keeps
+  // the choice, and the harder sum's speed counts from when it arrived; a slower one is dropped.
+  expect(offered().send({ boost: 1 }, 10_000).pair).toEqual(["leaf", "slow"]);
   const late = offered();
-  expect(late.send({ boost: 1 }, 8_883)).toMatchObject({ pair: [], pick: "leaf" });
+  expect(late.send({ boost: 1 }, 9_999)).toMatchObject({ pair: [], pick: "leaf" });
   expect(late.send({ value: solve(late.view().prompt) }, 1_000)).toMatchObject({
     boost: 3,
     gain: 6,
