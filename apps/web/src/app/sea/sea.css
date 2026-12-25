@@ -350,3 +350,8 @@ html.sea-lock {
 .gulp canvas {
   touch-action: manipulation;
 }
+/* A hidden box still scrolls to a focused button, such as a fish not yet on the water. The other sea games keep
+   "hidden": on a very narrow screen that scroll is what brings a cut-off number key into view. */
+.panel.gulp {
+  overflow: clip;
+}

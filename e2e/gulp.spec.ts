@@ -151,6 +151,47 @@ for (const lang of ["en", "hu"] as const)
     });
   }
 
+// A newcomer swims in from outside the water, and the keyboard can reach its button before it shows: that must not
+// scroll the board, or the next tap lands beside the water.
+test("the board stays still when the keyboard reaches a fish still outside the water", async ({
+  browser,
+}) => {
+  const { context, page } = await open(browser, { width: 1280, height: 800, clock: true });
+  await toHome(page, "en");
+  await playGame(page, "gulp");
+  await page.getByLabel(WORDS.en.speed).selectOption("slow");
+  await page.locator(".sea-over [data-act=start]").click();
+  await expect(page.locator(".gulp-goal b")).toHaveText(WORDS.en.want);
+  const board = page.locator(".panel.sea");
+  const fish = page.locator(".gulp-fish button");
+  const edge = (await board.boundingBox()) as { x: number; width: number };
+  /** The row of a fish wholly past the right edge, or -1. */
+  const outside = async () => {
+    for (const [row, button] of (await fish.all()).entries()) {
+      const box = await button.boundingBox();
+      if (box && box.x > edge.x + edge.width) return row;
+    }
+    return -1;
+  };
+  let row = await outside();
+  for (let waited = 0; row < 0 && waited < 500; waited++) {
+    await page.clock.fastForward(200);
+    row = await outside();
+  }
+  expect(row, "no fish was outside the right edge").toBeGreaterThanOrEqual(0);
+  // Held, so that the fish cannot swim in between one key and the next.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  // The first arrow chooses the top row, and each one after it the row below.
+  for (let step = 0; step <= row; step++) await page.keyboard.press("ArrowDown");
+  await expect(fish.nth(row)).toBeFocused();
+  expect(await board.evaluate((el) => el.scrollLeft)).toBe(0);
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(fish.nth(row)).toBeFocused();
+  expect(await board.evaluate((el) => el.scrollLeft)).toBe(0);
+  await context.close();
+});
+
 test("a phone in English and a laptop in Hungarian eat in their own seas, both on the class screen", async ({
   browser,
 }) => {
