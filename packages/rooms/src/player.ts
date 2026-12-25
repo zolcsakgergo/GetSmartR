@@ -70,7 +70,9 @@ export interface HostedSeat {
   view: Record<string, unknown> | null;
   /** The number of this kid's last action; each new action is one higher. */
   seq: number;
-  /** Set when the host repeated the round to a returning kid: the next view is taken whatever its numbers, and drops any move still in flight. */
+  /** This kid's last action, kept in case the link drops under it. */
+  move?: ActionMsg;
+  /** Set when the host repeated the round to a returning kid: the next view is taken whatever its numbers, and drops any move still in flight but a Zoo Escape one the host never got. */
   resync?: boolean;
 }
 
@@ -264,7 +266,8 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
       // The host came back (after a reload): knock again with the same token to take the seat back.
       const back = e.up && (s.id !== null || s.phase === "waiting" || s.phase === "knocking");
       // A kid with a board stays held until the host sends it again: the host is back on the relay before it
-      // can take a move, and drops one without a word. Kept in hostAway, which every board already locks on.
+      // can take a move, and drops one without a word. Kept in hostAway: Zoo Escape's and the sea boards lock on it
+      // themselves and the join page locks Balance, Pyramid, Target, Pin It and Product Four; table games do not.
       return {
         state: { ...s, hostAway: !e.up || (back && !!s.round?.hosted?.view) },
         effects: back ? [{ type: "send", msg: hello(s.identity) }] : [],
@@ -313,7 +316,7 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
         action: e.action,
       };
       return {
-        state: { ...s, round: { ...r, hosted: { ...h, seq: msg.seq } } },
+        state: { ...s, round: { ...r, hosted: { ...h, seq: msg.seq, move: msg } } },
         effects: [{ type: "send", msg }],
       };
     }
@@ -424,15 +427,24 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
       const h = r?.hosted;
       if (!r || !h || msg.roundId !== r.start.roundId || msg.tableId !== h.tableId) return same(s);
       if (!h.resync && (msg.rev < h.rev || (msg.rev === h.rev && msg.ack <= h.ack))) return same(s);
-      const { resync: _done, ...held } = h;
+      const { resync, ...held } = h;
+      // A Zoo Escape move the host never got, as when the link dropped under it, is sent again. It names its card, so
+      // the host ignores one it has moved past. Other games' moves do not, so theirs are not repeated.
+      const again =
+        resync && r.start.gameId === "zoo" && h.move && h.move.seq > msg.ack
+          ? { ...h.move, seq: msg.ack + 1 }
+          : null;
       const seat: HostedSeat = {
         ...held,
         rev: msg.rev,
         ack: msg.ack,
         view: msg.view,
-        seq: h.resync ? msg.ack : Math.max(h.seq, msg.ack),
+        seq: again?.seq ?? (resync ? msg.ack : Math.max(h.seq, msg.ack)),
       };
-      return same({ ...s, hostAway: false, round: { ...r, hosted: seat } });
+      return {
+        state: { ...s, hostAway: false, round: { ...r, hosted: seat } },
+        effects: again ? [{ type: "send", msg: again }] : [],
+      };
     }
     case "board": {
       const r = s.round;
