@@ -338,24 +338,8 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         );
         break;
       case "playing": {
-        if (s.round?.hosted && s.round.started && isMaterial(s.round.start.gameId)) {
-          render(ctx.root, `${banner}<div data-play></div>`);
-          tview = new TableView(
-            ctx.root.querySelector("[data-play]") as HTMLElement,
-            s.round.start.gameId,
-            { send: (a) => session?.act(a), announce: ctx.announce },
-          );
-          syncTable(s);
-          break;
-        }
         render(ctx.root, `${banner}<div data-play></div>`);
         const at = ctx.root.querySelector("[data-play]") as HTMLElement;
-        // These boards have no lock of their own, and the host drops a move sent while it is away without a word.
-        at.inert =
-          s.hostAway &&
-          ["pinit", "pyramid", "product4", "balance", "target"].includes(
-            s.round?.start.gameId ?? "",
-          );
         if (s.round?.start.gameId === "zoo") {
           mountZoo(at);
           break;
@@ -367,6 +351,16 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           s.round?.start.gameId === "juggle"
         ) {
           mountSea(at, s.round.start.gameId);
+          break;
+        }
+        // The boards below have no lock of their own, and the host drops a move sent while it is away without a word.
+        at.inert = s.hostAway && !!s.round?.hosted;
+        if (s.round?.hosted && s.round.started && isMaterial(s.round.start.gameId)) {
+          tview = new TableView(at, s.round.start.gameId, {
+            send: (a) => session?.act(a),
+            announce: ctx.announce,
+          });
+          syncTable(s);
           break;
         }
         if (s.round?.start.gameId === "pinit") {
@@ -507,8 +501,10 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
     },
     keydown(ev) {
       if (view) view.key(ev);
+      // Keys are heard on the whole page, so a locked board does not stop them.
+      else if (ps?.hostAway) return;
       else if (tview) tview.keydown(ev);
-      else if (bal && !ps?.hostAway) bal.key(ev);
+      else if (bal) bal.key(ev);
       else if (ev.key === "Enter" && (ev.target as HTMLElement).matches?.("[data-code]"))
         void knock();
     },
