@@ -1004,6 +1004,15 @@ it("takes a pick up to two seconds past the eight it shows, and no pick or a ski
     boost: 3,
     gain: 6,
   });
+  // A pass changes nothing once the usual sum is up, from a new page or one from before crates. The host restarts
+  // its clock only on a move that changes something, so the same answer 12 s after the crate lit still runs the
+  // same paces: 6 from the three and 2 for the speed.
+  for (const pass of [undefined, { boost: 0 }, { fork: false }]) {
+    const c = offered();
+    const lit = c.view();
+    if (pass) expect(c.send(pass, 9_999)).toEqual(lit);
+    expect(c.send({ value: solve(lit.prompt) }, 12_000)).toMatchObject({ paces: 8 });
+  }
   const skipped = offered();
   const usual = skipped.view().prompt;
   expect(skipped.send({ boost: 0 })).toMatchObject({ pair: [], prompt: usual, offerMs: 0 });

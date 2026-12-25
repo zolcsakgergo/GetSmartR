@@ -319,17 +319,17 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
   // A page from before crates shows one as a shortcut: "take" wins a boost, "my card" passes.
   const old = a.boost === undefined && a.fork !== undefined && !!s.pair.length;
   if (a.boost !== undefined || old) {
-    // Offered from the answer that earned it, through the pause and the choice. The 10 s is those and two seconds
-    // more, for a tap made while the choice showed and held up on its way; the pause is always in it, as no crate
-    // comes before the first card. Written as one number: the race has no byte to spare for the sum.
-    if (!s.pair.length || waited >= 10_000) return s;
     // That page cannot draw the owl's hints, so it never wins the owl: a tortoise always works without it.
     const pick = old
       ? a.fork
         ? (s.pair.find((b) => b !== "owl") ?? "slow")
         : undefined
       : s.pair[Number(a.boost) - 1];
-    if (!old && a.boost !== 0 && !pick) return s;
+    // Offered from the answer that earned it, for the 3 s pause and 5 s more; the pause is always in it, as no
+    // crate comes before the first card. A boost gets 2 s more, for a tap made while the choice showed and held up
+    // on its way. A pass gets none: the usual sum is on screen by then, and accepting it would restart its clock.
+    // A boost number that picks nothing is never in time. Written as numbers: the race has no byte to spare.
+    if (!s.pair.length || waited >= (pick ? 10_000 : a.boost ? 0 : 8_000)) return s;
     const card = pick ? swapped(s, harder(s) ?? beyond(s)) : undefined;
     // The card still waits for the end of the pause.
     return { ...s, ...card, pair: [], pick, spent: Math.min(waited, gap) };
