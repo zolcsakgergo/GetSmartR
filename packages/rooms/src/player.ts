@@ -267,7 +267,7 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
       const back = e.up && (s.id !== null || s.phase === "waiting" || s.phase === "knocking");
       // A kid with a board stays held until the host sends it again: the host is back on the relay before it
       // can take a move, and drops one without a word. Kept in hostAway: Zoo Escape's and the sea boards lock on it
-      // themselves and the join page locks Balance, Pyramid, Target, Pin It and Product Four; table games do not.
+      // themselves and the join page locks every other board the host sends.
       return {
         state: { ...s, hostAway: !e.up || (back && !!s.round?.hosted?.view) },
         effects: back ? [{ type: "send", msg: hello(s.identity) }] : [],

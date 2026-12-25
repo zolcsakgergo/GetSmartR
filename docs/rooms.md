@@ -18,7 +18,7 @@ The host picks, per round, a minigame, the skills, and the mode:
 
 In the older minigames every browser builds questions from the round's seed. The host rebuilds each kid's game from their answers, clamps the reported time to between 300 ms and the time since the host last heard from that kid plus their round trip (at most 2 s of credit), and alone awards points. The board goes out at most once a second; the final results go to everyone at the end. Ties share a rank.
 
-In the older minigames a kid who reloads their tab mid-round takes their seat back with their token and keeps their points, but sits out the rest of that round. In a table game the seat is held for 2 minutes and the kid picks up the table's current view. While the host's page is away, a kid's board is locked until the host has sent it again, in Zoo Escape, Shark Nap, Big Gulp, Reef Builder, Octo Juggle, Balance Scales, Number Pyramid, Hit the Target, Pin It and Product Four. A Zoo Escape move that was lost as the kid's own connection dropped is sent again when they are back.
+In the older minigames a kid who reloads their tab mid-round takes their seat back with their token and keeps their points, but sits out the rest of that round. In a table game the seat is held for 2 minutes and the kid picks up the table's current view. While the host's page is away, a kid's board is locked until the host has sent it again, in every game that runs on the host. A Zoo Escape move that was lost as the kid's own connection dropped is sent again when they are back.
 
 ## Brain Arenas games on tables
 
