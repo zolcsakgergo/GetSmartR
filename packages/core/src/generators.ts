@@ -58,11 +58,12 @@ const generators: Record<string, Generator> = {
   sub(rng, p) {
     const max = num(p, "max");
     const lo = num(p, "minOperand", 1);
+    const least = num(p, "minResult", 0);
     const [a, b] = sample(
       500,
       () => {
-        const a = rng.int(lo + 1, max);
-        return [a, rng.int(lo, a)] as const;
+        const a = rng.int(lo + Math.max(1, least), max);
+        return [a, rng.int(lo, a - least)] as const;
       },
       ([a, b]) => modeOk(p.borrow, hasBorrow(a, b), borrowsAnywhere(a, b)),
     );
@@ -70,13 +71,13 @@ const generators: Record<string, Generator> = {
   },
   mul(rng, p) {
     const table = rng.pick(list(p, "tables"));
-    const other = rng.int(1, num(p, "maxMultiplier", 10));
+    const other = rng.int(num(p, "minMultiplier", 1), num(p, "maxMultiplier", 10));
     const [a, b] = rng.next() < 0.5 ? [table, other] : [other, table];
     return { body: { op: "mul", a, b }, answer: numberAnswer(a * b) };
   },
   div(rng, p) {
     const b = rng.pick(list(p, "divisors"));
-    const quotient = rng.int(1, num(p, "maxQuotient", 10));
+    const quotient = rng.int(num(p, "minQuotient", 1), num(p, "maxQuotient", 10));
     return { body: { op: "div", a: b * quotient, b }, answer: numberAnswer(quotient) };
   },
   missing(rng, p) {
@@ -102,6 +103,23 @@ const generators: Record<string, Generator> = {
       answer: numberAnswer(hole === "left" ? left : right),
     };
   },
+};
+
+/**
+ * A harder sum for a child already on an operation's hardest: what the level's own numbers give way to. Each
+ * generator reads only its own of these.
+ */
+export const BEYOND = {
+  sumMax: 200,
+  max: 200,
+  minOperand: 60,
+  minResult: 41,
+  tables: [13, 14, 15],
+  divisors: [13, 14, 15],
+  minMultiplier: 6,
+  maxMultiplier: 9,
+  minQuotient: 6,
+  maxQuotient: 9,
 };
 
 export function levelSpec(catalog: Catalog, skillId: string, level: number): LevelSpec {

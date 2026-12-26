@@ -10,7 +10,7 @@ async function toMenu(page: Page, lang: "en" | "hu" = "en"): Promise<void> {
   await toHome(page, lang);
 }
 
-/** The 3-minute race, 24 paces to the waterfall; solo offers the 5-minute one of 60 first. */
+/** The 3-minute race, 24 paces to the waterfall; solo offers the 5-minute one of 56 first. */
 const short = (page: Page, lang: "en" | "hu" = "en") =>
   page.getByLabel(lang === "en" ? "Race length" : "A verseny hossza").selectOption("3");
 
@@ -141,14 +141,20 @@ test("missed sums return, and three unsolved hold the child until a right answer
   await play(page);
   expect(await card(page)).toBe(missed);
   await play(page);
-  await expect(page.locator(".zoo-say small")).toHaveText("Solved. The buggy drops back.");
+  // The third right answer in a row also lights a crate, which takes the words under the stage.
+  await expect(page.locator(".zoo-say b")).toHaveText("Crack the crate!");
   await expect(cart).toHaveAttribute("data-at", "0");
   await paces(page, 9);
   await play(page, false);
   await play(page, false);
   await play(page, false);
   await expect(cart).toHaveAttribute("data-at", "3");
-  await expect(page.locator(".zoo-say small")).toContainText("The buggy holds you");
+  await expect(page.locator(".zoo-say small")).toHaveText("Solve a harder sum to swing free.");
+  // The miss that brings the buggy puts the vine on offer; left alone, the usual card frees the child as before.
+  await expect(page.locator(".zoo-fork button:visible b")).toHaveText([
+    "Vine swing",
+    "My usual sum",
+  ]);
   // The buggy stops behind the child, who stays on the ground with the tag at their feet.
   await expect.poll(tagAbove).toBeCloseTo(ground, 0);
   await play(page);
@@ -198,7 +204,7 @@ test("the finish line is crossed only on the answer that ends the race", async (
       return falls.checkVisibility({ checkVisibilityCSS: true }) && me.left + me.width / 2 > line;
     });
   const home = page.locator(".zoo-stage.escaped");
-  // 60 paces at up to 3 an answer, and the shortcuts nobody takes.
+  // 56 paces at up to 3 an answer, and the crates and stones nobody takes.
   for (let n = 0; n < 24 && !(await home.count()); n++) {
     expect(await crossed(), `before answer ${n + 1}`).toBe(false);
     await play(page);
@@ -459,44 +465,42 @@ test("at 200% zoom the race fits across and every key can be reached", async ({ 
   await context.close();
 });
 
-// The approved plan's crates and shortcuts: three right answers in a row earn a crate (a leaf shield alone, where
-// the child leads), and after 30% and 63% of the course a harder card is on offer, the usual one after 5 seconds.
-test("a child alone takes a shortcut, shields a miss, keeps their own card and lets an offer run out", async ({
+// The approved cracked-crates plan: three right answers in a row light a crate that offers two boosts in one fixed
+// order for 8 seconds. A pick brings a harder sum, which pays 3 extra paces and starts the boost by itself.
+test("a child alone cracks a crate for the leaf shield, passes the next one up and keeps the usual sum", async ({
   browser,
 }) => {
   const kid = await open(browser, { width: 360 });
   const { page } = kid;
   const bad: string[] = [];
   page.on("pageerror", (e) => bad.push(String(e)));
-  await start(page, "en", 3);
-  const item = page.locator(".zoo-item");
+  await start(page);
+  const lights = page.locator(".zoo-item");
   const offer = page.locator(".zoo-fork");
+  const boosts = offer.locator("button:visible b");
   const say = page.locator(".zoo-say b");
-  await expect(item).toHaveText("Crate in 3");
-  await expect(item).toBeDisabled();
-  for (let n = 0; n < 3; n++) await play(page);
-  await expect(item).toHaveAccessibleName("Leaf shield");
-  await expect(offer).toBeVisible();
-  await expect(say).toHaveText("A shortcut!");
+  await expect(lights).toHaveAccessibleName("Lights: 0 of 3");
+  await play(page);
+  await expect(lights).toHaveAccessibleName("Lights: 1 of 3");
+  await play(page);
+  await play(page);
+  await expect(boosts).toHaveText(["Leaf shield", "Tortoise time", "My usual sum"]);
+  await expect(say).toHaveText("Crack the crate!");
   await expect(page.locator("[data-fact]")).toBeHidden();
   await fits(page);
-  // The usual card has the focus, so a habit of pressing Enter takes no risk; Shift+Tab reaches the shortcut.
-  await expect(offer.getByRole("button", { name: /My card/ })).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
+  // No boost has the focus, so a habit of pressing Enter after a sum takes nothing.
+  await page.keyboard.press("Enter");
+  await expect(offer).toBeVisible();
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(offer).toBeHidden();
-  await expect(page.locator(".zoo-say small")).toHaveText("Shortcut +2");
+  await expect(say).toHaveText("Harder sum!");
+  await expect(page.locator(".zoo-say small")).toHaveText("Get it right for Leaf shield.");
   await play(page);
-  await paces(page, 14);
-  await card(page);
-  // By keyboard: the item is a button of its own, and the box takes the focus back.
-  await item.focus();
-  await page.keyboard.press("Enter");
+  // 9 paces, then 3 for the speed and 3 for the harder sum.
+  await paces(page, 15);
   await expect(page.locator(".zoo-stage")).toHaveAttribute("data-armed", /leaf/);
-  await expect(page.locator(".zoo input")).toBeFocused();
-  await expect(page.locator(".zoo-say small")).toHaveText(
-    "Leaf on: your next miss will not trip you.",
-  );
+  await card(page);
   await play(page, false);
   // The leaf takes the fall: it is drawn round the runner, who neither trips nor stops.
   const seen = await moving(page);
@@ -505,38 +509,41 @@ test("a child alone takes a shortcut, shields a miss, keeps their own card and l
   expect(seen).not.toContain("zoo-trip");
   await expect(page.locator(".zoo-say small")).toHaveText("The leaf took the fall: no buggy.");
   await expect(page.locator(".zoo-cart")).toHaveAttribute("data-at", "0");
-  // 17 paces is past 63% of the course: the second offer, taken back to the usual card.
-  await play(page);
-  await paces(page, 17);
-  await expect(offer).toBeVisible();
-  await offer.getByRole("button", { name: /My card/ }).click();
+  // Three more, the missed sum among them, light the next crate: the next two boosts in the list.
+  for (let n = 0; n < 3; n++) await play(page);
+  await expect(boosts).toHaveText(["Wise owl", "Golden acorn", "My usual sum"]);
+  await offer.getByRole("button", { name: "My usual sum" }).click();
   await expect(offer).toBeHidden();
-  await play(page);
-  await paces(page, 20);
+  await play(page, true);
   expect(bad).toEqual([]);
   await kid.context.close();
 });
 
-test("an offer nobody takes gives the usual card after five seconds, in Hungarian and without motion", async ({
+test("a crate nobody cracks gives the usual card after eight seconds, in Hungarian and without motion", async ({
   browser,
 }) => {
-  const kid = await open(browser, { width: 390 });
+  const kid = await open(browser, { width: 390, clock: true });
   const { page } = kid;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await start(page, "hu", 3);
   for (let n = 0; n < 3; n++) await play(page);
   const offer = page.locator(".zoo-fork");
   await expect(offer).toBeVisible();
-  await expect(page.locator(".zoo-say b")).toHaveText("Rövidút!");
-  await expect(page.locator(".zoo-item")).toHaveAccessibleName("Levélpajzs");
-  await page.locator(".zoo-item").click();
-  await expect(page.locator(".zoo-stage")).toHaveAttribute("data-armed", /leaf/);
+  // A second short of the eight the offer is still there; the assertions below take the rest.
+  await page.clock.runFor(7_000);
+  await expect(offer.locator("button:visible b")).toHaveText([
+    "Levélpajzs",
+    "Teknősidő",
+    "Sima feladat",
+  ]);
+  await expect(page.locator(".zoo-say b")).toHaveText("Törd fel a ládát!");
   expect(
     await page.evaluate(
       () => document.querySelector(".zoo")?.getAnimations({ subtree: true }).length,
     ),
   ).toBe(0);
-  await expect(offer).toBeHidden({ timeout: 8_000 });
+  await page.clock.runFor(1_500);
+  await expect(offer).toBeHidden({ timeout: 500 });
   await play(page);
   await paces(page, 12);
   await kid.context.close();

@@ -14,7 +14,9 @@ import type { RoundSettings, Tiebreak, Unit } from "../protocol.ts";
  */
 export const ZOO_COURSE = 24;
 /** The 5-minute race's paces; `settings.course` names it, and a round without one runs `ZOO_COURSE`. */
-export const ZOO_LONG_COURSE = 60;
+export const ZOO_LONG_COURSE = 56;
+/** The 5-minute race's paces before crates were cracked, which a saved round still names. */
+export const ZOO_OLD_LONG_COURSE = 60;
 
 /** Big Gulp: how many fish of one number bring the next, and how many eaten make a child each size. */
 export const GULP = { run: 4, sizes: [0, 4, 10, 20] } as const;

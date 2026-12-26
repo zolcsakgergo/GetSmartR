@@ -244,9 +244,9 @@ test("a late card arrives with the meter already where the host will score it", 
   await host.context.close();
 });
 
-// The approved plan: the last two, three or more behind the leader, find a vine swing in their crate: up to 5 paces,
-// never past the next racer. The host judges it and it survives a reload.
-test("the child at the back swings towards the leader with a crate that a reload keeps", async ({
+// The approved cracked-crates plan: three right in a row light a crate for every child whatever their place. A pick
+// brings a harder sum, which pays 3 extra paces and starts the boost, and it all survives both pages' reloads.
+test("the child at the back cracks the same crate as the leader, and reloads keep its boost", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -256,21 +256,27 @@ test("the child at the back swings towards the leader with a crate that a reload
   await hostGame(host, "zoo");
   await host.locator("[data-v=same-questions]").click();
   await host.locator("[data-act=start]").click();
-  for (let n = 0; n < 5; n++) await play(a);
+  const offer = (p: Page) => p.locator(".zoo-fork button:visible b");
+  for (let n = 0; n < 3; n++) await play(a);
+  await expect(offer(a)).toHaveText(["Leaf shield", "Tortoise time", "My usual sum"]);
+  for (let n = 0; n < 2; n++) await play(a);
   await paces(a, 15);
   // b's first card has been up since Go, so it runs 1; the next two run 3 each.
   for (let n = 0; n < 3; n++) await play(b);
-  const item = b.locator(".zoo-item");
-  await expect(item).toHaveAccessibleName("Vine swing");
+  await paces(b, 7);
+  await expect(offer(b)).toHaveText(["Leaf shield", "Tortoise time", "My usual sum"]);
+  await b.getByRole("button", { name: /Leaf shield/ }).click();
+  await expect(b.locator(".zoo-say b")).toHaveText("Harder sum!");
+  await host.reload();
+  await host.locator("[data-act=host]").click();
+  await expect(host.locator("[data-board] .pts")).toHaveText(["15 paces", "7 paces"]);
   await b.reload();
   await b.locator("[data-act=knock]").click();
-  await expect(item).toHaveAccessibleName("Vine swing");
-  await paces(b, 7);
-  await item.click();
-  await paces(b, 12);
-  await expect(b.locator(".zoo-stage b")).toHaveText("Vine swing +5");
-  await expect(item).toHaveText("Crate in 3");
-  await expect(host.locator("[data-board] .pts")).toHaveText(["15 paces", "12 paces"]);
+  await expect(b.locator(".zoo-say b")).toHaveText("Harder sum!");
+  await play(b);
+  // The reloads took some of the card's time, so its speed earns 1, 2 or 3 paces beside the 3 extra.
+  await expect(b.locator(".zoo-stage")).toHaveAttribute("data-armed", /leaf/);
+  await expect(b.locator(".zoo-map")).toHaveAttribute("aria-label", /You are (11|12|13) of/);
   expect(room.bad).toEqual([]);
   await room.close();
 });
@@ -309,8 +315,9 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await expect(d.locator(".zoo-hud b")).toHaveText("1 to pass");
   await expect(screen.locator(".trail s")).toBeVisible();
 
-  // a runs on to the first stepping stones, takes two and lands both. Each right answer gains 1 to 3 paces by how fast
-  // it is given, so the sums that reach the stones vary with the load on the runner; the test answers until they show.
+  // a runs on to the first stepping stones, takes two and lands both, leaving any crate on the way alone. Each right
+  // answer gains 1 to 3 paces by how fast it is given, so the sums that reach the stones vary with the load on the
+  // runner; the test answers until they show.
   const stones = a.getByRole("button", { name: "2 stones +5" });
   let offered = false;
   for (let i = 0; i < 30 && !offered; i++) {
@@ -419,7 +426,7 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   // The first one home ends the final with most of its five minutes left.
   const over = screen.locator(".end h2");
   // The child's own distance says when to stop: the teacher's screen hears of it a moment later.
-  for (let i = 0; i < 40 && (await along()) < 60; i++) {
+  for (let i = 0; i < 40 && (await along()) < 56; i++) {
     await play(a);
     const stones = a.getByRole("button", { name: "3 stones +9" });
     if (await stones.isVisible()) await stones.click();
@@ -467,8 +474,9 @@ test("the teacher's Zoo Escape sums are only the four operations", async ({ brow
   await host.context.close();
 });
 
-// Source: the 5-minute race is the default and runs 60 paces; the 3-minute one runs 24.
-test("a class race that is not changed runs 5 minutes and 60 paces", async ({ browser }) => {
+// Source: the 5-minute race is the default, and the approved cracked-crates plan makes it 56 paces; the 3-minute
+// one runs 24.
+test("a class race that is not changed runs 5 minutes and 56 paces", async ({ browser }) => {
   const room = await arena(browser, [390], true);
   const host = room.host.page;
   const [a] = room.kids as [Page];
@@ -476,7 +484,7 @@ test("a class race that is not changed runs 5 minutes and 60 paces", async ({ br
   await host.locator("[data-v=same-questions]").click();
   await host.locator("[data-act=start]").click();
   await card(a);
-  await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 0 of 60 /);
+  await expect(a.locator(".zoo-map")).toHaveAttribute("aria-label", /You are 0 of 56 /);
   expect(room.bad).toEqual([]);
   await room.close();
 });

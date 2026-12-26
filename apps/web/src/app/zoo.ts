@@ -5,6 +5,7 @@ import { gameName, lang, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import type { Ghost } from "./zoo-ghost.ts";
 import { ANIMALS, type Racer, zooAnimal } from "./zoo-map.ts";
+import { owlSteps } from "./zoo-owl.ts";
 
 type Card = { text: string; kind?: "double" | "half" | undefined };
 type Fact = Card & { solution: number; again?: boolean };
@@ -25,14 +26,25 @@ export type ZooView = {
    * only before Go, when no card shows.
    */
   shownAt?: number;
+  /* A host from before version 7, or one finishing a round begun then, sends none of these: crates there are free. */
+  /** The boosts a lit crate offers now. */
+  pair?: Boost[];
+  /** The boost the card on screen wins, and the one the last answered card was for. */
+  pick?: Boost | undefined;
+  tried?: Boost | undefined;
+  /** Right answers a tortoise still speeds, and cards the owl still helps with. */
+  slow?: number;
+  owl?: number;
+  /** The harder sums solved for a boost. */
+  cracked?: string[];
   /* A host from before crates and shortcuts sends none of the rest. */
   gain?: number;
-  item?: "" | keyof typeof ITEMS;
+  item?: "" | "leaf" | "acorn" | "vine";
   got?: boolean;
   crateIn?: number;
   shield?: boolean;
   double?: boolean;
-  /** How long a shortcut is on offer before the usual card opens; 0 when none is. */
+  /** How long a choice is on offer before the usual card opens; 0 when none is. */
   offerMs?: number;
   hard?: boolean;
   /** The offer is stepping stones; `run` of them were picked and `hop` are landed. */
@@ -62,12 +74,34 @@ const BOOSTS = [
 ] satisfies [string, string][];
 /** The paces of one, two and three stones, as the host pays them. */
 const STONES = [2, 5, 9];
+/** Each boost's name and what it does, in English and Hungarian. */
 const ITEMS = {
-  leaf: ["Leaf shield", "Levélpajzs"],
-  acorn: ["Golden acorn", "Aranymakk"],
-  vine: ["Vine swing", "Indahinta"],
-} satisfies Record<string, [string, string]>;
-const itemName = (item: keyof typeof ITEMS) => word(...ITEMS[item]);
+  leaf: [
+    ["Leaf shield", "Levélpajzs"],
+    ["One miss does no harm", "Egy hiba nem árt"],
+  ],
+  slow: [
+    ["Tortoise time", "Teknősidő"],
+    ["3 answers, no hurry", "3 válasz sietség nélkül"],
+  ],
+  owl: [
+    ["Wise owl", "Bölcs bagoly"],
+    ["Hints for 3 sums", "Segítség 3 feladathoz"],
+  ],
+  acorn: [
+    ["Golden acorn", "Aranymakk"],
+    ["Next one is double", "A következő duplán ér"],
+  ],
+  vine: [
+    ["Vine swing", "Indahinta"],
+    ["Swing free and run 5", "Kiszabadít, és 5 lépés"],
+  ],
+} satisfies Record<string, [[string, string], [string, string]]>;
+type Boost = keyof typeof ITEMS;
+const itemName = (item: Boost) => word(...(ITEMS[item][0] as [string, string]));
+const swingFree = () =>
+  word("Solve a harder sum to swing free.", "Oldj meg egy nehezebbet, és kiszabadulsz.");
+const itemDoes = (item: Boost) => word(...(ITEMS[item][1] as [string, string]));
 /** The card as the child reads it, with `answer` in its place once given. */
 function written(text: string, kind: Card["kind"], answer?: number) {
   const parts = text.split(" ");
@@ -140,8 +174,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   root.innerHTML = `<section class="panel zoo">\
 <div class="zoo-view"><div class="zoo-hud"><b></b><strong></strong><time></time><button type="button" class="zoo-full">⛶</button><button type="button" class="zoo-shrink"></button></div>\
 <div class="zoo-map" role="img"><div><span></span><i></i><b></b></div></div>\
-<div class="zoo-stage" aria-hidden="true">${"<u></u>".repeat(8)}<s class="zoo-post"></s><s class="zoo-post"></s><s class="zoo-gate"></s><s class="zoo-cart"></s><i class="me"><s></s><em></em></i>${"<q><s></s><s></s><s></s><em></em></q>".repeat(3)}<b></b></div></div>\
-<div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><form hidden><div class="zoo-ask"><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" hidden>${"<button type=button></button>".repeat(3)}<i></i></div></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
+<div class="zoo-stage" aria-hidden="true">${"<u></u>".repeat(8)}<s class="zoo-post"></s><s class="zoo-post"></s><s class="zoo-gate"></s><s class="zoo-cart"></s><i class="me"><s></s><span></span><span></span><em></em></i>${"<q><s></s><s></s><s></s><em></em></q>".repeat(3)}<b></b></div></div>\
+<div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><div class="zoo-cracked" hidden><small></small><ul></ul></div><form hidden><div class="zoo-ask"><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><button type="button" class="zoo-item" hidden><s></s><span></span></button><div class="zoo-meter"><span></span><span></span><span></span></div><div class="zoo-fork" role="group" tabindex="-1" hidden>${"<button type=button><b></b><small></small></button>".repeat(3)}<i></i></div></div><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div></form>${solo}</div></section>`;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const get = <T extends HTMLElement = HTMLElement>(q: string) => all<T>(q)[0] as T;
   const form = get<HTMLFormElement>("form"),
@@ -160,7 +194,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     shrink = get<HTMLButtonElement>(".zoo-shrink"),
     item = get<HTMLButtonElement>(".zoo-item"),
     fork = get(".zoo-fork"),
-    forks = all<HTMLButtonElement>(".zoo-fork button");
+    forks = all<HTMLButtonElement>(".zoo-fork button"),
+    cracked = get(".zoo-cracked");
   let v: ZooView | undefined,
     race: Race,
     waiting = true,
@@ -180,6 +215,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     swung = 0,
     swing = 0,
     blocked = false,
+    // A missed harder sum costs nothing, so the runner neither trips nor slows.
+    calm = false,
     // The ground's playback rate, 1 at a cruise.
     speed = 1,
     filled = false,
@@ -222,8 +259,13 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     ).catch(() => {});
   shrink.onclick = () => fill(!filled);
   const showing = () => started && !finished && Date.now() >= opens && !!v?.prompt;
+  // A crate is offered from the answer that lit it, so its boosts can be read through the pause.
   const choosing = () =>
-    started && !finished && !!v?.offerMs && Date.now() >= from && Date.now() < opens;
+    started &&
+    !finished &&
+    !!v?.offerMs &&
+    (!!v.pair?.length || Date.now() >= from) &&
+    Date.now() < opens;
   const text = (el: Element, value: string) => {
     if (el.textContent !== value) el.textContent = value;
   };
@@ -250,8 +292,10 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       (held === "acorn" && !!v?.double);
     if (choice && v && asked !== v.index && !waiting) {
       asked = v.index;
-      // The usual card, so an Enter typed out of habit changes nothing; stones have no such button.
-      if (!v.stones) forks[1]?.focus({ preventScroll: true });
+      // An Enter typed out of habit must change nothing: a crate opens straight after an answer, so no button of
+      // its takes the focus, and a shortcut's takes it on the usual card. Stones have no such button.
+      if (v.pair?.length) fork.focus({ preventScroll: true });
+      else if (!v.stones) forks[1]?.focus({ preventScroll: true });
     }
     if (!show || !v || card === v.index) return;
     card = v.index;
@@ -275,7 +319,14 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   };
   // The shortcut's button comes first; stepping stones count up from one.
   for (const [i, b] of forks.entries())
-    b.onclick = () => move(v?.stones ? { stones: i + 1 } : { fork: !i });
+    b.onclick = () =>
+      move(
+        v?.pair?.length
+          ? { boost: Number(b.dataset.boost) }
+          : v?.stones
+            ? { stones: i + 1 }
+            : { fork: !i },
+      );
   /** A digit for the box, or "" to take the last one back. */
   function type(key: string) {
     if (!input.readOnly)
@@ -305,19 +356,21 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   function tick() {
     const now = Date.now();
     const between = now < from && !!v?.index;
-    fork.style.setProperty("--left", String(Math.max(0, (opens - now) / (v?.offerMs || 1))));
+    // A crate's time runs through the pause; a shortcut's and the stones' starts after it.
+    const offered = (v?.offerMs ?? 0) + (v?.pair?.length ? v.gapMs : 0);
+    fork.style.setProperty("--left", String(Math.max(0, (opens - now) / (offered || 1))));
     stage.classList.toggle("swing", now < swung);
     text(get("time"), formatClock(Math.min(duration, ends - now)));
     stage.classList.toggle("dash", now < moved && v?.boost === 3);
     stage.classList.toggle("boost", now < moved && !!v?.boost);
     const fell = now < moved && !v?.right;
-    stage.classList.toggle("trip", fell && !blocked);
+    stage.classList.toggle("trip", fell && !blocked && !calm);
     stage.classList.toggle("guard", fell && blocked);
     const held = (v?.unsolved ?? 0) >= 3;
     const aim =
       now < moved && (v?.boost || v?.gain)
         ? 2 + (v.boost || 1)
-        : held || (fell && !blocked)
+        : held || (fell && !blocked && !calm)
           ? 0.3
           : 1;
     // A race over stops at once: alone, no further tick comes to ease it.
@@ -325,7 +378,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     for (const a of stage.getAnimations({ subtree: true }))
       if (/trail|pass|gate/.test((a as CSSAnimation).animationName)) a.updatePlaybackRate(speed);
     if (!finished && now >= ends) sync(race);
-    const share = (now - opens) / (v?.limitMs ?? 1);
+    // Under a tortoise every answer is the fastest, so the meter stays full.
+    const share = v?.slow ? 0 : (now - opens) / (v?.limitMs ?? 1);
     let best = 0;
     meter.forEach((el, i) => {
       const fill = !showing() ? 0 : i ? Math.max(0, Math.min(1, 3 - i - 3 * share)) : 1;
@@ -342,9 +396,11 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // The sign ends with the run it names.
     else if (between && v && now < moved)
       cry = !v.right
-        ? blocked
-          ? itemName("leaf")
-          : word("Oops!", "Hoppá!")
+        ? calm
+          ? word("Not this time", "Most nem")
+          : blocked
+            ? itemName("leaf")
+            : word("Oops!", "Hoppá!")
         : v.run
           ? landed(v)
           : v.boost
@@ -528,7 +584,14 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       swing = ran;
       swung = Date.now() + paceMs(ran);
     }
-    if (old && next && next.index > old.index) blocked = !!old.shield && !next.right;
+    if (old && next && next.index > old.index) {
+      calm = !!next.tried && !next.right;
+      blocked = !calm && !!old.shield && !next.right;
+      if (next.tried === "vine" && next.right) {
+        swing = ran;
+        swung = Date.now() + paceMs(ran);
+      }
+    }
     v = next;
     started = !!r?.started;
     start = r?.startsAtLocal ?? 0;
@@ -624,23 +687,56 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     get("[data-key='']").setAttribute("aria-label", word("Delete", "Törlés"));
     for (const [i, el] of meter.entries()) text(el, boostName(i + 1));
     const shortcut = word("Shortcut +2", "Rövidút +2");
-    for (const [i, b] of forks.entries())
+    const pair = v?.pair ?? [],
+      vine = pair[0] === "vine";
+    fork.dataset.kind = pair.length ? "crate" : v?.stones ? "stones" : "";
+    fork.setAttribute(
+      "aria-label",
+      vine ? itemName("vine") : pair.length ? word("Crate", "Láda") : word("Choose", "Válassz"),
+    );
+    for (const [i, b] of forks.entries()) {
+      // The last button of a crate passes it up; before it, one for each boost.
+      const boost = i < 2 ? pair[i] : undefined;
+      b.hidden = pair.length ? i < 2 && !boost : i === 2 && !v?.stones;
+      b.dataset.boost = String(boost ? i + 1 : 0);
+      b.dataset.item = boost ?? "";
       text(
-        b,
-        v?.stones
-          ? word(`${i + 1} stone${i ? "s" : ""} +${STONES[i]}`, `${i + 1} kő +${STONES[i]}`)
-          : i
-            ? word("My card", "Sima út")
-            : shortcut,
+        b.firstElementChild as Element,
+        boost
+          ? itemName(boost)
+          : pair.length
+            ? word("My usual sum", "Sima feladat")
+            : v?.stones
+              ? word(`${i + 1} stone${i ? "s" : ""} +${STONES[i]}`, `${i + 1} kő +${STONES[i]}`)
+              : i
+                ? word("My card", "Sima út")
+                : shortcut,
       );
-    (forks[2] as HTMLElement).hidden = !v?.stones;
+      text(b.lastElementChild as Element, boost ? itemDoes(boost) : "");
+    }
     const holding = v?.item;
-    item.hidden = !v?.crateIn;
+    const cracking = v?.pair !== undefined;
+    item.hidden = v?.crateIn === undefined;
     item.dataset.item = holding || "crate";
-    const label = holding
-      ? itemName(holding)
-      : word(`Crate in ${v?.crateIn}`, `Láda: még ${v?.crateIn}`);
-    text(item.lastElementChild as Element, label);
+    // Three lights, one for each right answer in a row towards the next crate.
+    const lit = 3 - (v?.crateIn ?? 3);
+    if (cracking)
+      item.setAttribute("aria-label", word(`Lights: ${lit} of 3`, `Fények: ${lit} / 3`));
+    else item.removeAttribute("aria-label");
+    text(
+      item.lastElementChild as Element,
+      cracking
+        ? "●●●".slice(0, lit) + "○○○".slice(lit)
+        : holding
+          ? itemName(holding)
+          : word(`Crate in ${v?.crateIn}`, `Láda: még ${v?.crateIn}`),
+    );
+    const solved = (finished && v?.cracked) || [];
+    cracked.hidden = !solved[0];
+    text(cracked.firstElementChild as Element, word("Harder sums cracked", "Feltört nehezebbek"));
+    (cracked.lastElementChild as Element).replaceChildren(
+      ...solved.map((sum) => Object.assign(document.createElement("li"), { textContent: sum })),
+    );
     // A board broadcast, repeat acknowledgement or reconnect is not another accepted answer.
     if (v && old && v.index > old.index) {
       input.value = "";
@@ -662,7 +758,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // Only the race's state is swapped: rewriting the whole list would restart a trip, or a leaf, on every board.
     stage.classList.remove("escaped", "over", "running", "ready");
     stage.classList.add(free ? "escaped" : finished ? "over" : started ? "running" : "ready");
-    stage.dataset.armed = `${v?.shield ? "leaf " : ""}${v?.double ? "acorn" : ""}`;
+    stage.dataset.armed = `${v?.shield ? "leaf " : ""}${v?.double ? "acorn " : ""}${v?.slow ? "slow " : ""}${v?.owl ? "owl" : ""}`;
     stage.dataset.zone = free
       ? "falls"
       : (["zoo", "forest", "jungle"][Math.floor((3 * score) / course)] ?? "");
@@ -722,15 +818,25 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
               "First finalist home, or furthest at 5:00, wins.",
               "A döntősök közül az első a célban vagy 5:00-kor elöl nyer.",
             );
-    } else if (between && v?.last) {
+    } else if (between && v?.last && (!choosing() || vine)) {
       const fact = written(v.last.text, v.last.kind, v.last.solution);
       if (!v.right) {
         big = fact;
-        small = held
-          ? trapped
-          : blocked
-            ? word("The leaf took the fall: no buggy.", "A levél felfogta az esést: nincs kisautó.")
-            : word("It will come back.", "Később visszatér.");
+        // The vine comes on the miss that brings the buggy, whose right answer the child must still see.
+        small =
+          vine && choosing()
+            ? swingFree()
+            : held
+              ? trapped
+              : blocked
+                ? word(
+                    "The leaf took the fall: no buggy.",
+                    "A levél felfogta az esést: nincs kisautó.",
+                  )
+                : word("It will come back.", "Később visszatér.");
+      } else if (v.tried) {
+        big = `${itemName(v.tried)}!`;
+        small = itemDoes(v.tried);
       } else {
         big = v.run
           ? landed(v)
@@ -744,10 +850,20 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
             : fact;
       }
     } else if (choosing()) {
-      big = v?.stones ? word("Stepping stones!", "Lépőkövek!") : word("A shortcut!", "Rövidút!");
-      small = v?.stones
-        ? word("More sums, more paces.", "Több feladat, több lépés.")
-        : word("A harder card for 2 extra paces?", "Nehezebb kártya 2 plusz lépésért?");
+      big = vine
+        ? word("A vine!", "Egy inda!")
+        : pair.length
+          ? word("Crack the crate!", "Törd fel a ládát!")
+          : v?.stones
+            ? word("Stepping stones!", "Lépőkövek!")
+            : word("A shortcut!", "Rövidút!");
+      small = vine
+        ? swingFree()
+        : pair.length
+          ? word("Pick a boost, then solve a harder sum.", "Válassz, és jön egy nehezebb feladat.")
+          : v?.stones
+            ? word("More sums, more paces.", "Több feladat, több lépés.")
+            : word("A harder card for +2?", "Nehezebb kártya +2?");
     } else {
       const d = closest ? closest.score - score : 0;
       const n = Math.abs(d);
@@ -769,21 +885,32 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
                 : d > 0
                   ? word(`${n} behind ${name}`, `${name} ${n} lépéssel előtted`)
                   : word(`${n} ahead of ${name}`, `${name} ${n} lépéssel mögötted`);
-      small = held
-        ? trapped
-        : v?.hard
-          ? shortcut
-          : v?.double
-            ? word(
-                "Next right answer off the stones: double.",
-                "A következő nem köves jó válasz duplán ér.",
-              )
-            : v?.shield
-              ? word(
-                  "Leaf on: your next miss will not trip you.",
-                  "Levélpajzs: a következő hibánál nem botlasz el.",
-                )
-              : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
+      // The steps wait for their card, so they never show it early.
+      const steps = v?.owl && showing() ? owlSteps(v.prompt, v.kind) : "";
+      if (v?.pick) big = word("Harder sum!", "Nehezebb feladat!");
+      // A vine's card is up while the buggy still holds, and says what it wins instead.
+      small =
+        held && !v?.pick
+          ? trapped
+          : steps
+            ? `${word("Owl", "Bagoly")}: ${steps}`
+            : v?.pick
+              ? word(`Get it right for ${itemName(v.pick)}.`, `Ha jó, jár: ${itemName(v.pick)}.`)
+              : v?.slow
+                ? word(`Tortoise time: ${v.slow} to go.`, `Teknősidő: még ${v.slow}.`)
+                : v?.hard
+                  ? shortcut
+                  : v?.double
+                    ? word(
+                        "Next right answer off the stones: double.",
+                        "A következő nem köves jó válasz duplán ér.",
+                      )
+                    : v?.shield
+                      ? word(
+                          "Leaf on: your next miss will not trip you.",
+                          "Levélpajzs: a következő hibánál nem botlasz el.",
+                        )
+                      : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     }
     if (s.hostAway && !finished) small = ui("hostAway");
     text(say, big);
