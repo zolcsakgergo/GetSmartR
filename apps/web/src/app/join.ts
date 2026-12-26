@@ -468,7 +468,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
       else draw();
     },
     act(name, el) {
-      if (view?.act(name, el) || tview?.act(name, el) || bal?.act(name, el)) return;
+      if (view?.act(name, el) || tview?.act(name, el) || bal?.act(name, el.dataset.key)) return;
       if (name === "knock") void knock();
       else if (name === "home") {
         cleanup();
