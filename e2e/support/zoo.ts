@@ -1,9 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 import { solve } from "./screens.ts";
 
-/** The trail map speaks each child's own distance, which is what a screen reader hears too. */
+/** The corner map speaks each child's own distance, which is what a screen reader hears too. */
 export const paces = (page: Page, n: number) =>
-  expect(page.locator(".zoo-map")).toHaveAttribute(
+  expect(page.locator(".zoo-mini")).toHaveAttribute(
     "aria-label",
     new RegExp(`You are ${n} of (24|56) |Te ${n} lépésnél`),
   );
@@ -40,10 +40,21 @@ export async function play(page: Page, right = true): Promise<string> {
   return shown;
 }
 
-/** The names of the animations drawing on the stage now: what a child sees moving. */
-export const moving = (page: Page) =>
-  page
-    .locator(".zoo-stage")
-    .evaluate((stage) =>
-      stage.getAnimations({ subtree: true }).map((a) => (a as CSSAnimation).animationName),
-    );
+/** Waits until the child's animal does this on the board: "hop", "dash", "trip", "guard" or "swing". */
+export const doing = (page: Page, pose: string) =>
+  expect(page.locator(".zoo-stage")).toHaveAttribute("data-pose", pose);
+
+/** How many different pictures the board shows in eight looks 100 ms apart. A room redraws now and then anyway. */
+export const pictures = (page: Page) =>
+  page.locator(".zoo-stage canvas").evaluate(async (c) => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 8; i++) {
+      seen.add((c as HTMLCanvasElement).toDataURL());
+      await new Promise((next) => setTimeout(next, 100));
+    }
+    return seen.size;
+  });
+
+/** What is drawn on the board right now, to tell a picture that moves from one that stands still. */
+export const picture = (page: Page) =>
+  page.locator(".zoo-stage canvas").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
