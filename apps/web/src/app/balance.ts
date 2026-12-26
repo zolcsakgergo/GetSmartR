@@ -118,11 +118,10 @@ export class BalanceView {
     if (b && svg) svg.innerHTML = scaleSvg(b, this.typed);
   }
 
-  act(name: string, el: HTMLElement): boolean {
+  act(name: string, key = ""): boolean {
     const b = this.data;
     if (!b || b.done) return false;
-    if (name === "key")
-      this.typed = (this.typed + (el.dataset.key ?? "")).slice(0, 4).replace(/^(-?)0+(?=\d)/, "$1");
+    if (name === "key") this.typed = (this.typed + key).slice(0, 4).replace(/^(-?)0+(?=\d)/, "$1");
     else if (name === "delete") this.typed = this.typed.slice(0, -1);
     else if (name === "submit") {
       if (!/^-?\d+$/.test(this.typed)) return true;
@@ -137,11 +136,10 @@ export class BalanceView {
   key(ev: KeyboardEvent): void {
     if (ev.ctrlKey || ev.metaKey || ev.altKey || !this.data || this.data.done) return;
     const level = this.data.direction === 0;
-    if (/^[0-9-]$/.test(ev.key) && !level)
-      this.act("key", Object.assign(document.createElement("b"), { dataset: { key: ev.key } }));
-    else if (ev.key === "Backspace") this.act("delete", this.root);
+    if (/^[0-9-]$/.test(ev.key) && !level) this.act("key", ev.key);
+    else if (ev.key === "Backspace") this.act("delete");
     else if (ev.key === "Enter" && !(ev.target as HTMLElement).closest("button"))
-      this.act(level ? "next" : "submit", this.root);
+      this.act(level ? "next" : "submit");
   }
 
   private html(b: BalanceData): string {
@@ -225,7 +223,7 @@ export function balanceScreen(ctx: Ctx): Screen {
   return {
     render: draw,
     act(name, el) {
-      if (view?.act(name, el)) return;
+      if (view?.act(name, el.dataset.key)) return;
       if (name === "grade") {
         grade = lastGrade = Number(el.dataset.v);
         draw();

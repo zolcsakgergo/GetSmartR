@@ -5,6 +5,8 @@ import { open, type Screen } from "./support/screens.ts";
 // Source: the bug where a move made while the teacher's page was away was lost without a word. The board is locked
 // until that page is back.
 
+const BALANCE_NUMBER = "[data-game=balance] [data-bind=typed]";
+
 /** One move through the board's own controls, and what shows that the host took it. */
 const GAMES: {
   game: string;
@@ -23,8 +25,12 @@ const GAMES: {
     game: "balance",
     kids: 1,
     shows: "[data-game=balance] .fb",
+    typed: BALANCE_NUMBER,
+    // A broken keyboard would also leave the box unchanged while away, so prove it works after reconnect.
     move: async (p) => {
-      await p.locator('[data-act=key][data-key="1"]').click();
+      await p.keyboard.press("-");
+      await p.keyboard.press("1");
+      await expect(p.locator(BALANCE_NUMBER)).toHaveText("-1");
       await p.locator("[data-act=submit]").click();
     },
   },
