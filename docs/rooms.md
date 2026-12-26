@@ -93,7 +93,7 @@ The shark sleeps 11 to 20 seconds at the default speed (7 to 13 at short, 16 to 
 
 The host judges and times everything. The shark's round is drawn from the round's seed, so every child meets the same shark and a reloaded host meets it again, and it is never in a view: a child cannot learn whether a stir is only a snore. Sums are at each child's own level, or the shared one in same-questions mode. The driver is `packages/rooms/src/games/nap.ts`; its `tick` moves the shark between moves, and the host then sends views to the tables it moved. Alone, the tab runs the same driver. The host's board has a button that fills the page with a class screen: every fish, how many are out, and one total. All three screens are in `apps/web/src/app/nap.ts`.
 
-The water, sprites, number pad, class screen frame, chips and room round that the sea games share are in `apps/web/src/app/sea`, and their pictures in `apps/web/public/sea`.
+The water, sprites, number pad, class screen frame, chips and room round that the sea games share are in `apps/web/src/app/sea`, and their pictures in `apps/web/public/sea`. The same folder holds their solo cover, countdown and round clock; each game supplies its options, instructions and results.
 
 ## Reef Builder
 

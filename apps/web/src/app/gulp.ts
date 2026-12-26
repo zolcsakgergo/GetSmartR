@@ -1,23 +1,12 @@
 import { defaultCatalog, type Learner, newLearner, unlockedSkills } from "@getsmartr/core";
-import {
-  COUNTDOWN_MS,
-  type GameDriver,
-  GULP,
-  type GulpFish,
-  levelsFromLearner,
-  randomToken,
-} from "@getsmartr/rooms";
-import { CONFIG } from "./arena-rules.ts";
-import { render } from "./dom.ts";
+import { GULP, type GulpFish, levelsFromLearner } from "@getsmartr/rooms";
 import { gulpCrowd, gulpScene, type Swimmer, sizeOf, spot } from "./gulp-scene.ts";
-import { homeScreen } from "./home.ts";
-import { gameName, ui, word } from "./i18n.ts";
-import { finished } from "./picker.ts";
+import { gameName, word } from "./i18n.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { type SeaRound, seaChips, seaRound, seatOn } from "./sea/board.ts";
 import { classOverlay } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
-import { loadSolo } from "./sea/solo.ts";
+import { seaSolo } from "./sea/solo.ts";
 import { sea } from "./sea/stage.ts";
 import { formatClock } from "./view.ts";
 
@@ -267,143 +256,34 @@ function ownSums(learner: Learner) {
   return { skills, levels: levelsFromLearner(defaultCatalog, learner, skills, {}) };
 }
 
-/** The room's driver runs only in this tab, with no host, relay or saved score. */
 export function gulpSoloScreen(ctx: Ctx): Screen {
-  let board: ReturnType<typeof gulpBoard> | undefined;
-  let driver: GameDriver;
-  let state: unknown;
-  let startsAt = Infinity;
-  let speed = "medium";
-  let disposed = false;
-  let timer: ReturnType<typeof setInterval> | undefined;
-  const duration = CONFIG.gulp.durationMs;
-  const over = () => Date.now() >= startsAt + duration;
-  const view = () => driver.view(state, "p1") as GulpView;
-
-  function deal() {
-    const learner = (ctx.memory.get("learner") as Learner | undefined) ?? newLearner();
-    const { skills, levels } = ownSums(learner);
-    state = driver.init({
-      seats: [{ id: "p1", levels, learner }],
-      seed: randomToken(8),
-      catalog: defaultCatalog,
-      skills,
-      mode: "own-level",
-      levels: {},
-      settings: { swim: speed },
-    });
-  }
-  function sync() {
-    board?.sync({
-      id: "p1",
-      view: view(),
-      started: Date.now() >= startsAt,
-      startsAt,
-      durationMs: duration,
-    });
-  }
-  /** The cover over the board: how to start, the count-in, then how it went. */
-  function cover() {
-    if (!board) return;
-    const el = board.over;
-    const waiting = startsAt === Infinity;
-    const done = !waiting && over();
-    const count = !waiting && Date.now() < startsAt;
-    el.hidden = !waiting && !count && !done;
-    if (el.hidden) return;
-    if (count) {
-      el.textContent = String(Math.ceil((startsAt - Date.now()) / 1000));
-      return;
-    }
-    const { score, size } = view();
-    const head = done ? eaten(score) : gameName("gulp");
-    const words = done
-      ? [
-          word("Still a little fish.", "Még kicsi hal vagy."),
+  return seaSolo(ctx, "gulp", gulpBoard, {
+    setting: "swim",
+    label: ["Fish swim", "A halak úszása"],
+    choices: SPEEDS,
+    initial: "medium",
+    intro: () =>
+      word(
+        "Tap the fish whose sum makes your number. Eat enough and you grow into a whale.",
+        "Koppints arra a halra, amelyiknek a művelete a számodat adja. Ha sokat eszel, bálna leszel!",
+      ),
+    result: ({ score, size }) => {
+      const fish = word("Still a little fish.", "Még kicsi hal vagy.");
+      return [
+        eaten(score),
+        [
+          fish,
           word("You grew into a turtle.", "Teknős lett belőled."),
           word("You grew into a shark.", "Cápa lett belőled."),
           word("You grew into a whale.", "Bálna lett belőled."),
-        ][size]
-      : word(
-          "Tap the fish whose sum makes your number. Eat enough and you grow into a whale.",
-          "Koppints arra a halra, amelyiknek a művelete a számodat adja. Ha sokat eszel, bálna leszel!",
-        );
-    const swim = done
-      ? ""
-      : `<label><span>${word("Fish swim", "A halak úszása")}</span> <select>${SPEEDS.map(([id, en, hu]) => `<option value="${id}"${id === speed ? " selected" : ""}>${word(en, hu)}</option>`).join("")}</select></label>`;
-    const html = `<div class="panel"><h1>${head}</h1><p>${words}</p>${swim}${done ? finished(ctx, "gulp") : ""}<button type="button" class="btn${done ? "" : " primary"}" data-act="start">${done ? ui("playAgain") : word("Play", "Játék")}</button></div>`;
-    // Written only when it changes, so an open list is not closed under the child.
-    if (el.dataset.html !== html) {
-      el.dataset.html = html;
-      render(el, html);
-    }
-  }
-  function init() {
-    board?.stop();
-    render(
-      ctx.root,
-      `<div class="stack"><div data-gulp></div><button type="button" class="btn" data-act="home"></button></div>`,
-    );
-    board = gulpBoard(
-      ctx.root.querySelector("[data-gulp]") as HTMLElement,
-      (a) => {
-        if (over() || Date.now() < startsAt) return;
-        const move = driver.stamp?.(state, a, [{ state }], Date.now() - startsAt) ?? a;
-        const next = driver.act(state, "p1", move, 0);
-        if (next === state) return;
-        state = next;
-        sync();
-      },
-      false,
-    );
-    show();
-  }
-  function show() {
-    if (!board) return;
-    (ctx.root.querySelector("[data-act=home]") as HTMLElement).textContent = ui("back");
-    sync();
-    cover();
-  }
-  function play() {
-    const list = board?.over.querySelector("select");
-    if (list) speed = list.value;
-    startsAt = Date.now() + COUNTDOWN_MS;
-    deal();
-    if (board) delete board.over.dataset.html;
-    init();
-    clearInterval(timer);
-    timer = setInterval(() => {
-      const next = driver.tick?.(state, Math.max(0, Math.min(duration, Date.now() - startsAt)));
-      if (next !== undefined && next !== state) {
-        state = next;
-        sync();
-      }
-      cover();
-      if (over()) clearInterval(timer);
-    }, 100);
-  }
-  loadSolo(
-    "gulp",
-    () => !disposed,
-    (game) => {
-      driver = game;
-      deal();
-      init();
+        ][size] ?? fish,
+      ];
     },
-    () => ctx.go(homeScreen),
-  );
-  return {
-    render: show,
-    act(name) {
-      if (name === "home") ctx.go(homeScreen);
-      if (name === "start") play();
+    sums: () => {
+      const learner = (ctx.memory.get("learner") as Learner | undefined) ?? newLearner();
+      return { learner, ...ownSums(learner) };
     },
-    destroy() {
-      disposed = true;
-      clearInterval(timer);
-      board?.stop();
-    },
-  };
+  });
 }
 
 export const seat = seatOn(gulpBoard, gulpRound);
