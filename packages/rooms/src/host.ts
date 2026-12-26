@@ -718,6 +718,17 @@ function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {
     };
   });
   rows.sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
+  if (round.config.gameId === "zoo" && (round.hosted?.version ?? 0) >= 8) {
+    const tables = round.hosted?.tables ?? [];
+    const driver = driverOf(ctx, "zoo");
+    const stars = tables.reduce(
+      (n, table) => n + Number(driver.view(table.state, table.seats[0] ?? "").stars ?? 0),
+      0,
+    );
+    // Zoo has no leaderboard streak; its first two rows carry the class total and seat count, including departed seats.
+    if (rows[0]) rows[0].streak = stars;
+    if (rows[1]) rows[1].streak = tables.length;
+  }
   return { type: "board", roundId: round.roundId, rows };
 }
 

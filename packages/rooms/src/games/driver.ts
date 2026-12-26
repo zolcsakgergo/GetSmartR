@@ -18,6 +18,10 @@ export const ZOO_LONG_COURSE = 56;
 /** The 5-minute race's paces before crates were cracked, which a saved round still names. */
 export const ZOO_OLD_LONG_COURSE = 60;
 
+/** A round's class goal includes a child racing alone. */
+export const zooStarGoal = (course: number, children: number) =>
+  Math.round(Math.max(1, children) * (course === ZOO_COURSE ? 0.75 : 1.5));
+
 /** Big Gulp: how many fish of one number bring the next, and how many eaten make a child each size. */
 export const GULP = { run: 4, sizes: [0, 4, 10, 20] } as const;
 /** A fish of Big Gulp: where it was at `born`, in widths of the water, and how many widths a second it swims. */

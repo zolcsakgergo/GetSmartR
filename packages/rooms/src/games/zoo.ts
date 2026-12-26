@@ -20,7 +20,7 @@ const CRATE_EVERY = 3;
  * The order crates bring their boosts in, two at a time, the same for every child. The vine is no crate's: three
  * right answers in a row always shake off the buggy first, so it is offered as the buggy takes hold instead.
  */
-const BOOSTS = ["leaf", "slow", "owl", "acorn"] as const;
+const BOOSTS = ["leaf", "slow", "owl", "acorn", "fireflies"] as const;
 export type Boost = (typeof BOOSTS)[number] | "vine";
 /** What a harder sum pays on top of its speed, and what the vine swing adds. */
 const HARDER = 3;
@@ -209,6 +209,8 @@ function start(given: HostedInit) {
     /** Right answers still to count as Zoom, and sums the owl still helps with. */
     slow: 0,
     owl: 0,
+    fireflies: 0,
+    stars: 0,
     /** Crates offered so far, the boosts on offer now and the one the card on screen wins. */
     crates: 0,
     pair: [] as Boost[],
@@ -260,9 +262,16 @@ const stonesOn = ({ course, input }: State) => course !== ZOO_COURSE && (input.l
 const stoneOffer = (s: State) => s.offer && stonesOn(s) && (cracks(s) || s.forks % 2 === 0);
 /** A crate's boosts: those not already at work, starting two further round the list at every crate. */
 function offered(s: State): Boost[] {
-  const busy = { leaf: s.shield, slow: !!s.slow, owl: !!s.owl, acorn: s.double };
-  const turn = BOOSTS.map(
-    (_, i) => BOOSTS[(2 * s.crates + i) % BOOSTS.length] as (typeof BOOSTS)[number],
+  const busy = {
+    leaf: s.shield,
+    slow: !!s.slow,
+    owl: !!s.owl,
+    acorn: s.double,
+    fireflies: !!s.fireflies,
+  };
+  const boosts = (s.input.legacy ?? 8) < 8 ? BOOSTS.slice(0, 4) : BOOSTS;
+  const turn = boosts.map(
+    (_, i) => boosts[(2 * s.crates + i) % boosts.length] as (typeof BOOSTS)[number],
   );
   return turn.filter((b) => !busy[b]).slice(0, 2);
 }
@@ -420,6 +429,8 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
     shield: (s.shield && (ok || free)) || won === "leaf",
     slow: won === "slow" ? LASTS : s.slow - Number(!!s.slow && !!boost && !stone),
     owl: won === "owl" ? LASTS : Math.max(0, s.owl - 1),
+    stars: s.stars + Number(!!won) + Number(ok && s.fireflies > 0),
+    fireflies: won === "fireflies" ? LASTS : s.fireflies - Number(ok && s.fireflies > 0),
     // Neither a freeing answer nor a stone is doubled, so the acorn waits; a vine's harder sum takes it.
     double: (s.double && (stone || !(boost || won === "vine"))) || won === "acorn",
     pair: [],
@@ -451,7 +462,7 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
 export const driver: GameDriver = {
   id: "zoo",
   kind: "solo",
-  version: 7,
+  version: 8,
   timed: true,
   seats: { min: 1, max: 1 },
   actionSchema: z.object({
@@ -528,6 +539,7 @@ export const driver: GameDriver = {
             tried: s.tried,
             slow: s.slow,
             owl: s.owl,
+            ...((s.input.legacy ?? 8) >= 8 ? { stars: s.stars, fireflies: s.fireflies } : {}),
             cracked: s.cracked,
           }
         : {}),
