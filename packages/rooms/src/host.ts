@@ -703,6 +703,20 @@ function hostedStandings(ctx: HostContext, s: HostState, round: RoundRun) {
   });
 }
 
+function zooStars(ctx: HostContext, round: RoundRun) {
+  const tables = (round.hosted as HostedRun).tables;
+  const driver = driverOf(ctx, "zoo");
+  return {
+    total:
+      Number(round.config.settings?.starBase ?? 0) +
+      tables.reduce(
+        (n, table) => n + Number(driver.view(table.state, table.seats[0] ?? "").stars ?? 0),
+        0,
+      ),
+    seats: Math.max(Number(round.config.settings?.starSeats ?? 0), tables.length),
+  };
+}
+
 function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {
   const rows = hostedStandings(ctx, s, round).map((r) => {
     const p = s.players[r.id] as HostPlayer;
@@ -719,15 +733,10 @@ function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {
   });
   rows.sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
   if (round.config.gameId === "zoo" && (round.hosted?.version ?? 0) >= 8) {
-    const tables = round.hosted?.tables ?? [];
-    const driver = driverOf(ctx, "zoo");
-    const stars = tables.reduce(
-      (n, table) => n + Number(driver.view(table.state, table.seats[0] ?? "").stars ?? 0),
-      0,
-    );
+    const { total, seats } = zooStars(ctx, round);
     // Zoo has no leaderboard streak; its first two rows carry the class total and seat count, including departed seats.
-    if (rows[0]) rows[0].streak = stars;
-    if (rows[1]) rows[1].streak = tables.length;
+    if (rows[0]) rows[0].streak = total;
+    if (rows[1]) rows[1].streak = seats;
   }
   return { type: "board", roundId: round.roundId, rows };
 }
@@ -956,6 +965,14 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
     });
   }
   rows.sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
+  if (round.config.gameId === "zoo" && (hosted.version ?? 0) >= 8) {
+    const { total, seats } = zooStars(ctx, round);
+    // Zoo has no streak or fastest-answer award; one result keeps both figures even if everyone else leaves.
+    if (rows[0]) {
+      rows[0].bestStreak = total;
+      rows[0].fastestRightMs = seats;
+    }
+  }
   const msg = {
     type: "roundEnd" as const,
     roundId: round.roundId,

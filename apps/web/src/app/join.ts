@@ -449,7 +449,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
             unit: mine.unit,
             right: mine.right,
             wrong: mine.wrong,
-            ...(isMaterial(gameId)
+            ...(isMaterial(gameId) || gameId === "zoo"
               ? {}
               : { bestStreak: mine.bestStreak, fastestRightMs: mine.fastestRightMs }),
             rank: { rank: mine.rank, tied, total: rows.length },

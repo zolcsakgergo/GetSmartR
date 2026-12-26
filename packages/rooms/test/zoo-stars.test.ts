@@ -196,4 +196,33 @@ it("rebuilds the shared count after a teacher reload and retains a departed chil
   expect(board.msg.rows.slice(0, 2).map((r) => r.streak)).toEqual([1, 3]);
   run({ type: "decline", id: "p1", now: start + 15000 });
   expect(currentBoard(state, ctx).map((r) => r.streak)).toEqual([1, 3]);
+  const oneLeft = hostReduce(state, { type: "decline", id: "p3", now: start + 15001 }, ctx).state;
+  const oneResult = hostReduce(oneLeft, { type: "tick", now: start + 300000 }, ctx).state;
+  expect(oneResult.lastResults?.results.map((r) => [r.bestStreak, r.fastestRightMs])).toEqual([
+    [1, 3],
+  ]);
+  run({ type: "tick", now: start + 300000 });
+  expect(state.lastResults?.results.map((r) => [r.bestStreak, r.fastestRightMs])).toEqual([
+    [1, 3],
+    [0, null],
+  ]);
+  const restored = restoreHost(snapshotHost(state), ctx, start + 300001);
+  expect(restored.lastResults?.results.map((r) => [r.bestStreak, r.fastestRightMs])).toEqual([
+    [1, 3],
+    [0, null],
+  ]);
+  run({
+    type: "start",
+    seed: "next-round",
+    now: start + 310000,
+    config: {
+      gameId: "zoo",
+      mode: "own-level",
+      skills: ["add.within10"],
+      durationMs: 300000,
+      settings: { course: 56, places: 1, starBase: 1, starSeats: 3 },
+      cup: { in: ["p2", "p3"], path: [2] },
+    },
+  });
+  expect(currentBoard(state, ctx).map((r) => r.streak)).toEqual([1, 3]);
 });

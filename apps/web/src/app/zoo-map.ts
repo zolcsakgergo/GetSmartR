@@ -1,5 +1,15 @@
 import "./zoo-map.css";
 
+export function starMeter(root: HTMLElement, count: number, goal: number, label: string) {
+  root.hidden = !goal;
+  if (!goal) return;
+  (root.firstElementChild as HTMLElement).textContent = `★ ${count} / ${goal}`;
+  const bar = root.lastElementChild as HTMLProgressElement;
+  bar.max = goal;
+  bar.value = count;
+  bar.setAttribute("aria-label", label);
+}
+
 export interface Racer {
   id: string;
   nickname: string;

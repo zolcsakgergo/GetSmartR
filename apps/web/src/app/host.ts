@@ -11,6 +11,7 @@ import {
   TABLE_SIZES,
   ZOO_COURSE,
   ZOO_LONG_COURSE,
+  zooStarGoal,
 } from "@getsmartr/rooms";
 import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
@@ -358,7 +359,23 @@ export function hostScreen(ctx: Ctx): Screen {
         );
         classShown = round.roundId;
         const { cup, settings } = round.config;
+        const liveBoard = host?.board ?? [];
+        const results = hs?.lastResults?.results ?? [];
+        const seats = round.startAt
+          ? Math.max(Number(settings?.starSeats ?? 0), hs?.round?.hosted?.tables.length ?? 1)
+          : (results[0]?.fastestRightMs ?? Number(settings?.starSeats ?? cup?.in.length ?? 1));
+        const stars = round.startAt
+          ? (liveBoard[0]?.streak ?? Number(settings?.starBase ?? 0))
+          : (results[0]?.bestStreak ?? 0);
+        const starGoal = zooStarGoal(Number(settings?.course ?? ZOO_COURSE), seats);
         classView.update({
+          stars: (
+            round.startAt
+              ? (hs?.round?.hosted?.version ?? 0) >= 8
+              : results[0]?.fastestRightMs != null
+          )
+            ? { count: stars, goal: starGoal }
+            : undefined,
           rows: round.startAt ? (host?.board ?? []) : (hs?.lastResults?.results ?? []),
           course: Number(settings?.course ?? ZOO_COURSE),
           startAt: round.startAt,
