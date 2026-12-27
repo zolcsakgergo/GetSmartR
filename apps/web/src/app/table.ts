@@ -55,6 +55,8 @@ export interface PlayCx {
   local: Local;
   /** A move is on its way to the host; controls stay off until the next view arrives. */
   wait: boolean;
+  /** Played by one kid on this page, with nobody else to wait for. */
+  alone?: boolean | undefined;
 }
 
 export interface Note {
@@ -193,6 +195,7 @@ export interface TableSnap {
   wait: boolean;
   /** A UI string key for what to say while there is no view yet. */
   idle: string;
+  alone?: boolean;
 }
 
 export interface TableHooks {
@@ -253,6 +256,7 @@ export class TableView {
       people: s.people,
       local: this.local,
       wait: s.wait || teamLocked(teamOf(s.view)),
+      alone: s.alone,
     };
   }
 

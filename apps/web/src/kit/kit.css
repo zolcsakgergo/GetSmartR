@@ -258,6 +258,13 @@ input:focus-visible {
   width: 100%;
   height: 100%;
 }
+/* The die's drawing has no size of its own, so it would grow to the button's width. */
+[data-act="g:roll"] svg {
+  width: 32px;
+  height: 32px;
+  margin-right: 12px;
+  vertical-align: middle;
+}
 .game-example {
   border: 3px solid var(--ink);
   border-radius: 20px;

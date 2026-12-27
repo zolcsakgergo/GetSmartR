@@ -117,7 +117,11 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
       rank: null,
       waitKey: "roundOver",
       warmup: warm
-        ? { n: Math.min(WARMUP_QUESTIONS, st.answers.length + 1), total: WARMUP_QUESTIONS }
+        ? {
+            // Counted from what is still due, not from this run, which starts over after a child leaves part way.
+            n: Math.min(WARMUP_QUESTIONS, WARMUP_QUESTIONS - st.learner.warmupLeft + 1),
+            total: WARMUP_QUESTIONS,
+          }
         : null,
     };
   }
@@ -188,6 +192,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
       endsAt: solo.endsAt ?? 0,
       wait: solo.over(),
       idle: "tableSeat",
+      alone: true,
     });
   }
 

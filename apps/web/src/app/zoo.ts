@@ -675,7 +675,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     } else if (finished) {
       big = free
         ? word("You reached the waterfall!", "Elérted a vízesést!")
-        : word("Round over.", "Vége a fordulónak.");
+        : word("Round over.", "Vége a körnek.");
       small = s.ghost?.line ?? "";
     } else if (start === Infinity) {
       big = word("Ready for the waterfall?", "Irány a vízesés?");

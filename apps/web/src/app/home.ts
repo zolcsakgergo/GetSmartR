@@ -40,11 +40,10 @@ export function rerollInto(ctx: Ctx, root: HTMLElement): void {
 }
 
 export function homeScreen(ctx: Ctx): Screen {
-  // A tab with nothing learnt is a new child, or one who asked to be forgotten.
-  if (!ctx.memory.get("learner")) chosen.delete(ctx);
   let card = chosen.get(ctx) ?? "sprint";
   let request = 0;
-  let failed = false;
+  let failed: "" | "loadFailed" | "err.unreachable" = "";
+  let asking = false;
   function select(id: PickerGame, swiped = false) {
     card = id;
     chosen.set(ctx, id);
@@ -59,19 +58,22 @@ export function homeScreen(ctx: Ctx): Screen {
     const greeting = narrow
       ? `<div class="greet">${stickerHtml(me.avatar, avatarSeat(me.avatar))}<div class="grow"><small>${esc(ui("hi", { name: me.nickname }))}</small>${title}</div><button class="btn" type="button" data-act="games" data-fid="games" aria-label="${esc(ui("allGames"))}">${esc(ui("all"))}</button></div>`
       : title;
+    const note = asking
+      ? `<div class="panel stack"><p>${esc(ui(forgetQuestion()))}</p><div class="row"><button class="btn" type="button" data-act="forgetYes">${esc(ui("forget"))}</button><button class="btn" type="button" data-act="forgetNo" data-fid="forget">${esc(ui("cancelGame"))}</button></div></div>`
+      : `<p class="note">${esc(ui("privacy"))} <button class="link" type="button" data-act="forget" data-fid="forget">${esc(ui("forget"))}</button></p>`;
     render(
       ctx.root,
-      `<div class="home">${narrow ? join : ""}<section class="play-first">${greeting}${failed ? `<p class="alert" role="alert">${esc(ui("loadFailed"))}</p>` : ""}${picker("solo", card, false, ctx)}</section><section class="actions stack" aria-label="${esc(ui("app.name"))}">${meCard(ctx, "section", `<small>${esc(stampCount(ctx))}</small>`)}${narrow ? "" : join}
+      `<div class="home">${narrow ? join : ""}<section class="play-first">${greeting}${failed ? `<p class="alert" role="alert">${esc(ui(failed))}</p>` : ""}${picker("solo", card, false, ctx)}</section><section class="actions stack" aria-label="${esc(ui("app.name"))}">${meCard(ctx, "section", `<small>${esc(stampCount(ctx))}</small>`)}${narrow ? "" : join}
 <button class="btn brand big" type="button" data-act="host">${esc(ui("host"))}</button>
 <button class="btn wide helpbtn" type="button" data-act="help" data-fid="help"><span class="q" aria-hidden="true">?</span>${esc(ui("help"))}</button>
-<p class="note">${esc(ui("privacy"))} <button class="link" type="button" data-act="forget">${esc(ui("forget"))}</button></p></section>${narrow ? sheet(ctx) : ""}</div>`,
+${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
     );
     followDeck(ctx.root, card, select);
   }
   function launch(load: () => Promise<ScreenFactory>): void {
     const latest = ++request;
     if (failed) {
-      failed = false;
+      failed = "";
       draw();
     }
     void load().then(
@@ -80,7 +82,33 @@ export function homeScreen(ctx: Ctx): Screen {
       },
       () => {
         if (latest !== request) return;
-        failed = true;
+        failed = "loadFailed";
+        draw();
+      },
+    );
+  }
+  const forgetQuestion = () => (ctx.memory.get("hostSnapshot") ? "forgetArena" : "forgetAsk");
+  /** An arena this tab hosts is closed first: wiping the tab drops the only way back to it, with the class inside. */
+  function forget(): void {
+    const latest = ++request;
+    const closed = ctx.memory.get("hostSnapshot")
+      ? import("./host.ts").then((m) => m.closeArena(ctx))
+      : Promise.resolve();
+    void closed.then(
+      () => {
+        if (latest !== request) return;
+        ctx.memory.forgetMe();
+        ctx.rerollMe();
+        chosen.delete(ctx);
+        card = "sprint";
+        asking = false;
+        failed = "";
+        draw();
+        announce(ui("forgot"));
+      },
+      () => {
+        if (latest !== request) return;
+        failed = "err.unreachable";
         draw();
       },
     );
@@ -107,14 +135,13 @@ export function homeScreen(ctx: Ctx): Screen {
         launch(() => import("./practice.ts").then((m) => (c) => m.practiceScreen(c, card)));
       else if (name === "host") launch(() => import("./host.ts").then((m) => m.hostScreen));
       else if (name === "help") launch(() => loadHelp(homeScreen));
-      else if (name === "forget") {
-        ctx.memory.forgetMe();
-        ctx.rerollMe();
-        chosen.delete(ctx);
-        card = "sprint";
+      else if (name === "forget" || name === "forgetNo") {
+        // Cancel also drops a close still on its way.
+        request++;
+        asking = name === "forget";
         draw();
-        announce(ui("forgot"));
-      }
+        if (asking) announce(ui(forgetQuestion()));
+      } else if (name === "forgetYes") forget();
     },
     input(ev) {
       const el = ev.target as HTMLSelectElement;

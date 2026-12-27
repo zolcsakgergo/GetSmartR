@@ -42,7 +42,7 @@ const WORDS = {
     spot: (row: number, at: number) => `Sor: ${row}, hely: ${at}`,
     empty: "üres",
     full: "Megtelt a zátonyod.",
-    again: "Új játék",
+    again: "Még egyszer",
   },
 };
 type Lang = keyof typeof WORDS;

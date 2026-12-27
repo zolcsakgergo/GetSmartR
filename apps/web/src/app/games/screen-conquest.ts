@@ -123,7 +123,7 @@ export const screen: GameUi = {
     const head = `<p class="kind">${esc(ui("conquest.round", { n: v.round, total: ROUNDS }))}${v.difficulty ? ` · ${esc(ui(`conquest.${v.difficulty}`))}` : ""}</p>`;
     const scores = `<section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${scoresHtml(v, me, people)}</section>`;
     if (v.phase === "finished")
-      return `${head}${mapHtml(v.tiles, people)}<div class="panel center"><h2>${esc(ui("conquest.over"))}</h2><p>${esc(ui("tableWait"))}</p></div>${scores}`;
+      return `${head}${mapHtml(v.tiles, people)}<div class="panel center"><h2>${esc(ui("conquest.over"))}</h2>${cx.alone ? "" : `<p>${esc(ui("tableWait"))}</p>`}</div>${scores}`;
     if (v.phase === "choose" && v.difficulty === null && !v.answered)
       return `${head}<h2>${esc(ui("conquest.pick"))}</h2><div class="risks">${DIFFICULTIES.map(
         (d) =>

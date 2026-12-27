@@ -169,6 +169,12 @@ const SEA_CLASSES: Record<"nap" | "gulp" | "reef" | "juggle", () => Promise<SeaO
 };
 
 /** The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen. */
+/** Ends the arena this tab hosts, telling everyone in it. Rejects when the arena cannot be reached. */
+export async function closeArena(ctx: Ctx): Promise<void> {
+  const host = await HostSession.resume({ connector: connector(), memory: ctx.memory });
+  await host?.endRoom();
+}
+
 export function hostScreen(ctx: Ctx): Screen {
   let host: HostSession | null = null;
   let hs: HostState | null = null;
@@ -266,7 +272,7 @@ export function hostScreen(ctx: Ctx): Screen {
       `<button class="btn${kind}" type="button" data-act="${act}" data-fid="${act}">${label}</button>`;
     const body = winner
       ? `<h2>${esc(word(`${name} wins the cup`, `${name} nyerte a kupát`))}</h2>`
-      : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><p>${word("Next round in", "Következő forduló:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
+      : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><p>${word("Next round in", "Következő kör:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
     const knocks = pending(s).length ? ` ${button("admitAll", ui("letAll"), " yes")}` : "";
     return `<section class="panel center cup">${body}${knocks}</section>`;
   }

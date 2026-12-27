@@ -27,7 +27,7 @@ const WORDS = {
     eaten: (n: number) => `Megevett halak: ${n}`,
     turtle: "Teknős lettél!",
     dizzy: (sum: string) => `${sum}. Szédülés: 2 mp.`,
-    again: "Új játék",
+    again: "Még egyszer",
     stamps: "Pecsét: 1 / 20",
     shut: "Vissza az oldalra",
     fill: "Teljes oldal",

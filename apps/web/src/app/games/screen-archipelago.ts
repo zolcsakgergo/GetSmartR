@@ -52,7 +52,7 @@ export const screen: GameUi = {
     const s = v.step;
     const head = `<p class="kind">${esc(ui("archipelago.on", { n: v.square, total: FINISH }))}</p>${track(v.square)}`;
     if (s.kind === "done")
-      return `${head}<div class="panel center"><h2>${esc(ui("archipelago.done"))}</h2><p>${esc(ui("tableWait"))}</p></div>`;
+      return `${head}<div class="panel center"><h2>${esc(ui("archipelago.done"))}</h2>${cx.alone ? "" : `<p>${esc(ui("tableWait"))}</p>`}</div>`;
     if (s.kind === "roll")
       return `${head}<button class="btn primary big" type="button" data-act="g:roll" data-fid="roll"${cx.wait ? " disabled" : ""}>${dieIcon}<span>${esc(ui("archipelago.roll"))}</span></button>`;
     const q = s.question;

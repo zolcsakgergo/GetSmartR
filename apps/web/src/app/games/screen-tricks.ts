@@ -55,7 +55,7 @@ export const screen: GameUi = {
       ? `<p class="note"><b>${esc(ui(`tricks.power.${v.power}`))}</b> · ${esc(ui(`tricks.power.${v.power}.info`))}</p>`
       : "";
     if (v.finished)
-      return `<div class="panel center"><h2>${esc(ui("tricks.over"))}</h2><p>${esc(ui("tableWait"))}</p></div>${table}`;
+      return `<div class="panel center"><h2>${esc(ui("tricks.over"))}</h2>${cx.alone ? "" : `<p>${esc(ui("tableWait"))}</p>`}</div>${table}`;
     if (v.turn !== me) {
       const text = v.turn
         ? ui("tricks.waitFor", { name: who(people, v.turn) })
