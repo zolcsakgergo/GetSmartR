@@ -52,7 +52,7 @@ export function crowd(
   height: number,
 ) {
   const map = panels(width, height);
-  const base = racers.length > 20 ? 56 : racers.length > 10 ? 68 : 84;
+  const base = racers.length > 20 ? 62 : racers.length > 10 ? 72 : 84;
   for (let size = Math.max(22, base * map.k); ; size *= 0.9) {
     const faces: { x: number; y: number }[] = [];
     const names: Box[] = [];
