@@ -1,11 +1,12 @@
 // The ask these journeys serve: on a phone the game cards swipe under a finger and the small arrows, which made a
 // child zoom by tapping twice, are gone; a laptop keeps its one card and arrows.
 import { setTimeout } from "node:timers/promises";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, test, webkit } from "@playwright/test";
 import { choose, toHome } from "./support/picker.ts";
 
-async function phone(browser: Browser, width: number, height: number) {
+async function phone(browser: Browser, width: number, height: number, baseURL?: string) {
   const context = await browser.newContext({
+    ...(baseURL ? { baseURL } : {}),
     viewport: { width, height },
     hasTouch: true,
     isMobile: true,
@@ -174,6 +175,62 @@ test("a host swipes to a game on a phone and gets the game swiped to", async ({ 
   await card(page, "race").locator("[data-act=useGame]").click();
   await expect(page.locator(".pick-confirmed h2")).toHaveText("Race to 10");
   await context.close();
+});
+
+// The knock ask: a child arriving while the teacher swipes must not send the cards back, and must still show after.
+test("a knock during a host's swipe waits for the cards to rest", async ({ browser }) => {
+  const { page, context } = await phone(browser, 390, 664);
+  await page.locator("[data-act=host]").click();
+  const code = (await page.locator(".bigcode").getAttribute("aria-label"))
+    ?.split(": ")[1]
+    ?.replaceAll(" ", "") as string;
+  await page.locator("[data-act=changeGame]").click();
+  await centred(page, "sprint");
+  const kid = await phone(browser, 390, 664);
+  await kid.page.locator("[data-act=join]").click();
+  await kid.page.locator("[data-code]").fill(code);
+
+  // The finger stops short of halfway, so the chosen game is still the first one when the knock arrives.
+  await page.locator("[data-deck]").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const box = await page.locator("[data-deck]").boundingBox();
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x ? [{ x, y }] : [] });
+  await touch("touchStart", 300);
+  for (let x = 290; x >= 220; x -= 10) await touch("touchMove", x);
+  await kid.page.locator("[data-act=knock]").click();
+  // Nothing on the screen may change yet, so the arrival is read from what the host's tab saved.
+  await page.waitForFunction(() =>
+    Object.values(sessionStorage).some((v) => v.includes('"admitted":false')),
+  );
+  await expect(page.locator("[data-act=admit]")).toHaveCount(0);
+  for (let x = 210; x >= 80; x -= 10) await touch("touchMove", x);
+  await touch("touchEnd");
+
+  await expect(page.locator("[data-act=admit]")).toHaveCount(1, { timeout: 2000 });
+  await centred(page, "race");
+  await kid.context.close();
+  await context.close();
+});
+
+// The bug as reported, on the iPhone's engine: the deck jumped back because a finger's landing took cards off the stop
+// list. Playwright's WebKit cannot scroll by touch, so this holds the list whole, which is what the jump needed.
+test("a finger on the cards leaves every card a stop in WebKit", async ({ baseURL }) => {
+  const safari = await webkit.launch();
+  const { page } = await phone(safari, 390, 664, baseURL);
+  await page.locator("[data-deck]").evaluate((deck) => {
+    deck.addEventListener("touchstart", () => {
+      const stops = [...deck.children].filter(
+        (c) => getComputedStyle(c).scrollSnapAlign !== "none",
+      );
+      deck.setAttribute("data-held", `${stops.length} of ${deck.children.length}`);
+    });
+  });
+  const art = await card(page, "sprint").locator(".pick-art").boundingBox();
+  await page.touchscreen.tap(195, (art?.y ?? 0) + (art?.height ?? 0) / 2);
+  await expect(page.locator("[data-deck]")).toHaveAttribute("data-held", "20 of 20");
+  await safari.close();
 });
 
 test("a laptop keeps one game card, its arrows and their wrap", async ({ browser }) => {

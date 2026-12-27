@@ -19,6 +19,7 @@ import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { addStrings, gameName, lang, modeName, skillName, ui, word } from "./i18n.ts";
 import {
+  afterSwipe,
   catalog,
   followDeck,
   type HostGame as GameKey,
@@ -475,7 +476,11 @@ export function hostScreen(ctx: Ctx): Screen {
     // Saved with the round's end, not on the next tick: a page reloaded in between would count afresh.
     const end = cupEnd(s);
     if (end?.next) nextAt(end.roundId);
-    if (k !== drawn) draw();
+    // A child's knock while the teacher swipes through the games is drawn once the cards rest.
+    if (k !== drawn)
+      afterSwipe(() => {
+        if (!stopped) draw();
+      });
     syncClass();
   }
 

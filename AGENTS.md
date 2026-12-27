@@ -5,7 +5,7 @@
 The full suite runs in GitHub Actions, not on a developer's machine. `.github/workflows/ci.yml` runs two jobs on every pull request to `main` and on every push to `main`:
 
 - `pnpm check` (lint, typecheck, unit and relay tests, build, bundle size, address check)
-- `pnpm e2e` (Playwright in Chromium against the local Worker)
+- `pnpm e2e` (Playwright in Chromium, and one swipe check in WebKit, against the local Worker)
 
 Read the result with `check_change` on the pull request. Do not run `pnpm check` or `pnpm e2e` on the Mac to confirm a change; each run is slow and its output costs tokens. The Cloudflare Workers Builds check is separate and runs alongside these; leave it alone.
 

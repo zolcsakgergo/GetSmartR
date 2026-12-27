@@ -230,6 +230,16 @@ export function picker(context: Context, id: PickerGame, disabled = false, ctx?:
   const list = tabbed ? deck : catalog[context];
   return `<div class="picker" data-picker>${head}${narrow.matches ? `<div data-deck>${list.map(card).join("")}</div>` : card(id)}</div>`;
 }
+// A momentum scroll reports every frame, so this long without one and with no finger down, the cards are at rest.
+const REST_MS = 150;
+let rest: ReturnType<typeof setTimeout>;
+let swiping = false;
+let waiting: (() => void) | undefined;
+/** Runs `redraw` now, or once a swipe under way is over: a redraw replaces the cards under the finger. */
+export function afterSwipe(redraw: () => void): void {
+  if (swiping) waiting = redraw;
+  else redraw();
+}
 /**
  * Puts the deck on the chosen card and reports each card a swipe reaches. A swipe must not redraw, which would pull the
  * cards from under the finger, so `select` is told when the deck already shows the card.
@@ -242,6 +252,10 @@ export function followDeck(
   let last = id;
   // Turning a phone can cross the width between the deck and the single card.
   narrow.onchange = () => root.querySelector("[data-picker]") && select(last);
+  // These are new cards, drawn from the latest state: nothing is waiting on a swipe of them.
+  clearTimeout(rest);
+  swiping = false;
+  waiting = undefined;
   const deck = root.querySelector<HTMLElement>("[data-deck]");
   if (!deck) return;
   const cards = [...deck.children] as HTMLElement[];
@@ -255,7 +269,19 @@ export function followDeck(
     left: shown.offsetLeft - (cards[0] as HTMLElement).offsetLeft,
     behavior: "instant",
   });
+  let held = false;
+  const moved = () => {
+    swiping = true;
+    clearTimeout(rest);
+    rest = setTimeout(() => {
+      // A finger holding the cards still: its lifting starts the wait again.
+      if (held) return;
+      swiping = false;
+      waiting?.();
+    }, REST_MS);
+  };
   deck.onscroll = () => {
+    moved();
     // Widening the screen scrolls the old deck before narrow.onchange fires; that is not the child's choice.
     if (!narrow.matches) return;
     const now = cards[at()]?.dataset.game as PickerGame | undefined;
@@ -270,17 +296,24 @@ export function followDeck(
   // Chromium picks a flick's stop a few frames after the finger lifts, counting from where the cards are by then: a quick
   // or wide flick is past the next card already, and scroll-snap-stop holds it at the one after. So from a finger's
   // landing until the cards rest, only the card it landed on and its neighbours are stops.
-  let held = false;
   const stops = () => {
+    // Chromium only, the one engine with userAgentData (over https and on localhost). WebKit remembers the card it
+    // rests on by its place among the stops, so fewer stops would send the iPhone's deck to another card.
+    if (!("userAgentData" in navigator)) return;
     const from = at();
     cards.forEach((card, i) => {
       card.classList.toggle("far", held && Math.abs(i - from) > 1);
     });
   };
-  deck.ontouchstart = deck.ontouchend = (ev) => {
-    held = ev.touches.length > 0;
-    if (held) stops();
-  };
+  deck.ontouchstart =
+    deck.ontouchend =
+    deck.ontouchcancel =
+      (ev) => {
+        // Only fingers on the cards: one resting elsewhere lifts without telling the deck.
+        held = [...ev.touches].some((t) => deck.contains(t.target as Node));
+        if (held) stops();
+        moved();
+      };
   // Catching cards still on the move ends their scroll under the new finger, so this can come while it is held. A touch
   // that scrolled nothing has no scroll end, and the next key may take the focus to any card. Told of the key, not the
   // focus: the browser has already aimed its scroll by the time the focus event comes.
