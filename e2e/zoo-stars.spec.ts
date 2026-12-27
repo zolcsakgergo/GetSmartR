@@ -25,7 +25,7 @@ test("two children and the class screen share stars and light the waterfall", as
   await host.page.getByRole("button", { name: "3 minutes" }).click();
   await host.page.locator("[data-act=start]").click();
   await Promise.all(kids.map((k) => card(k.page)));
-  for (const k of kids) await expect(k.page.locator(".zoo-stars span")).toHaveText("★ 0 / 2");
+  for (const k of kids) await expect(k.page.locator(".zoo-stars span")).toHaveText("★ 0 / 1");
   await kids[0].page.emulateMedia({ reducedMotion: "reduce" });
   await kids[0].page.locator(".zoo-mini").click();
   const waterfall = () =>
@@ -41,15 +41,15 @@ test("two children and the class screen share stars and light the waterfall", as
       );
     });
   const before = await waterfall();
-  for (let i = 0; i < 3; i++) await Promise.all(kids.map((k) => play(k.page)));
-  for (const k of kids) await k.page.locator('.zoo-fork button[data-boost="1"]').click();
-  await Promise.all(kids.map((k) => play(k.page)));
-  for (const k of kids) await expect(k.page.locator(".zoo-stars span")).toHaveText("★ 2 / 2");
+  for (let i = 0; i < 3; i++) await play(kids[0].page);
+  await kids[0].page.locator('.zoo-fork button[data-boost="1"]').click();
+  await play(kids[0].page);
+  for (const k of kids) await expect(k.page.locator(".zoo-stars span")).toHaveText("★ 1 / 1");
   await expect(kids[1].page.getByRole("progressbar", { name: "Osztálycsillagok" })).toHaveAttribute(
     "value",
-    "2",
+    "1",
   );
-  await expect(host.page.locator(".class-stars span")).toHaveText("★ 2 / 2");
+  await expect(host.page.locator(".class-stars span")).toHaveText("★ 1 / 1");
   const after = await waterfall();
   expect(after.filter((value, i) => value !== before[i]).length).toBeGreaterThan(20);
   await kids[1].page.locator(".zoo-mini").click();

@@ -52,9 +52,12 @@ it("rounds the per-child goal for either race length, including solo", () => {
   expect([
     zooStarGoal(24, 1),
     zooStarGoal(56, 1),
+    zooStarGoal(24, 10),
+    zooStarGoal(24, 11),
+    zooStarGoal(24, 12),
     zooStarGoal(24, 40),
     zooStarGoal(56, 40),
-  ]).toEqual([1, 2, 30, 60]);
+  ]).toEqual([1, 2, 6, 6, 7, 24, 60]);
 });
 
 it("awards one star for a solved harder sum and three more on later right answers", () => {

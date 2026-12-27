@@ -46,7 +46,6 @@ function race(kids, course, end, eligible, places = 0) {
     const gap = Math.max(0, v.gapMs);
     if (v.offerMs) {
       r.action = v.pair?.length ? "crate" : "stones";
-      if (r.action === "crate") r.offers++;
       r.next =
         r.time + (r.action === "crate" ? 2500 + 3000 * random() : gap + 1500 + 1500 * random());
     } else {
@@ -70,6 +69,7 @@ function race(kids, course, end, eligible, places = 0) {
     const before = r.state;
     const action = { index: before.index };
     if (r.action === "crate") {
+      r.offers++;
       action.boost = random() < 0.6 ? 1 + Number(random() < 0.5 && before.pair.length > 1) : 0;
       if (action.boost) r.taken++;
     } else if (r.action === "stones") {
@@ -101,8 +101,12 @@ function race(kids, course, end, eligible, places = 0) {
 
 const samples = Number(process.argv[2] ?? 100);
 const sizes = [10, 28, 40];
-for (const course of [24, 56])
-  for (const size of sizes) {
+const shortSizes = Array.from({ length: 31 }, (_, i) => i + 10);
+const candidates = [0.75, 0.7, 0.65, 0.6, 0.59, 0.55, 0.5];
+const shortOnly = process.argv[3] === "short";
+for (const course of shortOnly ? [24] : [24, 56])
+  for (const size of course === 24 ? shortSizes : sizes) {
+    const reachedByGoal = candidates.map(() => 0);
     let reached = 0,
       stars = 0,
       offers = 0,
@@ -120,6 +124,10 @@ for (const course of [24, 56])
       offers += out.reduce((sum, r) => sum + r.offers, 0);
       taken += out.reduce((sum, r) => sum + r.taken, 0);
       reached += Number(count >= zooStarGoal(course, size));
+      if (course === 24)
+        candidates.forEach((value, i) => {
+          reachedByGoal[i] += Number(count >= Math.round(value * size));
+        });
     }
     console.log(
       JSON.stringify({
@@ -132,10 +140,13 @@ for (const course of [24, 56])
         meanStars: stars / samples,
         offers,
         taken,
+        ...(course === 24
+          ? { candidates: Object.fromEntries(candidates.map((v, i) => [v, reachedByGoal[i]])) }
+          : {}),
       }),
     );
   }
-for (const size of sizes) {
+for (const size of shortOnly ? [] : sizes) {
   let reachedCup = 0,
     reachedRound = 0,
     rounds = 0,
