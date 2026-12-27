@@ -175,7 +175,8 @@ describe("sealed relay traffic", () => {
     expect(Object.values(host.current.players).map((p) => p.nickname)).toEqual([
       real.current.nickname,
     ]);
-    expect(intruder.current.phase).toBe("knocking");
+    // Finding 16 of the whole-app test: the kid is told, where their page used to wait for ever.
+    expect(intruder.current).toMatchObject({ phase: "ended", denied: "link" });
     await host.endRoom();
   });
 

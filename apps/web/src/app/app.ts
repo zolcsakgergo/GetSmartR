@@ -1,5 +1,5 @@
 import { createBrowserMemory } from "@getsmartr/memory";
-import { parseJoinFragment } from "@getsmartr/rooms";
+import { normalizeRoomCode, parseJoinFragment } from "@getsmartr/rooms";
 import { announce, esc, wordmark } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { browserLang, lang, setLang, ui } from "./i18n.ts";
@@ -51,7 +51,8 @@ export function startApp(host: HTMLElement): void {
     screen = next(ctx);
     screen.render();
     document.title = ui("app.name");
-    root.focus({ preventScroll: true });
+    // Within the press that opened the screen, or a phone keeps its keyboard shut.
+    (root.querySelector<HTMLElement>("[data-focus]") ?? root).focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
 
@@ -91,7 +92,11 @@ export function startApp(host: HTMLElement): void {
 
   drawHeader();
   const openLink = (): boolean => {
-    const link = parseJoinFragment(location.hash);
+    // A link cut or changed on its way still opens the join screen, with whatever code it holds.
+    const [, route, typed = ""] = location.hash.split("/");
+    const link =
+      parseJoinFragment(location.hash) ??
+      (route === "join" ? { code: normalizeRoomCode(typed) ?? "", broken: true } : null);
     if (link) go((c) => joinScreen(c, link));
     return link !== null;
   };
