@@ -45,7 +45,9 @@ export function napScene() {
     const size = Math.min(w * 0.62, 330 * u, h * 0.95);
     shock = near(shock, ph === "wake" ? 1 : 0, dt, 9);
     const jitter = ph === "stir" && !stillPlease() ? Math.sin(t * 34) * 1.6 : 0;
-    const shark = { x: w * 0.76 - shock * 26 * u + jitter, y: floor - size * 0.23 };
+    // Beside the keys the water is narrower than it is tall enough for: the tail stays inside it.
+    const lie = big ? w * 0.76 : Math.min(w * 0.76, w - size * 0.46);
+    const shark = { x: lie - shock * 26 * u + jitter, y: floor - size * 0.23 };
     home = cave;
     heap = { x: shark.x - size * 0.36, y: floor - 12 * u, u };
     sprite(s, "cave", cave.x, cave.y, (wide ? 178 : 152) * u);

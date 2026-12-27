@@ -192,6 +192,7 @@ export function reefBoard(
 
   function show(): void {
     if (!round) return;
+    f.follow(round.startsAt);
     const over = round.started && left() <= 0;
     f.title.textContent = gameName("reef");
     f.score.textContent = scored(v?.score ?? 0, "creatures");

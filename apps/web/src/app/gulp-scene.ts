@@ -33,18 +33,9 @@ export const spot = (s: Stage, f: GulpFish, ms: number) => ({
 
 /** A sum on a label, held inside the water while its fish is. */
 function label(s: Stage, words: string, x: number, y: number, px: number, marked: boolean) {
-  const { c, w } = s;
+  const { w } = s;
   const held = x > -0.06 * w && x < 1.06 * w ? clamp(x, px * 2.1, w - px * 2.1) : x;
-  c.font = `800 ${px}px "Baloo 2", sans-serif`;
-  const wide = c.measureText(words).width + px * 1.1;
-  c.beginPath();
-  c.roundRect(held - wide / 2, y - px * 0.81, wide, px * 1.62, px * 0.81);
-  c.fillStyle = marked ? YELLOW : "#f5f6ff";
-  c.fill();
-  c.lineWidth = 2.5;
-  c.strokeStyle = INK;
-  c.stroke();
-  text(s, words, held, y + px * 0.07, px, INK, "");
+  pill(s, words, held, y, px, marked ? YELLOW : "#f5f6ff", INK, INK, 1.1);
 }
 
 function turned({ c }: Stage, x: number, y: number, angle: number, draw: () => void) {

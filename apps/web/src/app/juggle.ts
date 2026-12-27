@@ -121,6 +121,7 @@ export function juggleBoard(
 
   function show(): void {
     if (!round) return;
+    f.follow(round.startsAt);
     const over = round.started && elapsed() >= round.durationMs;
     f.title.textContent = gameName("juggle");
     f.score.textContent = scored(v?.score ?? 0, "points");

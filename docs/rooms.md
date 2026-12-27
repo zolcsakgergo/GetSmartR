@@ -95,6 +95,8 @@ The host judges and times everything. The shark's round is drawn from the round'
 
 The water, sprites, number pad, class screen frame, chips and room round that the sea games share are in `apps/web/src/app/sea`, and their pictures in `apps/web/public/sea`. The same folder holds their solo cover, countdown and round clock; each game supplies its options, instructions and results.
 
+**What is on screen in a sea game.** From the countdown a child's round takes the whole page: a bar, the water, and the sum with its number pad three keys across, under the water on a phone and beside it on a laptop or a phone held sideways. Big Gulp has nothing to type, so its water takes all of it. The cross or Escape returns to the page and the arrows button fills it again. A canvas whose frames keep coming late draws fewer dots, never fewer than one for each CSS pixel on a screen of double density.
+
 ## Reef Builder
 
 A bed of 4 by 3 spots for each child. A right answer earns the coral shown beside the sum, and the child plants it on a free spot by tapping it, or with the arrow keys and Enter; nothing is asked until it is planted. A wrong answer loses that coral and shows the right answer, and nothing planted is lost. Three or more corals alike that touch side by side merge where the last was planted: a creature moves in (anemone clownfish, sea grass seahorse, sponge turtle, shell octopus) and the other spots come free. A coral with a creature stays where it is and joins no later merge. A child's score is the creatures that moved in; all four living there at once brings a whale, and each further full set another. A round lasts 4 minutes, and a child's game ends sooner when the reef is full.
