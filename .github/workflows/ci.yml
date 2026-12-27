@@ -44,8 +44,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Install Chromium for Playwright
-        run: pnpm exec playwright install --with-deps chromium
+      # WebKit is for the one swipe check of the iPhone's engine.
+      - name: Install Chromium and WebKit for Playwright
+        run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm e2e
       - name: Upload the Playwright report when a browser test fails
         if: failure()
