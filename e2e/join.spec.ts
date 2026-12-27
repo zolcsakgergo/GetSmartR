@@ -33,11 +33,13 @@ test("a code no arena can have says why", async ({ browser }) => {
   await code(page).click();
   await page.keyboard.type("abc");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("A code has 6 letters and numbers.")).toBeVisible();
+  // The sentence is read by its place under the code: the page also speaks it through its live region.
+  const why = page.locator("[data-why]");
+  await expect(why).toHaveText("A code has 6 letters and numbers.");
   await page.keyboard.type("o");
-  await expect(page.getByText("Codes never use O, 0, I, 1, L, S, U or V.")).toBeVisible();
+  await expect(why).toHaveText("Codes never use O, 0, I, 1, L, S, U or V. Look again.");
   await page.keyboard.press("Backspace");
-  await expect(page.getByText("Codes never use")).toBeHidden();
+  await expect(why).toBeHidden();
   await context.close();
 });
 
