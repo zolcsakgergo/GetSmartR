@@ -57,6 +57,8 @@ export function crowd(
     const faces: { x: number; y: number }[] = [];
     const names: Box[] = [];
     const step = size / 4;
+    // Places only ever fill up, so the next child level with one already placed searches on from that ring.
+    const full = new Map<number, number>();
     for (const { score, tag } of racers) {
       const at = spot(score, course, map);
       const { p } = at;
@@ -74,9 +76,10 @@ export function crowd(
         if (faces.some((f) => hits([f.x - r, f.y - r, f.x + r, f.y + r], name))) return;
         return { x, y, name };
       };
-      let found = free(at.x, at.y);
+      let ring = (!tag && full.get(score)) || 0;
+      let found = ring ? undefined : free(at.x, at.y);
       // Rings outwards from the stone, until one is as wide as the map's piece.
-      for (let ring = 1; !found && ring * step < p.w + p.h; ring++) {
+      for (ring ||= 1; !found && ring * step < p.w + p.h; ring++) {
         const turns = Math.ceil(2 * Math.PI * ring);
         for (let i = 0; !found && i < turns; i++) {
           const a = (i / turns) * 2 * Math.PI;
@@ -84,6 +87,8 @@ export function crowd(
         }
       }
       if (!found) break;
+      // The loop has stepped one ring past the one that had room.
+      if (!tag) full.set(score, Math.max(0, ring - 1));
       faces.push({ x: found.x, y: found.y });
       if (found.name) names.push(found.name);
     }
