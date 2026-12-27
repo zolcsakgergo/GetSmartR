@@ -131,8 +131,8 @@ function levelOf({ mode, levels, seats }: HostedInit, skill: string): number {
   return (mode === "same-questions" ? levels : seats[0]?.levels)?.[skill] ?? levels[skill] ?? 0;
 }
 /**
- * Where a shortcut's card comes from: one rung above the card it replaces. In solo that is the next level of the list.
- * In a room it is that card's skill a level up from where the child has got to, or at that skill's top the next skill
+ * Where a harder card comes from: one rung above `source`. In solo that is the next level of the list.
+ * In a room it is the source's skill a level up from where the child has got to, or at that skill's top the next skill
  * of the same operation, which the catalog lists from easy to hard and which need not be one the round chose: a child
  * new to the tab has sums to 10 only, and would otherwise run out of harder ones.
  */
@@ -153,8 +153,8 @@ function harder({
   const next = catalog.skills.slice(at + 1).find((k) => k.gen === spec?.gen);
   return next && [{ skill: next.id, level: levelOf(input, next.id) }];
 }
-/** The source above the top: the replaced card's operation, with bigger numbers than any level has. */
-function beyond({ source: { skill, level } }: State): SumSource[] {
+/** The source above the top: the same operation, with bigger numbers than any level has. */
+function beyond({ source: { skill, level } }: { source: SumSource }): SumSource[] {
   return [{ skill, level, params: BEYOND }];
 }
 function start(given: HostedInit) {
@@ -215,6 +215,8 @@ function start(given: HostedInit) {
     crates: 0,
     pair: [] as Boost[],
     pick: undefined as Boost | undefined,
+    /** The operation of the latest harder sum a boost brought, by the catalog's name for it. */
+    asked: undefined as string | undefined,
     /** The boost the last answered card was for. */
     tried: undefined as Boost | undefined,
     /** The harder sums solved for a boost, written out. */
@@ -287,6 +289,28 @@ function swapped(s: State, rungs: readonly SumSource[] | undefined) {
   return { fact: card.fact, used: [...s.used.slice(0, returned ? undefined : -1), card.sum], back };
 }
 /**
+ * A boost's harder sum: a rung above the usual cards, of the operation after the last one's. A child who is always
+ * right lights a crate every fourth card, so with two or four operations the usual card's own would never change.
+ */
+function cracking(s: State) {
+  // A round saved before version 9 drew it from the usual card's operation, and that card was lost.
+  if ((s.input.legacy ?? 9) < 9) return swapped(s, harder(s) ?? beyond(s));
+  const rungs = s.from.flatMap((source) => harder({ ...s, source }) ?? beyond({ source }));
+  const op = ({ skill }: SumSource) => getSkill(s.input.catalog, skill).gen;
+  const ops = [...new Set(rungs.map(op))];
+  // Alone, the next level may hold none of this one's operations.
+  const next = s.asked ? ops.indexOf(s.asked) + 1 : Math.max(0, ops.indexOf(op(s.source)));
+  const asked = ops[next % ops.length];
+  const card = swapped(
+    s,
+    rungs.filter((r) => op(r) === asked),
+  );
+  if (s.fact.again) return { ...card, asked };
+  // The usual card is dealt again after this one: dropping it would leave its operation out of the race's mix.
+  const used = s.input.mode === "same-questions" ? s.used.slice(0, -1) : card.used;
+  return { ...card, asked, used, fresh: s.fresh - 1 };
+}
+/**
  * Before version 7 a crate was free and held what the place in the class earned: the leader a leaf shield, the last two a vine swing when three
  * or more paces behind the leader, everyone else a golden acorn.
  */
@@ -339,7 +363,7 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
     // on its way. A pass gets none: the usual sum is on screen by then, and accepting it would restart its clock.
     // A boost number that picks nothing is never in time. Written as numbers: the race has no byte to spare.
     if (!s.pair.length || waited >= (pick ? 10_000 : a.boost ? 0 : 8_000)) return s;
-    const card = pick ? swapped(s, harder(s) ?? beyond(s)) : undefined;
+    const card = pick ? cracking(s) : undefined;
     // The card still waits for the end of the pause.
     return { ...s, ...card, pair: [], pick, spent: Math.min(waited, gap) };
   }
@@ -462,7 +486,7 @@ function step(s: State, a: Record<string, unknown>, elapsedMs: number): State {
 export const driver: GameDriver = {
   id: "zoo",
   kind: "solo",
-  version: 8,
+  version: 9,
   timed: true,
   seats: { min: 1, max: 1 },
   actionSchema: z.object({

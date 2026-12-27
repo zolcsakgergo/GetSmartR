@@ -1091,6 +1091,105 @@ it("asks a child at an operation's hardest for bigger arithmetic than any level 
   expect(solo.send({ boost: 1 }).prompt).toMatch(/^\d+ ÷ 1[345]$/);
 });
 
+/** A race run right to its end by a child who takes every crate: the harder sums, and the usual ones between them. */
+function cracker(given: Parameters<typeof child>[0]) {
+  const c = child({ course: 56, ...given });
+  const harder: string[] = [];
+  const usual: string[] = [];
+  for (let i = 0; i < 60 && c.view().prompt; i++) {
+    if (c.view().pair?.length) c.send({ boost: 1 });
+    (c.view().pick ? harder : usual).push(c.view().prompt);
+    c.answer(true, STEADY);
+  }
+  return { harder, usual, signs: harder.map((sum) => sum.split(" ")[1]).slice(0, 4) };
+}
+const FOUR = ["add.within10", "sub.within10", "times.tables2510", "div.facts"];
+
+// Source: the ask that a child who answers everything right meets harder sums in more than one of the operations being
+// practised over one race. A crate is lit by the 3rd, 7th, 11th... answer, so the usual cards alone never vary it.
+it("asks a race's harder sums in each practised operation in turn", () => {
+  for (const mode of ["own-level", "same-questions"] as const) {
+    const signs = (...skills: string[]) => cracker({ mode, skills }).signs;
+    const [add, sub, mul, div] = [
+      "add.within100.carry",
+      "sub.within100.borrow",
+      "times.allto10",
+      "div.facts",
+    ];
+    // The first is the operation of the 4th usual card.
+    expect(signs(add, sub, mul, div)).toEqual(["÷", "+", "−", "×"]);
+    expect(signs(add, sub, mul)).toEqual(["+", "−", "×", "+"]);
+    expect(signs(add, sub)).toEqual(["−", "+", "−", "+"]);
+    // Two skills of one operation are one turn.
+    expect(signs(add, "add.within100.nocarry", sub)).toEqual(["+", "−", "+", "−"]);
+  }
+});
+
+it("varies the harder sums of a child alone, from the next level of the list and past its last", () => {
+  const ladder = [
+    [
+      { skill: "add.within10", level: 1 },
+      { skill: "sub.within10", level: 1 },
+    ],
+    [
+      { skill: "times.allto10", level: 2 },
+      { skill: "div.facts", level: 2 },
+    ],
+  ];
+  expect(cracker({ ladder }).signs).toEqual(["×", "÷", "×", "÷"]);
+  const past = cracker({ ladder, startLevel: 1 });
+  expect(past.signs).toEqual(["÷", "×", "÷", "×"]);
+  // Bigger than any table: a 13, 14 or 15 in every one.
+  for (const sum of past.harder) expect(sum).toMatch(/\b1[345]\b/);
+});
+
+// Without this the operation of every 4th usual card would all but leave the race of a child who takes every crate.
+it("asks the usual sum straight after the harder one, right or wrong, so no operation is lost", () => {
+  for (const mode of ["own-level", "same-questions"] as const)
+    for (const right of [true, false]) {
+      const c = child({ mode, skills: FOUR, course: 56 });
+      const usual = c.light().prompt;
+      expect(c.send({ boost: 1 }).prompt).not.toBe(usual);
+      expect(c.answer(right, STEADY).prompt).toBe(usual);
+    }
+});
+
+it("keeps same-questions children on the same new cards through crates and a vine", () => {
+  const mode = "same-questions";
+  const plain = child({ mode, skills: FOUR, course: 56 });
+  const cards: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    cards.push(plain.view().prompt);
+    plain.answer(true, STEADY);
+  }
+  expect(cracker({ mode, skills: FOUR }).usual.slice(0, 12)).toEqual(cards);
+  const swinging = child({ mode, skills: FOUR, course: 56 });
+  const met: string[] = [];
+  const missed: string[] = [];
+  for (let i = 0; i < 14; i++) {
+    if (swinging.view().pair?.length) swinging.send({ boost: 1 });
+    const { prompt, pick } = swinging.view();
+    // The third miss brings the vine, on a missed sum that has come back.
+    if (i === 3) expect(pick).toBe("vine");
+    if (i < 3) missed.push(prompt);
+    const back = i < 3 ? -1 : missed.indexOf(prompt);
+    if (back >= 0) missed.splice(back, 1);
+    else if (!pick) met.push(prompt);
+    swinging.answer(i > 2, STEADY);
+  }
+  expect(missed).toEqual([]);
+  expect(met).toEqual(cards.slice(0, met.length));
+});
+
+// Project rule: a round saved before an update replays by its own rules. These are the cards version 8 dealt.
+it("replays a round saved by version 8 with its harder sums in place of the usual ones", () => {
+  const { harder, usual } = cracker({ skills: FOUR, legacy: 8 });
+  expect(harder.slice(0, 3)).toEqual(["6 ÷ 2", "32 ÷ 4", "14 ÷ 2"]);
+  expect(usual.slice(0, 9).join(", ")).toBe(
+    "2 + 2, 6 − ? = 3, 6 × 10, 5 + ? = 6, 6 − 1, 2 × 10, 2 + 1, 4 − 2, 10 × 7",
+  );
+});
+
 // Project rule: frames stay compatible across one deploy, and such a page has nowhere to draw the owl's hints.
 it("never hands an older page the owl, whose second crate would otherwise offer it first", () => {
   const c = child({ course: 56 });
