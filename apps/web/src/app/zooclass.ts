@@ -2,7 +2,9 @@ import "./zooclass.css";
 import { esc } from "./dom.ts";
 import { gameName, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
+import { crowd, type Panel, spot } from "./zoo-crowd.ts";
 import { ANIMALS, type Racer, starMeter, zooAnimal } from "./zoo-map.ts";
+import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts";
 
 type Ranked = Racer & { rank: number };
 
@@ -20,36 +22,14 @@ export type ClassRace = {
   end?: string;
 };
 
-/**
- * Where each face sits over its own pace: the lowest free spot, stepping a face aside before stacking
- * too high, and smaller faces once the trail is full, so none ever covers another.
- */
-function swarm(
-  rows: readonly Ranked[],
-  course: number,
-  wide: number,
-  tall: number,
-  biggest: number,
-) {
-  for (let size = biggest; ; size *= 0.9) {
-    const rowsFit = Math.max(1, Math.floor(tall / size));
-    const put: { r: Ranked; x: number; row: number }[] = [];
-    let fits = true;
-    for (const r of rows) {
-      const from = (r.score / course) * (wide - size) + size / 2;
-      let x = from;
-      let row = rowsFit;
-      for (let d = 0; d < 10 && row >= rowsFit; d++) {
-        const step = d % 2 ? Math.ceil(d / 2) : -d / 2;
-        x = Math.max(size / 2, Math.min(wide - size / 2, from + step * size));
-        row = 0;
-        while (put.some((p) => p.row === row && Math.abs(p.x - x) < size)) row++;
-      }
-      fits &&= row < rowsFit;
-      put.push({ r, x, row });
-    }
-    if (fits || size < 16) return { put, size };
+/** One piece of the toy board with a stone for every pace, as the children's race draws it. */
+function board({ x, y, w, h, top }: Panel, course: number) {
+  let stones = "";
+  for (let i = 1; i < course; i++) {
+    const [cx, cy] = trail(along(i, course));
+    stones += `<ellipse cx="${cx}" cy="${cy}" rx="16" ry="9.5"/>`;
   }
+  return `<svg aria-hidden="true" style="left:${x}px;top:${y}px" width="${w}" height="${h}" viewBox="0 ${top} ${BOARD_W} ${(h / w) * BOARD_W}"><image href="/zoo/board-${course > 24 ? 56 : 24}.webp" width="${BOARD_W}" height="${BOARD_H}"/>${stones}</svg>`;
 }
 
 /** The race on the big screen: the whole page, kept in place while the host screen redraws under it. */
@@ -57,7 +37,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
   const root = document.createElement("section");
   root.className = "zoo-class";
   root.setAttribute("aria-label", gameName("zoo"));
-  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><b></b><button type="button" class="let" hidden></button><div class="class-stars" hidden><span></span><progress></progress></div><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><u></u><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
+  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><b></b><button type="button" class="let" hidden></button><div class="class-stars" hidden><span></span><progress></progress></div><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><div></div><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
   const part = <T extends Element = HTMLElement>(s: string) =>
     root.querySelector(s) as unknown as T;
   const trail = part(".trail");
@@ -121,11 +101,6 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
             "A döntősök közül az első a célban vagy 5:00-kor elöl nyer",
           )
         : word(`${left} of ${cup.places} places left`, `Szabad hely: ${left} / ${cup.places}`);
-    // The last place's line, once someone holds it.
-    const line = cup && !final ? (still[cup.places - 1]?.score ?? 0) : 0;
-    const mark = part(".trail s");
-    mark.hidden = !line;
-    mark.style.left = `calc(12px + ${line / course} * (100% - 24px))`;
     // Only a knockout seats a child in a round under way, so only it asks for one to be let in from here.
     lets.hidden = !race.knocking;
     lets.textContent = `${ui("letAll")} (${race.knocking})`;
@@ -138,22 +113,15 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
     part("time").textContent = formatClock(endsAt - Math.max(now, startAt));
     part("output").textContent = now < startAt ? String(Math.ceil((startAt - now) / 1000)) : "";
 
-    // The names of the first three need room above the faces.
-    const wide = trail.clientWidth - 24;
-    const tall = trail.clientHeight - 130;
-    const big = rows.length > 20 ? 54 : rows.length > 10 ? 66 : 84;
-    const biggest = Math.max(24, big * Math.min(1, wide / 1500));
-    const leaders = ranked.filter((r) => r.score > 0 && r.score < course).slice(0, 3);
-    // The named ones are placed last, the first of them very last, so each sits on top of its column.
-    const order = [...ranked.filter((r) => !leaders.includes(r)), ...[...leaders].reverse()];
-    const { put, size } = swarm(order, course, wide, tall, biggest);
     for (const [id, el] of faces)
       if (!rows.some((r) => r.id === id)) {
         el.remove();
         faces.delete(id);
       }
-    const tags: { x: number; y: number; half: number }[] = [];
-    for (const { r, x, row } of put) {
+    const leaders = ranked.filter((r) => r.score > 0 && r.score < course).slice(0, 3);
+    // The named ones are placed first, so each stands nearest its own stone.
+    const order = [...leaders, ...ranked.filter((r) => !leaders.includes(r))];
+    const els = order.map((r) => {
       let el = faces.get(r.id);
       if (!el) {
         el = document.createElement("i");
@@ -163,36 +131,57 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
         trail.append(el);
         faces.set(r.id, el);
       }
+      // Each of the first three shares a colour between its name and its ring.
+      el.dataset.place = String(leaders.indexOf(r) + 1);
+      (el.firstElementChild as HTMLElement).hidden = !leaders.includes(r);
+      return el;
+    });
+    const {
+      map,
+      size,
+      faces: put,
+    } = crowd(
+      order.map((r, i) => ({
+        score: r.score,
+        // A hidden name is 0 wide.
+        tag: ((els[i] as HTMLElement).firstElementChild as HTMLElement).offsetWidth,
+      })),
+      course,
+      trail.clientWidth,
+      trail.clientHeight,
+    );
+    const drawn = `${course} ${map.list.map((p) => [p.x, p.y, p.w]).join()}`;
+    const ground = part(".trail div");
+    if (ground.dataset.drawn !== drawn) {
+      ground.dataset.drawn = drawn;
+      ground.innerHTML = map.list.map((p) => board(p, course)).join("");
+    }
+    order.forEach((r, i) => {
+      const el = els[i] as HTMLElement;
+      const at = put[i];
+      el.hidden = !at;
+      if (!at) return;
       const ran = Math.abs(r.score - Number(el.dataset.score ?? r.score));
       el.style.setProperty("--pace", `${Math.min(1500, 450 + 230 * ran)}ms`);
       el.dataset.score = String(r.score);
       el.classList.toggle("out", !!cup && !cup.ids.includes(r.id));
       el.style.width = el.style.height = `${size - 2}px`;
-      el.style.left = `${12 + x}px`;
-      el.style.bottom = `${36 + row * size}px`;
-      const tag = el.firstElementChild as HTMLElement;
-      // Each of the first three shares a colour between its name and its ring.
-      el.dataset.place = String(leaders.indexOf(r) + 1);
-      tag.hidden = !leaders.includes(r);
-      if (tag.hidden) continue;
-      // Above every face and earlier name that shares its width. A small step aside that still keeps the
-      // name over its own face can spare it from floating above a neighbour's column.
-      const half = tag.offsetWidth / 2;
-      let best = { dx: 0, y: Number.POSITIVE_INFINITY };
-      for (const dx of [0, 8, -8, 16, -16, 24, -24, 32, -32]) {
-        if (Math.abs(dx) >= half) continue;
-        const under = put.filter((p) => Math.abs(p.x - x - dx) < half + size / 2);
-        let y = 36 + (Math.max(row, ...under.map((p) => p.row)) + 1) * size;
-        while (tags.some((t) => Math.abs(t.x - x - dx) < t.half + half && Math.abs(t.y - y) < 26))
-          y += 26;
-        if (y < best.y) best = { dx, y };
-      }
-      tags.push({ x: x + best.dx, y: best.y, half });
-      tag.style.bottom = `${best.y - 36 - row * size}px`;
-      tag.style.marginLeft = `${best.dx}px`;
-      // A name that still has to float is tied to its face by a line.
-      tag.style.setProperty("--stem", `${Math.max(0, best.y - 36 - (row + 1) * size)}px`);
-      tag.style.setProperty("--dx", `${best.dx}px`);
+      el.style.left = `${at.x}px`;
+      el.style.top = `${at.y}px`;
+    });
+    // The last place's line, across the trail once someone holds it.
+    const line = cup && !final ? (still[cup.places - 1]?.score ?? 0) : 0;
+    const mark = part(".trail s");
+    mark.hidden = !line;
+    if (line) {
+      const { x, y, dx, dy } = spot(line, course, map);
+      Object.assign(mark.style, {
+        left: `${x}px`,
+        top: `${y}px`,
+        // The holder of that place stands on it, so it reaches out on both sides of their face.
+        width: `${Math.max(120 * map.k, 2.2 * size)}px`,
+        rotate: `${Math.atan2(dy, dx) + Math.PI / 2}rad`,
+      });
     }
 
     // A knockout shows every place there is to fill.
