@@ -1,10 +1,10 @@
 import "./zoo.css";
 import { t } from "@getsmartr/core";
-import type { HostedSeat, PlayerRound, PlayerState } from "@getsmartr/rooms";
+import { type HostedSeat, type PlayerRound, type PlayerState, zooStarGoal } from "@getsmartr/rooms";
 import { gameName, lang, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import type { Ghost } from "./zoo-ghost.ts";
-import { ANIMALS, type Racer, zooAnimal } from "./zoo-map.ts";
+import { ANIMALS, type Racer, starMeter, zooAnimal } from "./zoo-map.ts";
 import { owlSteps } from "./zoo-owl.ts";
 import { type Pose, type Runner, zooStage } from "./zoo-stage.ts";
 import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts";
@@ -37,6 +37,8 @@ export type ZooView = {
   /** Right answers a tortoise still speeds, and cards the owl still helps with. */
   slow?: number;
   owl?: number;
+  stars?: number;
+  fireflies?: number;
   /** The harder sums solved for a boost. */
   cracked?: string[];
   /* A host from before crates and shortcuts sends none of the rest. */
@@ -94,6 +96,10 @@ const ITEMS = {
     ["Golden acorn", "Aranymakk"],
     ["Next one is double", "A következő duplán ér"],
   ],
+  fireflies: [
+    ["Fireflies", "Szentjánosbogarak"],
+    ["3 right answers light stars", "3 jó válasz csillagot gyújt"],
+  ],
   vine: [
     ["Vine swing", "Indahinta"],
     ["Swing free and run 5", "Kiszabadít, és 5 lépés"],
@@ -138,7 +144,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
   // The template's lines end in a backslash and start at the margin: indentation would be sent to every child.
   root.innerHTML = `<section class="panel zoo">\
 <div class="zoo-view"><div class="zoo-hud"><b></b><strong></strong><time></time><button type="button" class="zoo-full">⛶</button><button type="button" class="zoo-shrink"></button></div>\
-<div class="zoo-stage"><canvas aria-hidden="true"></canvas><button type="button" class="zoo-mini" aria-pressed="false"></button><b aria-hidden="true"></b></div></div>\
+<div class="zoo-stage"><canvas aria-hidden="true"></canvas><div class="zoo-stars" hidden><span></span><progress></progress></div><button type="button" class="zoo-mini" aria-pressed="false"></button><b aria-hidden="true"></b></div></div>\
 <div class="zoo-dock"><div class="zoo-say"><b role="status"></b><small></small></div><div class="zoo-cracked" hidden><small></small><ul></ul></div><form hidden><div class="zoo-ask"><button type="button" class="zoo-item" hidden><s></s><span></span></button><label><strong data-fact></strong> <input inputmode="none" autocomplete="off" maxlength="4"></label><div class="zoo-work" hidden><s></s><span></span></div><div class="zoo-meter"><span></span><span></span><span></span></div></div><div class="zoo-keys"><div class="zoo-pad">${keys.join("")}<button type="submit"></button></div><div class="zoo-fork" role="group" tabindex="-1" hidden>${"<button type=button><b></b><small></small></button>".repeat(3)}<i></i></div></div></form>${solo}</div></section>`;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const get = <T extends HTMLElement = HTMLElement>(q: string) => all<T>(q)[0] as T;
@@ -179,7 +185,10 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     calm = false,
     filled = false,
     /** The Go time of the race that has already filled the page, so a child who left it is not pulled back. */
-    filledFor = 0;
+    filledFor = 0,
+    starSeats = 1,
+    stars = 0,
+    starGoal = 1;
   const toy = zooStage(stage);
   let drawn:
     | { me: Racer; rows: readonly Racer[]; course: number; ghost: Race["ghost"] }
@@ -383,6 +392,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       double: v?.double,
       slow: !!v?.slow,
       owl: !!v?.owl,
+      fireflies: v?.stars !== undefined && stars >= starGoal,
       crate: !finished && !!v?.pair?.length,
       goal: (v?.hop ?? 0) < run ? own.score + (STONES[run - 1] as number) : 0,
     });
@@ -434,6 +444,24 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     finished = free || !r || Date.now() >= ends || v?.prompt === "";
     const id = s.id ?? "p1";
     const board = r?.board?.length ? r.board : (s.results?.results ?? []);
+    starSeats = Math.max(
+      starSeats,
+      Number(r?.start.settings?.starSeats ?? 0),
+      r?.start.tables?.length ?? 0,
+      r?.board?.[1]?.streak ?? 0,
+      s.results?.results[0]?.fastestRightMs ?? 0,
+    );
+    stars =
+      r?.board?.[0]?.streak ??
+      s.results?.results[0]?.bestStreak ??
+      Number(r?.start.settings?.starBase ?? v?.stars ?? 0);
+    starGoal = zooStarGoal(course, starSeats);
+    starMeter(
+      get(".zoo-stars"),
+      stars,
+      v?.stars === undefined ? 0 : starGoal,
+      word("Class stars", "Osztálycsillagok"),
+    );
     // Before the first board only the seats are public; the lobby has their generated names.
     const rows: Racer[] = board.length
       ? [...board]
@@ -551,6 +579,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         [v?.double, "acorn"],
         [v?.slow, "slow"],
         [v?.owl, "owl"],
+        [v?.fireflies, "fireflies"],
       ] as const
     ).flatMap(([on, name]) => (on ? [name] : []));
     const newest = atWork.at(-1);
@@ -754,6 +783,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
                         )
                       : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     }
+    if (finished && v?.stars !== undefined && stars >= starGoal)
+      small = word("Together you lit the waterfall!", "Együtt ragyog a vízesés!");
     if (s.hostAway && !finished) small = ui("hostAway");
     text(say, big);
     text(hint, small);

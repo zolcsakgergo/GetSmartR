@@ -9,7 +9,7 @@ export type {
   SeatResult,
   SumSource,
 } from "./driver.ts";
-export { GULP, gulpX, ZOO_COURSE, ZOO_LONG_COURSE } from "./driver.ts";
+export { GULP, gulpX, ZOO_COURSE, ZOO_LONG_COURSE, zooStarGoal } from "./driver.ts";
 export { loadDeck } from "./printed.ts";
 
 export type HostedGameId = (typeof HOSTED_GAME_IDS)[number];

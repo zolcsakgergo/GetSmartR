@@ -100,6 +100,30 @@ html.zoo-lock {
   min-height: 0;
   height: auto;
 }
+.zoo-stars {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  gap: 2px;
+  padding: 5px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fff9df;
+  color: var(--ink);
+  font:
+    800 15px / 1 "Baloo 2",
+    sans-serif;
+}
+.zoo-stars[hidden] {
+  display: none;
+}
+.zoo-stars progress {
+  width: 96px;
+  height: 8px;
+  accent-color: #eab308;
+}
 .zoo-stage canvas {
   position: absolute;
   inset: 0;
@@ -296,6 +320,10 @@ html.zoo-lock {
 .zoo [data-item="owl"] b::before,
 .zoo [data-item="owl"] > s {
   background-image: url(/zoo/owl.webp);
+}
+.zoo [data-item="fireflies"] b::before,
+.zoo [data-item="fireflies"] > s {
+  background-image: url(/zoo/fireflies.webp);
 }
 /* An offer takes the place of the keys, which keep their room so nothing moves. */
 .zoo-keys {

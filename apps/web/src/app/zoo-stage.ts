@@ -22,6 +22,7 @@ export type Scene = {
   double?: boolean | undefined;
   slow?: boolean | undefined;
   owl?: boolean | undefined;
+  fireflies?: boolean | undefined;
   crate: boolean;
   /** The pace a run of stepping stones would reach. */
   goal: number;
@@ -197,6 +198,14 @@ export function zooStage(host: HTMLElement) {
         f = board.naturalWidth / BOARD_W;
       g.drawImage(board, x0 * f, y0 * f, (x1 - x0) * f, (y1 - y0) * f, x0, y0, x1 - x0, y1 - y0);
     }
+
+    if (s.fireflies)
+      for (let i = 0; i < 12; i++) {
+        const x = 285 + scatter(i + 10) * 326;
+        const y = 110 + scatter(i + 40) * 220 + (calm ? 0 : 7 * Math.sin(now / 900 + i));
+        oval(x, y, 8 / z, 8 / z, "#fff59b66");
+        oval(x, y, 3 / z, 3 / z, "#fff59b");
+      }
 
     // A wide screen shows sea beside the board; the fade hides the picture's straight edge there.
     for (const [x, w] of [

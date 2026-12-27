@@ -2,7 +2,7 @@ import "./zooclass.css";
 import { esc } from "./dom.ts";
 import { gameName, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
-import { ANIMALS, type Racer, zooAnimal } from "./zoo-map.ts";
+import { ANIMALS, type Racer, starMeter, zooAnimal } from "./zoo-map.ts";
 
 type Ranked = Racer & { rank: number };
 
@@ -11,6 +11,7 @@ export type ClassRace = {
   course: number;
   startAt: number;
   endsAt: number;
+  stars?: { count: number; goal: number } | undefined;
   /** Children waiting to be let into the knockout round under way. */
   knocking?: number;
   /** A knockout round: its places, who is still in, and which round of how many this is. */
@@ -56,7 +57,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
   const root = document.createElement("section");
   root.className = "zoo-class";
   root.setAttribute("aria-label", gameName("zoo"));
-  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><b></b><button type="button" class="let" hidden></button><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><u></u><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
+  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><b></b><button type="button" class="let" hidden></button><div class="class-stars" hidden><span></span><progress></progress></div><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><u></u><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
   const part = <T extends Element = HTMLElement>(s: string) =>
     root.querySelector(s) as unknown as T;
   const trail = part(".trail");
@@ -93,7 +94,13 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
 
   function draw() {
     if (!race) return;
-    const { rows, course, startAt, endsAt, cup, end = "" } = race;
+    const { rows, course, startAt, endsAt, cup, end = "", stars } = race;
+    starMeter(
+      part(".class-stars"),
+      stars?.count ?? 0,
+      stars?.goal ?? 0,
+      word("Class stars", "Osztálycsillagok"),
+    );
     const now = Date.now();
     const ranked = [...rows].sort((a, b) => a.rank - b.rank);
     const still = cup ? ranked.filter((r) => cup.ids.includes(r.id)) : ranked;

@@ -974,7 +974,7 @@ it("lights a crate on three right answers in a row and offers two boosts in turn
   expect(c.answer(true, QUICK)).toMatchObject({ paces: 12, pair: [], crateIn: 2 });
   c.sums(1, QUICK);
   expect(c.answer(true).pair).toEqual(["owl", "acorn"]);
-  expect(c.light().pair).toEqual(["leaf", "slow"]);
+  expect(c.light().pair).toEqual(["fireflies", "leaf"]);
 });
 
 it("puts the lights out at a miss, so the three have to come again", () => {
@@ -1195,8 +1195,8 @@ it("leaves a boost still at work out of the next crate", () => {
   c.send({ boost: 1 });
   c.answer(true);
   c.light();
-  // The third crate's turn is leaf and tortoise, and the leaf has met no miss.
-  expect(c.light()).toMatchObject({ shield: true, pair: ["slow", "owl"] });
+  // The leaf has met no miss, so the third crate passes over it.
+  expect(c.light()).toMatchObject({ shield: true, pair: ["fireflies", "slow"] });
 });
 
 it("offers the vine as the buggy takes hold, with no lights, and a harder sum swings the child free", () => {

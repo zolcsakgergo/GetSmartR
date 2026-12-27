@@ -13,7 +13,10 @@ export const cupRounds = (still: number, done: number) =>
   done + Math.max(1, ahead(still).length - 1);
 
 /** Who goes through a finished round, best first, and the round that follows unless that leaves a winner. */
-export function cupNext(config: RoundConfig, rows: readonly { id: string }[]) {
+export function cupNext(
+  config: RoundConfig,
+  rows: readonly { id: string; bestStreak?: number; fastestRightMs?: number | null }[],
+) {
   const cup = config.cup as NonNullable<RoundConfig["cup"]>;
   const places = Number(config.settings?.places);
   // Results are ranked, and the ranks settle ties by who got there first.
@@ -27,7 +30,13 @@ export function cupNext(config: RoundConfig, rows: readonly { id: string }[]) {
       : {
           ...config,
           cup: { in: through, path: [...cup.path, cup.in.length] },
-          settings: { ...config.settings, places: cupPlaces(through.length) },
+          settings: {
+            ...config.settings,
+            places: cupPlaces(through.length),
+            ...(rows[0]?.fastestRightMs == null
+              ? {}
+              : { starBase: rows[0].bestStreak ?? 0, starSeats: rows[0].fastestRightMs }),
+          },
         };
   return { through, next };
 }
