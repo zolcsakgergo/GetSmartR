@@ -1,10 +1,4 @@
-import { defaultCatalog, newLearner } from "@getsmartr/core";
-import { COUNTDOWN_MS, type GameDriver, randomToken } from "@getsmartr/rooms";
-import { CONFIG } from "./arena-rules.ts";
-import { render } from "./dom.ts";
-import { homeScreen } from "./home.ts";
-import { gameName, scored, ui, word } from "./i18n.ts";
-import { finished } from "./picker.ts";
+import { gameName, scored, word } from "./i18n.ts";
 import {
   aCoral,
   coralAt,
@@ -23,7 +17,7 @@ import { seaFrame } from "./sea/frame.ts";
 import { sea } from "./sea/stage.ts";
 import { formatClock } from "./view.ts";
 import "./reef.css";
-import { loadSolo } from "./sea/solo.ts";
+import { seaSolo } from "./sea/solo.ts";
 
 // The board, the class screen and the solo game are one file: apart, they cost the page more bytes than its limit has.
 
@@ -329,137 +323,31 @@ const MIXES = [
   ["calm", "In small groups", "Kis csoportokban"],
   ["wild", "All mixed", "Teljesen vegyesen"],
 ] as const;
-/** Sums a child can do on the first day; a Brain Arena deals each child their own level. */
-const SKILLS = ["add.within10", "sub.within10", "add.within20.nocarry", "sub.within20.noborrow"];
 
-/** The room's driver runs only in this tab, with no host, relay or saved score. */
 export function reefSoloScreen(ctx: Ctx): Screen {
-  let board: ReturnType<typeof reefBoard> | undefined;
-  let driver: GameDriver;
-  let state: unknown;
-  let startsAt = Infinity;
-  let mix = "calm";
-  let disposed = false;
-  let timer: ReturnType<typeof setInterval> | undefined;
-  const duration = CONFIG.reef.durationMs;
-  const over = () => Date.now() >= startsAt + duration || driver.finished(state);
-  const view = () => driver.view(state, "p1") as ReefView;
-
-  function deal() {
-    state = driver.init({
-      seats: [{ id: "p1", levels: {}, learner: newLearner() }],
-      seed: randomToken(8),
-      catalog: defaultCatalog,
-      skills: SKILLS,
-      mode: "own-level",
-      levels: {},
-      settings: { corals: mix },
-    });
-  }
-  function sync() {
-    board?.sync({
-      id: "p1",
-      view: view(),
-      started: Date.now() >= startsAt,
-      startsAt,
-      durationMs: duration,
-    });
-  }
-  /** The cover over the board: how to start, the count-in, then how it went. */
-  function cover() {
-    if (!board) return;
-    const el = board.over;
-    const waiting = startsAt === Infinity;
-    const done = !waiting && over();
-    const count = !waiting && Date.now() < startsAt;
-    el.hidden = !waiting && !count && !done;
-    if (el.hidden) return;
-    if (count) {
-      el.textContent = String(Math.ceil((startsAt - Date.now()) / 1000));
-      return;
-    }
-    const v = view();
-    const kinds = new Set(v.cells.filter(lives).map(coralAt)).size;
-    const head = done ? scored(v.score, "creatures") : gameName("reef");
-    const words = !done
-      ? word(
-          "Each right answer is a coral to plant. Put three alike side by side and a creature moves in.",
-          "Minden jó válaszért kapsz egy korallt. Ültess három egyformát egymás mellé, és beköltözik egy lény.",
-        )
-      : v.full
-        ? word("Your reef is full.", "Megtelt a zátonyod.")
-        : word(`Kinds living in your reef: ${kinds} of 4.`, `A zátonyodban élő fajok: ${kinds}/4.`);
-    const comes = done
-      ? ""
-      : `<label><span>${word("Corals come", "Így jönnek a korallok")}</span> <select>${MIXES.map(([id, en, hu]) => `<option value="${id}"${id === mix ? " selected" : ""}>${word(en, hu)}</option>`).join("")}</select></label>`;
-    const html = `<div class="panel"><h1>${head}</h1><p>${words}</p>${comes}${done ? finished(ctx, "reef") : ""}<button type="button" class="btn${done ? "" : " primary"}" data-act="start">${done ? ui("playAgain") : word("Play", "Játék")}</button></div>`;
-    // Written only when it changes, so an open list is not closed under the child.
-    if (el.dataset.html !== html) {
-      el.dataset.html = html;
-      render(el, html);
-    }
-  }
-  function init() {
-    board?.stop();
-    render(
-      ctx.root,
-      `<div class="stack"><div data-reef></div><button type="button" class="btn" data-act="home"></button></div>`,
-    );
-    board = reefBoard(
-      ctx.root.querySelector("[data-reef]") as HTMLElement,
-      (a) => {
-        if (over() || Date.now() < startsAt) return;
-        const next = driver.act(state, "p1", a, 0);
-        if (next === state) return;
-        state = next;
-        sync();
-        cover();
-      },
-      false,
-    );
-    show();
-  }
-  function show() {
-    if (!board) return;
-    (ctx.root.querySelector("[data-act=home]") as HTMLElement).textContent = ui("back");
-    sync();
-    cover();
-  }
-  function play() {
-    const list = board?.over.querySelector("select");
-    if (list) mix = list.value;
-    startsAt = Date.now() + COUNTDOWN_MS;
-    deal();
-    if (board) delete board.over.dataset.html;
-    init();
-    clearInterval(timer);
-    timer = setInterval(() => {
-      cover();
-      if (over()) clearInterval(timer);
-    }, 100);
-  }
-  loadSolo(
-    "reef",
-    () => !disposed,
-    (game) => {
-      driver = game;
-      deal();
-      init();
+  return seaSolo(ctx, "reef", reefBoard, {
+    setting: "corals",
+    label: ["Corals come", "Így jönnek a korallok"],
+    choices: MIXES,
+    initial: "calm",
+    intro: () =>
+      word(
+        "Each right answer is a coral to plant. Put three alike side by side and a creature moves in.",
+        "Minden jó válaszért kapsz egy korallt. Ültess három egyformát egymás mellé, és beköltözik egy lény.",
+      ),
+    result: (v) => {
+      const kinds = new Set(v.cells.filter(lives).map(coralAt)).size;
+      return [
+        scored(v.score, "creatures"),
+        v.full
+          ? word("Your reef is full.", "Megtelt a zátonyod.")
+          : word(
+              `Kinds living in your reef: ${kinds} of 4.`,
+              `A zátonyodban élő fajok: ${kinds}/4.`,
+            ),
+      ];
     },
-    () => ctx.go(homeScreen),
-  );
-  return {
-    render: show,
-    act(name) {
-      if (name === "home") ctx.go(homeScreen);
-      if (name === "start") play();
-    },
-    destroy() {
-      disposed = true;
-      clearInterval(timer);
-      board?.stop();
-    },
-  };
+  });
 }
 
 export const seat = seatOn(reefBoard, reefRound);
