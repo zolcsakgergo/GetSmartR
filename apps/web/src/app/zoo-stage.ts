@@ -70,7 +70,7 @@ export function zooStage(host: HTMLElement) {
       images.set(name, im);
     }
     // A picture that lands while nothing moves still has to be drawn.
-    if (!im.complete) im.addEventListener("load", () => draw(performance.now()), { once: true });
+    if (!im.complete) im.onload = () => draw(performance.now());
     return im.complete && im.naturalWidth ? im : undefined;
   };
   const icon = (name: string, x: number, y: number, size: number) => {
