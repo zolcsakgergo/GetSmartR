@@ -4,7 +4,7 @@ import { gameName, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import { crowd, type Panel, spot } from "./zoo-crowd.ts";
 import { ANIMALS, type Racer, starMeter, zooAnimal } from "./zoo-map.ts";
-import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts";
+import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts?class";
 
 type Ranked = Racer & { rank: number };
 
