@@ -108,13 +108,15 @@ const answered = (host: HostSession, id: string | null) =>
   host.current.round?.log[id as string]?.length ?? 0;
 
 async function answer(kid: PlayerSession, host: HostSession, times: number): Promise<void> {
+  // As long as the other waits on a class of forty: every child's answer can be in flight at once.
+  const ms = 15_000;
   for (let i = 0; i < times; i++) {
     const before = answered(host, kid.current.id);
-    await until(() => !!kid.current.round?.started && !!kid.current.round.question);
+    await until(() => !!kid.current.round?.started && !!kid.current.round.question, ms);
     const question = kid.current.round?.question;
     if (!question) throw new Error("No question to answer");
     kid.answer(correct(question.answer));
-    await until(() => answered(host, kid.current.id) === before + 1);
+    await until(() => answered(host, kid.current.id) === before + 1, ms);
     // The pause after an answer, in which the next one is not taken.
     await new Promise((r) => setTimeout(r, 350));
   }
