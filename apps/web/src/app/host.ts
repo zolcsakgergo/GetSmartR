@@ -305,7 +305,7 @@ export function hostScreen(ctx: Ctx): Screen {
       : "";
     const body = winner
       ? `<h2>${esc(name ? word(`${name} wins the cup`, `${name} nyerte a kupát`) : word("The cup ended with no winner", "A kupa győztes nélkül ért véget"))}</h2>${draw}`
-      : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><ul class="cup-names">${names.map((r) => `<li>${esc(r.nickname)}</li>`).join("")}</ul>${draw}<p>${end.next?.settings?.places === 1 ? word("Next: Final in", "Következik a döntő:") : word("Next round in", "Következő kör:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
+      : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><ul class="cup-names">${names.map((r) => `<li>${esc(r.nickname)}</li>`).join("")}</ul>${draw}<p>${end.next?.settings?.places === 1 ? word("Next: Final in", "Következik a döntő:") : word("Next round in", "Következő kör:")} <b data-bind="next"></b> ${word("s", "mp")}</p><p>${word("Everyone else keeps racing for their own class place.", "A többiek a saját osztálybeli helyezésükért futnak tovább.")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
     const knocks = pending(s).length ? ` ${button("admitAll", ui("letAll"), " yes")}` : "";
     return `<section class="panel center cup">${body}${knocks}</section>`;
   }

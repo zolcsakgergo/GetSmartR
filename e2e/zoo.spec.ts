@@ -24,6 +24,32 @@ async function arena(browser: Browser, widths: number[], clock = false) {
   return { host, kids: kids.map((k) => k.page), bad, close };
 }
 
+/** GETS-174: on the narrowest phone the class title reads in whole words, left of the clock and both buttons. */
+async function headerFits(host: Page) {
+  const was = host.viewportSize();
+  await host.setViewportSize({ width: 320, height: 568 });
+  const [title, clock, full, shut] = (await host.locator(".zoo-class header").evaluate((header) =>
+    ["h1", "time", ".full", ".shut"].map((part) => {
+      const el = header.querySelector(part) as HTMLElement;
+      const words = document.createRange();
+      words.selectNodeContents(el);
+      // Text can run out of its own box, so the title and the clock are measured by their words.
+      const box = (el.matches("button") ? el : words).getBoundingClientRect();
+      const lines = new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size;
+      return { left: box.left, right: box.right, width: box.width, lines };
+    }),
+  )) as [Box, Box, Box, Box];
+  expect(title.lines).toBeLessThanOrEqual(2);
+  expect(title.right).toBeLessThanOrEqual(clock.left);
+  expect(clock.right).toBeLessThanOrEqual(full.left);
+  expect(full.right).toBeLessThanOrEqual(shut.left);
+  expect(shut.right).toBeLessThanOrEqual(320);
+  expect(full.width).toBeGreaterThanOrEqual(44);
+  expect(shut.width).toBeGreaterThanOrEqual(44);
+  if (was) await host.setViewportSize(was);
+}
+type Box = { left: number; right: number; width: number; lines: number };
+
 test("six children race as one class, see where the others are and keep their misses to themselves", async ({
   browser,
 }) => {
@@ -63,18 +89,7 @@ test("six children race as one class, see where the others are and keep their mi
   // The class screen takes the host's page too; its cross returns to the live board and the race can be put back.
   const big = host.locator(".zoo-class .trail i");
   await expect(big).toHaveCount(6);
-  // GETS-174: a phone keeps the title, clock and both header controls readable and separate.
-  await host.setViewportSize({ width: 320, height: 568 });
-  const header = host.locator(".zoo-class header");
-  const titleBox = await header.locator("h1").boundingBox();
-  const clockBox = await header.locator("time").boundingBox();
-  const fullBox = await header.locator(".full").boundingBox();
-  const closeBox = await header.locator(".shut").boundingBox();
-  expect(titleBox && clockBox && fullBox && closeBox).toBeTruthy();
-  expect((titleBox?.x ?? 0) + (titleBox?.width ?? 0)).toBeLessThanOrEqual(clockBox?.x ?? 0);
-  expect(fullBox?.width ?? 0).toBeGreaterThanOrEqual(44);
-  expect(closeBox?.width ?? 0).toBeGreaterThanOrEqual(44);
-  await host.setViewportSize({ width: 1280, height: 800 });
+  await headerFits(host);
 
   // Six level racers: on the class screen each has a place of its own.
   // Found and measured in one step: a screen redraws whenever a board arrives.
@@ -345,6 +360,9 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await expect(screen.locator(".end h2")).toHaveText("3 go through");
   await expect(screen.locator(".cup-names li")).toHaveCount(3);
   await expect(screen.locator(".end")).toContainText("Next: Final in");
+  await expect(screen.locator(".end")).toContainText(
+    "Everyone else keeps racing for their own class place.",
+  );
   await expect(a.locator(".zoo-say b")).toHaveText("You are through!");
   await expect(d.locator(".zoo-say b")).toHaveText("Out of the cup");
 
@@ -405,7 +423,7 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
     await expect(host.locator(".crowd li:not(.away)")).toHaveCount(6, { timeout: 10_000 });
     await host.locator("[data-act=start]").click();
     await expect(screen.locator("h1")).toHaveText("Round 1 of 2");
-    // With nobody moving, the places would go by nickname; a's one sum makes sure a is in the final.
+    // With nobody moving, a draw would give out the places; a's one sum makes sure a is in the final.
     await play(a);
     await expect.poll(along).toBeGreaterThan(0);
     await skip("05:10");
@@ -528,6 +546,8 @@ test("a Hungarian class of seven reads its race and its knockout without a wrong
   await host.getByRole("button", { name: "3 perc" }).click();
   await host.locator("[data-act=start]").click();
   await expect(screen.locator("header b")).toHaveText("Célban: 0 / 7");
+  // The longest title of the two languages: "Szökés az állatkertből".
+  await headerFits(host);
   await skip("03:10");
   await host.locator("[data-act=again]").click();
   await hostGame(host, "zoo");
@@ -535,17 +555,25 @@ test("a Hungarian class of seven reads its race and its knockout without a wrong
   await host.getByRole("button", { name: "Kieséses" }).click();
   await host.locator("[data-act=start]").click();
   await expect(screen.locator("header b")).toHaveText("Szabad hely: 4 / 4");
-  await host.setViewportSize({ width: 320, height: 568 });
   await expect(screen.locator("h1")).toHaveText("1. kör / 2");
-  const title = await screen.locator("h1").boundingBox();
-  const timer = await screen.locator("time").boundingBox();
-  expect((title?.x ?? 0) + (title?.width ?? 0)).toBeLessThanOrEqual(timer?.x ?? 0);
-  await host.setViewportSize({ width: 1280, height: 800 });
   await skip("05:10");
   await expect(screen.locator(".end h2")).toHaveText("4 versenyző jutott tovább");
   // GETS-174: a zero-pace tie is drawn, and the four qualifiers hear their own result.
   await expect(screen.locator(".cup-names li")).toHaveCount(4);
   await expect(screen.locator(".end")).toContainText("sorsolás döntött");
+  await expect(screen.locator(".end")).toContainText(
+    "A többiek a saját osztálybeli helyezésükért futnak tovább.",
+  );
+  // The names took the podium's boxes, so a phone showed 3 of 20 at a time: each is now as wide as its words, its 8 px
+  // of room on both sides and its border.
+  const spare = await screen.locator(".cup-names li").evaluateAll((all) =>
+    all.map((li) => {
+      const words = document.createRange();
+      words.selectNodeContents(li);
+      return li.getBoundingClientRect().width - words.getBoundingClientRect().width;
+    }),
+  );
+  expect(Math.max(...spare)).toBeLessThanOrEqual(19);
   const told = async () =>
     (await Promise.all(room.kids.map((p) => p.locator(".zoo-say b").innerText()))).filter(
       (said) => said === "Továbbjutottál!",

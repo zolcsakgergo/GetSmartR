@@ -787,7 +787,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
                       : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     }
     if (finished && v?.stars !== undefined && stars >= starGoal)
-      small = word("Together you lit the waterfall!", "Együtt ragyog a vízesés!");
+      small += ` ${word("Together you lit the waterfall!", "Együtt ragyog a vízesés!")}`;
     if (s.hostAway && !finished) small = ui("hostAway");
     text(say, big);
     text(hint, small);
