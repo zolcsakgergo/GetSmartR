@@ -10,6 +10,7 @@ import {
   type Question,
   type RoomMode,
   rankScores,
+  rngFromString,
   roundAwards,
 } from "@getsmartr/core";
 import { type GameDriver, type HostedGameId, isHosted, type SeatResult } from "./games/index.ts";
@@ -737,6 +738,24 @@ function zooStars(ctx: HostContext, round: RoundRun) {
   };
 }
 
+function orderHostedRows<T extends { id: string; nickname: string; rank: number; score: number }>(
+  rows: T[],
+  round: RoundRun,
+): void {
+  const cup = round.config.gameId === "zoo" && round.config.cup;
+  const drawn = cup ? rngFromString(`${round.seed}|cup-zero`).shuffle([...cup.in].sort()) : [];
+  const order = new Map(drawn.map((id, i) => [id, i]));
+  rows.sort((a, b) => {
+    const rank = a.rank - b.rank;
+    if (rank) return rank;
+    if (cup && a.score === 0 && b.score === 0) {
+      const position = (order.get(a.id) ?? drawn.length) - (order.get(b.id) ?? drawn.length);
+      if (position) return position;
+    }
+    return a.nickname.localeCompare(b.nickname);
+  });
+}
+
 function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {
   const rows = hostedStandings(ctx, s, round).map((r) => {
     const p = s.players[r.id] as HostPlayer;
@@ -751,7 +770,7 @@ function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {
       tiebreak: r.tiebreak,
     };
   });
-  rows.sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
+  orderHostedRows(rows, round);
   if (round.config.gameId === "zoo" && (round.hosted?.version ?? 0) >= 8) {
     const { total, seats } = zooStars(ctx, round);
     // Zoo has no leaderboard streak; its first two rows carry the class total and seat count, including departed seats.
@@ -985,7 +1004,7 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
       placement,
     });
   }
-  rows.sort((a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname));
+  orderHostedRows(rows, round);
   if (round.config.gameId === "zoo" && (hosted.version ?? 0) >= 8) {
     const { total, seats } = zooStars(ctx, round);
     // Zoo has no streak or fastest-answer award; one result keeps both figures even if everyone else leaves.
