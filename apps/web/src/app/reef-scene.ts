@@ -54,6 +54,35 @@ function stood(
   s.c.restore();
 }
 
+let lit: { z: number; im: HTMLCanvasElement } | undefined;
+/**
+ * A free bed's glow and plus. Painted once for a size and then copied dot for dot: seven of them scaled and outlined
+ * anew each frame cost a slow phone its frame rate.
+ */
+function glow(b: Stage, x: number, y: number, alpha: number): void {
+  const z = b.c.getTransform().a;
+  // The plus waits for its font, or the copy would keep the stand-in's.
+  if (lit?.z !== z || !document.fonts.check('800 34px "Baloo 2"', "+")) {
+    const im = document.createElement("canvas");
+    im.width = Math.ceil(108 * z);
+    im.height = Math.ceil(82 * z);
+    const c = im.getContext("2d") as CanvasRenderingContext2D;
+    c.setTransform(z, 0, 0, z, im.width / 2, im.height / 2);
+    patch({ ...b, c }, 0, 0, 54, 41, "#ffb000", 1);
+    text({ ...b, c }, "+", 0, 2, 34);
+    lit = { z, im };
+  }
+  b.c.globalAlpha = alpha;
+  b.c.drawImage(
+    lit.im,
+    x - lit.im.width / z / 2,
+    y - lit.im.height / z / 2,
+    lit.im.width / z,
+    lit.im.height / z,
+  );
+  b.c.globalAlpha = 1;
+}
+
 /** Seconds a whale takes to swim past. */
 const WHALE = 5;
 function whaleSwims(s: Stage, age: number, y: number, side: number): void {
@@ -96,11 +125,7 @@ export function reefScene() {
           const { x, y } = bed(i);
           const cell = cells[i] ?? 0;
           if (!cell) {
-            if (holding) {
-              const glow = moving ? 0.5 + 0.5 * Math.sin(t * 5) : 0.5;
-              patch(b, x, y, 48 + glow * 6, 36 + glow * 5, "#ffb000", 0.75 + 0.25 * glow);
-              text(b, "+", x, y + 2, 34);
-            }
+            if (holding) glow(b, x, y, moving ? 0.85 + 0.15 * Math.sin(t * 5) : 0.85);
             continue;
           }
           patch(b, x + 8, y + 10, 42, 20, "#4a2a08", 0.5);
