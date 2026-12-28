@@ -1014,13 +1014,21 @@ select:focus-visible {
   outline-offset: 4px;
 }
 .skills summary {
-  min-height: 48px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   cursor: pointer;
-  font:
-    800 1.1em "Baloo 2",
-    sans-serif;
+  font-weight: 800;
+}
+.skills summary::after {
+  content: "▾";
+}
+.skills[open] summary {
+  margin-bottom: 8px;
+}
+.skills[open] summary::after {
+  content: "▴";
 }
 .skills summary:focus-visible {
   outline: 4px solid var(--brand);
@@ -1045,7 +1053,8 @@ select:focus-visible {
   accent-color: var(--brand);
   flex: none;
 }
-.startbox {
+.startbox,
+.startbar {
   display: flex;
   flex-direction: column;
   gap: 0.8em;
@@ -1060,14 +1069,21 @@ select:focus-visible {
   .arena .startbox {
     display: contents;
   }
-  .arena [data-act="start"] {
+  /* The reason rides with Start, on a backing of its own so nothing that scrolls beneath shows between them. */
+  .arena .startbar {
     position: sticky;
-    bottom: 12px;
+    bottom: 0;
     z-index: 1;
+    margin-inline: -6px;
+    padding: 8px 6px 12px;
+    background: var(--paper);
+  }
+  .arena .startbar .hint:empty {
+    display: none;
   }
   /* A control reached by keyboard scrolls clear of Start. */
   html:has(.arena [data-act="start"]) {
-    scroll-padding-bottom: 96px;
+    scroll-padding-bottom: 180px;
   }
 }
 .host-view.live .score {
@@ -2050,6 +2066,21 @@ body:has(.home) {
 .pick-confirmed .btn {
   flex: none;
   padding-inline: 10px;
+}
+/* A phone has no room for the drawing, the name and Change side by side without splitting a long name. */
+@media (max-width: 599px) {
+  .pick-confirmed[class*="k-"] {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .pick-confirmed .pick-art {
+    /* The picker's deck names an area for its drawing, which would add columns here. */
+    grid-area: auto;
+    height: 48px;
+  }
+  .pick-confirmed .btn {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 599px) {
