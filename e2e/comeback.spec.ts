@@ -268,8 +268,16 @@ test("a teacher's return button that went stale on Home opens no new arena", asy
 test("a solo game asks before being left, from before its first answer", async ({ browser }) => {
   const kid = await open(browser);
   await toHome(kid.page);
-  for (const game of ["sprint", "pinit", "pyramid", "target"]) {
+  const boards = {
+    sprint: ".eq",
+    pinit: "[data-range]",
+    pyramid: ".pyr-row",
+    target: "[data-act=tile]",
+  };
+  for (const [game, board] of Object.entries(boards)) {
     await playGame(kid.page, game);
+    // Each game's page loads on demand, and until it is up there is nothing to lose.
+    await expect(kid.page.locator(board).first()).toBeVisible();
     const asked = kid.page.waitForEvent("dialog");
     void kid.page.locator("[data-top=home]").click();
     const dialog = await asked;
