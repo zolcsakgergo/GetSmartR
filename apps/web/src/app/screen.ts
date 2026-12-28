@@ -16,6 +16,8 @@ export interface Ctx {
 export interface Screen {
   /** True while a name is fixed by a room, so switching language keeps it. */
   keepsIdentity?: boolean;
+  /** True while a round runs here that leaving would drop or leave behind, so the page asks first. */
+  busy?(): boolean;
   /** Draws the screen. Called once on arrival and again when the language changes. */
   render(): void;
   act?(name: string, el: HTMLElement, ev: Event): void;

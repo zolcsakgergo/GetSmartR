@@ -186,6 +186,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       if (!disposed) ctx.go(homeScreen);
     });
   return {
+    busy: () => run.at.length > 0 && !timedOut(),
     render: show,
     act(name) {
       if (name === "home") ctx.go(homeScreen);

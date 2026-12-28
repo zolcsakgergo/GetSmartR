@@ -221,6 +221,7 @@ export function balanceScreen(ctx: Ctx): Screen {
   }
 
   return {
+    busy: () => !!view && !driver?.finished(state),
     render: draw,
     act(name, el) {
       if (view?.act(name, el.dataset.key)) return;

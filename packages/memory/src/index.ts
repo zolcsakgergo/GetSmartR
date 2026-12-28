@@ -31,6 +31,8 @@ export interface MemoryShape {
   rejoinToken: string;
   /** Host's room snapshot, kept so a reload can reclaim the room. */
   hostSnapshot: unknown;
+  /** What the teacher had chosen for the next round, so a reload keeps it. */
+  hostSetup: unknown;
   /** When the next knockout round starts by itself, and after which round of which room. */
   cupNext: [round: string, at: number];
 }

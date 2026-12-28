@@ -214,6 +214,7 @@ export function product4Solo(ctx: Ctx): Screen {
   }
 
   return {
+    busy: () => !!state && !state.finished,
     render: () => (state ? begin() : setup()),
     act(name, el) {
       if (name === "p4go") {

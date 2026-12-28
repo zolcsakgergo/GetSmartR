@@ -23,8 +23,11 @@ import { seatFill } from "./view.ts";
 export function joinScreen(
   ctx: Ctx,
   link?: { code: string; roomKey?: string | undefined; broken?: boolean },
+  /** The code of an arena this tab holds a seat in: it is knocked on at once. */
+  back?: string,
 ): Screen {
-  let code = link?.code ?? "";
+  let code = link?.code ?? back ?? "";
+  let gone = false;
   let roomKey: string | undefined = link?.roomKey;
   let session: PlayerSession | null = null;
   let ps: PlayerState | null = null;
@@ -189,6 +192,8 @@ export function joinScreen(
         identity: ctx.me(),
         ...(roomKey ? { roomKey } : {}),
       });
+      // The page moved on while this was connecting.
+      if (gone) return joined.detach();
       session = joined;
       connecting = false;
       unsubscribe = joined.subscribe(onState);
@@ -201,6 +206,9 @@ export function joinScreen(
     } catch (e) {
       connecting = false;
       error = e instanceof ConnectError ? e.reason : "unreachable";
+      // Home stops offering an arena that is no longer there.
+      if (error === "no-room" && ctx.memory.get("rejoinToken")?.startsWith(`${normal}.`))
+        ctx.memory.remove("rejoinToken");
       draw();
     }
   }
@@ -265,6 +273,8 @@ export function joinScreen(
     if (s.round?.start.gameId === "zoo" && s.round.hosted?.view)
       privateRace = s.round.hosted.view as import("./zoo.ts").ZooView;
     if (s.round) lastGame = s.round.start.gameId;
+    // Results sent again after a reload name their game, which this page never saw.
+    lastGame = s.results?.gameId ?? lastGame;
     const k = `${lang()}|${key(s)}`;
     if (k !== drawn) {
       drawn = k;
@@ -514,7 +524,10 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
     }<section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: s.id, showAll })}${rows.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}</section><section class="stack"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, rows)}</section>${slotHtml("table", { gameId, rows: [] })}<p class="note">${esc(ui("waitHost"))}</p><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`;
   }
 
+  if (back) void knock();
+
   return {
+    busy: () => ps?.phase === "playing" || !!ps?.resuming,
     get keepsIdentity() {
       return session !== null;
     },
@@ -584,7 +597,9 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         void knock();
     },
     destroy() {
+      gone = true;
       cleanup();
+      session?.detach();
     },
   };
 }

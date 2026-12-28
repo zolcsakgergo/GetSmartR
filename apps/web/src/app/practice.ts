@@ -412,6 +412,8 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
   }
 
   return {
+    // The warm-up keeps its answers as it goes, so only a game in progress is lost by leaving.
+    busy: () => stage === "table" || (stage === "play" && !!state?.answers.length),
     render() {
       if (stage === "open" && !loading && !failed) open();
       else draw();

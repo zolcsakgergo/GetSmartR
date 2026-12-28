@@ -24,6 +24,7 @@ import {
   type TableSeats,
   type TeamSeats,
 } from "./protocol.ts";
+import { gradeAnswer } from "./replay.ts";
 
 /** A kid's side of a room, as a pure reducer like the host's. */
 
@@ -243,6 +244,21 @@ function beginRound(s: PlayerState, ctx: PlayerContext, start: RoundStartMsg): P
       ...(start.target === undefined ? {} : { target: start.target }),
       ...(start.lives === undefined ? {} : { lives: start.lives }),
     });
+    const game = legacyGame(start.gameId);
+    for (const [value, scoredMs, ratedMs] of (start.done ?? []) as [
+      AnswerValue,
+      number,
+      number,
+    ][]) {
+      const next = game.next(round.game);
+      if (next.done) break;
+      const out = gradeAnswer(game, round.game, next.question, value, scoredMs, ratedMs);
+      if (!out.outcome) break;
+      round.game = out.state;
+      const { index } = next.question;
+      const sent = { type: "answer", roundId: start.roundId, index, value, elapsedMs: ratedMs };
+      round.sent.push(sent as AnswerMsg);
+    }
   }
   return { state: { ...s, phase: "playing", round, results: null }, effects: [] };
 }
@@ -417,13 +433,12 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
     }
     case "roundStart":
       if (s.phase === "knocking" || s.phase === "waiting" || s.id === null) return same(s);
-      // The host repeats a hosted round's description to a kid who comes back; the seat and view they hold stay.
-      if (s.round?.start.roundId === msg.roundId && s.round.hosted)
-        return same({
-          ...s,
-          phase: "playing",
-          round: { ...s.round, hosted: { ...s.round.hosted, resync: true } },
-        });
+      // The host repeats a round's description to a kid who comes back; the game, seat and view they hold stay.
+      if (s.round?.start.roundId === msg.roundId) {
+        const { hosted } = s.round;
+        const round = hosted ? { ...s.round, hosted: { ...hosted, resync: true } } : s.round;
+        return same({ ...s, phase: "playing", round });
+      }
       return beginRound(s, ctx, msg);
     case "view": {
       const r = s.round;

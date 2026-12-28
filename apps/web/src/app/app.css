@@ -173,6 +173,9 @@ dialog.ask::backdrop {
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
+.home .resume {
+  grid-column: 1 / -1;
+}
 @media (min-width: 900px) {
   .home {
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -2173,4 +2176,14 @@ body:has(.home) {
 /* A board locked while the teacher's page is away. */
 [data-play][inert] {
   opacity: 0.5;
+}
+
+/* Over the class screens too, which fill the page at z-index 50. */
+.linkdown {
+  position: fixed;
+  z-index: 60;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  text-align: center;
 }

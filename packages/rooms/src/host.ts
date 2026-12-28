@@ -7,7 +7,6 @@ import {
   type Minigame,
   minigames,
   type PlayerRoundStats,
-  type Question,
   type RoomMode,
   rankScores,
   rngFromString,
@@ -61,6 +60,7 @@ import {
   type RoundSettings,
   type STANDINGS,
 } from "./protocol.ts";
+import { gradeAnswer } from "./replay.ts";
 
 /**
  * The host's browser is the room's referee. This reducer holds everything the referee knows and is pure:
@@ -225,6 +225,18 @@ const same = (state: HostState): Step => ({ state, effects: [] });
 export const admittedPlayers = (s: HostState): HostPlayer[] =>
   Object.values(s.players).filter((p) => p.admitted);
 
+/** Results as one kid gets them: classmates' standings without their skill levels. */
+export function forKid(msg: Extract<HostMsg, { type: "roundEnd" }>, id: string): HostMsg {
+  return {
+    ...msg,
+    results: msg.results.map((row) => {
+      if (row.id === id) return row;
+      const { levels: _private, ...publicRow } = row;
+      return publicRow;
+    }),
+  };
+}
+
 export function currentLobby(s: HostState): Extract<HostMsg, { type: "lobby" }> {
   return {
     type: "lobby",
@@ -286,11 +298,35 @@ function roundStartFor(s: HostState, round: RoundRun, id: string): HostMsg {
   };
 }
 
+/** Room for one kid's answers in a frame the relay still takes; a longer log would get the host dropped. */
+const MAX_REPLAY_CHARS = 20_000;
+
+/** A kid back in a round they run themselves gets it again, with every answer the host holds, to carry on from. */
+function rejoinOwn(s: HostState, round: RoundRun, p: HostPlayer): Step {
+  const done = (round.log[p.id] ?? []).map((a) => [a.value, a.elapsedMs, a.ratedMs ?? a.elapsedMs]);
+  if (JSON.stringify(done).length > MAX_REPLAY_CHARS) return same(s);
+  const msg = {
+    ...round.config,
+    type: "roundStart",
+    roundId: round.roundId,
+    seed: round.seed,
+    startAt: round.startAt,
+    levels: round.levels,
+    playerLevels: { [p.id]: p.levels },
+    done,
+  } as HostMsg;
+  // Marked dirty so the next board carries this kid's rank to their fresh page.
+  return {
+    state: { ...s, round: { ...round, dirty: true } },
+    effects: [{ type: "send", to: p.slot as number, msg }],
+  };
+}
+
 /** A kid back in a hosted round gets the round's description and their table's current view again. */
 function rejoin(s: HostState, ctx: HostContext, p: HostPlayer, now: number): Step {
   const round = s.round;
-  if (!round?.hosted || p.slot === null || !round.participants.includes(p.id))
-    return { state: s, effects: [] };
+  if (!round || p.slot === null || !round.participants.includes(p.id)) return same(s);
+  if (!round.hosted) return rejoinOwn(s, round, p);
   // A hold that ran out while the kid was away is settled before they return, not renewed by it.
   const late = s.phase === "round" ? hostedTimers(ctx, s, round, now) : null;
   const settled = late?.state.round ?? round;
@@ -399,6 +435,12 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
       ? [welcome(next, back, now), { type: "send", to: "all", msg: currentLobby(next) }]
       : [knockReply(s, slot)];
     if (!back.admitted) return { state: next, effects };
+    // A kid whose link or page dropped as the round ended has not had the results.
+    const last = s.phase === "results" ? s.lastResults : null;
+    if (last?.results.some((r) => r.id === back.id)) {
+      const msg = { ...forKid(last, back.id), gameId: s.lastGameId ?? undefined } as HostMsg;
+      effects.push({ type: "send", to: slot, msg });
+    }
     const resumed = rejoin(next, ctx, back, now);
     // A seat made here is saved at once: seated again in another order after a reload, a child's page would wait for
     // a table that no longer is theirs.
@@ -630,20 +672,6 @@ function start(
 export function clampElapsed(reported: number, sinceLastMs: number, rttMs: number): number {
   const upper = Math.max(MIN_ELAPSED_MS, sinceLastMs + Math.min(rttMs, MAX_RTT_CREDIT_MS));
   return Math.round(Math.min(Math.max(reported, MIN_ELAPSED_MS), upper));
-}
-
-function gradeAnswer(
-  game: Minigame,
-  state: GameState,
-  question: Question,
-  value: AnswerValue,
-  scoredMs: number,
-  ratedMs: number,
-) {
-  const out = game.answer(state, question, value, scoredMs);
-  if (!out.outcome || ratedMs === scoredMs) return out;
-  const rated = game.answer(state, question, value, ratedMs);
-  return { ...out, state: { ...out.state, learner: rated.state.learner } };
 }
 
 function applyAnswer(
