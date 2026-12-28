@@ -13,7 +13,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, browserName: "chromium", headless: true },
   webServer: {
-    command: `pnpm build && pnpm --filter @getsmartr/relay dev --port ${PORT} --var HOST_GRACE_MS:4000`,
+    command: `pnpm build --mode e2e && pnpm --filter @getsmartr/relay dev --port ${PORT} --var HOST_GRACE_MS:4000`,
     url: `http://localhost:${PORT}/arena/health`,
     env: { WRANGLER_SEND_METRICS: "false", CI: "1" },
     reuseExistingServer: false,
