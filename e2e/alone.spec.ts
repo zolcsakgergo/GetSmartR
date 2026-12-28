@@ -21,7 +21,10 @@ test("Forget me asks first: Cancel keeps the stamps and only the second press wi
 
   await page.locator("[data-act=forget]").click();
   await expect(stampLine(page)).toHaveText("1 of 20 stamps");
-  await expect(page.getByText("Forget your name, stamps and progress?")).toBeVisible();
+  // Announced sentences are repeated in the status line 30 ms later, so only the page itself is searched.
+  await expect(
+    page.locator("#view").getByText("Forget your name, stamps and progress?"),
+  ).toBeVisible();
   const cancel = page.locator("[data-act=forgetNo]");
   await expect(cancel).toBeFocused();
   await cancel.click();
@@ -46,11 +49,11 @@ test("Forget me with an arena open says so and closes it, so nobody is left wait
   await kid.page.locator("[data-code]").fill(code);
   await kid.page.locator("[data-act=knock]").click();
   await teacher.page.locator("[data-act=admitAll]").click();
-  await expect(kid.page.getByText("You are in!")).toBeVisible();
+  await expect(kid.page.locator("#view").getByText("You are in!")).toBeVisible();
 
   await teacher.page.locator("[data-top=home]").click();
   await teacher.page.locator("[data-act=forget]").click();
-  await expect(teacher.page.getByText("Your arena is still open.")).toBeVisible();
+  await expect(teacher.page.locator("#view").getByText("Your arena is still open.")).toBeVisible();
   await teacher.page.locator("[data-act=forgetYes]").click();
   await expect(kid.page.getByText("The host closed the arena.")).toBeVisible();
   await expect(teacher.page.locator("[data-act=forget]")).toBeVisible();

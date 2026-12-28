@@ -68,12 +68,15 @@ for (const lang of ["en", "hu"] as const) {
       new RegExp(lang === "hu" ? "^\\d+ csillag$" : `^${STARS}$`),
     );
     await expect(page.locator(".stamps .stamp.on")).toBeVisible();
+    // The status line repeats this sentence 30 ms later for screen readers, so only the page itself is searched.
     await expect(
-      page.getByText(
-        lang === "hu"
-          ? /^Mind a\(z\) 10 tű a helyén: \d+ csillag\.$/
-          : new RegExp(`^All 10 pins placed: ${STARS}\\.$`),
-      ),
+      page
+        .locator("#view")
+        .getByText(
+          lang === "hu"
+            ? /^Mind a\(z\) 10 tű a helyén: \d+ csillag\.$/
+            : new RegExp(`^All 10 pins placed: ${STARS}\\.$`),
+        ),
     ).toBeVisible();
     await page.locator("[data-act=again]").click();
     await expect(page.locator("[data-range]")).toBeVisible();
