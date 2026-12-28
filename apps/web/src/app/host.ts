@@ -122,8 +122,10 @@ type SeaClass = {
   remove(): void;
 };
 type SeaOpen = (shut: () => void) => SeaClass;
-/** Each sea game's class screen, fetched when its round starts, and what it reads of the tables. */
-const SEA_CLASSES: Record<"nap" | "gulp" | "reef" | "juggle", () => Promise<SeaOpen>> = {
+const isSea = (id: string | undefined): id is keyof typeof SEA_CLASSES => !!id && id in SEA_CLASSES;
+/** Each drawn game's class screen, fetched when its round starts, and what it reads of the tables. */
+const SEA_CLASSES: Record<"nap" | "gulp" | "reef" | "juggle" | "tug", () => Promise<SeaOpen>> = {
+  tug: async () => (await import("./games/tug.ts")).tugClass,
   nap: async () => {
     const m = await import("./nap.ts");
     return (shut) => {
@@ -331,7 +333,7 @@ export function hostScreen(ctx: Ctx): Screen {
   const seaRound = (s: HostState | null) => {
     const id = s?.round?.config.gameId;
     return (s?.phase === "countdown" || s?.phase === "round") &&
-      (id === "nap" || id === "gulp" || id === "reef" || id === "juggle") &&
+      isSea(id) &&
       s.round &&
       s.round.roundId !== classShut
       ? { id, round: s.round }
@@ -924,7 +926,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     const trail =
       id === "zoo" && s.round
         ? `${fill}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
-        : (id === "nap" || id === "gulp" || id === "reef" || id === "juggle") && fill
+        : id && isSea(id) && fill
           ? `<p>${fill}</p>`
           : "";
     const all = showAll || id === "zoo";

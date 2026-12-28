@@ -314,18 +314,6 @@ export function pyramidArt(label: string, rows: readonly (readonly (number | nul
   return svg("0 0 340 150", label, bricks);
 }
 
-/** A rope with a post at each end and ticks for each notch; the knot sits the given notches toward the right-hand team. */
-export function tugArt(label: string, notches: number, knot: number): string {
-  const step = 12;
-  const mid = 170;
-  const ticks = Array.from({ length: 2 * notches + 1 }, (_, i) => {
-    const x = mid + (i - notches) * step;
-    return `<path class="line" d="M${x} 62v${i === notches ? 22 : 12}"/>`;
-  }).join("");
-  const body = `<path class="line wide" d="M40 78h260"/>${ticks}<circle class="p1" cx="26" cy="78" r="14"/><circle class="p5" cx="314" cy="78" r="14"/><rect class="sun" x="${mid + knot * step - 6}" y="66" width="12" height="24" rx="4"/>`;
-  return svg("0 0 340 150", label, body);
-}
-
 /** One frame of a strip of `frames` square pictures of the sea games. */
 const cut = (name: string, x: number, y: number, size: number, frames = 6, turn = "") =>
   `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 1 1"><image href="/sea/${name}.webp" width="${frames}" height="1" preserveAspectRatio="none"${turn}/></svg>`;
@@ -358,6 +346,10 @@ export const napArt = (label: string): string => card(label, "nap");
 export const gulpArt = (label: string): string => card(label, "gulp");
 /** An octopus under three beach balls, each with a sum. */
 export const juggleArt = (label: string): string => card(label, "juggle");
+
+/** Two teams of zoo animals pulling the rope over the pond, as the game draws them. */
+export const tugArt = (label: string): string =>
+  svg("0 0 340 150", label, '<image href="/sea/tug-card.webp" width="340" height="150"/>');
 
 /** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */
 export function zooArt(label: string, done: number, total: number): string {

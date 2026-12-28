@@ -69,6 +69,12 @@ export interface GameUi {
   /** The identity of the current prompt: typed text is cleared when it changes. */
   key(view: unknown): string;
   play(view: unknown, cx: PlayCx): string;
+  /** A game with a page of its own: the whole of it, given the parts every table game shows around `play`. */
+  page?(
+    view: unknown,
+    cx: PlayCx,
+    parts: { head: string; squad: string; note: string; body: string },
+  ): string;
   /** Turns a tap into the move to send, or null when it only changes what is drawn. */
   act(name: string, el: HTMLElement, view: unknown, cx: PlayCx): Action | null;
   /** What the newest view says about the last move, for the feedback line and the live region. */
@@ -306,7 +312,9 @@ export class TableView {
       : "";
     render(
       this.root,
-      `<div class="play tbl" data-game="${esc(this.game)}"><div class="statbar">${s.head}</div>${squad}${fb}${body}</div>`,
+      s.view !== null && this.screen?.page
+        ? this.screen.page(s.view, this.cx(), { head: s.head, squad, note: fb, body })
+        : `<div class="play tbl" data-game="${esc(this.game)}"><div class="statbar">${s.head}</div>${squad}${fb}${body}</div>`,
     );
   }
 
