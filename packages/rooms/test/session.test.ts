@@ -9,6 +9,7 @@ import {
   HostSession,
   isGeneratedName,
   MemoryNetwork,
+  open,
   PlayerSession,
   type RoomConnector,
   type RoundConfig,
@@ -88,7 +89,8 @@ function tapped(inner: RoomConnector, seen: Frame[], sentRaw: string[] = []): Ro
 }
 
 describe("sealed relay traffic", () => {
-  it("withholds the roster and round frames from a waiting link holder", async () => {
+  // A child who knocks during a round is told one is running (lobby and round controls), and nothing else.
+  it("tells a waiting link holder only that a round runs, never the roster or the round", async () => {
     const net = new MemoryNetwork();
     const seen: Frame[] = [];
     const connector = tapped(net.connector(), seen);
@@ -117,9 +119,16 @@ describe("sealed relay traffic", () => {
     stop();
     expect(waiting.current.phase).toBe("waiting");
     expect(waiting.current.lobby).toEqual([]);
-    expect(
-      seen.filter((f) => f.from === 0 && (f.to === pending?.slot || f.to === BROADCAST)),
-    ).toEqual([]);
+    expect(seen.filter((f) => f.from === 0 && f.to === BROADCAST)).toEqual([]);
+    // Only the waiting kid's own pair key opens these, so the test reads them as that kid does.
+    const key = waiting["pairKey"] as CryptoKey;
+    const sent = await Promise.all(
+      seen
+        .filter((f) => f.from === 0 && f.to === pending?.slot)
+        .map(async (f) => (await open(key, f, f.ct))?.m),
+    );
+    const empty = { type: "lobby", players: [], locked: false };
+    expect(sent).toEqual([{ ...empty, running: true }, empty]);
     await host.endRoom();
   });
 
