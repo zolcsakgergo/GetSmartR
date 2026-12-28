@@ -32,6 +32,7 @@ export function classOverlay(title: string, shut: () => void) {
   for (const el of covered) el.inert = true;
   document.documentElement.classList.add("sea-lock");
   document.body.append(root);
+  part(".shut").focus();
   // Only a change is written, or a screen reader would hear the same words every frame.
   const write = (el: HTMLElement, words: string) => {
     if (el.textContent !== words) el.textContent = words;
@@ -48,7 +49,9 @@ export function classOverlay(title: string, shut: () => void) {
       for (const el of covered) el.inert = false;
       document.documentElement.classList.remove("sea-lock");
       if (document.fullscreenElement) void document.exitFullscreen();
+      const held = root.contains(document.activeElement);
       root.remove();
+      if (held) document.getElementById("view")?.focus({ preventScroll: true });
     },
   };
 }

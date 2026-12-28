@@ -7,12 +7,28 @@ export const esc = (s: string | number): string =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string,
   );
 
-/** Replaces a region's markup and gives focus back to the same control (marked data-fid) when it was inside. */
+const CONTROLS = "button,input,select,summary,[data-fid]";
+const controls = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>(CONTROLS)];
+/** Names a control across a redraw. */
+const mark = ({ dataset: d }: HTMLElement) => d.fid ?? `${d.act} ${d.id}`;
+
+/**
+ * Replaces a region's markup and keeps the keyboard's place when it was inside: on the same control, else on the one
+ * after the nearest earlier control still there, else at the top of the page's main part.
+ */
 export function render(root: HTMLElement, html: string): void {
-  const active = document.activeElement as HTMLElement | null;
-  const fid = active && root.contains(active) ? active.dataset.fid : undefined;
+  const old = controls(root);
+  const at = old.indexOf(document.activeElement as HTMLElement);
   root.innerHTML = html;
-  if (fid) root.querySelector<HTMLElement>(`[data-fid="${CSS.escape(fid)}"]`)?.focus();
+  if (at < 0) return;
+  const now = controls(root).filter((el) => !el.matches(":disabled"));
+  for (let i = at; i >= 0; i--) {
+    const j = now.findIndex((el) => mark(el) === mark(old[i] as HTMLElement));
+    if (j < 0) continue;
+    (i < at ? (now[j + 1] ?? now[j]) : now[j])?.focus();
+    return;
+  }
+  root.closest("main")?.focus({ preventScroll: true });
 }
 
 /** A sticker as markup. `name` makes it an image for screen readers; without one it is decoration. */

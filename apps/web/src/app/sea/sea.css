@@ -439,3 +439,17 @@ html.sea-lock {
 .gulp canvas {
   touch-action: manipulation;
 }
+
+.sea-class .count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: clamp(120px, 30vh, 400px);
+  text-shadow: 0 0 0.12em #17153b;
+  pointer-events: none;
+}
+.sea-class .count:empty {
+  display: none;
+}
