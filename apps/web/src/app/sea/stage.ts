@@ -80,16 +80,51 @@ export function text(
   c.fillText(words, x, y);
 }
 
-/** A name on a rounded label. */
-export function pill(s: Stage, words: string, x: number, y: number, px: number, bg = INK): void {
+const labels = new Map<string, HTMLCanvasElement>();
+/** More than a class's names and a round's sums; past it the oldest sums are long gone, so all are painted anew. */
+const LABELS = 200;
+
+/** Words on a rounded label, painted once and then copied. `edge` outlines it. */
+export function pill(
+  s: Stage,
+  words: string,
+  x: number,
+  y: number,
+  px: number,
+  bg = INK,
+  color = "#fff",
+  edge = "",
+  pad = 1,
+): void {
   const { c } = s;
-  c.font = `800 ${px}px "Baloo 2", sans-serif`;
-  const w = c.measureText(words).width + px;
-  c.beginPath();
-  c.roundRect(x - w / 2, y - px * 0.8, w, px * 1.6, px * 0.8);
-  c.fillStyle = bg;
-  c.fill();
-  text(s, words, x, y + px * 0.06, px, "#fff", "");
+  const dpr = c.getTransform().a;
+  const font = `800 ${px}px "Baloo 2", sans-serif`;
+  const key = [words, px, bg, color, edge, pad, dpr].join("|");
+  let im = labels.get(key);
+  if (!im) {
+    c.font = font;
+    const w = c.measureText(words).width + px * pad;
+    im = document.createElement("canvas");
+    im.width = Math.ceil((w + 4) * dpr);
+    im.height = Math.ceil((px * 1.6 + 4) * dpr);
+    const b = im.getContext("2d") as CanvasRenderingContext2D;
+    b.scale(dpr, dpr);
+    b.beginPath();
+    b.roundRect(2, 2, w, px * 1.6, px * 0.8);
+    b.fillStyle = bg;
+    b.fill();
+    if (edge) {
+      b.lineWidth = 2.5;
+      b.strokeStyle = edge;
+      b.stroke();
+    }
+    text({ ...s, c: b }, words, w / 2 + 2, 2 + px * 0.86, px, color, "");
+    if (labels.size >= LABELS) labels.clear();
+    // Words painted before the font has arrived are not kept.
+    if (document.fonts.check(font, words)) labels.set(key, im);
+  }
+  const [w, h] = [im.width / dpr, im.height / dpr];
+  c.drawImage(im, x - w / 2, y - px * 0.8 - 2, w, h);
 }
 
 type Water = { canvas: HTMLCanvasElement; key: string };
@@ -105,8 +140,8 @@ export function water(s: Stage, sand: number): void {
   let cached = waters.get(c);
   if (cached?.key !== key) {
     const canvas = document.createElement("canvas");
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
+    canvas.width = c.canvas.width;
+    canvas.height = c.canvas.height;
     const b = canvas.getContext("2d") as CanvasRenderingContext2D;
     b.scale(dpr, dpr);
     const g = b.createLinearGradient(0, 0, 0, h);
@@ -148,7 +183,11 @@ export function water(s: Stage, sand: number): void {
     cached = { canvas, key };
     waters.set(c, cached);
   }
-  c.drawImage(cached.canvas, 0, 0, w, h);
+  // Dot for dot: nothing is scaled, which is the cheapest way to lay a whole screen.
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(cached.canvas, 0, 0);
+  c.restore();
 }
 
 export function bubbles({ c, w, h, u, t }: Stage): void {
@@ -238,6 +277,9 @@ export function sea(canvas: HTMLCanvasElement, draw: (s: Stage) => void) {
   let last: number | undefined;
   let frame = 0;
   let shown = false;
+  /** The share of late frames lately, and the part of the screen's density still drawn. */
+  let late = 0;
+  let density = 1;
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop);
     // A screen puts its canvas on the page a moment after making it, so only a canvas that was shown can be gone.
@@ -246,12 +288,18 @@ export function sea(canvas: HTMLCanvasElement, draw: (s: Stage) => void) {
       return;
     }
     shown = true;
+    // Under about 30 frames a second for a while, fewer dots are drawn; they are not given back within a game.
+    late = late * 0.97 + (now - (last ?? now) > 34 ? 0.03 : 0);
+    if (late > 0.6 && density > 0.5) {
+      density = Math.max(0.5, density * 0.75);
+      late = 0;
+    }
     // A frame's time can be earlier than the one read before it, so the step is held at 0 or more.
     s.dt = Math.max(0, Math.min(0.05, (now - (last ?? now)) / 1000));
     last = now;
     s.t += s.dt;
     const box = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const dpr = Math.min(2, devicePixelRatio || 1) * density;
     s.w = Math.max(1, box.width);
     s.h = Math.max(1, box.height);
     s.u = Math.max(0.8, Math.min(2, s.w / 360, s.h / 330));

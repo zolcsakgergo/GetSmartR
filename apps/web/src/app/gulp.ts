@@ -141,6 +141,7 @@ export function gulpBoard(
 
   function show(): void {
     if (!round) return;
+    f.follow(round.startsAt);
     const over = round.started && left() <= 0;
     f.title.textContent = gameName("gulp");
     f.score.textContent = eaten(v?.score ?? 0);
