@@ -138,12 +138,12 @@ describe("a child coming back to a round they run themselves", { timeout: 30_000
     expect(after.current.id).toBe(id);
     expect(seated(host)).toHaveLength(1);
     // The host's own record of the game is what the class screen ranks.
-    const tally = (g?: { index: number; score: number; right: number; streak: number }) =>
+    const tally = (g?: { index: number; score: number; right: number; streak: number } | null) =>
       g && { index: g.index, score: g.score, right: g.right, streak: g.streak };
     expect(tally(after.current.round?.game)).toEqual(
       tally(host.current.round?.games[id as string]),
     );
-    expect(after.current.round?.game.right).toBe(3);
+    expect(after.current.round?.game?.right).toBe(3);
     await until(() => !!after.current.round?.question);
     expect(after.current.round?.question).toEqual(question);
     await answer(after, host, 1);
@@ -216,14 +216,15 @@ describe("a child whose own network is gone for a long time", { timeout: 30_000 
     host.admitAll();
     await until(() => kid.current.phase === "lobby");
     const id = kid.current.id;
-    const name = kid.current.lobby[0]?.name;
+    const name = seated(host)[0]?.nickname;
+    expect(name).toBeTruthy();
     kid.leave();
     await until(() => seated(host)[0]?.slot === null);
 
     const again = await tab.open();
     await until(() => again.current.phase === "lobby");
     expect(again.current.id).toBe(id);
-    expect(seated(host).map((p) => p.name)).toEqual([name]);
+    expect(seated(host).map((p) => p.nickname)).toEqual([name]);
   });
 });
 

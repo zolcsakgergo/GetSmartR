@@ -301,16 +301,7 @@ export class HostSession {
         const arrivedAt = this.now();
         void this.enqueue(() => this.onFrame(f, arrivedAt));
       },
-      peer: (slot, up) => {
-        void this.enqueue(async () => {
-          if (up) {
-            this.guard.forget(slot);
-          } else {
-            this.pairwise.delete(slot);
-          }
-          this.dispatch({ type: "peer", slot, up, now: this.now() });
-        });
-      },
+      peer: (slot, up) => void this.enqueue(async () => this.peer(slot, up)),
       closed: (reason) => {
         if (reason === "dropped" && !this.closedLocally) return void this.reconnect();
         this.stop();
@@ -320,6 +311,12 @@ export class HostSession {
         });
       },
     });
+  }
+
+  private peer(slot: number, up: boolean): void {
+    if (up) this.guard.forget(slot);
+    else this.pairwise.delete(slot);
+    this.dispatch({ type: "peer", slot, up, now: this.now() });
   }
 
   /** Tries for as long as it takes: only the relay can say that the room is gone. */
@@ -339,13 +336,10 @@ export class HostSession {
         if (this.closedLocally) return link.close();
         // Seats changed hands unseen while the link was down: a kid on a slot another one held starts their count
         // again, and one whose slot is empty is away.
-        for (const slot of link.peers) this.guard.forget(slot);
         this.attach(link);
+        for (const slot of link.peers) this.peer(slot, true);
         for (const { slot } of Object.values(this.state.players))
-          if (slot !== null && !link.peers.includes(slot)) {
-            this.pairwise.delete(slot);
-            this.dispatch({ type: "peer", slot, up: false, now: this.now() });
-          }
+          if (slot !== null && !link.peers.includes(slot)) this.peer(slot, false);
         return this.setLinkDown(false);
       } catch (e) {
         if (e instanceof ConnectError && e.reason !== "unreachable") break;

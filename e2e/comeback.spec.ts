@@ -28,13 +28,14 @@ async function arena(browser: Browser) {
   return { host: host.page, kid: kid.page, relay, close };
 }
 
+const mode = (page: Page) => page.locator('[data-act=mode][data-v="own-level"]');
+
 async function startSprint(host: Page, kid: Page): Promise<void> {
   await hostGame(host, "sprint");
+  await mode(host).click();
   await host.locator("[data-act=start]").click();
   await expect(kid.locator(".eq")).toBeVisible({ timeout: 15_000 });
 }
-
-const mode = (page: Page) => page.locator('[data-act=mode][data-v="own-level"]');
 
 test("the teacher's setup is still there after a reload", async ({ browser }) => {
   const room = await arena(browser);
@@ -43,7 +44,7 @@ test("the teacher's setup is still there after a reload", async ({ browser }) =>
   await expect(mode(room.host)).toHaveAttribute("aria-pressed", "true");
   const chosen = await room.host.locator(".pick-confirmed h2").innerText();
   await room.host.reload();
-  await room.host.locator("[data-act=host]").first().click();
+  await room.host.locator("[data-act=host]").click();
   await expect(room.host.locator(".pick-confirmed h2")).toHaveText(chosen);
   await expect(mode(room.host)).toHaveAttribute("aria-pressed", "true");
   await room.close();
@@ -77,7 +78,8 @@ test("a child who presses the logo or reloads in a round is asked, then offered 
     void d.accept();
   });
   await room.kid.reload();
-  await room.kid.locator(".resume", { hasText: "Back to arena" }).click();
+  // The address still holds the join link, so the reload lands on its screen rather than Home.
+  await room.kid.locator("[data-act=knock]").click();
   await expect(room.kid.locator(".eq")).toBeVisible();
   await answer(room.kid);
   expect(asked).toEqual(["confirm", "confirm", "beforeunload"]);

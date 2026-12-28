@@ -61,7 +61,7 @@ export function homeScreen(ctx: Ctx): Screen {
       code
         ? `<button class="btn primary big resume" type="button" data-act="${act}" data-fid="resume-${act}">${esc(word("Back to arena", "Vissza az arénába:"))} <b>${esc(code)}</b></button>`
         : "";
-    const resume = back("host", hosting) + back("back", token && !left ? seat : undefined);
+    const resume = back("rehost", hosting) + back("back", token && !left ? seat : undefined);
     const title = `<h1>${esc(ui("chooseGame"))}</h1>`;
     const greeting = narrow
       ? `<div class="greet">${stickerHtml(me.avatar, avatarSeat(me.avatar))}<div class="grow"><small>${esc(ui("hi", { name: me.nickname }))}</small>${title}</div><button class="btn" type="button" data-act="games" data-fid="games" aria-label="${esc(ui("allGames"))}">${esc(ui("all"))}</button></div>`
@@ -144,7 +144,8 @@ ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
         ctx.go((c) => joinScreen(c, undefined, code));
       } else if (name === "useGame")
         launch(() => import("./practice.ts").then((m) => (c) => m.practiceScreen(c, card)));
-      else if (name === "host") launch(() => import("./host.ts").then((m) => m.hostScreen));
+      else if (name === "host" || name === "rehost")
+        launch(() => import("./host.ts").then((m) => m.hostScreen));
       else if (name === "help") launch(() => loadHelp(homeScreen));
       else if (name === "forget" || name === "forgetNo") {
         // Cancel also drops a close still on its way.
