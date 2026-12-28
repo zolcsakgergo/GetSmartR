@@ -521,7 +521,9 @@ export class HostSession {
     const now = msg.type === "ping" ? arrivedAt : this.now();
     switch (msg.type) {
       case "hello":
-        if (msg.proof !== undefined && !(await this.holdsRoomKey(f.from, msg.proof))) return;
+        // The host sees no knock from a damaged link; the kid is told, or their page would wait for ever.
+        if (msg.proof !== undefined && !(await this.holdsRoomKey(f.from, msg.proof)))
+          return this.sendTo(f.from, { type: "denied", reason: "link" }, this.pairwise.get(f.from));
         return this.dispatch({ type: "knock", slot: f.from, hello: msg, now });
       case "answer":
         return this.dispatch({ type: "answer", slot: f.from, msg, now });

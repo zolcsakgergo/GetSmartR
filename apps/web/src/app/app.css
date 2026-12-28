@@ -284,6 +284,11 @@ h2 {
   background: var(--paper);
   box-shadow: 3px 3px var(--ink);
 }
+.codewrap:focus-within .code span.at {
+  box-shadow:
+    inset 0 -8px var(--brand),
+    3px 3px var(--ink);
+}
 .codein {
   position: absolute;
   inset: 0;

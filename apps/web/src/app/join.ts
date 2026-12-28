@@ -1,4 +1,6 @@
 import {
+  CODE_ALPHABET,
+  CODE_LENGTH,
   ConnectError,
   normalizeRoomCode,
   PlayerSession,
@@ -17,16 +19,19 @@ import { isMaterial, TableView, tableHead } from "./table.ts";
 import { teamName, withTeams } from "./teams.ts";
 import { seatFill } from "./view.ts";
 
-const CODE_CHARS = 6;
-
 /** The kid's side: code or QR link, knock, wait, play, results, and every way a room can end. */
-export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): Screen {
+export function joinScreen(
+  ctx: Ctx,
+  link?: { code: string; roomKey?: string | undefined; broken?: boolean },
+): Screen {
   let code = link?.code ?? "";
   let roomKey: string | undefined = link?.roomKey;
   let session: PlayerSession | null = null;
   let ps: PlayerState | null = null;
   let error: string | null = null;
   let connecting = false;
+  /** The code was sent short, or something longer was pasted. */
+  let wrongLength = false;
   let showAll = false;
   let lastGame = "sprint";
   let drawn = "";
@@ -80,7 +85,27 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   let tview: TableView | null = null;
   let unsubscribe: (() => void) | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
-  const fromLink = link !== undefined;
+  const fromLink = link?.roomKey !== undefined;
+
+  const why = (): string => {
+    if ([...code].some((c) => !CODE_ALPHABET.includes(c))) return ui("codeLetters");
+    return wrongLength ? ui("codeSix") : "";
+  };
+  function showWhy(): void {
+    const at = ctx.root.querySelector<HTMLElement>("[data-why]");
+    const text = why();
+    if (!at || at.textContent === text) return;
+    at.textContent = text;
+    at.hidden = !text;
+    if (text) ctx.announce(text);
+  }
+  /** The tiles stand in for the unseen input, so they show where the next letter goes. */
+  function markCaret(input: HTMLInputElement): void {
+    const at = Math.min(input.selectionStart ?? code.length, CODE_LENGTH - 1);
+    ctx.root.querySelectorAll("[data-tiles] span").forEach((t, i) => {
+      t.classList.toggle("at", i === at);
+    });
+  }
 
   const stopTimer = () => {
     if (timer) clearInterval(timer);
@@ -140,6 +165,10 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
 
   async function knock(): Promise<void> {
     const normal = normalizeRoomCode(code);
+    if (!normal) {
+      wrongLength = code.length < CODE_LENGTH;
+      showWhy();
+    }
     if (!normal || connecting) return;
     error = null;
     connecting = true;
@@ -206,6 +235,10 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
   }
 
   function onState(s: PlayerState): void {
+    if (s.denied === "link") {
+      ctx.go((c) => joinScreen(c, { code, broken: true }));
+      return;
+    }
     if (
       s.phase === "ended" ||
       s.phase === "lobby" ||
@@ -302,17 +335,27 @@ export function joinScreen(ctx: Ctx, link?: { code: string; roomKey: string }): 
     tview = null;
     if (!session || !s) {
       const tiles = Array.from(
-        { length: CODE_CHARS },
+        { length: CODE_LENGTH },
         (_, i) => `<span>${esc(code[i] ?? " ")}</span>`,
       ).join("");
       render(
         ctx.root,
         `<div class="narrow stack"><div class="row"><button class="btn back" type="button" data-act="home" aria-label="${esc(ui("back"))}">←</button><h1 class="h2">${esc(ui("joinTitle"))}</h1></div>
-<label class="codefield"><span class="lbl">${esc(ui("codeLabel"))}</span><span class="codewrap"><span class="code" aria-hidden="true" data-tiles>${tiles}</span><input class="codein" data-code value="${esc(code)}" maxlength="${CODE_CHARS}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="${esc(ui("codeField"))}" data-fid="code"></span></label>
+<label class="codefield"><span class="lbl">${esc(ui("codeLabel"))}</span><span class="codewrap"><span class="code" aria-hidden="true" data-tiles>${tiles}</span><input class="codein" data-code value="${esc(code)}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="${esc(ui("codeField"))}" data-fid="code"${code ? "" : " data-focus"}></span></label>
+<p class="alert" data-why${why() ? "" : " hidden"}>${esc(why())}</p>${link?.broken ? `<p class="alert" role="alert">${esc(ui("linkBroken"))}</p>` : ""}
 ${fromLink ? `<p class="note ok">${esc(ui("linkFound"))}</p>` : `<p class="note">${esc(ui("qrHint"))}</p>`}
 ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${meCard(ctx)}
 <button class="btn primary big" type="button" data-act="knock" data-fid="knock"${normalizeRoomCode(code) && !connecting ? "" : " disabled"}>${esc(connecting ? ui("loading") : ui("knock"))}</button></div>`,
       );
+      const input = ctx.root.querySelector("[data-code]") as HTMLInputElement;
+      input.onfocus = input.onkeyup = () => markCaret(input);
+      // A press on a tile picks its letter, so the next one typed replaces it.
+      input.onclick = (e) => {
+        const i = Math.floor((e.offsetX / input.clientWidth) * CODE_LENGTH);
+        input.setSelectionRange(Math.min(i, code.length), Math.min(i + 1, code.length));
+        markCaret(input);
+      };
+      markCaret(input);
       return;
     }
     const banner =
@@ -476,7 +519,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
       } else if (name === "leave") leave();
       else if (name === "again") {
         cleanup();
-        ctx.go((c) => joinScreen(c));
+        ctx.go((c) => joinScreen(c, { code, roomKey }));
       } else if (name === "reroll") rerollInto(ctx, ctx.root);
       else if (name === "showall") {
         showAll = !showAll;
@@ -486,16 +529,35 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
     input(ev) {
       const el = ev.target as HTMLInputElement;
       if (!el.matches("[data-code]")) return;
-      const next = el.value
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "")
-        .slice(0, CODE_CHARS);
-      el.value = next;
+      const clean = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const raw = el.value;
+      const caret = el.selectionStart ?? raw.length;
+      let at = clean(raw.slice(0, caret)).length;
+      let next = clean(raw);
+      wrongLength = false;
+      // No maxlength on the input: it would cut a pasted code's last letter to keep its space or dash.
+      if (next.length > CODE_LENGTH) {
+        const added = clean(raw.slice(Math.max(0, caret - (raw.length - code.length)), caret));
+        wrongLength = added.length > 1 && added.length !== CODE_LENGTH;
+        if (added.length >= CODE_LENGTH) next = added;
+        else if (code.length === CODE_LENGTH) {
+          next = code;
+          at -= added.length;
+        }
+        next = next.slice(0, CODE_LENGTH);
+      }
+      // Writing the value moves the caret to the end, so it is put back where the child was.
+      if (raw !== next) {
+        el.value = next;
+        el.setSelectionRange(at, at);
+      }
       if (next !== code && link && next !== link.code) roomKey = undefined;
       code = next;
       ctx.root.querySelectorAll<HTMLElement>("[data-tiles] span").forEach((t, i) => {
         t.textContent = code[i] ?? " ";
       });
+      markCaret(el);
+      showWhy();
       const button = ctx.root.querySelector<HTMLButtonElement>("[data-act=knock]");
       if (button) button.disabled = !normalizeRoomCode(code);
     },
