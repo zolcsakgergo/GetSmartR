@@ -339,17 +339,6 @@ const sea = (label: string, sand: number, body: string) =>
     `<rect class="water" width="340" height="150" rx="16"/><rect class="sand" y="${sand}" width="340" height="${150 - sand}"/>${body}`,
   );
 
-/** A turtle going for a little fish with a sum on it, a shark behind, on the sea games' water. */
-export function gulpArt(label: string): string {
-  const sum = (x: number, y: number, words: string) =>
-    `<rect x="${x}" y="${y}" width="54" height="22" rx="11"/><text x="${x + 27}" y="${y + 16}">${words}</text>`;
-  return sea(
-    label,
-    124,
-    `${cut("shark", 2, 36, 108)}${cut("turtle", 112, 46, 96)}${cut("fish-pink", 232, 30, 66)}<g class="fishsum">${sum(238, 92, "4 + 2")}${sum(140, 8, "6")}</g>`,
-  );
-}
-
 /** A bed of corals on the sea games' water, two anemones side by side and a clownfish living in a third. */
 export function reefArt(label: string): string {
   const coral = (kind: number, x: number, y: number) => still(`coral-${kind}`, x, y, 58);
@@ -365,6 +354,8 @@ const card = (label: string, name: string): string =>
   svg("0 0 340 150", label, `<image href="/sea/${name}-card.webp" width="340" height="150"/>`);
 /** A sleeping shark beside a heap of pearls, with a fish carrying one away. */
 export const napArt = (label: string): string => card(label, "nap");
+/** A turtle going for a little fish with a sum on it, a shark behind. */
+export const gulpArt = (label: string): string => card(label, "gulp");
 /** An octopus under three beach balls, each with a sum. */
 export const juggleArt = (label: string): string => card(label, "juggle");
 

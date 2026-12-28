@@ -97,11 +97,11 @@ export function gulpBoard(
     const [x, y] = [e.clientX - box.left, e.clientY - box.top];
     // The nearest fish or sum: rows are close together and a child's finger is wide.
     let best: GulpFish | undefined;
-    let close = 62 * water.stage.u;
+    let close = Number.POSITIVE_INFINITY;
     for (const fish of v.fish) {
       const p = spot(water.stage, fish, ms());
-      const d = Math.hypot((p.x - x) * 0.8, p.y + 6 * water.stage.u - y);
-      if (d < close) [best, close] = [fish, d];
+      const d = Math.hypot((p.x - x) * 0.8, p.y + 6 * p.k - y);
+      if (d < close && d < 62 * p.k) [best, close] = [fish, d];
     }
     eat(best);
   });
@@ -178,7 +178,10 @@ export function gulpBoard(
       if (!one) continue;
       if (button.textContent !== one.text) button.textContent = one.text;
       const p = spot(s, one, now);
-      button.style.transform = `translate(${p.x}px,${p.y}px)`;
+      button.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`;
+      // Round the fish and its sum, so that the focus ring takes in both.
+      button.style.width = `${92 * p.k}px`;
+      button.style.height = `${82 * p.k}px`;
     }
   });
   const clock = setInterval(() => {
@@ -210,7 +213,7 @@ export function gulpBoard(
 
 /** Every child at their own size on the big screen, and how many are whales. */
 export function gulpClass(shut: () => void) {
-  const screen = classOverlay(gameName("gulp"), shut);
+  const screen = classOverlay(gameName("gulp"), shut, "toy");
   const crowd = gulpCrowd();
   let swimmers: Swimmer[] = [];
   let times = { startAt: 0, endsAt: 0 };

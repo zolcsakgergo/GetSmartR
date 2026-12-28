@@ -195,12 +195,18 @@ function lay(c: CanvasRenderingContext2D, canvas: HTMLCanvasElement, dx = 0, dy 
 }
 
 /**
- * A still picture of 640 by 400 units that covers the canvas, painted once for a size and then copied, `dx` and `dy`
- * canvas dots aside. Returns the CSS pixels a unit spans, so that what moves stands where the picture has its place.
+ * A still picture of `wide` by `high` units that covers the canvas, painted once for a size and then copied, `dx`
+ * and `dy` canvas dots aside. Returns the CSS pixels a unit spans, so that what moves stands where the picture has its place.
  */
-export function backdrop(s: Stage, name: string, dx = 0, dy = 0): number {
+export function backdrop(
+  s: Stage,
+  name: string,
+  dx = 0,
+  dy = 0,
+  [wide, high]: readonly [number, number] = [640, 400],
+): number {
   const { c, w, h } = s;
-  const k = Math.max(w / 640, h / 400);
+  const k = Math.max(w / wide, h / high);
   const dpr = c.getTransform().a;
   const key = [name, w, h, dpr].join();
   let cached = waters.get(c);
@@ -217,7 +223,7 @@ export function backdrop(s: Stage, name: string, dx = 0, dy = 0): number {
     const b = canvas.getContext("2d", { alpha: false }) as CanvasRenderingContext2D;
     b.scale(dpr, dpr);
     b.imageSmoothingQuality = "high";
-    b.drawImage(im, (w - 640 * k) / 2, (h - 400 * k) / 2, 640 * k, 400 * k);
+    b.drawImage(im, (w - wide * k) / 2, (h - high * k) / 2, wide * k, high * k);
     cached = { canvas, key };
     waters.set(c, cached);
   }

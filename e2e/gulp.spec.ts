@@ -5,7 +5,7 @@ import { open, type Screen, solve } from "./support/screens.ts";
 // Big Gulp, as the approved plan describes it: the child is told a number and eats the fish whose sums make it, with
 // nothing to type; four bring a new number; a turtle at 4 eaten; a wrong fish shows its real answer and leaves the
 // child dizzy; it plays alone and in a Brain Arena with a class screen, in English and Hungarian, by touch, by keyboard
-// and with reduced motion.
+// and with reduced motion, in the Toy lagoon look picked from the drafts.
 
 const WORDS = {
   en: {
@@ -46,8 +46,8 @@ async function pickFish(page: Page, lang: Lang, right: boolean) {
     const sum = (await button.textContent()) ?? "";
     const box = await button.boundingBox();
     if (!box || (solve(`${sum} = ?`) === want) !== right) continue;
-    // The button stands 5 px below the middle of its fish.
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2 + 5];
+    // The button is centred between its fish and the sum.
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     if (x > water.x + 20 && x < water.x + water.width - 20)
       return { sum, value: solve(`${sum} = ?`) as number, x, y, button, want };
   }
@@ -150,6 +150,42 @@ for (const lang of ["en", "hu"] as const)
       await context.close();
     });
   }
+
+// The approved spec: the Toy lagoon look's pictures, and with reduced motion nothing drifts, sways or bobs.
+for (const motion of ["reduce", "no-preference"] as const)
+  test(`the toy lagoon ${motion === "reduce" ? "holds still with reduced motion" : "drifts and bobs"}`, async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, { width: 390, height: 780, clock: true });
+    await page.emulateMedia({ reducedMotion: motion });
+    const pictures: string[] = [];
+    const missing: string[] = [];
+    page.on("response", (r) => {
+      const path = new URL(r.url()).pathname;
+      if (!path.startsWith("/sea/")) return;
+      pictures.push(path);
+      if (!r.ok()) missing.push(path);
+    });
+    await toHome(page);
+    await playGame(page, "gulp");
+    await page.locator(".sea-over [data-act=start]").click();
+    // The count-in, then time for the pictures to be painted.
+    await page.clock.runFor(4000);
+    await page.waitForLoadState("networkidle");
+    await page.clock.runFor(1000);
+    // The round's time is held, so that no fish swims on, while frames are still drawn.
+    await page.clock.setFixedTime(await page.evaluate(() => Date.now()));
+    await page.clock.runFor(2000);
+    const water = () =>
+      page.locator(".sea-stage canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    const before = await water();
+    await page.clock.runFor(700);
+    expect((await water()) === before).toBe(motion === "reduce");
+    for (const name of ["gulp-tall", "fish-orange", "turtle", "shark", "whale"])
+      expect(pictures).toContain(`/sea/toy/${name}.webp`);
+    expect(missing).toEqual([]);
+    await context.close();
+  });
 
 // A newcomer swims in from outside the water, and the keyboard can reach its button before it shows: that must not
 // scroll the board, or the next tap lands beside the water.
