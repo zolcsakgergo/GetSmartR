@@ -46,7 +46,7 @@ export const screen: GameUi = {
       }).join("")}</div>`;
     const q = s.question;
     const text = q ? questionLine(q) : lang() === "hu" ? s.card?.questionHu : s.card?.question;
-    return `${round}<div class="qa"><div class="qside"><p class="kind">${esc(ui(`fortune.${s.risk}`))}</p><div class="panel qcard"><div class="eq" aria-label="${esc(text ?? "")}">${esc(text ?? "")}</div></div></div><div class="answers"><h2 class="sr">${esc(ui("typeAnswer"))}</h2>${answerHtml(cx, q ?? { op: "printed" })}</div></div>`;
+    return `${round}<div class="qa"><div class="qside"><p class="kind">${esc(ui(`fortune.${s.risk}`))}</p><div class="panel qcard"><div class="eq" aria-label="${esc(text ?? "")}">${esc(text ?? "")}</div></div></div><div class="answers"><h2 class="sr">${esc(ui("typeAnswer"))}</h2>${answerHtml(cx, q ?? { op: "printed", signed: true })}</div></div>`;
   },
   act(name, el, view, cx) {
     const s = (view as View).step;

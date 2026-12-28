@@ -36,6 +36,7 @@ import {
 } from "./hosted.ts";
 import { BOARD_INTERVAL_MS, boardDue, buildBoard } from "./leaderboard.ts";
 import {
+  catalogFor,
   type Levels,
   learnerFromLevels,
   levelsFromLearner,
@@ -88,6 +89,8 @@ export interface RoundConfig {
   lives?: number;
   /** Hosted games: seating, turn timer and game options. */
   settings?: RoundSettings;
+  /** Set by the host as a round starts; see `catalogFor`. */
+  sums?: number;
   /** A knockout: who is still in, and how many were in each earlier round. */
   cup?: { in: readonly string[]; path: readonly number[] };
 }
@@ -438,7 +441,7 @@ function initGame(
 ): GameState {
   return legacyGame(config.gameId).init({
     gameId: config.gameId as LegacyGameId,
-    catalog: ctx.catalog,
+    catalog: catalogFor(ctx.catalog, config.sums),
     seed,
     playerId: p.id,
     mode: config.mode,
@@ -545,7 +548,7 @@ function startHosted(
 function start(
   s: HostState,
   ctx: HostContext,
-  config: RoundConfig,
+  asked: RoundConfig,
   seed: string,
   now: number,
   countdownMs: number,
@@ -553,9 +556,10 @@ function start(
   if (s.phase !== "lobby" && s.phase !== "results") return same(s);
   // A child still in a knockout keeps a place while away, and is shown their race on coming back.
   const participants = admittedPlayers(s).filter(
-    (p) => p.slot !== null || config.cup?.in.includes(p.id),
+    (p) => p.slot !== null || asked.cup?.in.includes(p.id),
   );
   if (participants.length === 0) return same(s);
+  const config = { ...asked, sums: 2 };
   if (isHosted(config.gameId))
     return startHosted(s, ctx, config, seed, now, countdownMs, participants);
   if (!config.skills.every((id) => ctx.catalog.byId.has(id)))
@@ -577,6 +581,7 @@ function start(
     skills: config.skills,
     mode: config.mode,
     seed,
+    sums: config.sums,
     startAt,
     durationMs: config.durationMs,
     levels,

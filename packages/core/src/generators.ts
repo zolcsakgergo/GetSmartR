@@ -143,6 +143,7 @@ export function generateQuestion(
   const generate = generators[skill.gen];
   if (!generate) throw new Error(`Skill ${skillId} uses unknown generator ${skill.gen}`);
   const { body, answer, unit, prefix } = generate(questionRng(seed, skillId, level, index), {
+    belowZero: catalog.belowZero,
     ...spec.params,
     ...overrides,
   });

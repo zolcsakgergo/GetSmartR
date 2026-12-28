@@ -76,6 +76,7 @@ export function printedQuestion(card: PrintedCard, index: number): Question {
     op: "printed",
     id: card.id,
     text: { en: card.question, hu: card.questionHu ?? card.question },
+    signed: true,
     skillId: "printed",
     level: 0,
     index,

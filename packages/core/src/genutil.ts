@@ -1,11 +1,11 @@
 import type { Rng } from "./prng.ts";
-import type { AnswerSpec, QuestionBody } from "./types.ts";
+import type { AnswerSpec, Question, QuestionBody } from "./types.ts";
 
 export type Params = Record<string, unknown>;
 
 /** What a generator returns; `unit` and `prefix` are shown beside the answer box. */
 export interface Generated {
-  body: QuestionBody;
+  body: QuestionBody & Pick<Question, "signed">;
   answer: AnswerSpec;
   unit?: string;
   prefix?: string;

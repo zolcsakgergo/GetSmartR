@@ -178,7 +178,7 @@ export class PlayView {
       return true;
     }
     if (name === "key") {
-      this.typed = pressKey(this.typed, { key: el.dataset.key as string }, q.answer.kind);
+      this.typed = pressKey(this.typed, { key: el.dataset.key as string }, q.answer.kind, q.signed);
       this.syncSubmit();
       return true;
     }
@@ -199,7 +199,8 @@ export class PlayView {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === "Backspace") this.typed = pressKey(this.typed, { op: "delete" }, q.answer.kind);
     else if (ev.key === "Enter" && !(ev.target as HTMLElement).closest("button")) this.submit();
-    else if (ev.key.length === 1) this.typed = pressKey(this.typed, { key: ev.key }, q.answer.kind);
+    else if (ev.key.length === 1)
+      this.typed = pressKey(this.typed, { key: ev.key }, q.answer.kind, q.signed);
     else return;
     this.syncSubmit();
   }
@@ -273,6 +274,7 @@ export class PlayView {
     return `<output class="typed" data-bind="typed" aria-label="${esc(ui("answerField"))}">?</output><div class="pad">${keypadKeys(
       q.answer.kind,
       lang(),
+      q.signed,
     )
       .map(
         (k) =>

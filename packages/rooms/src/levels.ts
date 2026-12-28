@@ -39,6 +39,13 @@ export function levelsFromLearner(
   return out;
 }
 
+/**
+ * The catalog a round's sums come from. A round that names no `sums` began before the lower mixed-step levels stopped at
+ * zero: it keeps its old sums, so answers already given are graded alike after a reload and on every screen.
+ */
+export const catalogFor = (catalog: Catalog, sums: number | undefined): Catalog =>
+  sums ? catalog : { ...catalog, belowZero: true };
+
 /** Keeps only skills and levels that exist in the catalog, so a hostile hello cannot name a missing one. */
 export function sanitizeLevels(catalog: Catalog, raw: Levels): Levels {
   const out: Levels = {};
