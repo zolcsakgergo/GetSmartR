@@ -569,7 +569,7 @@ test("typing after a click elsewhere on the race still answers the card", async 
   await expect(page.locator(".zoo input")).toHaveValue(digits.slice(0, -1));
   await page.keyboard.type(digits.slice(-1));
   await page.keyboard.press("Enter");
-  await expect(page.locator("[data-fact]")).not.toContainText("=");
+  await expect(page.locator("[data-fact]")).not.toHaveText(shown);
   await kid.context.close();
 });
 
