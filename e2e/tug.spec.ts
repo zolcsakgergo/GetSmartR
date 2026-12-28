@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { hostGame, playGame, toHome } from "./support/picker.ts";
-import { answer, open, type Screen, solve } from "./support/screens.ts";
+import { open, type Screen, solve } from "./support/screens.ts";
 
 /** One answer as a child gives it, through the screen's own controls: a comparison by its tiles, anything else on the keypad. */
 async function respond(page: Page, right = true): Promise<void> {
