@@ -7,7 +7,7 @@ import { crowd, type Panel, spot } from "./zoo-crowd.ts";
 import type { Racer } from "./zoo-map.ts";
 import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts?class";
 
-// Separate copies avoid a shared race chunk; keep their behavior aligned with zoo-map.ts.
+// Copies of zoo-map.ts's: a chunk shared with the race puts it over its size cap. zoo-animals.test.ts holds the animals alike.
 function starMeter(root: HTMLElement, count: number, goal: number, label: string) {
   root.hidden = !goal;
   if (!goal) return;
