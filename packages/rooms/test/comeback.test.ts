@@ -200,20 +200,25 @@ describe("a teacher dropping while a whole class plays", { timeout: 60_000 }, ()
     await host.startRound({ ...SPRINT }, 100);
     await until(() => kids.every((k) => !!k.current.round?.started), 15_000);
     const roundId = host.current.round?.roundId;
-    const [goes, stays] = kids as [PlayerSession, PlayerSession];
+    const [goes, ...stay] = kids as [PlayerSession, ...PlayerSession[]];
 
     teacher.drop();
     goes.detach();
     await until(() => teacher.net.refused > 0);
     teacher.net.down = false;
     await until(() => !host.linkDown, 15_000);
+    let droppedAgain = false;
+    host.subscribe(() => {
+      droppedAgain ||= host.linkDown;
+    });
 
     await until(() => host.current.players[goes.current.id as string]?.slot === null);
     expect(host.current.phase).toBe("round");
     expect(host.current.round?.roundId).toBe(roundId);
     expect(seated(host)).toHaveLength(40);
     expect(seated(host).filter((p) => p.slot === null)).toHaveLength(1);
-    await answer(stays, host, 1);
+    await Promise.all(stay.map((kid) => answer(kid, host, 1)));
+    expect(droppedAgain).toBe(false);
   });
 });
 

@@ -192,6 +192,34 @@ test("a child who leaves a return still connecting stays where they went", async
     .toBeNull();
   await expect(room.kid.locator(".home")).toBeVisible();
   await expect(room.kid.locator("[data-code]")).toHaveCount(0);
+  // Home was drawn before the refusal, so it still holds the button.
+  await room.kid.locator(".resume").click();
+  await expect(room.kid.locator(".resume")).toHaveCount(0);
+  await expect(room.kid.locator(".home")).toBeVisible();
+  await expect(room.kid.locator("[data-code]")).toHaveCount(0);
+  await room.close();
+});
+
+test("a teacher's return button that went stale on Home opens no new arena", async ({
+  browser,
+}) => {
+  const room = await arena(browser);
+  await room.host.locator("[data-top=home]").click();
+  const joined = room.relay.socket;
+  room.relay.held = true;
+  await room.host.locator(".resume").click();
+  await expect.poll(() => room.relay.socket !== joined).toBe(true);
+  await room.host.locator("[data-top=home]").click();
+  await expect(room.host.locator(".resume")).toHaveCount(1);
+  await room.relay.socket?.close({ code: 4000, reason: "no-room" });
+  const saved = () => room.host.evaluate(() => sessionStorage.getItem("gsr:v1:hostSnapshot"));
+  await expect.poll(saved).toBeNull();
+  room.relay.held = false;
+  await room.host.locator(".resume").click();
+  await expect(room.host.locator(".resume")).toHaveCount(0);
+  await expect(room.host.locator("[data-act=host]")).toBeVisible();
+  expect(await saved()).toBeNull();
+  await room.close();
 });
 
 test("a solo game asks before being left, from before its first answer", async ({ browser }) => {

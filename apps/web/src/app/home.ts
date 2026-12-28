@@ -50,18 +50,24 @@ export function homeScreen(ctx: Ctx): Screen {
     if (!swiped) draw();
     ctx.announce(`${gameName(id)}, ${position("solo", id)}`);
   }
+  /** The child's seat and the teacher's room this tab can still go back to, by code, read afresh each time. */
+  function held() {
+    const [seat, token, left] = ctx.memory.get("rejoinToken")?.split(".") ?? [];
+    const hosting = (ctx.memory.get("hostSnapshot") as { code?: string } | undefined)?.code;
+    return { seat: token && !left ? seat : undefined, hosting };
+  }
+
   function draw(): void {
     const me = ctx.me();
     const narrow = phone();
     const join = `<button class="btn joinbar" type="button" data-act="join">${esc(ui("haveCode"))}<b>${esc(ui("joinShort"))}</b></button>`;
     // The tab still holds a seat or a room of its own: after a reload or the logo, say so and offer the way back.
-    const [seat, token, left] = ctx.memory.get("rejoinToken")?.split(".") ?? [];
-    const hosting = (ctx.memory.get("hostSnapshot") as { code?: string } | undefined)?.code;
+    const { seat, hosting } = held();
     const back = (act: string, code: string | undefined) =>
       code
         ? `<button class="btn primary big resume" type="button" data-act="${act}" data-fid="resume-${act}">${esc(word("Back to arena", "Vissza az arénába:"))} <b>${esc(code)}</b></button>`
         : "";
-    const resume = back("rehost", hosting) + back("back", token && !left ? seat : undefined);
+    const resume = back("rehost", hosting) + back("back", seat);
     const title = `<h1>${esc(ui("chooseGame"))}</h1>`;
     const greeting = narrow
       ? `<div class="greet">${stickerHtml(me.avatar, avatarSeat(me.avatar))}<div class="grow"><small>${esc(ui("hi", { name: me.nickname }))}</small>${title}</div><button class="btn" type="button" data-act="games" data-fid="games" aria-label="${esc(ui("allGames"))}">${esc(ui("all"))}</button></div>`
@@ -139,16 +145,15 @@ ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
         // The phone's greeting names the child too.
         draw();
       } else if (name === "join") ctx.go((c) => joinScreen(c));
+      // A return refused after Home was drawn takes its record with it: the button goes, and nothing else opens.
+      else if ((name === "back" && !held().seat) || (name === "rehost" && !held().hosting)) draw();
       else if (name === "back") {
-        const code = ctx.memory.get("rejoinToken")?.split(".")[0];
+        const code = held().seat;
         ctx.go((c) => joinScreen(c, undefined, code));
       } else if (name === "useGame")
         launch(() => import("./practice.ts").then((m) => (c) => m.practiceScreen(c, card)));
       else if (name === "host" || name === "rehost") {
-        const code =
-          name === "rehost"
-            ? (ctx.memory.get("hostSnapshot") as { code?: string } | undefined)?.code
-            : undefined;
+        const code = name === "rehost" ? held().hosting : undefined;
         launch(() => import("./host.ts").then((m) => (c) => m.hostScreen(c, code)));
       } else if (name === "help") launch(() => loadHelp(homeScreen));
       else if (name === "forget" || name === "forgetNo") {
