@@ -738,18 +738,19 @@ function zooStars(ctx: HostContext, round: RoundRun) {
   };
 }
 
-function orderHostedRows<T extends { id: string; nickname: string; rank: number; score: number }>(
-  rows: T[],
+/**
+ * Best first. Every advance in a knockout has a time of its own, so only racers still at the start are level there; the
+ * round's seed draws one order for them, which decides who goes through and leaves their shared rank alone.
+ */
+function orderHostedRows(
+  rows: { id: string; nickname: string; rank: number }[],
   round: RoundRun,
 ): void {
   const cup = round.config.gameId === "zoo" && round.config.cup;
   const drawn = cup ? rngFromString(`${round.seed}|cup-zero`).shuffle([...cup.in].sort()) : [];
   const place = (id: string) => drawn.indexOf(id) + 1 || drawn.length + 1;
   rows.sort(
-    (a, b) =>
-      a.rank - b.rank ||
-      (cup && !a.score && !b.score ? place(a.id) - place(b.id) : 0) ||
-      a.nickname.localeCompare(b.nickname),
+    (a, b) => a.rank - b.rank || place(a.id) - place(b.id) || a.nickname.localeCompare(b.nickname),
   );
 }
 
