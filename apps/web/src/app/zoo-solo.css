@@ -5,8 +5,10 @@
     overflow-y: auto;
   }
 }
-/* A button's shadow would touch the next one at the race's own spacing. */
+/* A button's shadow would touch the next one at the race's own spacing. A long list of harder sums can outgrow the
+   column beside the stage, where plain centering puts the heading above the top edge and out of any scroll's reach. */
 .zoo-solo-done.zoo-fill .zoo-dock {
+  justify-content: safe center;
   gap: 10px;
 }
 /* While the race fills the page its cross comes first; a child who has closed it finds Back under the race. */
@@ -25,4 +27,8 @@
 .zoo-reward .up-next .pick-art {
   flex-basis: 64px;
   height: 52px;
+}
+/* Focus rests on the result so a screen reader starts there. It cannot be pressed, and its ring cut through the next line. */
+.zoo-solo-done .zoo-say b:focus {
+  outline: none;
 }
