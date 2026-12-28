@@ -74,23 +74,6 @@ test("six children race as one class, see where the others are and keep their mi
   await host.getByRole("button", { name: "3 minutes" }).click();
   await host.locator("[data-act=start]").click();
   const first = await card(a);
-  expect(await card(b)).toBe(first);
-  // Solo practice is a chunk of its own, so racing in a room never downloads it.
-  expect(
-    await a.evaluate(() =>
-      performance.getEntriesByType("resource").some((r) => r.name.includes("/assets/zoo-solo-")),
-    ),
-  ).toBe(false);
-  // One race over every child's whole page, with all six on its corner map.
-  for (const p of room.kids) await expect(p.locator(".zoo-fill")).toHaveCount(1);
-  await expect(a.locator(".zoo-mini i")).toHaveCount(6);
-  await expect(a.locator(".zoo-mini .you")).toHaveCount(1);
-  await expect(c.locator(".zoo-mini")).toHaveAccessibleName(/^6 futó az ösvényen/);
-  // The class screen takes the host's page too; its cross returns to the live board and the race can be put back.
-  const big = host.locator(".zoo-class .trail i");
-  await expect(big).toHaveCount(6);
-  await headerFits(host);
-
   // Six level racers: on the class screen each has a place of its own.
   // Found and measured in one step: a screen redraws whenever a board arrives.
   const places = (page: Page, marks: string) =>
@@ -105,11 +88,6 @@ test("six children race as one class, see where the others are and keep their mi
       marks,
     );
   await expect.poll(() => places(host, ".zoo-class .trail i")).toBe(6);
-  await host.getByRole("button", { name: "Back to the page" }).click();
-  await expect(host.locator(".zoo-class")).toHaveCount(0);
-  await expect(host.locator(".zoo-map.big i")).toHaveCount(6);
-  await host.getByRole("button", { name: "Fill the page" }).click();
-  await expect(big).toHaveCount(6);
 
   // b's meter has been draining since the card opened, and a rival's answer does not refill it.
   const fill = () =>
@@ -131,6 +109,30 @@ test("six children race as one class, see where the others are and keep their mi
   await play(a);
   await expect(host.locator("[data-board] li").first()).toContainText("9 paces");
   await expect(host.locator("[data-board] li").first()).toContainText(leader);
+
+  // The looks at seven screens wait until here, where nobody's speed counts: on a busy computer they outlasted the
+  // third of the meter that a's first answer needs for its 3 paces.
+  expect(await card(b)).toBe(first);
+  // Solo practice is a chunk of its own, so racing in a room never downloads it.
+  expect(
+    await a.evaluate(() =>
+      performance.getEntriesByType("resource").some((r) => r.name.includes("/assets/zoo-solo-")),
+    ),
+  ).toBe(false);
+  // One race over every child's whole page, with all six on its corner map.
+  for (const p of room.kids) await expect(p.locator(".zoo-fill")).toHaveCount(1);
+  await expect(a.locator(".zoo-mini i")).toHaveCount(6);
+  await expect(a.locator(".zoo-mini .you")).toHaveCount(1);
+  await expect(c.locator(".zoo-mini")).toHaveAccessibleName(/^6 futó az ösvényen/);
+  // The class screen takes the host's page too; its cross returns to the live board and the race can be put back.
+  const big = host.locator(".zoo-class .trail i");
+  await expect(big).toHaveCount(6);
+  await headerFits(host);
+  await host.getByRole("button", { name: "Back to the page" }).click();
+  await expect(host.locator(".zoo-class")).toHaveCount(0);
+  await expect(host.locator(".zoo-map.big i")).toHaveCount(6);
+  await host.getByRole("button", { name: "Fill the page" }).click();
+  await expect(big).toHaveCount(6);
 
   // b's miss is b's alone: no screen but theirs shows the sum, the buggy or a count of misses.
   await play(b, false);
