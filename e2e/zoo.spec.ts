@@ -63,6 +63,18 @@ test("six children race as one class, see where the others are and keep their mi
   // The class screen takes the host's page too; its cross returns to the live board and the race can be put back.
   const big = host.locator(".zoo-class .trail i");
   await expect(big).toHaveCount(6);
+  // GETS-174: a phone keeps the title, clock and both header controls readable and separate.
+  await host.setViewportSize({ width: 320, height: 568 });
+  const header = host.locator(".zoo-class header");
+  const titleBox = await header.locator("h1").boundingBox();
+  const clockBox = await header.locator("time").boundingBox();
+  const fullBox = await header.locator(".full").boundingBox();
+  const closeBox = await header.locator(".shut").boundingBox();
+  expect(titleBox && clockBox && fullBox && closeBox).toBeTruthy();
+  expect((titleBox?.x ?? 0) + (titleBox?.width ?? 0)).toBeLessThanOrEqual(clockBox?.x ?? 0);
+  expect(fullBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect(closeBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+  await host.setViewportSize({ width: 1280, height: 800 });
 
   // Six level racers: on the class screen each has a place of its own.
   // Found and measured in one step: a screen redraws whenever a board arrives.
@@ -523,6 +535,12 @@ test("a Hungarian class of seven reads its race and its knockout without a wrong
   await host.getByRole("button", { name: "Kieséses" }).click();
   await host.locator("[data-act=start]").click();
   await expect(screen.locator("header b")).toHaveText("Szabad hely: 4 / 4");
+  await host.setViewportSize({ width: 320, height: 568 });
+  await expect(screen.locator("h1")).toHaveText("Forduló: 1 / 2");
+  const title = await screen.locator("h1").boundingBox();
+  const timer = await screen.locator("time").boundingBox();
+  expect((title?.x ?? 0) + (title?.width ?? 0)).toBeLessThanOrEqual(timer?.x ?? 0);
+  await host.setViewportSize({ width: 1280, height: 800 });
   await skip("05:10");
   await expect(screen.locator(".end h2")).toHaveText("4 versenyző jutott tovább");
   // GETS-174: a zero-pace tie is drawn, and the four qualifiers hear their own result.

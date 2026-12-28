@@ -37,7 +37,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
   const root = document.createElement("section");
   root.className = "zoo-class";
   root.setAttribute("aria-label", gameName("zoo"));
-  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><b></b><button type="button" class="let" hidden></button><div class="class-stars" hidden><span></span><progress></progress></div><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><div></div><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
+  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><div class="class-info"><b></b><button type="button" class="let" hidden></button><div class="class-stars" hidden><span></span><progress></progress></div></div><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><div></div><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
   const part = <T extends Element = HTMLElement>(s: string) =>
     root.querySelector(s) as unknown as T;
   const trail = part(".trail");

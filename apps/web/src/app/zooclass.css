@@ -6,8 +6,8 @@ html.zoo-lock {
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   /* The sea the board lies in. */
   background: #58cdf2;
   color: var(--ink);
@@ -26,9 +26,19 @@ html.zoo-lock {
   font-variant-numeric: tabular-nums;
 }
 .zoo-class h1 {
+  min-width: 0;
   margin: 0;
   color: var(--sun);
   font: inherit;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.zoo-class .class-info {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
 }
 .zoo-class header b {
   flex: 1;
@@ -71,7 +81,7 @@ html.zoo-lock {
 }
 .zoo-class .trail {
   position: relative;
-  flex: 1;
+  grid-area: 2 / 1;
   min-height: 0;
 }
 .zoo-class .trail svg {
@@ -94,8 +104,8 @@ html.zoo-lock {
 }
 /* Between rounds the teacher's words and buttons stand over the race as it ended. */
 .zoo-class .end {
-  position: absolute;
-  inset: 68px 0 0;
+  position: relative;
+  grid-area: 2 / 1 / 4 / 2;
   z-index: 2;
   display: grid;
   place-items: center;
@@ -165,10 +175,13 @@ html.zoo-lock {
   background-position-x: 100%;
 }
 .zoo-class ol {
+  grid-area: 3 / 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+  max-height: 30vh;
+  overflow: auto;
   margin: 0;
   padding: 10px 12px 12px;
   border-top: 3px solid var(--ink);
@@ -202,6 +215,38 @@ html.zoo-lock {
     transition:
       left var(--pace, 0s) ease-in-out,
       top var(--pace, 0s) ease-in-out;
+  }
+}
+
+@media (max-width: 700px) {
+  .zoo-class header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    gap: 4px 8px;
+    padding: 6px 9px;
+  }
+  .zoo-class h1 {
+    grid-area: 1 / 1;
+  }
+  .zoo-class time {
+    grid-area: 1 / 2;
+  }
+  .zoo-class .full {
+    grid-area: 1 / 3;
+  }
+  .zoo-class .shut {
+    grid-area: 1 / 4;
+  }
+  .zoo-class .class-info {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 8px;
+  }
+  .zoo-class header b {
+    flex: initial;
+    text-align: left;
   }
 }
 
