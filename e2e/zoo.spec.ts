@@ -536,7 +536,7 @@ test("a Hungarian class of seven reads its race and its knockout without a wrong
   await host.locator("[data-act=start]").click();
   await expect(screen.locator("header b")).toHaveText("Szabad hely: 4 / 4");
   await host.setViewportSize({ width: 320, height: 568 });
-  await expect(screen.locator("h1")).toHaveText("Forduló: 1 / 2");
+  await expect(screen.locator("h1")).toHaveText("1. kör / 2");
   const title = await screen.locator("h1").boundingBox();
   const timer = await screen.locator("time").boundingBox();
   expect((title?.x ?? 0) + (title?.width ?? 0)).toBeLessThanOrEqual(timer?.x ?? 0);

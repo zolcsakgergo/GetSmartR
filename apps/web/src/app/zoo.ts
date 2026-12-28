@@ -1,7 +1,7 @@
 import "./zoo.css";
 import { t } from "@getsmartr/core";
 import { type HostedSeat, type PlayerRound, type PlayerState, zooStarGoal } from "@getsmartr/rooms";
-import { gameName, lang, ui, word, zooDrawRule, zooFinalRule } from "./i18n.ts";
+import { gameName, lang, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import type { Ghost } from "./zoo-ghost.ts";
 import { ANIMALS, type Racer, starMeter, zooAnimal } from "./zoo-map.ts";
@@ -496,6 +496,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // 0 until a board ranks this child, and for one who is out.
     const at = still.findIndex((x) => x.id === id) + 1;
     const final = places === 1;
+    const finalName = word("Final", "Döntő");
     // What the last place has run: 0 until someone holds it.
     const line = !final && r ? (still[places - 1]?.score ?? 0) : 0;
     const cup = get(".zoo-hud b");
@@ -516,9 +517,9 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         : !inCup
           ? word("Own place", "Saját helyezés")
           : final
-            ? word("Final", "Döntő")
+            ? finalName
             : !(still[at - 1]?.score || line)
-              ? word(`${places} places`, `${places} hely`)
+              ? `${places} ${word("places", "hely")}`
               : at > places
                 ? word(`${at - places} to pass`, `Még ${at - places} előzés`)
                 : word("In", "Bent vagy"),
@@ -659,22 +660,21 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     let small = "";
     const ownPlace = word("Race for your place.", "Fuss a helyedért.");
     if (knockout && !r) {
-      const winner = final ? still[0] : undefined;
-      const through = !!at && at <= places;
-      const drawn = still[places - 1]?.score === 0 && still[places]?.score === 0;
-      big = final
-        ? winner
-          ? winner.id === id
-            ? word("You win the cup!", "Megnyerted a kupát!")
-            : word(`${winner.nickname} wins the cup`, `${winner.nickname} nyerte a kupát`)
-          : word("The cup ended with no winner", "A kupa győztes nélkül ért véget")
-        : through
-          ? word("You are through!", "Továbbjutottál!")
-          : word("Out of the cup", "Kiestél a kupából");
-      small = final
-        ? ""
-        : `${places <= 5 ? word("Next: Final.", "Következik a döntő.") : word("Next: Round.", "Következik a forduló.")} ${through ? "" : ownPlace}`;
-      if (drawn) small += ` ${zooDrawRule()}`;
+      const winner = final && still[0];
+      const through = at > 0 && at <= places;
+      big = winner
+        ? winner.id === id
+          ? word("You win the cup!", "Megnyerted a kupát!")
+          : `${winner.nickname} ${word("wins the cup", "nyerte a kupát")}`
+        : final
+          ? word("The cup ended with no winner", "A kupa győztes nélkül ért véget")
+          : through
+            ? word("You are through!", "Továbbjutottál!")
+            : word("Out of the cup", "Kiestél a kupából");
+      if (!final)
+        small = `${ui("nextRound")}${places <= 5 ? `: ${finalName}` : ""}. ${through ? "" : ownPlace}`;
+      if (still[places - 1]?.score === 0 && still[places]?.score === 0)
+        small += ` ${word("A draw decided the tied places at the start.", "A rajtnál holtversenyben állók helyéről sorsolás döntött.")}`;
     } else if (finished) {
       big = free
         ? word("You reached the waterfall!", "Elérted a vízesést!")
@@ -685,7 +685,13 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       small = word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     } else if (!started) {
       big = ui("getReady");
-      if (knockout && (!inCup || final)) small = !inCup ? ownPlace : zooFinalRule();
+      if (knockout && (!inCup || final))
+        small = !inCup
+          ? ownPlace
+          : word(
+              "First finalist home wins. If time runs out, the finalist furthest along wins.",
+              "Az a döntős nyer, aki elsőként célba ér. Ha lejár az idő, az nyer, aki a legmesszebb jutott.",
+            );
     } else if (between && v?.last && (!choosing() || vine)) {
       const fact = written(v.last.text, v.last.kind, v.last.solution);
       if (!v.right) {
@@ -714,7 +720,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         small = v.last.again
           ? word("Solved. The buggy drops back.", "Megoldottad. A kisautó lemarad.")
           : v.got && v.item
-            ? word(`Crate! ${itemName(v.item)}`, `Láda! ${itemName(v.item)}`)
+            ? `${word("Crate!", "Láda!")} ${itemName(v.item)}`
             : fact;
       }
     } else if (choosing()) {
@@ -763,7 +769,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           : steps
             ? `${word("Owl", "Bagoly")}: ${steps}`
             : v?.pick
-              ? word(`Get it right for ${itemName(v.pick)}.`, `Ha jó, jár: ${itemName(v.pick)}.`)
+              ? `${word("Get it right for", "Ha jó, jár:")} ${itemName(v.pick)}.`
               : v?.slow
                 ? word(`Tortoise time: ${v.slow} to go.`, `Teknősidő: még ${v.slow}.`)
                 : v?.hard

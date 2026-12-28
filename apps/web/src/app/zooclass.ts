@@ -1,10 +1,30 @@
 import "./zooclass.css";
+import "./zoo-map.css";
 import { esc } from "./dom.ts";
-import { gameName, ui, word, zooFinalRule } from "./i18n.ts";
+import { gameName, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import { crowd, type Panel, spot } from "./zoo-crowd.ts";
-import { ANIMALS, type Racer, starMeter, zooAnimal } from "./zoo-map.ts";
+import type { Racer } from "./zoo-map.ts";
 import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts?class";
+
+// Separate copies avoid a shared race chunk; keep their behavior aligned with zoo-map.ts.
+function starMeter(root: HTMLElement, count: number, goal: number, label: string) {
+  root.hidden = !goal;
+  if (!goal) return;
+  (root.firstElementChild as HTMLElement).textContent = `★ ${count} / ${goal}`;
+  const bar = root.lastElementChild as HTMLProgressElement;
+  bar.max = goal;
+  bar.value = count;
+  bar.setAttribute("aria-label", label);
+}
+
+const ANIMALS = ["fox", "rabbit", "panda", "elephant", "lion"] as const;
+const NAMED = [["Fox", "Róka"], ["Rabbit", "Nyuszi"], ["Panda"]] as const;
+function zooAnimal(r: { id: string; nickname: string }): number {
+  const word = r.nickname.split(" ")[1] ?? "";
+  const named = NAMED.findIndex((words) => (words as readonly string[]).includes(word));
+  return named < 0 ? (Number(r.id.slice(1)) - 1) % ANIMALS.length : named;
+}
 
 type Ranked = Racer & { rank: number };
 
@@ -97,7 +117,10 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
     part("header b").textContent = !cup
       ? word(`${home.length} of ${rows.length} home`, `Célban: ${home.length} / ${rows.length}`)
       : final
-        ? zooFinalRule()
+        ? word(
+            "First finalist home wins. If time runs out, the finalist furthest along wins.",
+            "Az a döntős nyer, aki elsőként célba ér. Ha lejár az idő, az nyer, aki a legmesszebb jutott.",
+          )
         : word(`${left} of ${cup.places} places left`, `Szabad hely: ${left} / ${cup.places}`);
     lets.hidden = !race.knocking;
     lets.textContent = `${ui("letAll")} (${race.knocking})`;

@@ -744,16 +744,13 @@ function orderHostedRows<T extends { id: string; nickname: string; rank: number;
 ): void {
   const cup = round.config.gameId === "zoo" && round.config.cup;
   const drawn = cup ? rngFromString(`${round.seed}|cup-zero`).shuffle([...cup.in].sort()) : [];
-  const order = new Map(drawn.map((id, i) => [id, i]));
-  rows.sort((a, b) => {
-    const rank = a.rank - b.rank;
-    if (rank) return rank;
-    if (cup && a.score === 0 && b.score === 0) {
-      const position = (order.get(a.id) ?? drawn.length) - (order.get(b.id) ?? drawn.length);
-      if (position) return position;
-    }
-    return a.nickname.localeCompare(b.nickname);
-  });
+  const place = (id: string) => drawn.indexOf(id) + 1 || drawn.length + 1;
+  rows.sort(
+    (a, b) =>
+      a.rank - b.rank ||
+      (cup && !a.score && !b.score ? place(a.id) - place(b.id) : 0) ||
+      a.nickname.localeCompare(b.nickname),
+  );
 }
 
 function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {

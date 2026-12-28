@@ -35,14 +35,3 @@ export const browserLang = (): Locale =>
 
 /** A screen's own words, in the language chosen. */
 export const word = (en: string, hu: string) => (lang() === "en" ? en : hu);
-
-export const zooFinalRule = () =>
-  word(
-    "First finalist home wins. If time runs out, the finalist furthest along wins.",
-    "Az a döntős nyer, aki elsőként célba ér. Ha lejár az idő, az nyer, aki a legmesszebb jutott.",
-  );
-export const zooDrawRule = () =>
-  word(
-    "A draw decided the tied places at the start.",
-    "A rajtnál holtversenyben állók helyéről sorsolás döntött.",
-  );
