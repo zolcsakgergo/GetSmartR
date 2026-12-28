@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { WARMUP_QUESTIONS } from "../packages/core/src/index.ts";
 import { hostGame, playGame, toHome } from "./support/picker.ts";
-import { answer, open, type Screen, solve } from "./support/screens.ts";
+import { open, type Screen, solve } from "./support/screens.ts";
 
 // Reef Builder, as the approved plan describes it: a right answer earns the coral shown, the child plants it on a free
 // spot, three alike that touch bring a creature and free the other spots, a wrong answer loses that coral and shows the
@@ -84,6 +83,27 @@ async function put(page: Page, lang: Lang, kind: number, at: number) {
   await expect(page.locator("[data-fact]")).toContainText("=");
 }
 
+/**
+ * Taps the middle of a bed as the still picture has it painted: a 1600 by 1000 picture that covers the water, so the
+ * place comes from the picture and not from the spot laid over it.
+ */
+async function tapBed(page: Page, at: number) {
+  // Bed centres read off public/sea/toy/reef-back.webp, in its own pixels.
+  const rows = [
+    [308, 495, 698, 902, 1104],
+    [523, 489, 698, 905, 1112],
+    [732, 481, 696, 906, 1118],
+  ];
+  const [y, ...xs] = rows[Math.floor(at / 4)] as number[];
+  const box = await page.locator(".sea-stage canvas").boundingBox();
+  if (!box) throw new Error("No water on the screen.");
+  const k = Math.max(box.width / 1600, box.height / 1000);
+  await page.mouse.click(
+    box.x + box.width / 2 + ((xs[at % 4] as number) - 800) * k,
+    box.y + box.height / 2 + ((y as number) - 500) * k,
+  );
+}
+
 const fits = async (page: Page) =>
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
@@ -123,7 +143,7 @@ for (const lang of ["en", "hu"] as const)
       // The pad stays shut until the coral is planted.
       await expect(page.locator('.sea [data-key="go"]')).toBeDisabled();
       await expect(page.locator(".sea-hint")).toHaveText(say.tap);
-      await spot(page, 5).click();
+      await tapBed(page, 5);
       await expect(spot(page, 5)).toHaveAttribute(
         "aria-label",
         `${say.spot(2, 2)}: ${first.coral}`,
@@ -174,6 +194,44 @@ for (const lang of ["en", "hu"] as const)
     });
   }
 
+for (const motion of ["reduce", "no-preference"] as const)
+  test(`the toy lagoon ${motion === "reduce" ? "holds still with reduced motion" : "drifts and sways"}`, async ({
+    browser,
+  }) => {
+    // A screen this tall would cut off the outer beds if the picture only covered the water.
+    const { context, page } = await open(browser, { width: 344, height: 882, clock: true });
+    await page.emulateMedia({ reducedMotion: motion });
+    const pictures: string[] = [];
+    const missing: string[] = [];
+    page.on("response", (r) => {
+      const path = new URL(r.url()).pathname;
+      if (!path.startsWith("/sea/")) return;
+      pictures.push(path);
+      // A picture that is gone is answered with the page itself.
+      if (r.headers()["content-type"] !== "image/webp") missing.push(path);
+    });
+    await toHome(page);
+    await playGame(page, "reef");
+    await page.locator(".sea-over [data-act=start]").click();
+    await expect(page.locator(".sea-over")).toBeHidden({ timeout: 10_000 });
+    await reachable(page);
+    for (const at of [3, 8]) await expect(spot(page, at)).toBeInViewport({ ratio: 1 });
+    await give(page);
+    await spot(page, 5).click();
+    // Time for the pictures to be painted and for the planted coral to stand.
+    await page.waitForLoadState("networkidle");
+    await page.clock.runFor(2000);
+    const water = () =>
+      page.locator(".sea-stage canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    const before = await water();
+    await page.clock.runFor(700);
+    expect((await water()) === before).toBe(motion === "reduce");
+    for (const name of ["reef-back", "seahorse", "fish-orange"])
+      expect(pictures).toContain(`/sea/toy/${name}.webp`);
+    expect(missing).toEqual([]);
+    await context.close();
+  });
+
 test("a full reef ends a game played alone before the time does", async ({ browser }) => {
   const { context, page } = await open(browser, { width: 1280, height: 800, clock: true });
   await toHome(page);
@@ -223,6 +281,10 @@ test("a phone in English and a laptop in Hungarian fill one class reef", async (
   for (const p of [phone, laptop]) await expect(p.locator("[data-fact]")).toContainText("=");
   await reachable(phone);
   await reachable(laptop);
+  // Where there is room, the other children's places stand below the front beds, clear of them.
+  await expect(laptop.locator(".sea-chips span")).toHaveCount(2);
+  const low = async (at: string) => (await laptop.locator(at).first().boundingBox())?.y ?? 0;
+  expect(await low(".sea-chips span")).toBeGreaterThan(await low('[data-spot="11"]'));
   const big = host.page.locator(".sea-class");
   await expect(big.locator("h1")).toHaveText("Reef Builder");
   await expect(big.locator("header b")).toHaveText("0 creatures");

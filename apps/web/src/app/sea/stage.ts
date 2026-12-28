@@ -1,7 +1,7 @@
 import { word } from "../i18n.ts";
 import "./sea.css";
 
-/** What the sea games share: their pictures, the water, and a canvas that draws itself while it is on screen. */
+/** What the sea games share: their pictures, the still picture behind them, and a canvas that draws itself while it is on screen. */
 
 export const stillPlease = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const INK = "#17153b";
@@ -128,64 +128,8 @@ export function pill(
   c.drawImage(im, x - w / 2, y - px * 0.8 - 2, w, h);
 }
 
-type Water = { canvas: HTMLCanvasElement; key: string };
-const waters = new WeakMap<CanvasRenderingContext2D, Water>();
-
-/** The still water and seabed, painted once for a size and then copied. `sand` is where the seabed starts, 0 to 1. */
-export function water(s: Stage, sand: number): void {
-  const { c, w, h, u } = s;
-  const far = picture("far");
-  const floor = picture("floor");
-  const dpr = c.getTransform().a;
-  const key = [w, h, dpr, sand, !!far, !!floor].join();
-  let cached = waters.get(c);
-  if (cached?.key !== key) {
-    const canvas = document.createElement("canvas");
-    canvas.width = c.canvas.width;
-    canvas.height = c.canvas.height;
-    const b = canvas.getContext("2d") as CanvasRenderingContext2D;
-    b.scale(dpr, dpr);
-    const g = b.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#8be9ff");
-    g.addColorStop(0.35, "#3cbcf5");
-    g.addColorStop(1, "#1a78d6");
-    b.fillStyle = g;
-    b.fillRect(0, 0, w, h);
-    b.fillStyle = "#fff";
-    for (const [x, wide, a] of [
-      [0.1, 0.1, 0.13],
-      [0.36, 0.16, 0.1],
-      [0.7, 0.12, 0.13],
-    ] as const) {
-      b.globalAlpha = a;
-      b.beginPath();
-      b.moveTo(w * x, 0);
-      b.lineTo(w * (x + wide), 0);
-      b.lineTo(w * (x + wide * 1.9 - 0.18), h);
-      b.lineTo(w * (x - 0.26), h);
-      b.fill();
-    }
-    b.globalAlpha = 1;
-    const y = h * sand;
-    const wide = Math.max(w, 620 * u);
-    const strip = (im: HTMLImageElement, top: number) =>
-      b.drawImage(im, (w - wide) / 2, top, wide, (wide * im.naturalHeight) / im.naturalWidth);
-    if (far) strip(far, y - wide * 0.165);
-    const deep = (wide * 300) / 1600;
-    const bed = y + deep * 0.41;
-    if (bed < h) {
-      const bg = b.createLinearGradient(0, bed, 0, h);
-      bg.addColorStop(0, "#f5e4ad");
-      bg.addColorStop(1, "#ecc98a");
-      b.fillStyle = bg;
-      b.fillRect(0, bed, w, h);
-    }
-    if (floor) strip(floor, y - deep * 0.583);
-    cached = { canvas, key };
-    waters.set(c, cached);
-  }
-  lay(c, cached.canvas);
-}
+type Still = { canvas: HTMLCanvasElement; key: string };
+const stills = new WeakMap<CanvasRenderingContext2D, Still>();
 
 /** Dot for dot: nothing is scaled, which is the cheapest way to lay a whole screen. */
 function lay(c: CanvasRenderingContext2D, canvas: HTMLCanvasElement, dx = 0, dy = 0): void {
@@ -197,7 +141,9 @@ function lay(c: CanvasRenderingContext2D, canvas: HTMLCanvasElement, dx = 0, dy 
 
 /**
  * A still picture of `wide` by `high` units that covers the canvas, painted once for a size and then copied, `dx`
- * and `dy` canvas dots aside. Returns the CSS pixels a unit spans, so that what moves stands where the picture has its place.
+ * and `dy` canvas dots aside. A unit spans at most `most` CSS pixels, for a screen so tall that covering it would cut
+ * off the picture's sides; water and sand then carry on above and below. Returns the CSS pixels a unit spans, so that
+ * what moves stands where the picture has its place.
  */
 export function backdrop(
   s: Stage,
@@ -205,12 +151,13 @@ export function backdrop(
   dx = 0,
   dy = 0,
   [wide, high]: readonly [number, number] = [640, 400],
+  most = Infinity,
 ): number {
   const { c, w, h } = s;
-  const k = Math.max(w / wide, h / high);
+  const k = Math.min(most, Math.max(w / wide, h / high));
   const dpr = c.getTransform().a;
   const key = [name, w, h, dpr].join();
-  let cached = waters.get(c);
+  let cached = stills.get(c);
   if (cached?.key !== key) {
     const im = picture(name);
     if (!im) {
@@ -224,30 +171,26 @@ export function backdrop(
     const b = canvas.getContext("2d", { alpha: false }) as CanvasRenderingContext2D;
     b.scale(dpr, dpr);
     b.imageSmoothingQuality = "high";
-    b.drawImage(im, (w - wide * k) / 2, (h - high * k) / 2, wide * k, high * k);
+    const top = (h - high * k) / 2;
+    b.drawImage(im, (w - wide * k) / 2, top, wide * k, high * k);
+    if (top > 0)
+      for (const [from, edge, colour] of [
+        [top + 40 * k, top, "#8aefea"],
+        [h - top - 40 * k, h - top, "#f6ecb7"],
+      ] as const) {
+        // The fade starts inside the picture, so what its edge cuts through dissolves.
+        const g = b.createLinearGradient(0, from, 0, edge);
+        g.addColorStop(0, `${colour}00`);
+        g.addColorStop(1, colour);
+        b.fillStyle = g;
+        const y = edge < from ? 0 : from;
+        b.fillRect(0, y, w, edge < from ? from : h - from);
+      }
     cached = { canvas, key };
-    waters.set(c, cached);
+    stills.set(c, cached);
   }
   lay(c, cached.canvas, dx, dy);
   return k;
-}
-
-export function bubbles({ c, w, h, u, t }: Stage): void {
-  if (stillPlease()) return;
-  c.strokeStyle = "#ffffff99";
-  c.lineWidth = 1.4;
-  for (let i = 0; i < 9; i++) {
-    const k = (t * (0.05 + 0.012 * (i % 4)) + i * 0.37) % 1;
-    c.beginPath();
-    c.arc(
-      w * ((i * 0.213 + 0.07) % 1) + Math.sin(t + i) * 6,
-      h * (1.02 - k * 1.05),
-      (2 + (i % 4) * 1.7) * u,
-      0,
-      TAU,
-    );
-    c.stroke();
-  }
 }
 
 type Spark = {

@@ -12,14 +12,20 @@ export const toySparks = () => sparks("#fff3cf");
 
 /**
  * Lays the still picture `name`, shaken by up to `shake` pixels, and runs `draw` on a stage measured in board units:
- * `w` and `h` are what shows of the board.
+ * `w` and `h` are what shows of the board. `most` is the widest a unit may be, as `backdrop` takes it.
  */
-export function onBoard(s: Stage, name: string, shake: number, draw: (b: Stage) => void): void {
+export function onBoard(
+  s: Stage,
+  name: string,
+  shake: number,
+  draw: (b: Stage) => void,
+  most?: number,
+): void {
   const { c, w, h, t } = s;
   const dpr = c.getTransform().a;
   const dx = Math.round(Math.sin(t * 70) * shake * dpr);
   const dy = Math.round(Math.cos(t * 57) * shake * dpr);
-  const k = backdrop(s, `toy/${name}`, dx, dy);
+  const k = backdrop(s, `toy/${name}`, dx, dy, undefined, most);
   c.save();
   c.translate(w / 2 + dx / dpr, h / 2 + dy / dpr);
   c.scale(k, k);
