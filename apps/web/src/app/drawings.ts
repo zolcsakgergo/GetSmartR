@@ -350,16 +350,6 @@ export function gulpArt(label: string): string {
   );
 }
 
-/** A sleeping shark over a heap of pearls, with a fish carrying one away, on the sea games' water. */
-export function napArt(label: string): string {
-  const pearls = [0, 1, 2, 3, 4].map((i) => still("pearl", 132 + i * 14, 112 + (i % 2) * 6, 20));
-  return sea(
-    label,
-    118,
-    `${cut("shark-nap", 162, 8, 150, 7, ' transform="matrix(-1 0 0 1 1 0)"')}${pearls.join("")}${cut("fish-orange", 46, 52, 66)}${still("pearl", 72, 34, 22)}`,
-  );
-}
-
 /** A bed of corals on the sea games' water, two anemones side by side and a clownfish living in a third. */
 export function reefArt(label: string): string {
   const coral = (kind: number, x: number, y: number) => still(`coral-${kind}`, x, y, 58);
@@ -370,9 +360,13 @@ export function reefArt(label: string): string {
   );
 }
 
-/** An octopus under three beach balls, each with a sum. A picture: the first load has no room to draw it. */
-export const juggleArt = (label: string): string =>
-  svg("0 0 340 150", label, '<image href="/sea/juggle-card.webp" width="340" height="150"/>');
+/** A picture from `public/sea` of a whole card: the first load has no room to draw one. */
+const card = (label: string, name: string): string =>
+  svg("0 0 340 150", label, `<image href="/sea/${name}-card.webp" width="340" height="150"/>`);
+/** A sleeping shark beside a heap of pearls, with a fish carrying one away. */
+export const napArt = (label: string): string => card(label, "nap");
+/** An octopus under three beach balls, each with a sum. */
+export const juggleArt = (label: string): string => card(label, "juggle");
 
 /** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */
 export function zooArt(label: string, done: number, total: number): string {

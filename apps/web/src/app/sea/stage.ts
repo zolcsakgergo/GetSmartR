@@ -183,11 +183,46 @@ export function water(s: Stage, sand: number): void {
     cached = { canvas, key };
     waters.set(c, cached);
   }
-  // Dot for dot: nothing is scaled, which is the cheapest way to lay a whole screen.
+  lay(c, cached.canvas);
+}
+
+/** Dot for dot: nothing is scaled, which is the cheapest way to lay a whole screen. */
+function lay(c: CanvasRenderingContext2D, canvas: HTMLCanvasElement, dx = 0, dy = 0): void {
   c.save();
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.drawImage(cached.canvas, 0, 0);
+  c.setTransform(1, 0, 0, 1, dx, dy);
+  c.drawImage(canvas, 0, 0);
   c.restore();
+}
+
+/**
+ * A still picture of 640 by 400 units that covers the canvas, painted once for a size and then copied, `dx` and `dy`
+ * canvas dots aside. Returns the CSS pixels a unit spans, so that what moves stands where the picture has its place.
+ */
+export function backdrop(s: Stage, name: string, dx = 0, dy = 0): number {
+  const { c, w, h } = s;
+  const k = Math.max(w / 640, h / 400);
+  const dpr = c.getTransform().a;
+  const key = [name, w, h, dpr].join();
+  let cached = waters.get(c);
+  if (cached?.key !== key) {
+    const im = picture(name);
+    if (!im) {
+      c.fillStyle = "#ffe0a0";
+      c.fillRect(0, 0, w, h);
+      return k;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = c.canvas.width;
+    canvas.height = c.canvas.height;
+    const b = canvas.getContext("2d", { alpha: false }) as CanvasRenderingContext2D;
+    b.scale(dpr, dpr);
+    b.imageSmoothingQuality = "high";
+    b.drawImage(im, (w - 640 * k) / 2, (h - 400 * k) / 2, 640 * k, 400 * k);
+    cached = { canvas, key };
+    waters.set(c, cached);
+  }
+  lay(c, cached.canvas, dx, dy);
+  return k;
 }
 
 export function bubbles({ c, w, h, u, t }: Stage): void {
@@ -221,7 +256,7 @@ type Spark = {
 };
 
 /** Things thrown into the water for a moment: bubbles, pictures or words. */
-export function sparks() {
+export function sparks(bubble = "#ffffff66") {
   let live: Spark[] = [];
   return {
     /** With reduced motion only words show, and they hold still. */
@@ -261,7 +296,7 @@ export function sparks() {
         else {
           c.beginPath();
           c.arc(p.x, p.y, 4 * u, 0, TAU);
-          c.fillStyle = "#ffffff66";
+          c.fillStyle = bubble;
           c.fill();
         }
         c.globalAlpha = 1;

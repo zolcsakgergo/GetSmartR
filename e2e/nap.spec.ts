@@ -4,7 +4,8 @@ import { open, type Screen, solve } from "./support/screens.ts";
 
 // Shark Nap, as the approved plan describes it: a right answer sneaks out and adds a pearl, the nth carried is worth n,
 // swimming home banks them, a wrong answer drops one and shows the answer, the shark takes what is still carried, and
-// it plays alone and in a Brain Arena with a class screen, in English and Hungarian, by touch and by keyboard.
+// it plays alone and in a Brain Arena with a class screen, in English and Hungarian, by touch and by keyboard. It is
+// drawn in the Toy lagoon look picked from the drafts, and with reduced motion nothing on the water moves.
 
 const WORDS = {
   en: {
@@ -135,6 +136,39 @@ for (const lang of ["en", "hu"] as const)
       await context.close();
     });
   }
+
+for (const motion of ["reduce", "no-preference"] as const)
+  test(`the toy lagoon ${motion === "reduce" ? "holds still with reduced motion" : "drifts and breathes"}`, async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, { width: 390, height: 780, clock: true });
+    await page.emulateMedia({ reducedMotion: motion });
+    const pictures: string[] = [];
+    const missing: string[] = [];
+    page.on("response", (r) => {
+      const path = new URL(r.url()).pathname;
+      if (!path.startsWith("/sea/")) return;
+      pictures.push(path);
+      if (!r.ok()) missing.push(path);
+    });
+    await toHome(page);
+    await playGame(page, "nap");
+    await page.getByLabel(WORDS.en.speed).selectOption("long");
+    await page.locator(".sea-over [data-act=start]").click();
+    // The count-in, then time for the pictures to be painted.
+    await page.clock.runFor(4000);
+    await page.waitForLoadState("networkidle");
+    await page.clock.runFor(1000);
+    const water = () =>
+      page.locator(".sea-stage canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    const before = await water();
+    await page.clock.runFor(700);
+    expect((await water()) === before).toBe(motion === "reduce");
+    for (const name of ["nap-back", "shark-nap", "fish-orange", "chest"])
+      expect(pictures).toContain(`/sea/toy/${name}.webp`);
+    expect(missing).toEqual([]);
+    await context.close();
+  });
 
 test("a phone in English and a laptop in Hungarian share one shark, with every fish on the class screen", async ({
   browser,
