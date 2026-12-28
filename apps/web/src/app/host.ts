@@ -52,6 +52,8 @@ interface HostedSetup {
   teams: number;
   seating: "random" | "level";
   minutes: number;
+  /** Tug of War keeps its own length, so picking it leaves the other games' length as the host set it. */
+  tugMinutes: number;
   turn: number;
   deck: number;
   powers: boolean;
@@ -81,6 +83,9 @@ addStrings(
     tooManySkills: "Select at most eight maths skills.",
     startNeedsPlayers: "Let at least one player in to start.",
     setHostCheck: "I check each mission before it counts",
+    setSource: "Question source",
+    missionAt: "Mission {n}",
+    copyFail: "The link could not be copied. The class can scan the QR code instead.",
   },
   {
     startNeedsTwo: "Ehhez a játékhoz két játékos kell egy asztalhoz. Engedj be még játékosokat.",
@@ -89,6 +94,9 @@ addStrings(
     tooManySkills: "Legfeljebb nyolc matematikai készséget válassz.",
     startNeedsPlayers: "A kezdéshez engedj be legalább egy játékost.",
     setHostCheck: "Minden küldetést én ellenőrzök, mielőtt számít",
+    setSource: "Kérdések forrása",
+    missionAt: "{n}. küldetés",
+    copyFail: "Nem sikerült a linket másolni. Az osztály beolvashatja a QR-kódot.",
   },
 );
 
@@ -202,6 +210,7 @@ export function hostScreen(ctx: Ctx): Screen {
     teams: 2,
     seating: "random",
     minutes: 10,
+    tugMinutes: 3,
     turn: 60,
     deck: 36,
     powers: true,
@@ -428,6 +437,7 @@ export function hostScreen(ctx: Ctx): Screen {
   let showAll = false;
   let drawn = "";
   let copied = false;
+  let copyFailed = false;
   let timer: ReturnType<typeof setInterval> | null = null;
   let unsubscribe: (() => void) | null = null;
   let stopped = false;
@@ -628,12 +638,14 @@ export function hostScreen(ctx: Ctx): Screen {
     };
   }
 
+  const minutesOf = (id: GameKey) => (id === TEAMS_ONLY ? setup.tugMinutes : setup.minutes);
+
   function hostedConfig(id: MaterialGame): Pick<RoundConfig, "durationMs" | "settings"> {
     const table = TABLE_SIZES(id).max > 1 && id !== TEAMS_ONLY;
     const teams = canTeam(id) && (setup.play === "teams" || id === TEAMS_ONLY);
     const printed = setup.source === "printed";
     return {
-      durationMs: setup.minutes * 60_000,
+      durationMs: minutesOf(id) * 60_000,
       settings: {
         source: setup.source,
         ...(printed ? { pack: setup.pack || (packs[0] ?? "") } : {}),
@@ -675,7 +687,7 @@ export function hostScreen(ctx: Ctx): Screen {
       "minutes",
       ui("setMinutes"),
       MINUTE_CHOICES.map((m) => [String(m), ui("minutesN", { n: m })]),
-      String(setup.minutes),
+      String(minutesOf(game)),
     )}${
       teamGame && game !== TEAMS_ONLY
         ? sel(
@@ -719,15 +731,20 @@ export function hostScreen(ctx: Ctx): Screen {
               : ""
           )
         : ""
-    }${sel(
-      "source",
-      ui("setSource"),
-      [
-        ["generated", ui("srcGenerated")],
-        ["printed", ui("srcPrinted")],
-      ],
-      setup.source,
-    )}${
+    }${
+      // Tug of War has no printed cards.
+      game === TEAMS_ONLY
+        ? ""
+        : sel(
+            "source",
+            ui("setSource"),
+            [
+              ["generated", ui("srcGenerated")],
+              ["printed", ui("srcPrinted")],
+            ],
+            setup.source,
+          )
+    }${
       setup.source === "printed" && packs.length > 0
         ? sel(
             "pack",
@@ -761,13 +778,11 @@ export function hostScreen(ctx: Ctx): Screen {
           sel(
             "mission",
             ui("detectives.missionPick"),
-            [
-              ["", ui("detectives.missionFirst")],
-              ...Array.from(
-                { length: 10 },
-                (_, i) => [String(i + 1), String(i + 1)] as [string, string],
-              ),
-            ],
+            // The empty value leaves the mission to the game, which opens a fresh case at its first.
+            Array.from(
+              { length: 10 },
+              (_, i) => [i ? String(i + 1) : "", ui("missionAt", { n: i + 1 })] as [string, string],
+            ),
             setup.mission,
           ) +
           check("hostCheck", ui("setHostCheck"), setup.hostCheck)
@@ -794,7 +809,7 @@ export function hostScreen(ctx: Ctx): Screen {
   function knocks(s: HostState): string {
     const waiting = pending(s);
     const full = admittedPlayers(s).length >= MAX_PLAYERS;
-    return `<h2>${esc(ui("knocking", { n: waiting.length }))}</h2>${waiting.length === 0 ? `<p class="note">${esc(ui("noKnocks"))}</p>` : `<ul class="knocks">${waiting.map((p) => `<li>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}</span><button class="btn yes" type="button" data-act="admit" data-id="${esc(p.id)}" data-fid="in-${esc(p.id)}" aria-label="${esc(ui("letInName", { name: p.nickname }))}"${full ? " disabled" : ""}>${esc(ui("letIn"))}</button><button class="btn" type="button" data-act="decline" data-id="${esc(p.id)}" data-fid="out-${esc(p.id)}" aria-label="${esc(ui("sendAwayName", { name: p.nickname }))}">${esc(ui("sendAway"))}</button></li>`).join("")}</ul>`}<button class="btn yes wide" type="button" data-act="admitAll" data-fid="all"${waiting.length === 0 || full ? " disabled" : ""}>${esc(ui("letAll"))}</button>`;
+    return `<h2>${esc(ui("knocking", { n: waiting.length }))}</h2><button class="btn yes wide" type="button" data-act="admitAll" data-fid="all"${waiting.length === 0 || full ? " disabled" : ""}>${esc(ui("letAll"))}</button>${waiting.length === 0 ? `<p class="note">${esc(ui("noKnocks"))}</p>` : `<ul class="knocks">${waiting.map((p) => `<li>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}</span><button class="btn yes" type="button" data-act="admit" data-id="${esc(p.id)}" data-fid="in-${esc(p.id)}" aria-label="${esc(ui("letInName", { name: p.nickname }))}"${full ? " disabled" : ""}>${esc(ui("letIn"))}</button><button class="btn" type="button" data-act="decline" data-id="${esc(p.id)}" data-fid="out-${esc(p.id)}" aria-label="${esc(ui("sendAwayName", { name: p.nickname }))}">${esc(ui("sendAway"))}</button></li>`).join("")}</ul>`}`;
   }
 
   function lobbyHtml(s: HostState): string {
@@ -819,7 +834,7 @@ export function hostScreen(ctx: Ctx): Screen {
       ...selected.map((id) => defaultCatalog.byId.get(id)?.levels.length ?? 1),
     );
     return `<div class="arena">
-<section class="panel join-card"><h2>${esc(ui("joinWith"))}</h2><div class="codeqr"><div><div class="bigcode" role="img" aria-label="${esc(ui("codeField"))}: ${esc(code.join(" "))}">${code.map((c) => `<span aria-hidden="true"><b>${esc(c)}</b></span>`).join("")}</div><p>${esc(ui("scanOr"))}</p><button class="btn" type="button" data-act="copy" data-fid="copy">${esc(copied ? ui("linkCopied") : ui("copyLink"))}</button></div><div class="qrbox">${qrSvg(link, ui("qrLabel"))}</div></div></section>
+<section class="panel join-card"><h2>${esc(ui("joinWith"))}</h2><div class="codeqr"><div><div class="bigcode" role="img" aria-label="${esc(ui("codeField"))}: ${esc(code.join(" "))}">${code.map((c) => `<span aria-hidden="true"><b>${esc(c)}</b></span>`).join("")}</div><p>${esc(ui("scanOr"))}</p><button class="btn" type="button" data-act="copy" data-fid="copy">${esc(copied ? ui("linkCopied") : ui("copyLink"))}</button>${copyFailed ? `<p class="alert">${esc(ui("copyFail"))}</p>` : ""}</div><div class="qrbox">${qrSvg(link, ui("qrLabel"))}</div></div></section>
 <section class="panel knockcard">${knocks(s)}<button class="btn wide" type="button" data-act="lock" aria-pressed="${s.locked}" data-fid="lock">${esc(s.locked ? ui("unlock") : ui("lock"))}</button>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}</section>
 <section class="panel crowdcard"><h2>${esc(ui("inside", { n: admitted.length, max: MAX_PLAYERS }))}</h2>${admitted.length === 0 ? `<p class="note">${esc(ui("emptyArena"))}</p>` : `<ul class="crowd">${admitted.map((p) => `<li${p.slot === null ? ' class="away"' : ""}>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.slot === null ? ` <small>(${esc(ui("away"))})</small>` : ""}</span></li>`).join("")}</ul>`}${full ? `<p class="note">${esc(ui("fullNote"))}</p>` : ""}</section>
 <section class="panel setup">${
@@ -828,9 +843,9 @@ export function hostScreen(ctx: Ctx): Screen {
         : `<div class="pick-confirmed ${kindClass(game)}">${gameArt(game)}<div class="grow"><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame"${starting ? " disabled" : ""}>${esc(ui("changeGame"))}</button></div>
 ${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "nap" ? `<div class="field"><span class="lbl" id="l-shark">${word("Shark sleeps", "A cápa alvása")}</span><div class="segs" role="group" aria-labelledby="l-shark">${(["short", "medium", "long"] as const).map((m) => seg(`shark-${m}`, m === "short" ? word("Short", "Rövid") : m === "long" ? word("Long", "Hosszú") : word("Medium", "Közepes"), shark === m, "shark", m)).join("")}</div></div>` : ""}${game === "gulp" ? `<div class="field"><span class="lbl" id="l-swim">${word("Fish swim", "A halak úszása")}</span><div class="segs" role="group" aria-labelledby="l-swim">${(["slow", "medium", "fast"] as const).map((m) => seg(`swim-${m}`, m === "slow" ? word("Slow", "Lassú") : m === "fast" ? word("Fast", "Gyors") : word("Medium", "Közepes"), swim === m, "swim", m)).join("")}</div></div>` : ""}${game === "reef" ? `<div class="field"><span class="lbl" id="l-corals">${word("Corals come", "Így jönnek a korallok")}</span><div class="segs" role="group" aria-labelledby="l-corals">${(["calm", "wild"] as const).map((m) => seg(`corals-${m}`, m === "calm" ? word("In small groups", "Kis csoportokban") : word("All mixed", "Teljesen vegyesen"), corals === m, "corals", m)).join("")}</div></div>` : ""}${game === "juggle" ? `<div class="field"><span class="lbl" id="l-sink">${word("Balls sink", "A labdák süllyednek")}</span><div class="segs" role="group" aria-labelledby="l-sink">${(["slow", "medium", "fast"] as const).map((m) => seg(`sink-${m}`, m === "slow" ? word("Slowly", "Lassan") : m === "fast" ? word("Fast", "Gyorsan") : word("Medium", "Közepesen"), sink === m, "sink", m)).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
-${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`
+${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary class="btn" data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`
     }</section>
-<div class="startbox"><button class="btn primary big wide" type="button" data-act="start" data-fid="start" aria-describedby="why"${why ? " disabled" : ""}>${esc(ui("start"))}</button><p class="hint" id="why">${esc(why ? ui(why) : "")}</p>${startFailed ? `<p class="alert" role="alert">${esc(ui("loadFailed"))}</p>` : ""}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>
+<div class="startbox"><div class="startbar"><button class="btn primary big wide" type="button" data-act="start" data-fid="start" aria-describedby="why"${why ? " disabled" : ""}>${esc(ui("start"))}</button><p class="hint" id="why">${esc(why ? ui(why) : "")}</p></div>${startFailed ? `<p class="alert" role="alert">${esc(ui("loadFailed"))}</p>` : ""}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>
 </div>`;
   }
 
@@ -949,9 +964,6 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       const changed = game !== draft;
       game = draft;
       if (changed) {
-        // Tug of War is a three-minute round; the other games keep the host's own length.
-        if (game === TEAMS_ONLY) setup.minutes = 3;
-        else if (setup.minutes === 3) setup.minutes = 10;
         packs = [];
         prepare(game);
         if (game === "product4" && !p4Loaded)
@@ -1016,14 +1028,19 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       draw();
     } else if (name === "copy") {
       const link = host?.joinLink(location.origin) ?? "";
-      void navigator.clipboard?.writeText(link).then(
-        () => {
-          copied = true;
-          ctx.announce(ui("linkCopied"));
-          draw();
-        },
-        () => ctx.announce(ui("copyFail")),
-      );
+      const done = (ok: boolean) => {
+        copied = ok;
+        copyFailed = !ok;
+        ctx.announce(ui(ok ? "linkCopied" : "copyFail"));
+        draw();
+      };
+      // A browser with no clipboard at all rejects here too, rather than leaving the press unanswered.
+      void Promise.resolve()
+        .then(() => navigator.clipboard.writeText(link))
+        .then(
+          () => done(true),
+          () => done(false),
+        );
     } else if (name === "close") {
       ask(
         word("Close the arena? It ends for everyone.", "Bezárod az arénát? Mindenkinek véget ér."),
@@ -1071,7 +1088,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         else if (k === "seating") setup.seating = el.value === "level" ? "level" : "random";
         else if (k === "colour") setup.colour = el.value;
         else if (k === "mission") setup.mission = el.value;
-        else if (k === "minutes") setup.minutes = Number(el.value);
+        else if (k === "minutes")
+          setup[game === TEAMS_ONLY ? "tugMinutes" : "minutes"] = Number(el.value);
         else if (k === "tableSize") setup.tableSize = Number(el.value);
         else if (k === "play") setup.play = el.value === "teams" ? "teams" : "tables";
         else if (k === "teams") setup.teams = Number(el.value);
