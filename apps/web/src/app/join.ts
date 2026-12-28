@@ -385,6 +385,10 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
       case "playing": {
         render(ctx.root, `${banner}<div data-play></div>`);
         const at = ctx.root.querySelector("[data-play]") as HTMLElement;
+        // These have nothing to draw before the start, so they share the other games' count-in.
+        const early =
+          !s.round?.started &&
+          /^(balance|pyramid|product4|target)$/.test(s.round?.start.gameId ?? "");
         if (s.round?.start.gameId === "zoo") {
           mountZoo(at);
           break;
@@ -421,7 +425,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           });
           break;
         }
-        if (s.round?.start.gameId === "pyramid") {
+        if (!early && s.round?.start.gameId === "pyramid") {
           void import("./pyramid.ts").then((m) => {
             if (!at.isConnected) return;
             pyramid = m.pyramidBoard(at, (a) => session?.act(a));
@@ -429,7 +433,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           });
           break;
         }
-        if (s.round?.start.gameId === "product4") {
+        if (!early && s.round?.start.gameId === "product4") {
           const names = Object.fromEntries(s.lobby.map((p) => [p.id, p.nickname]));
           void loadProduct4().then((m) => {
             if (!at.isConnected) return;
@@ -438,7 +442,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           });
           break;
         }
-        if (s.round?.start.gameId === "balance") {
+        if (!early && s.round?.start.gameId === "balance") {
           void import("./balance.ts").then((m) => {
             if (!at.isConnected) return;
             bal = new m.BalanceView(at, { act: (a) => session?.act(a), announce: ctx.announce });
@@ -446,7 +450,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           });
           break;
         }
-        if (s.round?.start.gameId === "target") {
+        if (!early && s.round?.start.gameId === "target") {
           void import("./target.ts").then((m) => {
             if (!at.isConnected) return;
             pyramid = new m.TargetView(at, (a) => session?.act(a));

@@ -1100,6 +1100,81 @@ select:focus-visible {
 .host-view .count {
   font-size: clamp(120px, 20vw, 320px);
 }
+/*
+ * A round on a projector is read from the back of the room, so it grows with the screen, as far as its height allows:
+ * eight rows and the button under them fit without scrolling.
+ */
+@media (min-width: 1024px) {
+  .host-view.live {
+    font-size: clamp(18px, min(1.5vw, 2.6vh), 48px);
+  }
+  .host-view.live .chip {
+    font-size: 1.2em;
+  }
+  .host-view.live .chip.big {
+    font-size: 1.5em;
+  }
+  .host-view.live .score {
+    padding-block: 3px;
+  }
+  .host-view.live .score .sticker {
+    width: 2.2em;
+    height: 2.2em;
+  }
+  .host-view.live .badge {
+    width: 2.1em;
+    height: 2.1em;
+  }
+  /* The count of the rest and the button share a line, so that neither is pushed off the screen. */
+  .host-view.live .scores + .more {
+    display: inline-block;
+    margin-right: 1em;
+  }
+  /* A whole class takes the full width, in columns read down then across. */
+  .host-view.live .bgrid:has(.everyone li:nth-child(9)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .host-view.live .bgrid:has(.everyone li:nth-child(9)) > .col {
+    order: 1;
+  }
+  .host-view.live .everyone .scores:has(li:nth-child(9)) {
+    columns: 17em;
+    column-gap: 1.5em;
+  }
+  .host-view.live .everyone .score {
+    break-inside: avoid;
+  }
+  /* Past 24, rows get smaller so that forty children in three columns still end above the bottom of the screen. */
+  .host-view.live .everyone .scores:has(li:nth-child(25)) {
+    columns: 19em;
+    font-size: 0.75em;
+  }
+  .host-view.live .everyone .scores:has(li:nth-child(25)) .score {
+    padding-block: 2px;
+  }
+  .host-view.live .everyone .scores:has(li:nth-child(25)) :is(.sticker, .badge) {
+    width: 1.7em;
+    height: 1.7em;
+  }
+}
+.host-view.live [data-act="showall"] {
+  margin-top: 0.6em;
+}
+/* A game with no awards and nothing else to set beside its board gives the board the whole width. */
+.bgrid:has(> .col > .slot:only-child:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bgrid > .col:has(> .slot:only-child:empty) {
+  display: none;
+}
+/* High contrast drops fills, which would leave a chosen button looking like the others. */
+@media (forced-colors: active) {
+  #app [aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
 .bingo-card {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1361,7 +1436,7 @@ select:focus-visible {
 .hex.owned {
   background: var(--own);
 }
-.hex.home {
+.hex.base {
   border-style: double;
   border-width: 5px;
 }

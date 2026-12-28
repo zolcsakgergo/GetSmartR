@@ -5,9 +5,12 @@ import { randomBelow } from "./codes.ts";
 interface NameLists {
   adjectives: string[];
   animals: string[];
+  /** Animals no longer rolled, still accepted from a child who holds such a name. */
+  retired: string[];
 }
 const LISTS = namesJson as Record<Locale, NameLists>;
 
+/** In the order of each language's animals: a name's face is the one at its animal's place. */
 export const AVATARS = [
   "🦦",
   "🐼",
@@ -29,19 +32,17 @@ export const AVATARS = [
 
 const pick = <T>(items: readonly T[]): T => items[randomBelow(items.length)] as T;
 
-/** A fresh "Brave Otter". The reroll button calls this again. Never contains anything typed by a person. */
+/** A name on its own, for the sample screens. */
 export function generateName(locale: Locale): string {
-  const list = LISTS[locale];
-  return `${pick(list.adjectives)} ${pick(list.animals)}`;
+  return rollIdentity(locale).nickname;
 }
 
-export const generateAvatar = (): string => pick(AVATARS);
-
-/** What the reroll button shows: a new name and a new avatar. */
-export const rollIdentity = (locale: Locale): { nickname: string; avatar: string } => ({
-  nickname: generateName(locale),
-  avatar: generateAvatar(),
-});
+/** What the reroll button shows: a fresh "Brave Otter" and the otter's face. Never contains anything typed by a person. */
+export function rollIdentity(locale: Locale): { nickname: string; avatar: string } {
+  const { adjectives, animals } = LISTS[locale];
+  const at = randomBelow(animals.length);
+  return { nickname: `${pick(adjectives)} ${animals[at]}`, avatar: AVATARS[at] as string };
+}
 
 /**
  * True for "Adjective Animal" from either language's lists, optionally followed by " 2".." 99" which the host
@@ -55,7 +56,7 @@ export function isGeneratedName(name: string): boolean {
   return (["en", "hu"] as const).some(
     (l) =>
       LISTS[l].adjectives.includes(adjective as string) &&
-      LISTS[l].animals.includes(animal as string),
+      (LISTS[l].animals.includes(animal as string) || LISTS[l].retired.includes(animal as string)),
   );
 }
 

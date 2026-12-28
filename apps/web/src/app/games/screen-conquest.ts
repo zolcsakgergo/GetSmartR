@@ -78,7 +78,7 @@ export function mapHtml(
       .filter(([t]) => t.row === r)
       .map(([t, i]) => {
         const mark = `${t.gold ? "★" : ""}${t.castle ? "♜" : ""}${t.siege ? "⚔" : ""}`;
-        const cls = `hex${t.owner ? " owned" : ""}${t.home ? " home" : ""}${pick.has(i) ? " pick" : ""}${chosen === i ? " chosen" : ""}`;
+        const cls = `hex${t.owner ? " owned" : ""}${t.home ? " base" : ""}${pick.has(i) ? " pick" : ""}${chosen === i ? " chosen" : ""}`;
         const style = t.owner ? ` style="--own:var(--player-${(seatFill(t.owner) % 8) + 1})"` : "";
         const art =
           t.owner && people[t.owner] ? stickerHtml(people[t.owner]?.avatar ?? "", t.owner) : "";

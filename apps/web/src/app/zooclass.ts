@@ -71,6 +71,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
   for (const el of covered) el.inert = true;
   document.documentElement.classList.add("zoo-lock");
   document.body.append(root);
+  part(".shut").focus();
 
   function draw() {
     if (!race) return;
@@ -208,7 +209,9 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
       for (const el of covered) el.inert = false;
       document.documentElement.classList.remove("zoo-lock");
       if (document.fullscreenElement) void document.exitFullscreen();
+      const held = root.contains(document.activeElement);
       root.remove();
+      if (held) document.getElementById("view")?.focus({ preventScroll: true });
     },
   };
 }

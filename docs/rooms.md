@@ -6,7 +6,7 @@ Kids compete in a room that one browser hosts. The relay passes sealed messages 
 
 - The host opens a room and gets a 6-symbol code (28 symbols, no look-alikes) and a link of the form `/#/join/CODE/KEY`. The key sits after `#`, which browsers never send to any server. A QR code carries this link.
 - Every join, by link or by typed code, exchanges an ECDH (P-256) key between that kid's browser and the host's, so each kid has a key of their own. The host hands a typed-code kid the room key under it only after the host lets that kid in. Views of a hosted game travel under the kid's own key and never under the room key.
-- Each kid gets a generated name such as "Brave Otter" (English or Hungarian) and an avatar, with a reroll before joining. The host refuses any nickname that is not a generated one, so no typed name reaches the board.
+- Each kid gets a generated name such as "Brave Otter" (English or Hungarian) and the face of the animal it names, with a reroll before joining. The host refuses any nickname that is not a generated one, so no typed name reaches the board.
 - The host admits each kid (or turns on auto-admit), can lock the room, and holds at most 40 kids.
 
 ## Rounds
@@ -16,7 +16,7 @@ The host picks, per round, a minigame, the skills, and the mode:
 - `own-level`: every kid gets questions at their own level (the seed is mixed with the kid's id).
 - `same-questions`: everyone gets the same questions at levels the host chooses.
 
-In the older minigames every browser builds questions from the round's seed. The host rebuilds each kid's game from their answers, clamps the reported time to between 300 ms and the time since the host last heard from that kid plus their round trip (at most 2 s of credit), and alone awards points. The board goes out at most once a second; the final results go to everyone at the end. Ties share a rank.
+In the older minigames every browser builds questions from the round's seed. The host rebuilds each kid's game from their answers, clamps the reported time to between 300 ms and the time since the host last heard from that kid plus their round trip (at most 2 s of credit), and alone awards points. The board goes out at most once a second; the final results go to everyone at the end. Ties share a rank. The teacher's live board leaves off a child who is away until they are back, and counts them in its heading.
 
 In the older minigames a kid who reloads their tab mid-round takes their seat back with their token and keeps their points, but sits out the rest of that round. In a table game the seat is held for 2 minutes and the kid picks up the table's current view. While the host's page is away, a kid's board is locked until the host has sent it again, in every game that runs on the host. A Zoo Escape move that was lost as the kid's own connection dropped is sent again when they are back.
 

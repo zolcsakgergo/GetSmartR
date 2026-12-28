@@ -40,6 +40,8 @@ import { formatClock } from "./view.ts";
 import { cupNext, cupPlaces, cupRounds } from "./zoo-cup.ts";
 
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
+/** Only these games hand out awards; the others' results have none to show. */
+const givesAwards = (id: string): boolean => /^(sprint|race|survival)$/.test(id);
 /** Tug of War rounds are short, so the host's choices add three minutes to the arena's. */
 const MINUTE_CHOICES = [3, ...MINUTES];
 
@@ -86,6 +88,13 @@ addStrings(
     setSource: "Question source",
     missionAt: "Mission {n}",
     copyFail: "The link could not be copied. The class can scan the QR code instead.",
+    noAwardsYet: "Awards appear as players answer.",
+    noKnocks: "Nobody is knocking.",
+    sendAwayName: "Send {name} away",
+    letInName: "Let {name} in",
+    away: "away",
+    emptyArena: "Nobody is in yet.",
+    fullNote: "Full: 40 players are in.",
   },
   {
     startNeedsTwo: "Ehhez a játékhoz két játékos kell egy asztalhoz. Engedj be még játékosokat.",
@@ -97,6 +106,13 @@ addStrings(
     setSource: "Kérdések forrása",
     missionAt: "{n}. küldetés",
     copyFail: "Nem sikerült a linket másolni. Az osztály beolvashatja a QR-kódot.",
+    noAwardsYet: "A díjak a válaszok nyomán jelennek meg.",
+    noKnocks: "Senki nem kopogtat.",
+    sendAwayName: "{name} elküldése",
+    letInName: "{name} beengedése",
+    away: "nincs a vonalban",
+    emptyArena: "Még senki sincs bent.",
+    fullNote: "Tele: 40 játékos van bent.",
   },
 );
 
@@ -340,6 +356,7 @@ export function hostScreen(ctx: Ctx): Screen {
           classShut = seaRound(hs)?.round.roundId;
           syncSea();
           draw();
+          ctx.root.querySelector<HTMLElement>("[data-act=classfull]")?.focus();
         });
         const seats = round.hosted.tables.map((t) => {
           const id = t.seats[0] as string;
@@ -347,9 +364,24 @@ export function hostScreen(ctx: Ctx): Screen {
         });
         seaView.update(seats, round.startAt, round.startAt + round.config.durationMs);
         seaKnocks(pending(hs).length);
+        seaCount(round.startAt);
       },
       () => {},
     );
+  }
+  /** The kids' 3-2-1 on the big screen too, over the still water. */
+  function seaCount(startAt: number): void {
+    const stage = document.querySelector(".sea-class .sea-stage");
+    if (!stage) return;
+    const n = Math.ceil((startAt - Date.now()) / 1000);
+    let count = stage.querySelector(".count");
+    if (!count) {
+      count = document.createElement("b");
+      count.className = "count";
+      stage.append(count);
+    }
+    const text = n > 0 ? String(n) : "";
+    if (count.textContent !== text) count.textContent = text;
   }
   /** The sea screens cover the page and its knock list, so their header lets the knockers in, as Zoo Escape's does. */
   function seaKnocks(n: number): void {
@@ -869,6 +901,9 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         id === "detectives" && (t.state as { phase?: string }).phase === "host-check" && !t.done,
     );
     const teams = (s.round?.hosted?.teams ?? []).map((t) => ({ id: t.id, seats: t.members }));
+    // A child who has left is off the board until they are back; the scores and places of the others stand.
+    const here = rows.filter((r) => s.players[r.id]?.slot !== null);
+    const away = rows.length - here.length;
     const names = Object.fromEntries([
       ...rows.map((r) => [r.id, r.nickname]),
       ...teams.map((t) => [t.id, teamName(t.id)]),
@@ -892,8 +927,13 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         : (id === "nap" || id === "gulp" || id === "reef" || id === "juggle") && fill
           ? `<p>${fill}</p>`
           : "";
-    return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
+    const all = showAll || id === "zoo";
+    const side = `${approve}${squads}${givesAwards(id) ? `<h2 class="sr">${esc(ui("awards"))}</h2>${awardsHtml(awards, rows, "noAwardsYet")}` : ""}${slotHtml("teams", { gameId: id, rows })}`;
+    return `${trail}<div class="bgrid"><div class="col">${side}</div><section class="panel${all ? " everyone" : ""}"><h2>${esc(ui("liveBoard"))}${away ? ` <small>· ${away} ${esc(ui("away"))}</small>` : ""}</h2>${boardHtml(here, { ownId: null, showAll: all })}${id !== "zoo" && here.length > 8 ? showAllButton() : ""}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
+
+  const showAllButton = () =>
+    `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>`;
 
   /** The knock list off the lobby, only while someone is at the door. */
   const door = (s: HostState) =>
@@ -928,20 +968,27 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         ? ui("roundTitle", { n: res.roundId, game: gameName(s.lastGameId) })
         : ui("roundNumber", { n: res.roundId });
       const end = cupEnd(s);
-      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div>${winnerHtml(res.results)}${end ? cupPanel(s) : door(s)}<div class="bgrid"><div class="col"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, showAll })}${res.results.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row">${end?.next ? "" : `<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button>`}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
+      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div>${winnerHtml(res.results)}${end ? cupPanel(s) : door(s)}<div class="bgrid"><div class="col">${givesAwards(id) ? `<h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}` : ""}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, showAll })}${res.results.length > 8 ? showAllButton() : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row">${end?.next ? "" : `<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button>`}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
     } else {
       body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(ui("ended.host-ended"))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
     }
     // Focus returns to the control the teacher used, and it stays where it was on the page: without this the
     // page scrolls to it, and a knock listed above pushes it away.
-    const used = s?.phase === shownPhase && ctx.root.contains(document.activeElement);
-    const top = used ? document.activeElement?.getBoundingClientRect().top : undefined;
+    const used =
+      s?.phase === shownPhase && ctx.root.contains(document.activeElement)
+        ? (document.activeElement as HTMLElement)
+        : undefined;
+    const top = used?.getBoundingClientRect().top;
     shownPhase = s?.phase;
     render(
       ctx.root,
       `<div class="host-view${s && s.phase !== "lobby" ? " live" : ""}">${body}</div>`,
     );
-    if (top !== undefined && ctx.root.contains(document.activeElement))
+    if (
+      top !== undefined &&
+      ctx.root.contains(document.activeElement) &&
+      document.activeElement !== ctx.root
+    )
       scrollBy({
         top: (document.activeElement as Element).getBoundingClientRect().top - top,
         behavior: "instant",
@@ -1069,7 +1116,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       if (
         ev.key === "Escape" &&
         ev.target instanceof Element &&
-        ev.target.matches("[data-picker] button")
+        ev.target.matches("[data-picker] button, [data-pick]")
       ) {
         ev.preventDefault();
         closePicker();

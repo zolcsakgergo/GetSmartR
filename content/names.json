@@ -33,9 +33,10 @@
       "Wolf",
       "Hedgehog",
       "Whale",
-      "Falcon",
-      "Lynx"
-    ]
+      "Lion",
+      "Frog"
+    ],
+    "retired": ["Falcon", "Lynx"]
   },
   "hu": {
     "adjectives": [
@@ -71,8 +72,9 @@
       "Farkas",
       "Sün",
       "Bálna",
-      "Sólyom",
-      "Hiúz"
-    ]
+      "Oroszlán",
+      "Béka"
+    ],
+    "retired": ["Sólyom", "Hiúz"]
   }
 }

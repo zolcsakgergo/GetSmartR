@@ -17,7 +17,7 @@ import {
   snapshotHost,
 } from "./host.ts";
 import type { Levels } from "./levels.ts";
-import { generateAvatar, generateName } from "./names.ts";
+import { rollIdentity } from "./names.ts";
 import {
   newPlayerState,
   type PlayerEffect,
@@ -591,13 +591,12 @@ export class PlayerSession {
     const locale = opts.locale ?? "en";
     const savedToken = memory?.get("rejoinToken");
     const [savedCode, token] = typeof savedToken === "string" ? savedToken.split(".") : [];
+    const fresh = rollIdentity(locale);
     const identity = {
       nickname:
-        opts.identity?.nickname ??
-        (memory?.get("name") as string | undefined) ??
-        generateName(locale),
+        opts.identity?.nickname ?? (memory?.get("name") as string | undefined) ?? fresh.nickname,
       avatar:
-        opts.identity?.avatar ?? (memory?.get("avatar") as string | undefined) ?? generateAvatar(),
+        opts.identity?.avatar ?? (memory?.get("avatar") as string | undefined) ?? fresh.avatar,
       token: savedCode === code && token ? token : randomToken(16),
       levels: opts.levels ?? {},
     };

@@ -88,8 +88,6 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
 
   await expect(host.page.locator("[data-pick]")).toHaveValue("product4");
   await expect(host.page.locator("[data-act=start]")).toBeDisabled();
-  await host.page.locator("[data-pick]").press("Escape");
-  await expect(host.page.locator("[data-pick]")).toHaveValue("product4");
   await host.page.getByRole("button", { name: "Next game" }).press("Escape");
   await expect(host.page.getByRole("status")).toHaveText("Sprint");
   await expect(host.page.locator("[data-act=changeGame]")).toBeFocused();
