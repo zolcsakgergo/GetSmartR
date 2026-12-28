@@ -209,3 +209,18 @@ html.zoo-lock {
 .panel.cup {
   margin-bottom: 20px;
 }
+.cup-names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-height: 7em;
+  overflow: auto;
+  padding: 0;
+  list-style: none;
+}
+.cup-names li {
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  border-radius: 1em;
+}

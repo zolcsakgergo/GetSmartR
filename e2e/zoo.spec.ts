@@ -331,6 +331,8 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   clocks.push(late.page);
   await skip("05:00");
   await expect(screen.locator(".end h2")).toHaveText("3 go through");
+  await expect(screen.locator(".cup-names li")).toHaveCount(3);
+  await expect(screen.locator(".end")).toContainText("Next: Final in");
   await expect(a.locator(".zoo-say b")).toHaveText("You are through!");
   await expect(d.locator(".zoo-say b")).toHaveText("Out of the cup");
 
@@ -349,7 +351,7 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await skip("00:11");
   await expect(screen.locator("h1")).toHaveText("Final", { timeout: 4_000 });
   await expect(screen.locator("header b")).toHaveText(
-    "First finalist home, or furthest at 5:00, wins",
+    "First finalist home wins. If time runs out, the finalist furthest along wins.",
   );
   await expect(a.locator(".zoo-hud b")).toHaveText("Final");
   await expect(d.locator(".zoo-hud b")).toHaveText("Own place");
@@ -523,10 +525,12 @@ test("a Hungarian class of seven reads its race and its knockout without a wrong
   await expect(screen.locator("header b")).toHaveText("Szabad hely: 4 / 4");
   await skip("05:10");
   await expect(screen.locator(".end h2")).toHaveText("4 versenyző jutott tovább");
-  // With nobody moving, the places go by nickname, so any four of the seven are the ones told who races on.
+  // GETS-174: a zero-pace tie is drawn, and the four qualifiers hear their own result.
+  await expect(screen.locator(".cup-names li")).toHaveCount(4);
+  await expect(screen.locator(".end")).toContainText("sorsolás döntött");
   const told = async () =>
-    (await Promise.all(room.kids.map((p) => p.locator(".zoo-say small").innerText()))).filter(
-      (said) => said === "4 versenyző fut tovább.",
+    (await Promise.all(room.kids.map((p) => p.locator(".zoo-say b").innerText()))).filter(
+      (said) => said === "Továbbjutottál!",
     ).length;
   await expect.poll(told).toBe(4);
   expect(room.bad).toEqual([]);

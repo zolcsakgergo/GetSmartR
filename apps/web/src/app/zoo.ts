@@ -658,20 +658,31 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     let big: string;
     let small = "";
     const ownPlace = word("Race for your place.", "Fuss a helyedért.");
-    if (knockout && !r && still.length && (final || at)) {
-      const winner = final ? (still[0] as Racer) : undefined;
+    if (knockout && !r) {
+      const winner = final ? still[0] : undefined;
       const through = !!at && at <= places;
-      big = winner
-        ? winner.id === id
-          ? word("You win the cup!", "Megnyerted a kupát!")
-          : word(`${winner.nickname} wins the cup`, `${winner.nickname} nyerte a kupát`)
+      const drawn = still[places - 1]?.score === 0 && still[places]?.score === 0;
+      big = final
+        ? winner
+          ? winner.id === id
+            ? word("You win the cup!", "Megnyerted a kupát!")
+            : word(`${winner.nickname} wins the cup`, `${winner.nickname} nyerte a kupát`)
+          : word("The cup ended with no winner", "A kupa győztes nélkül ért véget")
         : through
           ? word("You are through!", "Továbbjutottál!")
           : word("Out of the cup", "Kiestél a kupából");
-      if (!winner)
-        small = through
-          ? word(`${places} of you race on.`, `${places} versenyző fut tovább.`)
-          : ownPlace;
+      small = !final
+        ? through
+          ? places <= 5
+            ? word("Next: The final. Wait for it to start.", "Következik a döntő. Várj a rajtra.")
+            : word(
+                "Next: The next round. Wait for it to start.",
+                "Következik a következő forduló. Várj a rajtra.",
+              )
+          : ownPlace
+        : "";
+      if (drawn)
+        small += ` ${word("A draw decided the tied places at the start.", "A rajtnál holtversenyben állók helyéről sorsolás döntött.")}`;
     } else if (finished) {
       big = free
         ? word("You reached the waterfall!", "Elérted a vízesést!")
@@ -686,8 +697,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         small = !inCup
           ? ownPlace
           : word(
-              "First finalist home, or furthest at 5:00, wins.",
-              "A döntősök közül az első a célban vagy 5:00-kor elöl nyer.",
+              "First finalist home wins. If time runs out, the finalist furthest along wins.",
+              "Az a döntős nyer, aki elsőként célba ér. Ha lejár az idő, az nyer, aki a legmesszebb jutott.",
             );
     } else if (between && v?.last && (!choosing() || vine)) {
       const fact = written(v.last.text, v.last.kind, v.last.solution);

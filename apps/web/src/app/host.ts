@@ -294,12 +294,18 @@ export function hostScreen(ctx: Ctx): Screen {
     if (!end) return "";
     const { through } = end;
     const winner = !end.next;
-    const name = winner && end.rows.find((r) => r.id === through[0])?.nickname;
+    const eligible = end.rows.filter((r) => end.cup.in.includes(r.id));
+    const names = eligible.slice(0, through.length);
+    const name = winner && names[0]?.nickname;
+    const tied = eligible[through.length - 1]?.score === 0 && eligible[through.length]?.score === 0;
     const button = (act: string, label: string, kind = "") =>
       `<button class="btn${kind}" type="button" data-act="${act}" data-fid="${act}">${label}</button>`;
+    const draw = tied
+      ? `<p>${word("A draw decided the tied places at the start.", "A rajtnál holtversenyben állók helyéről sorsolás döntött.")}</p>`
+      : "";
     const body = winner
-      ? `<h2>${esc(word(`${name} wins the cup`, `${name} nyerte a kupát`))}</h2>`
-      : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><p>${word("Next round in", "Következő kör:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
+      ? `<h2>${esc(name ? word(`${name} wins the cup`, `${name} nyerte a kupát`) : word("The cup ended with no winner", "A kupa győztes nélkül ért véget"))}</h2>${draw}`
+      : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><ul class="cup-names">${names.map((r) => `<li>${esc(r.nickname)}</li>`).join("")}</ul>${draw}<p>${end.next?.settings?.places === 1 ? word("Next: Final in", "Következik a döntő:") : word("Next round in", "Következő kör:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
     const knocks = pending(s).length ? ` ${button("admitAll", ui("letAll"), " yes")}` : "";
     return `<section class="panel center cup">${body}${knocks}</section>`;
   }

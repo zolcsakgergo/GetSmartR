@@ -98,8 +98,8 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
       ? word(`${home.length} of ${rows.length} home`, `Célban: ${home.length} / ${rows.length}`)
       : final
         ? word(
-            "First finalist home, or furthest at 5:00, wins",
-            "A döntősök közül az első a célban vagy 5:00-kor elöl nyer",
+            "First finalist home wins. If time runs out, the finalist furthest along wins.",
+            "Az a döntős nyer, aki elsőként célba ér. Ha lejár az idő, az nyer, aki a legmesszebb jutott.",
           )
         : word(`${left} of ${cup.places} places left`, `Szabad hely: ${left} / ${cup.places}`);
     lets.hidden = !race.knocking;
