@@ -59,7 +59,7 @@ export function homeScreen(ctx: Ctx): Screen {
       ? `<div class="greet">${stickerHtml(me.avatar, avatarSeat(me.avatar))}<div class="grow"><small>${esc(ui("hi", { name: me.nickname }))}</small>${title}</div><button class="btn" type="button" data-act="games" data-fid="games" aria-label="${esc(ui("allGames"))}">${esc(ui("all"))}</button></div>`
       : title;
     const note = asking
-      ? `<div class="panel stack"><p>${esc(ui(forgetQuestion()))}</p><div class="row"><button class="btn" type="button" data-act="forgetYes">${esc(ui("forget"))}</button><button class="btn" type="button" data-act="forgetNo" data-fid="forget">${esc(ui("cancelGame"))}</button></div></div>`
+      ? `<div class="panel stack"><div>${esc(ui(forgetQuestion()))}</div><div class="row"><button class="btn" type="button" data-act="forgetYes">${esc(ui("forget"))}</button><button class="btn" type="button" data-act="forgetNo" data-fid="forget">${esc(ui("cancelGame"))}</button></div></div>`
       : `<p class="note">${esc(ui("privacy"))} <button class="link" type="button" data-act="forget" data-fid="forget">${esc(ui("forget"))}</button></p>`;
     render(
       ctx.root,
