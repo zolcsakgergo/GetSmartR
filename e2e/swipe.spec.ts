@@ -233,6 +233,24 @@ test("a finger on the cards leaves every card a stop in WebKit", async ({ baseUR
   await safari.close();
 });
 
+// The Mac ask: a slow trackpad drag in a narrow Safari window must not snap back, and the cards still lean. Playwright
+// cannot send a trackpad's drag, so this holds what the fault needed: a scroll that drives a card's transform or opacity.
+test("the leaning cards leave transform and opacity alone in WebKit", async ({ baseURL }) => {
+  const safari = await webkit.launch();
+  const { page } = await phone(safari, 390, 664, baseURL);
+  await expect.poll(() => card(page, "race").evaluate((el) => el.getAnimations().length)).toBe(1);
+  const driven = await card(page, "race").evaluate((el) =>
+    el
+      .getAnimations()
+      .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes())
+      .flatMap((frame) => Object.keys(frame))
+      .filter((property) => property === "transform" || property === "opacity"),
+  );
+  expect(driven).toEqual([]);
+  await expect(card(page, "race")).not.toHaveCSS("rotate", /^(none|0deg)$/);
+  await safari.close();
+});
+
 test("a laptop keeps one game card, its arrows and their wrap", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();

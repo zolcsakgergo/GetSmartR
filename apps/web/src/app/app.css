@@ -2093,6 +2093,26 @@ body:has(.home) {
     transform: rotate(-4deg) scale(0.95);
   }
 }
+/* Safari's engine only. A scroll that drives a card's transform makes Safari on a Mac snap a slow trackpad drag back
+   again and again while the fingers are still moving. Chromium keeps the transform above: with rotate and scale it can
+   leave the deck resting beside a card that Tab scrolled to. */
+@supports (-webkit-hyphens: none) {
+  @keyframes tilt {
+    0% {
+      rotate: 4deg;
+      scale: 0.95;
+    }
+    46%,
+    54% {
+      rotate: 0deg;
+      scale: 1;
+    }
+    100% {
+      rotate: -4deg;
+      scale: 0.95;
+    }
+  }
+}
 
 /* A board locked while the teacher's page is away. */
 [data-play][inert] {
