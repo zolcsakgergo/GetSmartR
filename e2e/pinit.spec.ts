@@ -111,6 +111,7 @@ test("a host runs Pin It for a kid, who pins ten times and sees stars on the res
   });
   await expect(host.page.locator("[data-act=again]")).toBeVisible({ timeout: 20_000 });
   await host.page.locator("[data-act=close]").click();
+  await host.page.locator("dialog button[value=yes]").click();
   await kid.context.close();
   await host.context.close();
 });

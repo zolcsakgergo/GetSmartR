@@ -70,6 +70,7 @@
   "ui.waitingSub": "Stay on this page.",
   "ui.admitted": "You are in!",
   "ui.admittedSub": "Waiting for the host to start the round.",
+  "ui.roundRunning": "A round is running. You can play the next one.",
   "ui.roster": "In the arena ({n})",
   "ui.you": "you",
   "ui.hostAway": "The host's connection dropped. Waiting for them to come back…",

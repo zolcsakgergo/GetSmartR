@@ -14,7 +14,7 @@ export type ClassRace = {
   startAt: number;
   endsAt: number;
   stars?: { count: number; goal: number } | undefined;
-  /** Children waiting to be let into the knockout round under way. */
+  /** Children knocking while the round runs. */
   knocking?: number;
   /** A knockout round: its places, who is still in, and which round of how many this is. */
   cup?: { places: number; ids: readonly string[]; round: number; rounds: number } | undefined;
@@ -101,7 +101,6 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
             "A döntősök közül az első a célban vagy 5:00-kor elöl nyer",
           )
         : word(`${left} of ${cup.places} places left`, `Szabad hely: ${left} / ${cup.places}`);
-    // Only a knockout seats a child in a round under way, so only it asks for one to be let in from here.
     lets.hidden = !race.knocking;
     lets.textContent = `${ui("letAll")} (${race.knocking})`;
     after.hidden = !end;

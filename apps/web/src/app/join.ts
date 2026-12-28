@@ -16,7 +16,7 @@ import { awardsHtml, boardHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { scoreUnit, slotHtml } from "./slots.ts";
 import { isMaterial, TableView, tableHead } from "./table.ts";
-import { teamName, withTeams } from "./teams.ts";
+import { teamName, winnerHtml, withTeams } from "./teams.ts";
 import { seatFill } from "./view.ts";
 
 /** The kid's side: code or QR link, knock, wait, play, results, and every way a room can end. */
@@ -220,6 +220,8 @@ export function joinScreen(
       s.denied,
       s.endedReason,
       s.hostAway,
+      // Only the screens that say so, or a child let in mid-round would redraw everyone's board.
+      (s.phase === "waiting" || s.phase === "lobby") && s.running,
       racing || s.locked,
       racing || s.lobby.map((p) => p.id).join(","),
       s.results?.roundId,
@@ -371,13 +373,13 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
       case "waiting":
         render(
           ctx.root,
-          `<div class="narrow stack center">${banner}<div class="panel center wait"><div class="pop">${stickerHtml(s.identity.avatar, s.id ?? "p1")}</div><strong class="name">${esc(s.nickname)}</strong><h1 class="h2">${esc(s.phase === "connecting" ? ui("loading") : ui("waiting"))}</h1><p>${esc(ui("waitingSub"))}</p></div><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
+          `<div class="narrow stack center">${banner}<div class="panel center wait"><div class="pop">${stickerHtml(s.identity.avatar, s.id ?? "p1")}</div><strong class="name">${esc(s.nickname)}</strong><h1 class="h2">${esc(s.phase === "connecting" ? ui("loading") : ui("waiting"))}</h1><p>${esc(ui(s.running ? "roundRunning" : "waitingSub"))}</p></div><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
         );
         break;
       case "lobby":
         render(
           ctx.root,
-          `<div class="narrow stack">${banner}<div class="panel center"><h1 class="h2">${esc(ui("admitted"))}</h1><p>${esc(ui("admittedSub"))}</p>${me}</div>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}<section class="panel"><h2>${esc(ui("roster", { n: s.lobby.length }))}</h2><ul class="crowd">${s.lobby.map((p) => `<li class="${p.id === s.id ? "own" : ""}">${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.id === s.id ? ` <small>(${esc(ui("you"))})</small>` : ""}</span></li>`).join("")}</ul></section><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
+          `<div class="narrow stack">${banner}<div class="panel center"><h1 class="h2">${esc(ui("admitted"))}</h1><p>${esc(ui(s.running ? "roundRunning" : "admittedSub"))}</p>${me}</div>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}<section class="panel"><h2>${esc(ui("roster", { n: s.lobby.length }))}</h2><ul class="crowd">${s.lobby.map((p) => `<li class="${p.id === s.id ? "own" : ""}">${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.id === s.id ? ` <small>(${esc(ui("you"))})</small>` : ""}</span></li>`).join("")}</ul></section><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
         );
         break;
       case "playing": {
@@ -482,7 +484,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
     const gameId = lastGame;
     const rows = res.results;
     const tied = mine ? rows.some((r) => r.id !== mine.id && r.rank === mine.rank) : false;
-    return `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${
+    return `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${winnerHtml(rows)}${
       mine
         ? resultsHtml({
             name: mine.nickname,

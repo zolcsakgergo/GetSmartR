@@ -120,6 +120,7 @@ test("a host lets three kids in, runs a same-questions Race to 10 and the board 
   expect(ranks[0]).toMatch(/^1/);
   await expect(kids[0]!.page.locator(".result .rank")).toBeVisible({ timeout: 20_000 });
   await host.page.locator("[data-act=close]").click();
+  await host.page.locator("dialog button[value=yes]").click();
   await expect(kids[0]!.page.locator("[data-act=home]")).toBeVisible({ timeout: 20_000 });
   for (const k of kids) await k.context.close();
   await host.context.close();

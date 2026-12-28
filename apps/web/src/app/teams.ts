@@ -8,6 +8,8 @@ addStrings(
     playTables: "Tables",
     playTeams: "Teams",
     setTeams: "Number of teams",
+    "team.won": "Winner: {name}",
+    "team.draw": "A draw: {name}",
   },
   {
     "team.name": "{n}. csapat",
@@ -16,6 +18,8 @@ addStrings(
     playTables: "Asztalok",
     playTeams: "Csapatok",
     setTeams: "Csapatok száma",
+    "team.won": "Győztes: {name}",
+    "team.draw": "Döntetlen: {name}",
   },
 );
 
@@ -37,6 +41,14 @@ export const teamOf = (view: unknown): TeamInfo | null =>
   (view as { team?: TeamInfo } | null)?.team ?? null;
 
 export const teamName = (id: string): string => ui("team.name", { n: id.replace(/\D/g, "") });
+
+/** Which team came first, over the results of a team round; nothing for any other round. */
+export function winnerHtml(rows: readonly { rank: number; team?: string | undefined }[]): string {
+  const first = [...new Set(rows.flatMap((r) => (r.rank === 1 && r.team ? [r.team] : [])))].sort();
+  if (first.length === 0) return "";
+  const name = first.map(teamName).join(", ");
+  return `<h2 class="winner">${ui(first.length > 1 ? "team.draw" : "team.won", { name })}</h2>`;
+}
 
 /** The people map with each team added as one seat, wearing its first member's sticker. */
 export function withTeams(

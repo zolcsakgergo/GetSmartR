@@ -104,6 +104,18 @@ h2 {
 .h2 {
   font-size: clamp(1.6rem, 4vw, 2.4rem);
 }
+/* A question before a press that cannot be taken back. */
+dialog.ask {
+  width: min(26rem, calc(100vw - 32px));
+  color: var(--ink);
+  text-align: center;
+}
+dialog.ask::backdrop {
+  background: #0008;
+}
+.host-view > :is(.knockcard, .winner) {
+  margin: 12px 0 20px;
+}
 .lead {
   font-size: 20px;
   margin: 0;

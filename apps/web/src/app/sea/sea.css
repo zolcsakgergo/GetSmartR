@@ -273,6 +273,12 @@ html.sea-lock {
   font: inherit;
   cursor: pointer;
 }
+.sea-class header .let {
+  width: auto;
+  padding: 0 14px;
+  background: var(--sun);
+  color: var(--ink);
+}
 .sea-class .sea-stage p {
   position: absolute;
   top: 10px;
