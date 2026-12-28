@@ -194,17 +194,21 @@ const SEA_CLASSES: Record<"nap" | "gulp" | "reef" | "juggle" | "tug", () => Prom
   },
 };
 
-/** The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen. */
 /** Ends the arena this tab hosts, telling everyone in it. Rejects when the arena cannot be reached. */
 export async function closeArena(ctx: Ctx): Promise<void> {
   const host = await HostSession.resume({ connector: connector(), memory: ctx.memory });
   await host?.endRoom();
 }
 
-export function hostScreen(ctx: Ctx): Screen {
+/**
+ * The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen.
+ * `back` is the code Home offered to return to: only that arena is taken back, never a new one opened.
+ */
+export function hostScreen(ctx: Ctx, back?: string): Screen {
   let host: HostSession | null = null;
   let hs: HostState | null = null;
   let failed = false;
+  let expired = false;
   let game: GameKey = "sprint";
   let draft: GameKey | null = null;
   let starting = false;
@@ -582,7 +586,7 @@ export function hostScreen(ctx: Ctx): Screen {
   /** Shown over the page and the class screens while the relay link is being taken back. */
   let banner: HTMLElement | undefined;
   function syncLink(): void {
-    if (stopped || !host?.linkDown) {
+    if (stopped || !host?.linkDown || host.lost) {
       banner?.remove();
       banner = undefined;
       return;
@@ -607,9 +611,13 @@ export function hostScreen(ctx: Ctx): Screen {
     failed = false;
     draw();
     try {
-      host =
-        (await HostSession.resume({ connector: connector(), memory: ctx.memory })) ??
-        (await HostSession.create({ connector: connector(), memory: ctx.memory }));
+      let found = await HostSession.resume({ connector: connector(), memory: ctx.memory });
+      if (!found && back) {
+        expired = true;
+        return draw();
+      }
+      found ??= await HostSession.create({ connector: connector(), memory: ctx.memory });
+      host = found;
       if (stopped) {
         host.detach();
         return;
@@ -1026,6 +1034,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
 
   let shownPhase: HostState["phase"] | undefined;
   function draw(): void {
+    // Game code and the saved room can arrive after the teacher has gone to another page.
+    if (stopped) return;
     const details = ctx.root.querySelector<HTMLDetailsElement>("[data-skills]");
     if (details) skillsOpen = details.open;
     const s = hs;
@@ -1033,6 +1043,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     let body: string;
     if (failed) {
       body = `<div class="narrow stack"><p class="alert" role="alert">${esc(ui("hostFailed"))}</p><button class="btn primary big" type="button" data-act="retry" data-fid="retry">${esc(ui("retry"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`;
+    } else if (expired) {
+      body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(word(`The arena ${back} has ended.`, `Ez az aréna véget ért: ${back}`))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
     } else if (!s) {
       body = `<div class="narrow stack center"><p class="lead" role="status">${esc(ui("loading"))}</p></div>`;
     } else if (s.phase === "lobby") {

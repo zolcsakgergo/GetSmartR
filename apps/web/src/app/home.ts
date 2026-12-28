@@ -144,9 +144,13 @@ ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
         ctx.go((c) => joinScreen(c, undefined, code));
       } else if (name === "useGame")
         launch(() => import("./practice.ts").then((m) => (c) => m.practiceScreen(c, card)));
-      else if (name === "host" || name === "rehost")
-        launch(() => import("./host.ts").then((m) => m.hostScreen));
-      else if (name === "help") launch(() => loadHelp(homeScreen));
+      else if (name === "host" || name === "rehost") {
+        const code =
+          name === "rehost"
+            ? (ctx.memory.get("hostSnapshot") as { code?: string } | undefined)?.code
+            : undefined;
+        launch(() => import("./host.ts").then((m) => (c) => m.hostScreen(c, code)));
+      } else if (name === "help") launch(() => loadHelp(homeScreen));
       else if (name === "forget" || name === "forgetNo") {
         // Cancel also drops a close still on its way.
         request++;

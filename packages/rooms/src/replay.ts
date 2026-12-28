@@ -10,6 +10,9 @@ import {
 } from "@getsmartr/core";
 import { catalogFor, type Levels, learnerFromLevels } from "./levels.ts";
 
+/** A held answer: its value, the time it scored in and the time it rated in. */
+export type ReplayedAnswer = { v: AnswerValue; s: number; r: number };
+
 /** The games each kid runs in their own browser; the host replays their answers to agree. */
 export const legacyGame = (id: string): Minigame => minigames[id as LegacyGameId];
 
@@ -64,16 +67,12 @@ export function gradeAnswer(
 }
 
 /** Takes the answers the host holds into a fresh game, stopping at one the game cannot take. */
-export function replay(
-  state: GameState,
-  answers: readonly (readonly [AnswerValue, number, number])[],
-): GameState {
+export function replay(state: GameState, answers: readonly ReplayedAnswer[]): GameState {
   const game = legacyGame(state.config.gameId);
-  for (const [value, scoredMs, ratedMs] of answers) {
+  for (const { v, s, r } of answers) {
     const next = game.next(state);
     if (next.done) break;
-    const out = gradeAnswer(game, state, next.question, value, scoredMs, ratedMs);
-    if (!out.outcome) break;
+    const out = gradeAnswer(game, state, next.question, v, s, r);
     state = out.state;
   }
   return state;

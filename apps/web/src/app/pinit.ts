@@ -162,7 +162,7 @@ export function pinSoloScreen(ctx: Ctx): Screen {
   }
 
   return {
-    busy: () => pinItView(state).round > 0 && !pinItView(state).done,
+    busy: () => !pinItView(state).done,
     render: draw,
     act(name) {
       if (name === "again") {

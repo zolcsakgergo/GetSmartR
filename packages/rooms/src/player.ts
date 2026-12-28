@@ -17,7 +17,7 @@ import {
   type TableSeats,
   type TeamSeats,
 } from "./protocol.ts";
-import { initGame, legacyGame, replay } from "./replay.ts";
+import { initGame, legacyGame, type ReplayedAnswer, replay } from "./replay.ts";
 
 /** A kid's side of a room, as a pure reducer like the host's. */
 
@@ -229,15 +229,19 @@ function beginRound(s: PlayerState, ctx: PlayerContext, start: RoundStartMsg): P
       start.levels as Levels,
       own as Levels,
     );
-    const done = (start.done ?? []) as [AnswerValue, number, number][];
+    const done = (start.done ?? []) as ReplayedAnswer[];
     round.game = replay(round.game, done);
     // Held answers count as sent, so that a dropped link sends only the later ones again.
-    round.sent = done
-      .slice(0, round.game.index)
-      .map(
-        ([value, , elapsedMs], index) =>
-          ({ type: "answer", roundId: start.roundId, index, value, elapsedMs }) as AnswerMsg,
-      );
+    round.sent = done.slice(0, round.game.index).map(
+      (a, index) =>
+        ({
+          type: "answer",
+          roundId: start.roundId,
+          index,
+          value: a.v,
+          elapsedMs: a.r,
+        }) as AnswerMsg,
+    );
   }
   return { state: { ...s, phase: "playing", round, results: null }, effects: [] };
 }

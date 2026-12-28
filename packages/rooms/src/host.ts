@@ -60,7 +60,7 @@ import {
   type RoundSettings,
   type STANDINGS,
 } from "./protocol.ts";
-import { gradeAnswer, initGame, legacyGame, replay } from "./replay.ts";
+import { gradeAnswer, initGame, legacyGame, type ReplayedAnswer, replay } from "./replay.ts";
 
 /**
  * The host's browser is the room's referee. This reducer holds everything the referee knows and is pure:
@@ -293,11 +293,11 @@ function roundStartFor(s: HostState, round: RoundRun, id: string): HostMsg {
 }
 
 /** A logged answer as a replay takes it: the value, the time it was scored in and the time it was rated in. */
-const logged = (a: LoggedAnswer): [AnswerValue, number, number] => [
-  a.value,
-  a.elapsedMs,
-  a.ratedMs ?? a.elapsedMs,
-];
+const logged = (a: LoggedAnswer): ReplayedAnswer => ({
+  v: a.value,
+  s: a.elapsedMs,
+  r: a.ratedMs ?? a.elapsedMs,
+});
 
 /** Room for one kid's answers in a frame the relay still takes; a longer log would get the host dropped. */
 const MAX_REPLAY_CHARS = 20_000;

@@ -148,7 +148,7 @@ export function pyramidScreen(ctx: Ctx): Screen {
   }
 
   return {
-    busy: () => !!(state.right + state.wrong) && !pyramidView(state).over,
+    busy: () => !pyramidView(state).over,
     render() {
       board = null;
       draw();

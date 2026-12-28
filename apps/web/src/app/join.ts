@@ -204,11 +204,13 @@ export function joinScreen(
       }, 200);
       onState(joined.current);
     } catch (e) {
-      connecting = false;
-      error = e instanceof ConnectError ? e.reason : "unreachable";
+      const reason = e instanceof ConnectError ? e.reason : "unreachable";
       // Home stops offering an arena that is no longer there.
-      if (error === "no-room" && ctx.memory.get("rejoinToken")?.startsWith(`${normal}.`))
+      if (reason === "no-room" && ctx.memory.get("rejoinToken")?.startsWith(`${normal}.`))
         ctx.memory.remove("rejoinToken");
+      if (gone) return;
+      connecting = false;
+      error = reason;
       draw();
     }
   }

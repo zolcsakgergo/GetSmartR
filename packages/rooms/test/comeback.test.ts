@@ -10,6 +10,7 @@ import {
   type RoomLink,
   type RoundConfig,
 } from "../src/index.ts";
+import { roundStartMsg } from "../src/protocol.ts";
 import { correct, until } from "./helpers.ts";
 
 // Source: the whole-app usability findings on coming back to an arena. A child who reloaded or dropped out sat out the
@@ -188,6 +189,34 @@ describe("a child coming back to a round they run themselves", { timeout: 30_000
   }, 60_000);
 });
 
+describe("a teacher dropping while a whole class plays", { timeout: 60_000 }, () => {
+  it("takes back the same round with every seat, and the one child who went meanwhile marked away", async () => {
+    const { network, teacher, host } = await arena();
+    const tabs = Array.from({ length: 40 }, () => child(host, network));
+    const kids = await Promise.all(tabs.map((t) => t.open()));
+    await until(() => seated(host).length === 40, 15_000);
+    host.admitAll();
+    await until(() => kids.every((k) => k.current.phase === "lobby"), 15_000);
+    await host.startRound({ ...SPRINT }, 100);
+    await until(() => kids.every((k) => !!k.current.round?.started), 15_000);
+    const roundId = host.current.round?.roundId;
+    const [goes, stays] = kids as [PlayerSession, PlayerSession];
+
+    teacher.drop();
+    goes.detach();
+    await until(() => teacher.net.refused > 0);
+    teacher.net.down = false;
+    await until(() => !host.linkDown, 15_000);
+
+    await until(() => host.current.players[goes.current.id as string]?.slot === null);
+    expect(host.current.phase).toBe("round");
+    expect(host.current.round?.roundId).toBe(roundId);
+    expect(seated(host)).toHaveLength(40);
+    expect(seated(host).filter((p) => p.slot === null)).toHaveLength(1);
+    await answer(stays, host, 1);
+  });
+});
+
 describe("a child whose own network is gone for a long time", { timeout: 30_000 }, () => {
   it("keeps trying and comes back as the same child", async () => {
     const { network, host } = await arena();
@@ -250,5 +279,31 @@ describe("a teacher whose connection drops", { timeout: 30_000 }, () => {
     expect(host.current.players[stays.current.id as string]?.slot).not.toBeNull();
     await host.startRound({ ...SPRINT }, 100);
     await until(() => !!stays.current.round?.started);
+  });
+});
+
+describe("the answers a returning child is sent", () => {
+  it("are refused whole unless every row is an answer with its two times", () => {
+    const takes = (row: unknown) =>
+      roundStartMsg.safeParse({
+        type: "roundStart",
+        roundId: 1,
+        gameId: SPRINT.gameId,
+        skills: SPRINT.skills,
+        mode: SPRINT.mode,
+        startAt: 0,
+        durationMs: SPRINT.durationMs,
+        levels: {},
+        done: [row],
+      }).success;
+    expect(takes({ v: 7, s: 1200, r: 1150 })).toBe(true);
+    for (const row of [
+      [],
+      { v: 7, s: 1200 },
+      { v: 7, s: "1200", r: 1150 },
+      { v: 7, s: -1, r: 1150 },
+      { v: 7, s: 1200, r: 12.5 },
+    ])
+      expect(takes(row), JSON.stringify(row)).toBe(false);
   });
 });
