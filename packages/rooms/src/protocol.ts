@@ -237,7 +237,7 @@ export const roundEndMsg = z.object({
   roundId: int(1, 1e6),
   results: z.array(resultRow).check(z.maxLength(MAX_PLAYERS)),
   awards: z.object({ bestStreak: award, fastestRight: award, mostImproved: award }),
-  /** Set on results sent again to a returning kid, whose page may not know what was played. */
+  /** The game these results are of: a returning kid's page may not know what was played. */
   gameId: z.optional(gameId),
   /** Hosted games: the seed, shown only now that nothing it decides can still be gained from. */
   seed: z.optional(text(64)),
