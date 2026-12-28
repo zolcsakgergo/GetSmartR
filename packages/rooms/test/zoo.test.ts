@@ -569,6 +569,21 @@ it("pays 2, 5 or 9 extra paces for one, two or three stones, a pace for each and
   }
 });
 
+// Late-tap ruling: a positive choice gets two seconds beyond the bar, but not after the usual sum was answered.
+it("takes delayed stepping stones before the grace ends, but not once the usual sum is answered", () => {
+  const late = atTheStones();
+  expect(late.at({ stones: 2 }, CHOICE + 1_999)).toBe(true);
+  expect(late.view()).toMatchObject({ run: 2, hop: 0, offerMs: 0 });
+
+  const expired = atTheStones();
+  expect(expired.at({ stones: 2 }, CHOICE + 2_000)).toBe(false);
+
+  const answered = atTheStones();
+  const { index } = answered.view();
+  answered.answer();
+  expect(answered.move({ index, stones: 2 }, 500)).toBe(false);
+});
+
 it("keeps the stones landed when one is missed, and ends the run", () => {
   const c = atTheStones();
   c.at({ stones: 3 });
@@ -666,12 +681,24 @@ it("keeps the usual card when the child asks for it", () => {
   expect(c.view()).toMatchObject({ gain: 3, paces: 12 });
 });
 
-it("gives the usual card after five seconds without a choice, timed from when it opened", () => {
+it("opens the usual card after five seconds and does not restart its clock for a late pass", () => {
   const c = old();
   const usual = c.run(3).prompt;
-  expect(c.at({ fork: true }, CHOICE)).toBe(false);
+  expect(c.at({ fork: false }, CHOICE)).toBe(false);
   expect(c.view().prompt).toBe(usual);
-  expect(c.answer(true, 1_000)).toMatchObject({ gain: 3, paces: 12 });
+  expect(c.answer(true, 4_000)).toMatchObject({ gain: 2, paces: 11 });
+});
+
+// The chosen two-second grace also applies to a shortcut in a race saved before cracked crates.
+it("honours a delayed shortcut in a saved race until the grace ends", () => {
+  const late = old();
+  late.run(3);
+  expect(late.at({ fork: true }, CHOICE + 1_999)).toBe(true);
+  expect(late.view()).toMatchObject({ hard: true, offerMs: 0 });
+
+  const expired = old();
+  expired.run(3);
+  expect(expired.at({ fork: true }, CHOICE + 2_000)).toBe(false);
 });
 
 // add.within10's top is its second level; the next addition in the catalog is within 20 without carrying.
