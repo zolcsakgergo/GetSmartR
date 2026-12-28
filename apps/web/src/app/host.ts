@@ -35,7 +35,7 @@ import { awardsHtml, boardHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { slotHtml } from "./slots.ts";
 import { type GameUi, isMaterial, loadScreen, type MaterialGame } from "./table.ts";
-import { teamName } from "./teams.ts";
+import { teamName, winnerHtml } from "./teams.ts";
 import { formatClock } from "./view.ts";
 import { cupNext, cupPlaces, cupRounds } from "./zoo-cup.ts";
 
@@ -337,9 +337,25 @@ export function hostScreen(ctx: Ctx): Screen {
           return { id, name: hs?.players[id]?.nickname ?? "", state: t.state };
         });
         seaView.update(seats, round.startAt, round.startAt + round.config.durationMs);
+        seaKnocks(pending(hs).length);
       },
       () => {},
     );
+  }
+  /** The sea screens cover the page and its knock list, so their header lets the knockers in, as Zoo Escape's does. */
+  function seaKnocks(n: number): void {
+    const time = document.querySelector(".sea-class time");
+    if (!time) return;
+    let lets = document.querySelector<HTMLButtonElement>(".sea-class .let");
+    if (!lets) {
+      lets = document.createElement("button");
+      lets.type = "button";
+      lets.className = "let";
+      lets.onclick = () => host?.admitAll();
+      time.before(lets);
+    }
+    lets.hidden = !n;
+    lets.textContent = `${ui("letAll")} (${n})`;
   }
   /** Puts the class race over the page, keeps it current, or takes it away. */
   function syncClass(): void {
@@ -394,7 +410,7 @@ export function hostScreen(ctx: Ctx): Screen {
             rounds: cupRounds(cup.in.length, cup.path.length),
           },
           end: !round.startAt && hs ? cupPanel(hs) : "",
-          knocking: cup && round.startAt && hs ? pending(hs).length : 0,
+          knocking: round.startAt && hs ? pending(hs).length : 0,
         });
       },
       () => {},
@@ -415,6 +431,53 @@ export function hostScreen(ctx: Ctx): Screen {
   let timer: ReturnType<typeof setInterval> | null = null;
   let unsubscribe: (() => void) | null = null;
   let stopped = false;
+  let asking: HTMLDialogElement | undefined;
+  /**
+   * Asks before a press that cannot be taken back. It sits outside the screen, so a redraw cannot shut it, and a
+   * second press where the first one was does not answer it.
+   */
+  function ask(question: string, yes: string, no: string, run: () => void): void {
+    const box = document.createElement("dialog");
+    box.className = "panel ask";
+    box.setAttribute("aria-label", question);
+    box.innerHTML = `<form method="dialog" class="stack"><p class="lead">${esc(question)}</p><button class="btn primary big" autofocus>${esc(no)}</button><button class="btn" value="yes">${esc(yes)}</button></form>`;
+    box.onclose = () => {
+      box.remove();
+      if (box.returnValue) run();
+    };
+    document.body.append(box);
+    box.showModal();
+    asking = box;
+  }
+  // A redraw replaces the button under a finger or a mouse that is down on it, and the press is lost.
+  let pressed = false;
+  let lifting: ReturnType<typeof setTimeout>;
+  /** A redraw asked for during a press. */
+  let due = false;
+  const redraw = () => {
+    due = pressed;
+    if (!pressed)
+      afterSwipe(() => {
+        if (!stopped) draw();
+      });
+  };
+  const press = (e: Event) => {
+    // Not a list: one that opens may take the release with it.
+    if (!(e.target as Element).closest("button, label, summary")) return;
+    clearTimeout(lifting);
+    pressed = true;
+  };
+  const lift = () => {
+    clearTimeout(lifting);
+    // The click follows the release, and on a touch screen not always in the same task.
+    lifting = setTimeout(() => {
+      pressed = false;
+      if (due) redraw();
+    }, 100);
+  };
+  const lifts = ["pointerup", "pointercancel", "contextmenu", "blur"];
+  ctx.root.addEventListener("pointerdown", press);
+  for (const type of lifts) addEventListener(type, lift);
   // A reload would drop a save still waiting on its gap, and with it the moves kids were just shown as counted.
   const keep = () => host?.saveNow();
   addEventListener("pagehide", keep);
@@ -450,7 +513,7 @@ export function hostScreen(ctx: Ctx): Screen {
     const count = ctx.root.querySelector<HTMLElement>("[data-bind=count]");
     if (count && hs.round)
       count.textContent = String(Math.max(1, Math.ceil((hs.round.startAt - now) / 1000)));
-    if (hs.phase === "round" && now - lastSecond.at >= 1000) {
+    if (hs.phase === "round" && !pressed && now - lastSecond.at >= 1000) {
       lastSecond.at = now;
       const region = ctx.root.querySelector<HTMLElement>("[data-live]");
       if (region) render(region, liveBoard(hs));
@@ -477,16 +540,16 @@ export function hostScreen(ctx: Ctx): Screen {
   }
 
   function onState(s: HostState): void {
+    const was = hs?.phase;
     hs = s;
     const k = key(s);
     // Saved with the round's end, not on the next tick: a page reloaded in between would count afresh.
     const end = cupEnd(s);
     if (end?.next) nextAt(end.roundId);
-    // A child's knock while the teacher swipes through the games is drawn once the cards rest.
-    if (k !== drawn)
-      afterSwipe(() => {
-        if (!stopped) draw();
-      });
+    // A dialog about a round or a screen that has gone has nothing left to ask.
+    if (s.phase !== was) asking?.close();
+    // A knock is drawn once no press is under way and the games' cards rest.
+    if (k !== drawn) redraw();
     syncClass();
   }
 
@@ -727,9 +790,15 @@ export function hostScreen(ctx: Ctx): Screen {
       });
   }
 
+  /** Who is knocking, each with a way in and out, on the lobby and while a round runs. */
+  function knocks(s: HostState): string {
+    const waiting = pending(s);
+    const full = admittedPlayers(s).length >= MAX_PLAYERS;
+    return `<h2>${esc(ui("knocking", { n: waiting.length }))}</h2>${waiting.length === 0 ? `<p class="note">${esc(ui("noKnocks"))}</p>` : `<ul class="knocks">${waiting.map((p) => `<li>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}</span><button class="btn yes" type="button" data-act="admit" data-id="${esc(p.id)}" data-fid="in-${esc(p.id)}" aria-label="${esc(ui("letInName", { name: p.nickname }))}"${full ? " disabled" : ""}>${esc(ui("letIn"))}</button><button class="btn" type="button" data-act="decline" data-id="${esc(p.id)}" data-fid="out-${esc(p.id)}" aria-label="${esc(ui("sendAwayName", { name: p.nickname }))}">${esc(ui("sendAway"))}</button></li>`).join("")}</ul>`}<button class="btn yes wide" type="button" data-act="admitAll" data-fid="all"${waiting.length === 0 || full ? " disabled" : ""}>${esc(ui("letAll"))}</button>`;
+  }
+
   function lobbyHtml(s: HostState): string {
     const admitted = admittedPlayers(s);
-    const waiting = pending(s);
     const full = admitted.length >= MAX_PLAYERS;
     const code = (host?.code ?? "").split("");
     const link = host ? host.joinLink(location.origin) : "";
@@ -751,7 +820,7 @@ export function hostScreen(ctx: Ctx): Screen {
     );
     return `<div class="arena">
 <section class="panel join-card"><h2>${esc(ui("joinWith"))}</h2><div class="codeqr"><div><div class="bigcode" role="img" aria-label="${esc(ui("codeField"))}: ${esc(code.join(" "))}">${code.map((c) => `<span aria-hidden="true"><b>${esc(c)}</b></span>`).join("")}</div><p>${esc(ui("scanOr"))}</p><button class="btn" type="button" data-act="copy" data-fid="copy">${esc(copied ? ui("linkCopied") : ui("copyLink"))}</button></div><div class="qrbox">${qrSvg(link, ui("qrLabel"))}</div></div></section>
-<section class="panel knockcard"><h2>${esc(ui("knocking", { n: waiting.length }))}</h2>${waiting.length === 0 ? `<p class="note">${esc(ui("noKnocks"))}</p>` : `<ul class="knocks">${waiting.map((p) => `<li>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}</span><button class="btn yes" type="button" data-act="admit" data-id="${esc(p.id)}" data-fid="in-${esc(p.id)}" aria-label="${esc(ui("letInName", { name: p.nickname }))}"${full ? " disabled" : ""}>${esc(ui("letIn"))}</button><button class="btn" type="button" data-act="decline" data-id="${esc(p.id)}" data-fid="out-${esc(p.id)}" aria-label="${esc(ui("sendAwayName", { name: p.nickname }))}">${esc(ui("sendAway"))}</button></li>`).join("")}</ul>`}<button class="btn yes wide" type="button" data-act="admitAll" data-fid="all"${waiting.length === 0 || full ? " disabled" : ""}>${esc(ui("letAll"))}</button><button class="btn wide" type="button" data-act="lock" aria-pressed="${s.locked}" data-fid="lock">${esc(s.locked ? ui("unlock") : ui("lock"))}</button>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}</section>
+<section class="panel knockcard">${knocks(s)}<button class="btn wide" type="button" data-act="lock" aria-pressed="${s.locked}" data-fid="lock">${esc(s.locked ? ui("unlock") : ui("lock"))}</button>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}</section>
 <section class="panel crowdcard"><h2>${esc(ui("inside", { n: admitted.length, max: MAX_PLAYERS }))}</h2>${admitted.length === 0 ? `<p class="note">${esc(ui("emptyArena"))}</p>` : `<ul class="crowd">${admitted.map((p) => `<li${p.slot === null ? ' class="away"' : ""}>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.slot === null ? ` <small>(${esc(ui("away"))})</small>` : ""}</span></li>`).join("")}</ul>`}${full ? `<p class="note">${esc(ui("fullNote"))}</p>` : ""}</section>
 <section class="panel setup">${
       draft
@@ -804,17 +873,22 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         : "";
     const trail =
       id === "zoo" && s.round
-        ? `${s.round.config.cup && pending(s).length ? `<button class="btn yes" type="button" data-act="admitAll" data-fid="all">${esc(ui("letAll"))} (${pending(s).length})</button>` : ""}${fill}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
+        ? `${fill}${zooMap?.(rows, Number(s.round.config.settings?.course ?? ZOO_COURSE), gameName("zoo")) ?? ""}`
         : (id === "nap" || id === "gulp" || id === "reef" || id === "juggle") && fill
           ? `<p>${fill}</p>`
           : "";
     return `${trail}<div class="bgrid"><div class="col"><h2 class="sr">${esc(ui("awards"))}</h2>${approve}${squads}${awardsHtml(awards, rows, "noAwardsYet")}${slotHtml("teams", { gameId: id, rows })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: null, showAll: id === "zoo" })}${slotHtml("table", { gameId: id, rows, tables, teams })}</section></div>`;
   }
 
+  /** The knock list off the lobby, only while someone is at the door. */
+  const door = (s: HostState) =>
+    pending(s).length ? `<section class="panel knockcard">${knocks(s)}</section>` : "";
+
   function roundHeader(s: HostState, title: string, clock: boolean): string {
-    return `<div class="row between"><h1 class="h2">${esc(title)}</h1><div class="row"><span class="chip">${esc(host?.code ?? "")}</span>${clock && s.round ? `<span class="chip sun big" role="timer" aria-label="${esc(ui("timeLeft"))}"><span data-bind="clock">${formatClock(s.round.startAt + s.round.config.durationMs - Date.now())}</span></span>` : ""}</div></div>`;
+    return `<div class="row between"><h1 class="h2">${esc(title)}</h1><div class="row"><span class="chip">${esc(host?.code ?? "")}</span>${clock && s.round ? `<span class="chip sun big" role="timer" aria-label="${esc(ui("timeLeft"))}"><span data-bind="clock">${formatClock(s.round.startAt + s.round.config.durationMs - Date.now())}</span></span><button class="btn" type="button" data-act="stop" data-fid="stop">${word("Stop the round", "Kör leállítása")}</button>` : ""}</div></div>`;
   }
 
+  let shownPhase: HostState["phase"] | undefined;
   function draw(): void {
     const details = ctx.root.querySelector<HTMLDetailsElement>("[data-skills]");
     if (details) skillsOpen = details.open;
@@ -830,7 +904,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     } else if (s.phase === "countdown" && s.round) {
       body = `<div class="narrow stack center"><div class="panel center"><h1 class="h2">${esc(gameName(s.round.config.gameId))} · ${esc(modeName(s.round.config.mode))}</h1><p class="count" data-bind="count" aria-hidden="true">${Math.max(1, Math.ceil(COUNTDOWN_MS / 1000))}</p><p class="sr" role="status">${esc(ui("getReady"))}</p></div></div>`;
     } else if (s.phase === "round" && s.round) {
-      body = `${roundHeader(s, ui("roundTitle", { n: s.round.roundId, game: gameName(s.round.config.gameId) }), true)}<div data-live>${liveBoard(s)}</div>`;
+      body = `${roundHeader(s, ui("roundTitle", { n: s.round.roundId, game: gameName(s.round.config.gameId) }), true)}${door(s)}<div data-live>${liveBoard(s)}</div>`;
       lastSecond.at = Date.now();
     } else if (s.phase === "results" && s.lastResults) {
       const res = s.lastResults;
@@ -839,14 +913,24 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         ? ui("roundTitle", { n: res.roundId, game: gameName(s.lastGameId) })
         : ui("roundNumber", { n: res.roundId });
       const end = cupEnd(s);
-      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div>${cupPanel(s)}<div class="bgrid"><div class="col"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, showAll })}${res.results.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row">${end?.next ? "" : `<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button>`}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
+      body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div>${winnerHtml(res.results)}${end ? cupPanel(s) : door(s)}<div class="bgrid"><div class="col"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, showAll })}${res.results.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row">${end?.next ? "" : `<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button>`}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
     } else {
       body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(ui("ended.host-ended"))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
     }
+    // Focus returns to the control the teacher used, and it stays where it was on the page: without this the
+    // page scrolls to it, and a knock listed above pushes it away.
+    const used = s?.phase === shownPhase && ctx.root.contains(document.activeElement);
+    const top = used ? document.activeElement?.getBoundingClientRect().top : undefined;
+    shownPhase = s?.phase;
     render(
       ctx.root,
       `<div class="host-view${s && s.phase !== "lobby" ? " live" : ""}">${body}</div>`,
     );
+    if (top !== undefined && ctx.root.contains(document.activeElement))
+      scrollBy({
+        top: (document.activeElement as Element).getBoundingClientRect().top - top,
+        behavior: "instant",
+      });
     if (draft) followDeck(ctx.root, draft, browse as (id: string, swiped?: boolean) => void);
   }
 
@@ -888,6 +972,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       draw();
     } else if (name === "swim") {
       swim = el.dataset.v as typeof swim;
+      draw();
     } else if (name === "corals") {
       corals = el.dataset.v as typeof corals;
       draw();
@@ -907,7 +992,21 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     else if (name === "decline") host?.decline(id);
     else if (name === "admitAll") host?.admitAll();
     else if (name === "lock") host?.setLocked(!hs?.locked);
-    else if (name === "start") {
+    else if (name === "approve") host?.hostAction(id);
+    else if (name === "stop") {
+      const roundId = hs?.round?.roundId;
+      ask(
+        word(
+          "Stop this round now? The scores so far count.",
+          "Leállítod most a kört? Az eddigi pontok számítanak.",
+        ),
+        word("Stop the round", "Kör leállítása"),
+        word("Keep playing", "Menjen tovább"),
+        () => {
+          if (hs?.round?.roundId === roundId) host?.stopRound();
+        },
+      );
+    } else if (name === "start") {
       void start();
     } else if (name === "again") {
       mode = null;
@@ -926,11 +1025,18 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         () => ctx.announce(ui("copyFail")),
       );
     } else if (name === "close") {
-      stopped = true;
-      void (host?.endRoom() ?? Promise.resolve()).then(() => {
-        ctx.memory.remove("hostSnapshot");
-        ctx.go(homeScreen);
-      });
+      ask(
+        word("Close the arena? It ends for everyone.", "Bezárod az arénát? Mindenkinek véget ér."),
+        ui("endArena"),
+        word("Keep it open", "Maradjon nyitva"),
+        () => {
+          stopped = true;
+          void (host?.endRoom() ?? Promise.resolve()).then(() => {
+            ctx.memory.remove("hostSnapshot");
+            ctx.go(homeScreen);
+          });
+        },
+      );
     } else if (name === "retry") void open();
     else if (name === "home") ctx.go(homeScreen);
   }
@@ -993,6 +1099,9 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     destroy() {
       stopped = true;
       syncClass();
+      asking?.close();
+      ctx.root.removeEventListener("pointerdown", press);
+      for (const type of lifts) removeEventListener(type, lift);
       removeEventListener("pagehide", keep);
       if (timer) clearInterval(timer);
       unsubscribe?.();

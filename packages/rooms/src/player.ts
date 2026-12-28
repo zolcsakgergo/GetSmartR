@@ -83,6 +83,8 @@ export interface PlayerState {
   nickname: string;
   lobby: LobbyPlayer[];
   locked: boolean;
+  /** The host's last roster came while a round ran. */
+  running: boolean;
   hostAway: boolean;
   /** The link dropped mid-round: the next welcome that names this round puts the kid back in it. */
   resuming: boolean;
@@ -132,6 +134,7 @@ export function newPlayerState(identity: Identity): PlayerState {
     nickname: identity.nickname,
     lobby: [],
     locked: false,
+    running: false,
     hostAway: false,
     resuming: false,
     denied: null,
@@ -355,15 +358,15 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
 
 function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): PlayerStep {
   switch (msg.type) {
-    case "lobby":
-      if (s.phase === "knocking")
-        return same({ ...s, phase: "waiting", lobby: msg.players, locked: msg.locked });
+    case "lobby": {
+      const roster = { lobby: msg.players, locked: msg.locked, running: msg.running === true };
+      if (s.phase === "knocking") return same({ ...s, ...roster, phase: "waiting" });
       return same({
         ...s,
-        lobby: msg.players,
-        locked: msg.locked,
+        ...roster,
         phase: s.phase === "results" && msg.restart === true ? "lobby" : s.phase,
       });
+    }
     case "welcome": {
       const resumed = s.resuming && s.round?.start.roundId === msg.round?.roundId;
       const next: PlayerState = {
@@ -460,6 +463,7 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
           phase: "results",
           // A round that ran out while the host was away ends with no view to release the hold.
           hostAway: false,
+          running: false,
           results: msg,
           round: null,
           identity: mine?.levels ? { ...s.identity, levels: mine.levels } : s.identity,

@@ -3,7 +3,6 @@ import { createBrowserMemory, type StorageLike } from "@getsmartr/memory";
 import { describe, expect, it } from "vitest";
 import {
   HostSession,
-  MemoryNetwork,
   newPlayerState,
   type PlayerEvent,
   PlayerSession,
@@ -12,6 +11,7 @@ import {
   playerReduce,
   type RoundConfig,
 } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { correct, until } from "./helpers.ts";
 
 // Source: the ask that in every timed class game a child whose device clock is set after joining, whose connection

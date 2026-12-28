@@ -4,10 +4,10 @@ import {
   ConnectError,
   type Frame,
   HostSession,
-  MemoryNetwork,
   PlayerSession,
   RelayConnector,
 } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { until } from "./helpers.ts";
 
 async function exchange(connector: ReturnType<MemoryNetwork["connector"]>, code: string) {

@@ -168,6 +168,8 @@ const resultRow = z.object({
   /** Hosted games: the table the kid sat at and the rank among its seats. */
   tableId: z.optional(text(8)),
   tableRank: z.optional(int(1, 5)),
+  /** Team play: the team the kid played for. */
+  team: z.optional(text(8)),
   /** Points for this round's rank; the standings add them when the room counts placement. */
   placement: z.optional(int(0, 1000)),
 });
@@ -195,6 +197,8 @@ export const lobbyMsg = z.object({
   locked: z.boolean(),
   /** Set when the host takes the room from the results back to the lobby; no other roster ends the results. */
   restart: z.optional(z.boolean()),
+  /** A round is counting down or running, which a child outside it cannot otherwise tell. */
+  running: z.optional(z.boolean()),
 });
 export const roundStartMsg = z.object({
   type: z.literal("roundStart"),

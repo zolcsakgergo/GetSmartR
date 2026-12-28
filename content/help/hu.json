@@ -382,7 +382,7 @@
     "steps": [
       "A házigazda az Agyaréna indítása gombot választja. A nagy képernyőn megjelenik egy {codeLength} karakteres kód és egy QR-kód.",
       "A játékosok a Csatlakozz gombot nyomják meg, beírják a kódot, vagy a kamerájukkal beolvassák a QR-kódot.",
-      "Minden játékos bekopog. A házigazda egyenként vagy egyszerre engedi be őket, és amikor mindenki bent van, lezárhatja az arénát.",
+      "Minden játékos bekopog. A házigazda egyenként vagy egyszerre engedi be őket, és amikor mindenki bent van, letilthatja a kopogtatást.",
       "A házigazda kiválasztja a játékot, a kérdések módját és a matekot, majd elindítja a kört. {countdown} másodperces visszaszámlálás után mindenki egyszerre játszik.",
       "A nagy képernyőn élő tábla mutatja az első nyolcat, a Szökés az állatkertből játékban pedig minden futót. A végén jön az eredmény és a díjak."
     ],

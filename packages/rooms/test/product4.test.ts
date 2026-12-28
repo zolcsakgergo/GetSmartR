@@ -1,6 +1,7 @@
 import type { Product4State, Product4View } from "@getsmartr/core";
 import { describe, expect, it } from "vitest";
-import { HostSession, MemoryNetwork, PlayerSession, type RoundConfig } from "../src/index.ts";
+import { HostSession, PlayerSession, type RoundConfig } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { playHosted } from "./arena-support.ts";
 import { until } from "./helpers.ts";
 

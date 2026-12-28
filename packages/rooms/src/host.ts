@@ -178,6 +178,8 @@ export type HostEvent =
   | { type: "peer"; slot: number; up: boolean; now: number }
   | { type: "tick"; now: number }
   | { type: "toLobby"; now: number }
+  /** The host ends a running round early; what has been played counts. */
+  | { type: "stop" }
   | { type: "close"; reason: "host-ended" | "time-limit" };
 
 export type HostEffect =
@@ -224,8 +226,16 @@ export function currentLobby(s: HostState): Extract<HostMsg, { type: "lobby" }> 
     type: "lobby",
     players: admittedPlayers(s).map(({ id, nickname, avatar }) => ({ id, nickname, avatar })),
     locked: s.locked,
+    ...(s.round ? { running: true } : {}),
   };
 }
+
+/** What a knocking kid is sent: no roster, only whether a round is running. */
+const knockReply = (s: HostState, slot: number): HostEffect => ({
+  type: "send",
+  to: slot,
+  msg: { ...currentLobby(s), players: [], locked: false },
+});
 
 const findByToken = (s: HostState, token: string): HostPlayer | undefined =>
   Object.values(s.players).find((p) => p.token === token);
@@ -383,7 +393,7 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
     const next = back.admitted ? seatLate(here, ctx, back.id, now) : here;
     const effects: HostEffect[] = back.admitted
       ? [welcome(next, back, now), { type: "send", to: "all", msg: currentLobby(next) }]
-      : [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }];
+      : [knockReply(s, slot)];
     if (!back.admitted) return { state: next, effects };
     const resumed = rejoin(next, ctx, back, now);
     // A seat made here is saved at once: seated again in another order after a reload, a child's page would wait for
@@ -414,7 +424,7 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
     ? admit(next, ctx, id, now)
     : {
         state: next,
-        effects: [{ type: "send", to: slot, msg: { type: "lobby", players: [], locked: false } }],
+        effects: [knockReply(next, slot)],
       };
   return { state: step.state, effects: [...step.effects, { type: "persist" }] };
 }
@@ -683,7 +693,11 @@ function hostedStandings(ctx: HostContext, s: HostState, round: RoundRun) {
       }),
   );
   const byId = new Map(items.map((i) => [i.id, i.result]));
-  const ranked = rankHosted(items).map((r) => ({ ...r, result: byId.get(r.id) as SeatResult }));
+  const ranked = rankHosted(items).map((r) => ({
+    ...r,
+    result: byId.get(r.id) as SeatResult,
+    team: undefined as string | undefined,
+  }));
   if (!hosted.teams) return ranked;
   // Every member stands where their team stands and takes its score; the answers they gave are their own.
   return ranked.flatMap((r) => {
@@ -693,6 +707,7 @@ function hostedStandings(ctx: HostContext, s: HostState, round: RoundRun) {
       .map((id) => ({
         ...r,
         id,
+        team: r.id,
         result: {
           ...r.result,
           right: team?.stats[id]?.right ?? 0,
@@ -954,6 +969,7 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
       total,
       right: r.result.right,
       ...(round.config.gameId === "zoo" ? {} : { wrong: r.result.wrong }),
+      ...(r.team ? { team: r.team } : {}),
       bestStreak: 0,
       fastestRightMs: null,
       levels,
@@ -995,6 +1011,16 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
 }
 
 export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
+  const step = reduce(s, e, ctx);
+  // Kids still knocking hold no room key, so the round starting or ending is told to each of them alone.
+  if (!s.round !== !step.state.round) {
+    const waiting = Object.values(step.state.players).filter((p) => !p.admitted && p.slot !== null);
+    step.effects.push(...waiting.map((p) => knockReply(step.state, p.slot as number)));
+  }
+  return step;
+}
+
+function reduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
   if (s.phase === "closed") return same(s);
   switch (e.type) {
     case "knock":
@@ -1141,7 +1167,7 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
           const opened = openTables(ctx, live, round, e.now);
           return { state: { ...live, round: opened.round }, effects: opened.effects };
         }
-        return hostReduce({ ...s, phase: "round" }, e, ctx);
+        return reduce({ ...s, phase: "round" }, e, ctx);
       }
       if (s.phase !== "round") return same(s);
       if (round.hosted) return tickHosted(s, ctx, round, e.now);
@@ -1158,6 +1184,9 @@ export function hostReduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       }
       return same(s);
     }
+    case "stop":
+      if (s.phase !== "round" || !s.round) return same(s);
+      return s.round.hosted ? finishHosted(s, ctx, s.round) : finish(s, ctx, s.round);
     case "toLobby":
       if (s.phase !== "results") return same(s);
       return {

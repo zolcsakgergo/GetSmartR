@@ -19,7 +19,6 @@ import {
   hostReduce,
   loadDeck,
   loadGame,
-  MemoryNetwork,
   newHostState,
   PlayerSession,
   PROTOCOL_VERSION,
@@ -27,6 +26,7 @@ import {
   restoreHost,
   snapshotHost,
 } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { chooserOf, rightNeeded, type TeamRun, tally } from "../src/teams.ts";
 import { playTeams, tap } from "./arena-support.ts";
 import { correctAny, until } from "./helpers.ts";

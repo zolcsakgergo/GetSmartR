@@ -254,6 +254,7 @@ export class HostSession {
   };
   /** The host's own move for a kid, such as the HQ check that lets a Detectives mission count. */
   hostAction = (id: string) => this.dispatch({ type: "hostAction", id, now: this.now() });
+  stopRound = () => this.dispatch({ type: "stop" });
   setStandings = (standings: HostState["standings"]) =>
     this.dispatch({ type: "setStandings", standings });
 
