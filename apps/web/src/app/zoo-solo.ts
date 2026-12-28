@@ -1,3 +1,4 @@
+import "./zoo-solo.css";
 import { defaultCatalog, newLearner } from "@getsmartr/core";
 import {
   COUNTDOWN_MS,
@@ -70,6 +71,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
   let shownAt = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
   let disposed = false;
+  let announced = false;
   let level = START_LEVEL;
   let length: (typeof LENGTHS)[number] = LENGTHS[0];
   /** This race as it is run, the last one it is run against, and the paces that one was last drawn at. */
@@ -92,11 +94,9 @@ export function zooSoloScreen(ctx: Ctx): Screen {
   }
   function init() {
     deal();
+    announced = false;
     board?.stop();
-    render(
-      ctx.root,
-      `<div class="stack"><div data-zoo></div><div class="narrow stack" data-done></div><button class="btn" data-act="home"></button></div>`,
-    );
+    render(ctx.root, `<div class="stack"><div data-zoo></div></div>`);
     board = zooBoard(
       ctx.root.querySelector("[data-zoo]") as HTMLElement,
       (a) => {
@@ -110,7 +110,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
         reach(run, driver.view(state, "p1").paces as number, now - startedAt);
         show();
       },
-      `<label class="zoo-level"><span></span><select>${LEVELS.map((_, i) => `<option value="${i}"></option>`).join("")}</select></label><label class="zoo-level zoo-length"><span></span><select>${LENGTHS.map((l) => `<option value="${l.minutes}"></option>`).join("")}</select></label><button class="btn primary" data-act="start"></button><button class="btn primary" data-act="again"></button>`,
+      `<div class="zoo-reward" data-done></div><label class="zoo-level"><span></span><select>${LEVELS.map((_, i) => `<option value="${i}"></option>`).join("")}</select></label><label class="zoo-level zoo-length"><span></span><select>${LENGTHS.map((l) => `<option value="${l.minutes}"></option>`).join("")}</select></label><button class="btn primary" data-act="start"></button><button class="btn" data-act="again"></button><button class="btn" data-act="home"></button>`,
     );
     (ctx.root.querySelector(".zoo-level select") as HTMLSelectElement).value = String(level);
     (ctx.root.querySelector(".zoo-length select") as HTMLSelectElement).value = String(
@@ -153,7 +153,9 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       option.textContent = ui("minutesN", { n: LENGTHS[i]?.minutes ?? 5 });
     button("start", en ? "Start race" : "Verseny indítása", startedAt !== Infinity);
     button("again", ui("playAgain"), !done);
-    button("home", ui("back"));
+    button("home", ui("back"), startedAt !== Infinity && !done);
+    board.root.classList.toggle("zoo-solo-done", done);
+    if (done) board.root.querySelector(".zoo-dock")?.append(chooser, lengths);
     board.sync({
       ghost: last,
       id: "p1",
@@ -165,6 +167,12 @@ export function zooSoloScreen(ctx: Ctx): Screen {
         start: { durationMs: length.durationMs, settings: { course: length.course } },
       },
     });
+    if (done && !announced) {
+      announced = true;
+      const heading = board.root.querySelector<HTMLElement>(".zoo-say b");
+      heading?.setAttribute("tabindex", "-1");
+      heading?.focus({ preventScroll: true });
+    }
   }
   void loadGame("zoo")
     .then((game) => {

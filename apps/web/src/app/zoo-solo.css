@@ -1,0 +1,17 @@
+.zoo-solo-done.zoo-fill .zoo-dock {
+  max-height: 65%;
+  overflow-y: auto;
+}
+.zoo-reward:empty {
+  display: none;
+}
+.zoo-reward .stamps {
+  margin: 0 0 8px;
+}
+.zoo-reward .up-next {
+  width: 100%;
+}
+.zoo-reward .up-next .pick-art {
+  flex-basis: 64px;
+  height: 52px;
+}

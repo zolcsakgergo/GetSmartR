@@ -89,7 +89,12 @@ for (const lang of ["en", "hu"] as const) {
     await expect(page.locator(".zoo form")).toBeHidden();
     // The finished race earns its star and offers the next game; a new race clears both.
     await expect(page.locator(".stamps .stamp.on")).toBeVisible();
-    await expect(page.locator("[data-next]")).toBeVisible();
+    await expect(page.locator("[data-next]")).toBeInViewport();
+    // GETS-174: the result heading receives focus and the phone deck offers the next game immediately.
+    await expect(page.locator(".zoo-say b")).toBeFocused();
+    await expect(page.locator("[data-next]")).toHaveAttribute("data-next", "nap");
+    await expect(page.locator("[data-act=again]")).toBeVisible();
+    await expect(page.locator("[data-act=home]")).toBeVisible();
     await fits(page);
     await page.locator("[data-act=again]").click();
     await card(page);
@@ -181,7 +186,7 @@ test("the finish line is crossed only on the answer that ends the race", async (
 test("after five minutes the round ends short of the waterfall and can be replayed", async ({
   browser,
 }) => {
-  const kid = await open(browser, { width: 390, clock: true });
+  const kid = await open(browser, { width: 320, height: 568, clock: true });
   const { page } = kid;
   await toMenu(page);
   await playGame(page, "zoo");
@@ -194,11 +199,17 @@ test("after five minutes the round ends short of the waterfall and can be replay
   await page.clock.fastForward(120_000);
   await expect(page.locator(".zoo form")).toBeHidden();
   await expect(page.locator(".zoo-say b")).toHaveText("Round over.");
+  await expect(page.locator(".zoo-say b")).toBeFocused();
+  await expect(page.locator(".stamps .stamp.on")).toBeInViewport();
+  await expect(page.locator("[data-next]")).toBeInViewport();
+  const stamp = await page.locator(".stamps").innerText();
   await paces(page, 3);
   await page.locator("[data-act=again]").click();
   await page.clock.fastForward(3_500);
   await card(page);
   await paces(page, 0);
+  await page.clock.fastForward(301_000);
+  await expect(page.locator(".stamps")).toHaveText(stamp);
   await kid.context.close();
 });
 
