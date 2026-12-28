@@ -8,13 +8,13 @@ import {
   generateRoomKey,
   HostSession,
   isGeneratedName,
-  MemoryNetwork,
   open,
   PlayerSession,
   type RoomConnector,
   type RoundConfig,
   rollIdentity,
 } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { autoplay, until } from "./helpers.ts";
 
 const SPRINT: RoundConfig = {

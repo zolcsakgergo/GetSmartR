@@ -4,12 +4,12 @@ import { hideQuestion } from "../src/games/common.ts";
 import {
   HostSession,
   loadGame,
-  MemoryNetwork,
   PlayerSession,
   type RoundConfig,
   restoreHost,
   snapshotHost,
 } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { correctAny, until } from "./helpers.ts";
 
 async function arena(kids: number) {

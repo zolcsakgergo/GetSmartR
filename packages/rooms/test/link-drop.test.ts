@@ -3,11 +3,11 @@ import { expect, it } from "vitest";
 import {
   HostSession,
   type LinkListener,
-  MemoryNetwork,
   PlayerSession,
   type RoomConnector,
   type RoundConfig,
 } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { until } from "./helpers.ts";
 import { solve } from "./zoo-cards.ts";
 

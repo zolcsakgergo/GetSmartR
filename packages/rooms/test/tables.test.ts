@@ -5,11 +5,11 @@ import {
   type Frame,
   HostSession,
   importKey,
-  MemoryNetwork,
   open,
   PlayerSession,
   type RoundConfig,
 } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { nextAction, playHosted, tap } from "./arena-support.ts";
 import { until } from "./helpers.ts";
 

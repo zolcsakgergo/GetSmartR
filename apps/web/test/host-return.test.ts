@@ -1,11 +1,6 @@
 import { createBrowserMemory, type StorageLike } from "@getsmartr/memory";
-import {
-  HostSession,
-  MemoryNetwork,
-  PlayerSession,
-  type PlayerState,
-  type RoundConfig,
-} from "@getsmartr/rooms";
+import { HostSession, PlayerSession, type PlayerState, type RoundConfig } from "@getsmartr/rooms";
+import { MemoryNetwork } from "@getsmartr/rooms/memory";
 import { describe, expect, it, vi } from "vitest";
 import { until } from "../../../packages/rooms/test/helpers.ts";
 import { solve } from "../../../packages/rooms/test/zoo-cards.ts";

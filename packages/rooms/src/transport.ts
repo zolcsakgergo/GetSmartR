@@ -1,8 +1,8 @@
-import { type CloseReason, type HubOptions, type Port, type Refusal, RoomHub } from "./hub.ts";
+import type { CloseReason, Port, Refusal } from "./hub.ts";
 import { HOST_SLOT } from "./protocol.ts";
 import type { KeyKind } from "./seal.ts";
 
-/** One transport interface, three implementations (relay, in-memory, BroadcastChannel). WebRTC can join behind it later. */
+/** One transport interface, three implementations (relay, in-memory in memory.ts, BroadcastChannel). WebRTC can join behind it later. */
 
 export interface Frame {
   to: number;
@@ -182,56 +182,5 @@ export class CallbackPort implements Port {
       this.open = false;
       this.onClose(reason);
     });
-  }
-}
-
-/** Connects to a hub held in this page's memory. For tests and for simulating a relay without a server. */
-export class MemoryNetwork {
-  private readonly rooms = new Map<string, RoomHub>();
-  constructor(private readonly hubOptions: Partial<HubOptions> = {}) {}
-
-  hub(code: string): RoomHub | undefined {
-    return this.rooms.get(code);
-  }
-
-  connector(): RoomConnector {
-    return {
-      claim: (code, token, pub, resume = false) =>
-        this.connect(code, (hub, port) => hub.claimHost(token, pub, port, resume), !resume),
-      join: (code) => this.connect(code, (hub, port) => hub.joinPlayer(port), false),
-    };
-  }
-
-  private async connect(
-    code: string,
-    enter: (hub: RoomHub, port: Port) => { slot: number } | { refused: Refusal },
-    create: boolean,
-  ): Promise<RoomLink> {
-    let hub = this.rooms.get(code);
-    if (!hub || hub.closed) {
-      if (!create) throw new ConnectError("no-room");
-      hub = new RoomHub(this.hubOptions);
-      const created = hub;
-      hub.onEnd = () => {
-        if (this.rooms.get(code) === created) this.rooms.delete(code);
-      };
-      this.rooms.set(code, hub);
-    }
-    const h = hub;
-    let slot = -1;
-    const link: LinkCore = new LinkCore(
-      (text) => queueMicrotask(() => h.receive(slot, port, text)),
-      () => queueMicrotask(() => h.disconnect(slot, port)),
-    );
-    const port = new CallbackPort(
-      (text) => link.receiveText(text),
-      () => link.carrierGone(),
-    );
-    const result = enter(h, port);
-    if ("refused" in result) throw new ConnectError(result.refused);
-    slot = result.slot;
-    await Promise.resolve();
-    await Promise.resolve();
-    return link;
   }
 }

@@ -2,13 +2,8 @@ import type { DetectiveState } from "@getsmartr/core";
 import { createBrowserMemory, type StorageLike } from "@getsmartr/memory";
 import { describe, expect, it } from "vitest";
 import { PACK_LEVELS } from "../src/games/common.ts";
-import {
-  HostSession,
-  MemoryNetwork,
-  PlayerSession,
-  type RoomConnector,
-  type RoundConfig,
-} from "../src/index.ts";
+import { HostSession, PlayerSession, type RoomConnector, type RoundConfig } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { nextAction } from "./arena-support.ts";
 import { until } from "./helpers.ts";
 
