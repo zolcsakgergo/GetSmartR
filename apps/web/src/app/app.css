@@ -2081,16 +2081,21 @@ body:has(.home) {
     }
   }
 }
+/* rotate and scale, not transform: when a scroll drives a card's transform, Safari on a Mac snaps a slow trackpad drag
+   back again and again while the fingers are still moving. */
 @keyframes tilt {
   0% {
-    transform: rotate(4deg) scale(0.95);
+    rotate: 4deg;
+    scale: 0.95;
   }
   46%,
   54% {
-    transform: none;
+    rotate: 0deg;
+    scale: 1;
   }
   100% {
-    transform: rotate(-4deg) scale(0.95);
+    rotate: -4deg;
+    scale: 0.95;
   }
 }
 
