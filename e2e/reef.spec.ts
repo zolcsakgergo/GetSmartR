@@ -278,7 +278,9 @@ test("a phone in English and a laptop in Hungarian fill one class reef", async (
   await host.page.locator("[data-v=own-level]").click();
   await host.page.getByRole("button", { name: WORDS.en.mixed }).click();
   await host.page.locator("[data-act=start]").click();
-  for (const p of [phone, laptop]) await expect(p.locator("[data-fact]")).toContainText("=");
+  // The first sum waits for the countdown, which takes most of the default timeout.
+  for (const p of [phone, laptop])
+    await expect(p.locator("[data-fact]")).toContainText("=", { timeout: 10_000 });
   await reachable(phone);
   await reachable(laptop);
   // Where there is room, the other children's places stand below the front beds, clear of them.
