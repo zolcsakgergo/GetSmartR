@@ -29,8 +29,18 @@ const onPad = (page: Page) => async (text: string) => {
   await page.locator("[data-act=submit]").click();
 };
 const onKeyboard = (page: Page) => async (text: string) => {
+  // Firefox opens its quick find on a slash the page has not claimed. Tests run in Chromium, so they ask for the claim.
+  const claimed = page.evaluate(
+    () =>
+      new Promise<boolean>((done) => {
+        addEventListener("keydown", (e) => {
+          if (e.key === "/" || e.key === "Enter") done(e.key === "Enter" || e.defaultPrevented);
+        });
+      }),
+  );
   await page.keyboard.type(text);
   await page.keyboard.press("Enter");
+  expect(await claimed, `${text} typed without leaving the slash to the browser`).toBe(true);
 };
 
 // Source: two printed Archipelago cards asked for a fraction while the pad and the keyboard offered no slash, so no

@@ -361,8 +361,11 @@ export class TableView {
       if (target.closest?.("button")) return;
       this.root.querySelector<HTMLButtonElement>("[data-act=submit]:not(:disabled)")?.click();
     } else if (ev.key === "Backspace") this.erase();
-    else if (ev.key.length === 1 && !target.closest?.("button, input, select"))
+    else if (ev.key.length === 1 && !target.closest?.("button, input, select")) {
+      // Firefox opens its quick find on a slash, which would take the rest of a fraction.
+      if (ev.key === "/") ev.preventDefault();
       this.typeKey(ev.key);
+    }
   }
 }
 
