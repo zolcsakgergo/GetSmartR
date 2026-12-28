@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { isLive, META_CSP, renderHeaders } from "./headers.ts";
+import { packedStrings } from "./packed-strings.ts";
 
 export default defineConfig({
   build: {
@@ -28,6 +29,7 @@ export default defineConfig({
     proxy: { "/arena": { target: "http://localhost:8787", ws: true } },
   },
   plugins: [
+    packedStrings(),
     {
       name: "security-headers",
       transformIndexHtml: (html: string) => html.replace("%CSP%", META_CSP),
