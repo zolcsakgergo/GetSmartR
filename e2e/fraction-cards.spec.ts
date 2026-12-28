@@ -70,7 +70,7 @@ test("children answer the printed Archipelago cards that ask for a fraction on t
   await host.locator("#source").selectOption("printed");
   await host.locator("#pack").selectOption("GREEN");
   await host.locator('[data-act=mode][data-v="same-questions"]').click();
-  // This seed deals both fraction cards by the third turn. Any seed deals them in the end, after up to 30 turns.
+  // This seed deals both fraction cards by the third turn. Another can take longer than a test may run.
   await host.evaluate(() => {
     const random = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (a) => {
