@@ -1,5 +1,5 @@
 import { word } from "./i18n.ts";
-import { INK, near, pill, type Stage, sprite, stillPlease } from "./sea/stage.ts";
+import { INK, near, pictureReady, pill, type Stage, sprite, stillPlease } from "./sea/stage.ts";
 import { drift, onBoard, patch, toySparks } from "./sea/toy.ts";
 
 /** Beach ball colours, by a ball's number. */
@@ -10,6 +10,8 @@ const TAU = Math.PI * 2;
 const SEAT = 112;
 /** How long the arm picture is from shoulder to tip as it is drawn, in board units. */
 const ARM = 78.6;
+/** Room round the resting arms' ends for their thickness. */
+const ROOM = 56;
 
 export type Ball = {
   id: number;
@@ -49,6 +51,18 @@ function sprites() {
     }
     return canvas;
   };
+}
+
+/** An arm from its shoulder at 0, 0 to a tip at dx, dy. */
+function arm(s: Stage, dx: number, dy: number, curl: number): void {
+  const { c } = s;
+  const len = Math.hypot(dx, dy) / ARM;
+  c.save();
+  c.rotate(Math.atan2(dy, dx));
+  c.scale(len, Math.max(1.05, Math.min(1.5, len)));
+  c.rotate(0.5188);
+  sprite(s, "toy/arm", 43, -26.5, 118, curl);
+  c.restore();
 }
 
 /** A ball's colour and white wedges, which turn with it. */
@@ -151,28 +165,45 @@ export function juggleScene() {
       drift(b);
       joy = Math.max(0, joy - dt);
       for (let i = 0; i < LANES; i++) arms[i] = Math.max(0, (arms[i] as number) - dt * 2.6);
-      for (const lane of [0, 5, 1, 4, 2, 3]) {
-        const side = lane < 3 ? -1 : 1;
-        const out = Math.abs(lane - 2.5);
-        const flick = still ? 0 : (arms[lane] as number);
-        // The arm goes out to the ball it throws and comes back.
-        const to = Math.sin(Math.PI * (1 - flick)) * (flick ? 1 : 0);
-        const ax = side * (24 + 10 * out);
-        const ay = oy + 24;
-        const rest = tip + 26 + (still ? 0 : Math.sin(t * 2.4 + lane) * 3);
-        const dx = Math.abs(laneX(lane) - ax);
-        const dy = rest + ((reach[lane] as number) + r * 0.6 - rest) * to - ay;
-        const len = Math.hypot(dx, dy) / ARM;
-        c.save();
-        c.translate(ax, ay);
-        c.scale(side, 1);
-        c.rotate(Math.atan2(dy, dx));
-        c.scale(len, Math.max(1.05, Math.min(1.5, len)));
-        c.rotate(0.5188);
-        // Straight on its way out, so the tip gets to the ball; curled as it flicks and comes back.
-        const curl = flick > 0.45 || !flick ? 0 : flick > 0.2 ? 2 : 1;
-        sprite(b, "toy/arm", 43, -26.5, 118, curl);
-        c.restore();
+      // The arms rest with their tips under their lanes. Those at rest are painted once, a picture for each side, and
+      // then only moved: six turned pictures a frame are too slow for a small phone.
+      const low = tip + 26;
+      const ay = oy + 24;
+      const shoulder = (lane: number) => (lane < 3 ? -1 : 1) * (24 + 10 * Math.abs(lane - 2.5));
+      const atRest = (lane: number) => still || !arms[lane];
+      const [wide, high] = [2.5 * spacing + 2 * ROOM, ay - low + 2 * ROOM];
+      for (const [side, lanes] of [
+        [-1, [0, 1, 2]],
+        [1, [5, 4, 3]],
+      ] as const) {
+        const resting = pictureReady("toy/arm") ? lanes.filter(atRest) : [];
+        const left = side < 0 ? ROOM - wide : -ROOM;
+        const sway = still ? 0 : Math.sin(t * 2.4 + side) * 3;
+        const rest = keep(b, `arms${side}.${resting}.${spacing}.${low}`, wide, high, (to) => {
+          for (const lane of resting) {
+            to.c.save();
+            to.c.translate(shoulder(lane) - left, ay - low + ROOM);
+            to.c.scale(side, 1);
+            arm(to, Math.abs(laneX(lane) - shoulder(lane)), low - ay, 0);
+            to.c.restore();
+          }
+        });
+        c.drawImage(rest, left, low - ROOM + sway, wide, high);
+        for (const lane of lanes) {
+          if (resting.includes(lane)) continue;
+          const flick = still ? 0 : (arms[lane] as number);
+          // The arm goes out to the ball it throws and comes back.
+          const to = Math.sin(Math.PI * (1 - flick)) * (flick ? 1 : 0);
+          const dx = Math.abs(laneX(lane) - shoulder(lane));
+          const dy = low + ((reach[lane] as number) + r * 0.6 - low) * to - ay;
+          // Straight on its way out, so the tip gets to the ball; curled as it flicks and comes back.
+          const curl = flick > 0.45 || !flick ? 0 : flick > 0.2 ? 2 : 1;
+          c.save();
+          c.translate(shoulder(lane), ay);
+          c.scale(side, 1);
+          arm(b, dx, dy, curl);
+          c.restore();
+        }
       }
       patch(b, 0, oy + 64, 120, 30, "#4a1030", 0.4);
       const wob = still ? 0 : 0.014 * Math.sin(t * 2.4);
