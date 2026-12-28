@@ -55,13 +55,17 @@ const ZOO_SOLO_EXTRA = 512;
 const ZOO_BOOSTS_EXTRA = 512;
 /** What kids' pages add by measuring the host's clock all through a room. */
 const HOST_CLOCK_EXTRA = 512;
+/** 8 KB the captain approved for the arena return, Zoo Escape screens, negative answers, solo exits, two-tab arenas,
+ *  and Tug of War and Balance Scales work. GETS-185 lowers it to what is really used. */
+const APPROVED_WORK_EXTRA = 8 * 1024;
 const PAGE_TOTAL_BUDGET =
   66 * 1024 +
   SCREEN_GAMES.length * GAME_BUDGET +
   NEW_GAMES.reduce((n, g) => n + (TOTAL_SHARE[g] ?? budgetOf(g)), 0) +
   ZOO_SOLO_EXTRA +
   ZOO_BOOSTS_EXTRA +
-  HOST_CLOCK_EXTRA;
+  HOST_CLOCK_EXTRA +
+  APPROVED_WORK_EXTRA;
 const HELP_BUDGET = 24 * 1024;
 // 50 KB before knockout rounds seated late arrivals, and 51 KB before kids' pages kept measuring the host's clock.
 const CORE_ROOMS_BUDGET = 51.5 * 1024;
