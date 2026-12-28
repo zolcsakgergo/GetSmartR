@@ -49,6 +49,8 @@
   "ui.host": "Host a Brain Arena",
   "ui.privacy": "No sign-up. Your progress stays in this tab.",
   "ui.forget": "Forget me",
+  "ui.forgetAsk": "Forget your name, stamps and progress?",
+  "ui.forgetArena": "Your arena is still open. Forgetting you closes it for the class.",
   "ui.forgot": "Everything this tab remembered is gone.",
   "ui.back": "Back",
   "ui.home": "Home",

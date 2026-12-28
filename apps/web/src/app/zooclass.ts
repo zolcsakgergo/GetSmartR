@@ -91,7 +91,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
     part("h1").textContent = cup
       ? final
         ? word("Final", "Döntő")
-        : word(`Round ${cup.round} of ${cup.rounds}`, `Forduló: ${cup.round} / ${cup.rounds}`)
+        : word(`Round ${cup.round} of ${cup.rounds}`, `${cup.round}. kör / ${cup.rounds}`)
       : gameName("zoo");
     part("header b").textContent = !cup
       ? word(`${home.length} of ${rows.length} home`, `Célban: ${home.length} / ${rows.length}`)

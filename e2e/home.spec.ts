@@ -158,6 +158,7 @@ test("a finished game earns a star, its results open the next game, and Forget m
   await page.keyboard.press("Escape");
 
   await page.locator("[data-act=forget]").click();
+  await page.locator("[data-act=forgetYes]").click();
   await expect(page.locator("[data-me]")).toContainText("0 of 20 stamps");
   await expect(page.locator(".stamp.on")).toHaveCount(0);
   await expect(pressed(page)).toHaveText("Quick");

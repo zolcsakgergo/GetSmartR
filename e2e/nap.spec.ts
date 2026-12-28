@@ -28,7 +28,7 @@ const WORDS = {
     points: (n: number) => `${n} pont`,
     slip: "Egy gyöngy elgurul.",
     caught: "Hú! Elgurult gyöngyök: 1.",
-    again: "Új játék",
+    again: "Még egyszer",
 
     fill: "Teljes oldal",
     shut: "Vissza az oldalra",

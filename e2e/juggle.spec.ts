@@ -33,7 +33,7 @@ const WORDS = {
       `Loccs! Nincs ilyen eredményű labda: ${value}. Nézd: ${sum} = ${right}`,
     saved: (sum: string, right: number) => `${sum} = ${right} · megmentve, ezúttal pont nélkül`,
     crab: /^A rák elvitte: \d+ . \d+ = \d+$/,
-    again: "Új játék",
+    again: "Még egyszer",
     best: (n: number) => `Egyszerre legtöbb labda a levegőben: ${n}.`,
     shut: "Vissza az oldalra",
     fill: "Teljes oldal",

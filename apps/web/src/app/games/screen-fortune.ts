@@ -36,7 +36,7 @@ export const screen: GameUi = {
     const v = view as View;
     const s = v.step;
     if (s.kind === "done")
-      return `<div class="panel center"><h2>${esc(ui("fortune.done"))}</h2><p>${esc(ui("tableWait"))}</p></div>`;
+      return `<div class="panel center"><h2>${esc(ui("fortune.done"))}</h2>${cx.alone ? "" : `<p>${esc(ui("tableWait"))}</p>`}</div>`;
     const round = `<p class="kind">${esc(ui("fortune.round", { n: Math.min(10, v.round + 1) }))}</p>`;
     if (s.kind === "choose")
       return `${round}<h2>${esc(ui("fortune.pick"))}</h2><div class="risks">${RISKS.map((r) => {

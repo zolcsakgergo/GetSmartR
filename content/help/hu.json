@@ -42,10 +42,10 @@
     "warmup": {
       "goal": "Válaszolj {n} gyors kérdésre, hogy a játékok megtalálják a szintedet.",
       "steps": [
-        "A kezdőképernyőn válaszd a Gyakorlás egyedül gombot.",
+        "Válassz játékot, és nyomd meg a Játék gombot.",
         "Először a bemelegítés jön. Nyomd meg a Játék gombot.",
         "Válaszolj a {n} kérdésre. Nincs óra, úgyhogy annyi időt szánj rá, amennyi kell.",
-        "Utána válassz játékot. A bemelegítés minden böngészőlapon csak egyszer van."
+        "Utána indul a játékod. A bemelegítés minden böngészőlapon csak egyszer van."
       ],
       "time": "Nincs óra",
       "players": "Csak te",
@@ -381,7 +381,7 @@
     "lead": "Az Agyaréna élő játék egy egész osztálynak. A házigazda, általában a tanár, kivetíti az arénát egy nagy képernyőre, és mindenki a saját eszközén játszik.",
     "steps": [
       "A házigazda az Agyaréna indítása gombot választja. A nagy képernyőn megjelenik egy {codeLength} karakteres kód és egy QR-kód.",
-      "A játékosok a Csatlakozás egy Agyarénához gombot választják, és beírják a kódot, vagy a kamerájukkal beolvassák a QR-kódot.",
+      "A játékosok a Csatlakozz gombot nyomják meg, beírják a kódot, vagy a kamerájukkal beolvassák a QR-kódot.",
       "Minden játékos bekopog. A házigazda egyenként vagy egyszerre engedi be őket, és amikor mindenki bent van, lezárhatja az arénát.",
       "A házigazda kiválasztja a játékot, a kérdések módját és a matekot, majd elindítja a kört. {countdown} másodperces visszaszámlálás után mindenki egyszerre játszik.",
       "A nagy képernyőn élő tábla mutatja az első nyolcat, a Szökés az állatkertből játékban pedig minden futót. A végén jön az eredmény és a díjak."
