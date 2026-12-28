@@ -1,14 +1,7 @@
-import {
-  type AnswerValue,
-  type Catalog,
-  type GameState,
-  type LegacyGameId,
-  minigames,
-  type Question,
-} from "@getsmartr/core";
+import type { AnswerValue, Catalog, GameState, Question } from "@getsmartr/core";
 import { estimateClock, PING_EVERY_MS, PING_SAMPLES, type PingSample } from "./clock.ts";
 import { isHosted } from "./games/index.ts";
-import { catalogFor, type Levels, learnerFromLevels } from "./levels.ts";
+import type { Levels } from "./levels.ts";
 import {
   type ActionMsg,
   type AnswerMsg,
@@ -24,7 +17,7 @@ import {
   type TableSeats,
   type TeamSeats,
 } from "./protocol.ts";
-import { gradeAnswer } from "./replay.ts";
+import { initGame, legacyGame, replay } from "./replay.ts";
 
 /** A kid's side of a room, as a pure reducer like the host's. */
 
@@ -198,9 +191,6 @@ function pingOut(s: PlayerState, now: number): PlayerStep {
   };
 }
 
-/** The game of a round that each kid runs for themselves; a hosted round has none. */
-const legacyGame = (id: string) => minigames[id as LegacyGameId];
-
 function show(round: PlayerRound, now: number): PlayerRound {
   const game = round.game;
   if (!game) return round;
@@ -231,34 +221,23 @@ function beginRound(s: PlayerState, ctx: PlayerContext, start: RoundStartMsg): P
     const table = start.tables?.find((t) => t.seats.includes(seat)) ?? null;
     round.hosted = { tableId: table?.id ?? "", table, team, rev: -1, ack: 0, view: null, seq: 0 };
   } else if (playing && start.seed !== undefined) {
-    round.game = legacyGame(start.gameId).init({
-      gameId: start.gameId as LegacyGameId,
-      catalog: catalogFor(ctx.catalog, start.sums),
-      seed: start.seed,
-      playerId: s.id as string,
-      mode: start.mode,
-      skillIds: start.skills,
-      levels: start.levels,
-      learner: learnerFromLevels(ctx.catalog, own),
-      durationMs: start.durationMs,
-      ...(start.target === undefined ? {} : { target: start.target }),
-      ...(start.lives === undefined ? {} : { lives: start.lives }),
-    });
-    const game = legacyGame(start.gameId);
-    for (const [value, scoredMs, ratedMs] of (start.done ?? []) as [
-      AnswerValue,
-      number,
-      number,
-    ][]) {
-      const next = game.next(round.game);
-      if (next.done) break;
-      const out = gradeAnswer(game, round.game, next.question, value, scoredMs, ratedMs);
-      if (!out.outcome) break;
-      round.game = out.state;
-      const { index } = next.question;
-      const sent = { type: "answer", roundId: start.roundId, index, value, elapsedMs: ratedMs };
-      round.sent.push(sent as AnswerMsg);
-    }
+    round.game = initGame(
+      ctx.catalog,
+      start,
+      start.seed,
+      s.id as string,
+      start.levels as Levels,
+      own as Levels,
+    );
+    const done = (start.done ?? []) as [AnswerValue, number, number][];
+    round.game = replay(round.game, done);
+    // Held answers count as sent, so that a dropped link sends only the later ones again.
+    round.sent = done
+      .slice(0, round.game.index)
+      .map(
+        ([value, , elapsedMs], index) =>
+          ({ type: "answer", roundId: start.roundId, index, value, elapsedMs }) as AnswerMsg,
+      );
   }
   return { state: { ...s, phase: "playing", round, results: null }, effects: [] };
 }
@@ -436,7 +415,7 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
       // The host repeats a round's description to a kid who comes back; the game, seat and view they hold stay.
       if (s.round?.start.roundId === msg.roundId) {
         const { hosted } = s.round;
-        const round = hosted ? { ...s.round, hosted: { ...hosted, resync: true } } : s.round;
+        const round = { ...s.round, hosted: hosted && { ...hosted, resync: true } };
         return same({ ...s, phase: "playing", round });
       }
       return beginRound(s, ctx, msg);

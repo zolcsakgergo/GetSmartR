@@ -60,16 +60,13 @@ import {
   type RoundSettings,
   type STANDINGS,
 } from "./protocol.ts";
-import { gradeAnswer } from "./replay.ts";
+import { gradeAnswer, initGame, legacyGame, replay } from "./replay.ts";
 
 /**
  * The host's browser is the room's referee. This reducer holds everything the referee knows and is pure:
  * events in (with the time they happened), new state and a list of effects out. The session code around it
  * seals and sends the effects and owns the clock.
  */
-
-/** The games each kid runs in their own browser; the host replays their answers to agree. */
-const legacyGame = (id: string): Minigame => minigames[id as LegacyGameId];
 
 export const COUNTDOWN_MS = 3000;
 /** Late answers have this grace period except in Zoo Escape, which stops at its three-minute deadline. */
@@ -159,7 +156,7 @@ export interface HostState {
   standings: (typeof STANDINGS)[number];
   round: RoundRun | null;
   lastResults: Extract<HostMsg, { type: "roundEnd" }> | null;
-  /** The game those results are of, which the results message does not name; absent in a room saved before it was kept. */
+  /** The game those results are of, which results saved before they named it do not; absent in a room older still. */
   lastGameId?: string | null;
   /** How the host ran that round, from which a knockout's next one follows. */
   lastConfig?: RoundConfig;
@@ -229,11 +226,8 @@ export const admittedPlayers = (s: HostState): HostPlayer[] =>
 export function forKid(msg: Extract<HostMsg, { type: "roundEnd" }>, id: string): HostMsg {
   return {
     ...msg,
-    results: msg.results.map((row) => {
-      if (row.id === id) return row;
-      const { levels: _private, ...publicRow } = row;
-      return publicRow;
-    }),
+    // An undefined field is not in the message that is sent.
+    results: msg.results.map((row) => (row.id === id ? row : { ...row, levels: undefined })),
   };
 }
 
@@ -298,12 +292,19 @@ function roundStartFor(s: HostState, round: RoundRun, id: string): HostMsg {
   };
 }
 
+/** A logged answer as a replay takes it: the value, the time it was scored in and the time it was rated in. */
+const logged = (a: LoggedAnswer): [AnswerValue, number, number] => [
+  a.value,
+  a.elapsedMs,
+  a.ratedMs ?? a.elapsedMs,
+];
+
 /** Room for one kid's answers in a frame the relay still takes; a longer log would get the host dropped. */
 const MAX_REPLAY_CHARS = 20_000;
 
 /** A kid back in a round they run themselves gets it again, with every answer the host holds, to carry on from. */
 function rejoinOwn(s: HostState, round: RoundRun, p: HostPlayer): Step {
-  const done = (round.log[p.id] ?? []).map((a) => [a.value, a.elapsedMs, a.ratedMs ?? a.elapsedMs]);
+  const done = (round.log[p.id] ?? []).map(logged);
   if (JSON.stringify(done).length > MAX_REPLAY_CHARS) return same(s);
   const msg = {
     ...round.config,
@@ -431,15 +432,15 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
     const here = withPlayer(s, back);
     // A child who was away at the start and takes no place is seated on coming back, too.
     const next = back.admitted ? seatLate(here, ctx, back.id, now) : here;
-    const effects: HostEffect[] = back.admitted
-      ? [welcome(next, back, now), { type: "send", to: "all", msg: currentLobby(next) }]
-      : [knockReply(s, slot)];
-    if (!back.admitted) return { state: next, effects };
+    if (!back.admitted) return { state: next, effects: [knockReply(s, slot)] };
+    const effects: HostEffect[] = [
+      welcome(next, back, now),
+      { type: "send", to: "all", msg: currentLobby(next) },
+    ];
     // A kid whose link or page dropped as the round ended has not had the results.
     const last = s.phase === "results" ? s.lastResults : null;
     if (last?.results.some((r) => r.id === back.id)) {
-      const msg = { ...forKid(last, back.id), gameId: s.lastGameId ?? undefined } as HostMsg;
-      effects.push({ type: "send", to: slot, msg });
+      effects.push({ type: "send", to: slot, msg: forKid(last, back.id) });
     }
     const resumed = rejoin(next, ctx, back, now);
     // A seat made here is saved at once: seated again in another order after a reload, a child's page would wait for
@@ -473,28 +474,6 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
         effects: [knockReply(next, slot)],
       };
   return { state: step.state, effects: [...step.effects, { type: "persist" }] };
-}
-
-function initGame(
-  ctx: HostContext,
-  config: RoundConfig,
-  seed: string,
-  p: HostPlayer,
-  levels: Levels,
-): GameState {
-  return legacyGame(config.gameId).init({
-    gameId: config.gameId as LegacyGameId,
-    catalog: catalogFor(ctx.catalog, config.sums),
-    seed,
-    playerId: p.id,
-    mode: config.mode,
-    skillIds: config.skills,
-    levels,
-    learner: learnerFromLevels(ctx.catalog, p.levels),
-    durationMs: config.durationMs,
-    ...(config.target === undefined ? {} : { target: config.target }),
-    ...(config.lives === undefined ? {} : { lives: config.lives }),
-  });
 }
 
 function startHosted(
@@ -635,7 +614,8 @@ function start(
   if (!message || message.type !== "roundStart")
     throw new RangeError("Invalid round configuration");
   const games: Record<string, GameState> = {};
-  for (const p of participants) games[p.id] = initGame(ctx, config, seed, p, levels);
+  for (const p of participants)
+    games[p.id] = initGame(ctx.catalog, config, seed, p.id, levels, p.levels);
   const round: RoundRun = {
     roundId,
     config,
@@ -782,7 +762,9 @@ function orderHostedRows(
   );
 }
 
-function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {
+type BoardMsg = Extract<HostMsg, { type: "board" }>;
+
+function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): BoardMsg {
   const rows = hostedStandings(ctx, s, round).map((r) => {
     const p = s.players[r.id] as HostPlayer;
     return {
@@ -806,7 +788,7 @@ function hostedBoard(s: HostState, ctx: HostContext, round: RoundRun): HostMsg {
   return { type: "board", roundId: round.roundId, rows };
 }
 
-function boardMsg(s: HostState, round: RoundRun): HostMsg {
+function boardMsg(s: HostState, round: RoundRun): BoardMsg {
   const rows = buildBoard(
     round.participants.map((id) => {
       const p = s.players[id] as HostPlayer;
@@ -838,13 +820,9 @@ function boardMsg(s: HostState, round: RoundRun): HostMsg {
 /** What the next board message would carry: the host's own big screen reads the same ranks the kids do. */
 export function currentBoard(s: HostState, ctx: HostContext): BoardRow[] {
   const round = s.round;
-  if (round?.hosted) {
-    // A table round keeps its scores in the tables, which a resumed host rebuilds before this is read.
-    const msg = hostedBoard(s, ctx, round);
-    return msg.type === "board" ? msg.rows : [];
-  }
-  const msg = round ? boardMsg(s, round) : null;
-  return msg?.type === "board" ? msg.rows : [];
+  if (!round) return [];
+  // A table round keeps its scores in the tables, which a resumed host rebuilds before this is read.
+  return (round.hosted ? hostedBoard(s, ctx, round) : boardMsg(s, round)).rows;
 }
 
 /** The awards a round would hand out if it ended now, from the same figures the final results use. */
@@ -941,6 +919,7 @@ function finish(s: HostState, ctx: HostContext, round: RoundRun): Step {
   const msg = {
     type: "roundEnd" as const,
     roundId: round.roundId,
+    gameId: round.config.gameId,
     results: rows,
     awards: roundAwards(stats),
   };
@@ -1042,6 +1021,7 @@ function finishHosted(s: HostState, ctx: HostContext, round: RoundRun): Step {
   const msg = {
     type: "roundEnd" as const,
     roundId: round.roundId,
+    gameId: round.config.gameId,
     results: rows,
     awards: { bestStreak: null, fastestRight: null, mostImproved: null },
     seed: round.seed,
@@ -1319,17 +1299,13 @@ export function restoreHost(snap: HostSnapshot, ctx: HostContext, now: number): 
     return { ...rest, round: { ...round, games: {}, hosted: { ...hosted, tables, away } } };
   }
   const games: Record<string, GameState> = {};
-  const game = legacyGame(round.config.gameId);
   for (const id of round.participants) {
     const p = rest.players[id];
     if (!p) continue;
-    let g = initGame(ctx, round.config, round.seed, p, round.levels);
-    for (const a of round.log[id] ?? []) {
-      const step = game.next(g);
-      if (step.done) break;
-      g = gradeAnswer(game, g, step.question, a.value, a.elapsedMs, a.ratedMs ?? a.elapsedMs).state;
-    }
-    games[id] = g;
+    games[id] = replay(
+      initGame(ctx.catalog, round.config, round.seed, p.id, round.levels, p.levels),
+      (round.log[id] ?? []).map(logged),
+    );
   }
   return { ...rest, round: { ...round, games, hosted: null } };
 }

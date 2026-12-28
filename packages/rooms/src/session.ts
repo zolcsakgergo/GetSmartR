@@ -182,12 +182,9 @@ export class HostSession {
     try {
       const link = await opts.connector.claim(saved.code, saved.hostToken, kx.pub, true);
       const ctx: HostContext = { catalog: opts.catalog ?? defaultCatalog };
-      const gameId = saved.snapshot.state.round?.config.gameId;
       const config = saved.snapshot.state.round?.config;
-      if (gameId && isHosted(gameId)) {
-        const loaded = await loadFor(config?.gameId as HostedGameId, config?.settings);
-        if (loaded.games) ctx.games = loaded.games;
-        if (loaded.decks) ctx.decks = loaded.decks;
+      if (config && isHosted(config.gameId)) {
+        Object.assign(ctx, await loadFor(config.gameId, config.settings));
       }
       return new HostSession(
         restoreHost(saved.snapshot, ctx, (opts.clock ?? systemClock).now()),
@@ -197,10 +194,7 @@ export class HostSession {
         kx,
         saved.hostToken,
         opts,
-        {
-          ...(ctx.games ? { games: ctx.games } : {}),
-          ...(ctx.decks ? { decks: ctx.decks } : {}),
-        },
+        ctx,
       );
     } catch (e) {
       if (e instanceof ConnectError && e.reason !== "unreachable") {
@@ -337,9 +331,8 @@ export class HostSession {
         // Seats changed hands unseen while the link was down: a kid on a slot another one held starts their count
         // again, and one whose slot is empty is away.
         this.attach(link);
-        for (const slot of link.peers) this.peer(slot, true);
-        for (const { slot } of Object.values(this.state.players))
-          if (slot !== null && !link.peers.includes(slot)) this.peer(slot, false);
+        // Seats are numbered from 1, after the host's own.
+        for (let slot = 1; slot <= MAX_PLAYERS; slot++) this.peer(slot, link.peers.includes(slot));
         return this.setLinkDown(false);
       } catch (e) {
         if (e instanceof ConnectError && e.reason !== "unreachable") break;
@@ -605,8 +598,7 @@ export class PlayerSession {
     if (!code) throw new ConnectError("no-room");
     const memory = opts.memory;
     const locale = opts.locale ?? "en";
-    const savedToken = memory?.get("rejoinToken");
-    const [savedCode, token] = typeof savedToken === "string" ? savedToken.split(".") : [];
+    const [savedCode, token] = memory?.get("rejoinToken")?.split(".") ?? [];
     const fresh = rollIdentity(locale);
     const identity = {
       nickname:
@@ -671,10 +663,14 @@ export class PlayerSession {
 
   /** The page moved on without leaving: let go of the relay and keep the token, so the kid can come back. */
   detach(): void {
+    this.halt();
+    this.link.close();
+  }
+
+  private halt(): void {
     this.leaving = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
-    this.link.close();
   }
 
   private async connect(): Promise<void> {
@@ -741,9 +737,7 @@ export class PlayerSession {
     const changed = step.state !== this.state;
     this.state = step.state;
     if (this.state.phase === "ended" && !this.leaving) {
-      this.leaving = true;
-      if (this.timer) clearInterval(this.timer);
-      this.timer = null;
+      this.halt();
       this.key = null;
       this.pairKey = null;
       this.kx = null;
