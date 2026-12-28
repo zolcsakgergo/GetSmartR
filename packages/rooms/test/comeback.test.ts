@@ -4,12 +4,12 @@ import {
   ConnectError,
   HostSession,
   type LinkListener,
-  MemoryNetwork,
   PlayerSession,
   type RoomConnector,
   type RoomLink,
   type RoundConfig,
 } from "../src/index.ts";
+import { MemoryNetwork } from "../src/memory.ts";
 import { roundStartMsg } from "../src/protocol.ts";
 import { correct, until } from "./helpers.ts";
 
