@@ -36,7 +36,8 @@ export async function play(page: Page, right = true): Promise<string> {
   const shown = await card(page);
   await page.locator(".zoo input").fill(String(answerTo(shown) + Number(!right)));
   await page.locator(".zoo input").press("Enter");
-  await expect(page.locator("[data-fact]")).not.toContainText("=");
+  // Not for the pause between cards: a late look finds the next card, which also has "=".
+  await expect(page.locator("[data-fact]")).not.toHaveText(shown);
   return shown;
 }
 
