@@ -26,7 +26,8 @@ async function knock(browser: Browser, code: string): Promise<Screen> {
 async function admitted(browser: Browser, host: Page, code: string): Promise<Screen> {
   const kid = await knock(browser, code);
   await host.locator("[data-act=admit]").click();
-  await expect(kid.page.getByText("You are in!")).toBeVisible();
+  // Announced sentences are repeated in the status line 30 ms later, so only the page itself is searched.
+  await expect(kid.page.locator("#view").getByText("You are in!")).toBeVisible();
   return kid;
 }
 
@@ -72,7 +73,7 @@ test("a late knock shows during a round, the child is told, and stopping the rou
   await expect(host.page.locator(".knocks li")).toHaveCount(1);
   await expect(late.page.getByText(RUNNING)).toBeVisible();
   await host.page.locator("[data-act=admit]").click();
-  await expect(late.page.getByText("You are in!")).toBeVisible();
+  await expect(late.page.locator("#view").getByText("You are in!")).toBeVisible();
   await expect(late.page.getByText(RUNNING)).toBeVisible();
 
   await host.page.getByRole("button", { name: "Stop the round" }).click();
@@ -108,7 +109,7 @@ test("a knock during the teacher's press neither takes the press nor moves the p
     name,
   );
   await host.page.mouse.up();
-  await expect(first.page.getByText("You are in!")).toBeVisible();
+  await expect(first.page.locator("#view").getByText("You are in!")).toBeVisible();
   await expect(host.page.locator(".knocks li")).toHaveCount(1);
 
   await hostGame(host.page, "gulp");
