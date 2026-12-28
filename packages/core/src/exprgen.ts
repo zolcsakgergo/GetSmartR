@@ -13,17 +13,23 @@ export const exprGenerators: Record<string, Generator> = {
     const max = num(p, "max", 10);
     const min = num(p, "min", 1);
     const steps = num(p, "steps", 2);
+    const signed = p.negatives === true || p.belowZero === true;
     let expr: Expr = lit(rng.int(min, max));
     if (p.powers === true) expr = pow(lit(rng.int(2, Math.min(max, 10))), 2);
     for (let i = 0; i < steps; i++) {
-      const operand = lit(rng.int(Math.max(1, min), max));
+      const n = rng.int(Math.max(1, min), max);
+      const operand = lit(n);
       const op = rng.pick(["+", "-", "*", "/"] as const);
       const left = p.brackets === true && i > 0 ? group(expr) : expr;
       expr =
-        op === "/" ? bin("/", group(bin("*", left, operand)), operand) : bin(op, left, operand);
+        op === "/"
+          ? bin("/", group(bin("*", left, operand)), operand)
+          : op === "-" && !signed && evalExpr(expr).n < n
+            ? bin("-", operand, left)
+            : bin(op, left, operand);
     }
     if (p.negatives === true && rng.next() < 0.5) expr = neg(group(expr));
-    return { body: { op: "expr", expr }, answer: answer(expr) };
+    return { body: { op: "expr", expr, signed }, answer: answer(expr) };
   },
   "expr.target"(rng, p) {
     const target = num(p, "target", rng.int(1, 20));

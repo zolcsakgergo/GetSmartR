@@ -55,18 +55,37 @@ export function inputFor(answer: AnswerSpec): InputKind {
   return answer.kind === "choice" || answer.kind === "truefalse" ? "choice" : "keypad";
 }
 
-/** The keys for an answer kind. The decimal key follows the language: a comma in Hungarian, a point in English. */
-export function keypadKeys(kind: AnswerSpec["kind"], locale: Locale): string[] {
+/**
+ * The keys for an answer kind. The decimal key follows the language: a comma in Hungarian, a point in English. Where
+ * answers can be negative they are whole, so the minus takes that key's place and the pad grows no row.
+ */
+export function keypadKeys(kind: AnswerSpec["kind"], locale: Locale, signed = false): string[] {
   const keys = ["7", "8", "9", "4", "5", "6", "1", "2", "3"];
-  const last = kind === "fraction" ? "/" : kind === "ordering" ? " " : locale === "hu" ? "," : ".";
+  const last =
+    kind === "fraction"
+      ? "/"
+      : kind === "ordering"
+        ? " "
+        : signed
+          ? "−"
+          : locale === "hu"
+            ? ","
+            : ".";
   return [...keys, last, "0"];
 }
 
 export type KeyPress = { key: string } | { op: "delete" | "clear" };
 
 /** Applies one key to the typed text. Only characters the answer kind can use are accepted. */
-export function pressKey(text: string, press: KeyPress, kind: AnswerSpec["kind"]): string {
+export function pressKey(
+  text: string,
+  press: KeyPress,
+  kind: AnswerSpec["kind"],
+  signed = false,
+): string {
   if ("op" in press) return press.op === "clear" ? "" : text.slice(0, -1);
+  // The sign goes on or off in front whatever is typed, so digits typed first need no deleting.
+  if (signed && /[-−]/.test(press.key)) return text[0] === "−" ? text.slice(1) : `−${text}`;
   const allowed = kind === "fraction" ? /^[0-9/]$/ : kind === "ordering" ? /^[0-9 ]$/ : /^[0-9.,]$/;
   if (!allowed.test(press.key) || text.length >= 12) return text;
   if ((press.key === "." || press.key === ",") && /[.,]/.test(text)) return text;

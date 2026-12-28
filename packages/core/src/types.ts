@@ -47,6 +47,11 @@ export type Question = QuestionBody & {
   index: number;
   timeLimitMs: number;
   answer: AnswerSpec;
+  /**
+   * The answer here can be below zero, so the number pad offers a minus. Set for every question of such a level or
+   * printed deck, never only where the answer is negative: the key would give the sign away.
+   */
+  signed?: boolean;
   /** A future answer box displays the unit separately, so children type only the number. */
   unit?: string;
   /** A future answer box displays this prefix separately, such as "x =". */
@@ -73,4 +78,6 @@ export interface Catalog {
   version: number;
   skills: SkillSpec[];
   byId: Map<string, SkillSpec>;
+  /** Rebuilds a round begun before the lower mixed-step levels stopped at zero, whose sums may pass it at any level. */
+  belowZero?: boolean;
 }

@@ -7,6 +7,7 @@ import {
   keypadKeys,
   pressKey,
   seatFill,
+  typedAnswer,
 } from "../src/app/view.ts";
 
 // Stickers are drawn through the page; only the unit label is under test here.
@@ -80,6 +81,36 @@ describe("answer input", () => {
     expect(pressKey(text, { op: "clear" }, "number")).toBe("");
     expect(pressKey("", { key: "x" }, "number")).toBe("");
     expect(pressKey("3/", { key: "/" }, "fraction")).toBe("3/");
+  });
+
+  // Source: a sum whose answer can be negative could not be answered, as nothing on the pad or the keyboard typed a minus.
+  it("gives a sum with negative answers a minus in the decimal key's place, so the pad grows no row", () => {
+    expect(keypadKeys("number", "hu", true)).toEqual([
+      "7",
+      "8",
+      "9",
+      "4",
+      "5",
+      "6",
+      "1",
+      "2",
+      "3",
+      "−",
+      "0",
+    ]);
+    expect(keypadKeys("number", "hu")).not.toContain("−");
+  });
+
+  it("puts the minus in front whenever it is pressed, and takes it off again", () => {
+    const type = (keys: string[], signed: boolean) =>
+      keys.reduce((text, key) => pressKey(text, { key }, "number", signed), "");
+    // The pad's key and the keyboard's hyphen are different characters; both are graded as a minus.
+    for (const minus of ["−", "-"]) {
+      expect(typedAnswer(type([minus, "1", "0"], true), "number", "en")).toBe(-10);
+      expect(typedAnswer(type(["1", "0", minus], true), "number", "en")).toBe(-10);
+      expect(type([minus, "1", "0", minus], true)).toBe("10");
+      expect(type([minus, "1", "0"], false)).toBe("10");
+    }
   });
 });
 

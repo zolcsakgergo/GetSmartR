@@ -8,7 +8,7 @@ import {
 } from "@getsmartr/core";
 import { estimateClock, PING_EVERY_MS, PING_SAMPLES, type PingSample } from "./clock.ts";
 import { isHosted } from "./games/index.ts";
-import { type Levels, learnerFromLevels } from "./levels.ts";
+import { catalogFor, type Levels, learnerFromLevels } from "./levels.ts";
 import {
   type ActionMsg,
   type AnswerMsg,
@@ -232,7 +232,7 @@ function beginRound(s: PlayerState, ctx: PlayerContext, start: RoundStartMsg): P
   } else if (playing && start.seed !== undefined) {
     round.game = legacyGame(start.gameId).init({
       gameId: start.gameId as LegacyGameId,
-      catalog: ctx.catalog,
+      catalog: catalogFor(ctx.catalog, start.sums),
       seed: start.seed,
       playerId: s.id as string,
       mode: start.mode,

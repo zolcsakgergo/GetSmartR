@@ -208,6 +208,8 @@ export const roundStartMsg = z.object({
   mode: roomMode,
   /** Absent for hosted games: the host keeps the seed until the round ends. */
   seed: z.optional(text(64)),
+  /** Absent from a host whose page predates it; see `catalogFor`. */
+  sums: z.optional(z.int()),
   /** In the host's clock; a kid subtracts the offset measured at join. */
   startAt: z.number(),
   durationMs: int(1000, 30 * 60 * 1000),

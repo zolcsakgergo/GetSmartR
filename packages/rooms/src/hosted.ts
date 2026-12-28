@@ -3,7 +3,13 @@ import * as z from "zod/mini";
 import type { GameDriver, HostedGameId } from "./games/index.ts";
 import { isHosted, TABLE_SIZES } from "./games/index.ts";
 import type { HostEffect, HostPlayer, HostState, RoundConfig, RoundRun, Step } from "./host.ts";
-import { type Levels, learnerFromLevels, medianLevels, sanitizeLevels } from "./levels.ts";
+import {
+  catalogFor,
+  type Levels,
+  learnerFromLevels,
+  medianLevels,
+  sanitizeLevels,
+} from "./levels.ts";
 import {
   type ActionMsg,
   DEFAULT_TURN_MS,
@@ -184,7 +190,7 @@ export function initTable(
   return driver.init({
     seats: seats.map((s) => seatInfo(ctx.catalog, s, seatLevels[s] ?? {})),
     seed: driver.kind === "solo" ? seed : `${seed}|${id}`,
-    catalog: ctx.catalog,
+    catalog: catalogFor(ctx.catalog, config.sums),
     skills: config.skills,
     mode: config.mode,
     levels,

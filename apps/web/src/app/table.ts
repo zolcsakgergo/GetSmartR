@@ -43,6 +43,7 @@ export interface Local {
   typed: string[];
   cur: number;
   kind: Kind;
+  signed?: boolean | undefined;
   max: number;
   sel: number[];
   mode: string;
@@ -113,6 +114,7 @@ export const freshLocal = (): Local => ({
 export interface HiddenQuestion {
   op: string;
   answerKind?: Kind;
+  signed?: boolean;
   choices?: string[];
 }
 export const questionLine = (q: HiddenQuestion): string =>
@@ -150,7 +152,7 @@ export function tilesHtml(cx: PlayCx, q: HiddenQuestion): string {
 
 /** The keys for the box being typed into, delete, and a submit button that wakes once every box reads as an answer. */
 export function keysHtml(cx: PlayCx, ready: boolean, keys?: string[]): string {
-  const k = keys ?? keypadKeys(cx.local.kind, lang());
+  const k = keys ?? keypadKeys(cx.local.kind, lang(), cx.local.signed);
   const off = cx.wait ? " disabled" : "";
   return `<div class="pad">${k
     .map(
@@ -170,6 +172,7 @@ export function answerHtml(cx: PlayCx, q: HiddenQuestion): string {
   const kind = kindOf(q);
   if (kind === "choice" || kind === "truefalse") return tilesHtml(cx, q);
   fields(cx, 1, kind);
+  cx.local.signed = q.signed;
   return `${typedHtml(cx.local.typed[0] ?? "")}${keysHtml(cx, typedValue(cx) !== null)}`;
 }
 
@@ -332,7 +335,7 @@ export class TableView {
   private typeKey(key: string): boolean {
     const l = this.local;
     const cur = l.typed[l.cur] ?? "";
-    const next = pressKey(cur, { key }, l.kind);
+    const next = pressKey(cur, { key }, l.kind, l.signed);
     if (next.length > l.max) return true;
     l.typed[l.cur] = next;
     // A one-character box hands over to the next empty box.
