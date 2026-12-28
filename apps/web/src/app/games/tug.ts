@@ -161,11 +161,14 @@ export function bigRope(shut: () => void) {
     over.remove();
     big = undefined;
   };
-  const over = classOverlay(ui("tug.rope"), () => {
-    close();
-    shut();
-  });
-  over.canvas.closest(".sea-class")?.classList.add("tug-big");
+  const over = classOverlay(
+    ui("tug.rope"),
+    () => {
+      close();
+      shut();
+    },
+    "tug-big",
+  );
   const sides = document.createElement("div");
   over.canvas.after(sides);
   const view = {

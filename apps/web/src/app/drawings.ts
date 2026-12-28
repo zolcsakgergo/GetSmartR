@@ -348,8 +348,7 @@ export const gulpArt = (label: string): string => card(label, "gulp");
 export const juggleArt = (label: string): string => card(label, "juggle");
 
 /** Two teams of zoo animals pulling the rope over the pond, as the game draws them. */
-export const tugArt = (label: string): string =>
-  svg("0 0 340 150", label, '<image href="/sea/tug-card.webp" width="340" height="150"/>');
+export const tugArt = (label: string): string => card(label, "tug");
 
 /** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */
 export function zooArt(label: string, done: number, total: number): string {
