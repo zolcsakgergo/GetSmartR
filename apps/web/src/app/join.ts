@@ -147,8 +147,9 @@ export function joinScreen(
       question: r.started ? r.question : null,
       answered: g?.answers.length ?? 0,
       lastRight: last?.right ?? null,
-      lastPoints: last?.points ?? 0,
-      score: g?.score ?? row?.score ?? 0,
+      // The kid's own count uses times the referee may not have believed, so it differs after a reload.
+      lastPoints: null,
+      score: row?.score ?? (g?.answers.length ? null : 0),
       unit: row?.unit ?? "points",
       pending: Boolean(r.hosted) && !row,
       streak: g?.streak ?? 0,

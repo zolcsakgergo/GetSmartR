@@ -10,6 +10,9 @@ interface Relay {
   down: boolean;
   /** Connections are left waiting, for the test to settle through `socket`. */
   held: boolean;
+  /** What the page sends on a connection it already has waits here until `deliver`. */
+  muted: boolean;
+  deliver?: () => void;
   /** The relay answers that the room is gone. */
   gone: boolean;
   socket?: WebSocketRoute;
@@ -17,11 +20,19 @@ interface Relay {
 
 /** A page's way to the relay, which the test can cut, hold or have refuse. */
 async function route(page: Page): Promise<Relay> {
-  const relay: Relay = { down: false, held: false, gone: false };
+  const relay: Relay = { down: false, held: false, muted: false, gone: false };
   await page.routeWebSocket(/\/arena\//, (socket) => {
     if (relay.down) return void socket.close();
     if (relay.gone) return void socket.close({ code: 4000, reason: "no-room" });
-    if (!relay.held) socket.connectToServer();
+    if (!relay.held) {
+      const server = socket.connectToServer();
+      const waiting: (string | Buffer)[] = [];
+      socket.onMessage((m) => void (relay.muted ? waiting.push(m) : server.send(m)));
+      relay.deliver = () => {
+        relay.muted = false;
+        for (const m of waiting.splice(0)) server.send(m);
+      };
+    }
     relay.socket = socket;
   });
   return relay;
@@ -96,11 +107,43 @@ test("a child who presses the logo or reloads in a round is asked, then offered 
     void d.accept();
   });
   await room.kid.reload();
-  // The address still holds the join link, so the reload lands on its screen rather than Home.
-  await room.kid.locator("[data-act=knock]").click();
+  // The address still holds the invitation; this tab's own seat there is offered on Home instead of its form.
+  const back = room.kid.locator(".resume", { hasText: "Back to arena" });
+  await expect(back).toBeVisible();
+  await expect(room.kid.locator("[data-act=knock]")).toHaveCount(0);
+  await back.click();
+  await expect(room.kid.locator(".eq")).toBeVisible();
+
+  // The same address arriving again in this page, as Back or Forward brings it, leaves the round alone.
+  await room.kid.evaluate(() => dispatchEvent(new HashChangeEvent("hashchange")));
   await expect(room.kid.locator(".eq")).toBeVisible();
   await answer(room.kid);
   expect(asked).toEqual(["confirm", "confirm", "beforeunload"]);
+  await room.close();
+});
+
+// Source: the reviewer's score choice: one confirmed score on both boards, even if it takes a moment.
+test("a child's score is the teacher's, before and after a reload, while right or wrong is told at once", async ({
+  browser,
+}) => {
+  const room = await arena(browser);
+  await startSprint(room.host, room.kid);
+  const score = room.kid.locator("[data-bind=score]");
+  const points = room.host.locator("[data-live] .score .pts");
+  room.kidRelay.muted = true;
+  await answer(room.kid);
+  await expect(room.kid.locator(".fb.good")).not.toContainText(/\d/);
+  // Nothing has confirmed the answer yet, so there is no total to show for it.
+  await expect(score).toHaveText(/^(0|–)$/);
+  room.kidRelay.deliver?.();
+  await expect(points).toHaveText(/^[1-9]/);
+  const confirmed = (await points.innerText()).split(" ")[0] as string;
+  await expect(score).toHaveText(confirmed);
+
+  room.kid.once("dialog", (d) => void d.accept());
+  await room.kid.reload();
+  await room.kid.locator(".resume", { hasText: "Back to arena" }).click();
+  await expect(score).toHaveText(confirmed);
   await room.close();
 });
 

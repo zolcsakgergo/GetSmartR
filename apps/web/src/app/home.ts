@@ -25,6 +25,12 @@ export function meCard(ctx: Ctx, tag = "section", more = ""): string {
   return `<${tag} class="panel me" data-me><span class="me-art">${stickerHtml(me.avatar, avatarSeat(me.avatar), me.nickname)}</span><div class="grow"><small>${esc(ui("youAre"))}</small><strong class="name">${esc(me.nickname)}</strong>${more}</div><button class="btn die" type="button" data-act="reroll" data-fid="die" aria-label="${esc(ui("reroll"))}">${dieIcon}</button></${tag}>`;
 }
 
+/** The arena this tab holds a child's seat in; one left on purpose does not count. */
+export function heldSeat(ctx: Pick<Ctx, "memory">): string | undefined {
+  const [code, token, left] = ctx.memory.get("rejoinToken")?.split(".") ?? [];
+  return token && !left ? code : undefined;
+}
+
 /** Rerolls the name and redraws only the card, so focus stays on the die. */
 export function rerollInto(ctx: Ctx, root: HTMLElement): void {
   const me = ctx.rerollMe();
@@ -52,9 +58,8 @@ export function homeScreen(ctx: Ctx): Screen {
   }
   /** The child's seat and the teacher's room this tab can still go back to, by code, read afresh each time. */
   function held() {
-    const [seat, token, left] = ctx.memory.get("rejoinToken")?.split(".") ?? [];
     const hosting = (ctx.memory.get("hostSnapshot") as { code?: string } | undefined)?.code;
-    return { seat: token && !left ? seat : undefined, hosting };
+    return { seat: heldSeat(ctx), hosting };
   }
 
   function draw(): void {

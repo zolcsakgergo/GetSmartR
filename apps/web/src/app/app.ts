@@ -1,7 +1,7 @@
 import { createBrowserMemory } from "@getsmartr/memory";
 import { normalizeRoomCode, parseJoinFragment } from "@getsmartr/rooms";
 import { announce, esc, wordmark } from "./dom.ts";
-import { homeScreen } from "./home.ts";
+import { heldSeat, homeScreen } from "./home.ts";
 import { browserLang, lang, setLang, ui, word } from "./i18n.ts";
 import { loadIdentity, type Me, reroll } from "./identity.ts";
 import { joinScreen } from "./join.ts";
@@ -107,8 +107,12 @@ export function startApp(host: HTMLElement): void {
     const link =
       parseJoinFragment(location.hash) ??
       (route === "join" ? { code: normalizeRoomCode(typed) ?? "", broken: true } : null);
-    if (link) go((c) => joinScreen(c, link));
-    return link !== null;
+    if (!link) return false;
+    // An invitation to the arena this tab already sits in is no new one: Home offers the way back, and Back or
+    // Forward onto it leaves a running screen alone.
+    if (link.code !== heldSeat(ctx)) go((c) => joinScreen(c, link));
+    else if (!screen?.busy?.()) go(homeScreen);
+    return true;
   };
   // A link opened in a tab that is already running the page replaces the screen only when it is a join link.
   window.addEventListener("hashchange", openLink);
