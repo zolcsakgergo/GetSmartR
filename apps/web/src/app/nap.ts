@@ -201,7 +201,7 @@ export type NapClass = {
 
 /** The shared reef on the class screen: every fish, how many are out, and one total. */
 export function napClass(shut: () => void) {
-  const screen = classOverlay(gameName("nap"), shut);
+  const screen = classOverlay(gameName("nap"), shut, "toy");
   const scene = napScene();
   let data: NapClass | undefined;
   const { stop } = sea(screen.canvas, (s) => {

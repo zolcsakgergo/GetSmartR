@@ -373,6 +373,22 @@ html.sea-lock {
   -webkit-text-stroke: 6px var(--ink);
   paint-order: stroke fill;
 }
+/* A toy look's line over the water is a sunny label in the middle. */
+.sea-class.toy .sea-stage {
+  background: #ffe0a0;
+}
+.sea-class.toy .sea-stage p {
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 2px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  background: var(--sun);
+  color: var(--ink);
+  -webkit-text-stroke: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .sea-big.on {
     transition: none;

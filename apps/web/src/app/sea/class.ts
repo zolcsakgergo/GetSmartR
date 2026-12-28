@@ -6,9 +6,9 @@ import { formatClock } from "../view.ts";
  * A sea game on the big screen: the whole page, kept in place while the host screen redraws under it. The page
  * behind is out of reach until `remove`, and `shut` is asked for by the ✕ and the Escape key.
  */
-export function classOverlay(title: string, shut: () => void) {
+export function classOverlay(title: string, shut: () => void, look = "") {
   const root = document.createElement("section");
-  root.className = "sea-class";
+  root.className = `sea-class ${look}`;
   root.setAttribute("aria-label", title);
   root.innerHTML = `<header><h1></h1><b></b><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="sea-stage"><canvas aria-hidden="true"></canvas><p></p></div>`;
   const part = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector(q) as T;
