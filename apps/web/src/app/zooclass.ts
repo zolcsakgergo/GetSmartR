@@ -1,6 +1,6 @@
 import "./zooclass.css";
 import { esc } from "./dom.ts";
-import { gameName, ui, word } from "./i18n.ts";
+import { gameName, ui, word, zooFinalRule } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import { crowd, type Panel, spot } from "./zoo-crowd.ts";
 import { ANIMALS, type Racer, starMeter, zooAnimal } from "./zoo-map.ts";
@@ -97,10 +97,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
     part("header b").textContent = !cup
       ? word(`${home.length} of ${rows.length} home`, `Célban: ${home.length} / ${rows.length}`)
       : final
-        ? word(
-            "First finalist home wins. If time runs out, the finalist furthest along wins.",
-            "Az a döntős nyer, aki elsőként célba ér. Ha lejár az idő, az nyer, aki a legmesszebb jutott.",
-          )
+        ? zooFinalRule()
         : word(`${left} of ${cup.places} places left`, `Szabad hely: ${left} / ${cup.places}`);
     lets.hidden = !race.knocking;
     lets.textContent = `${ui("letAll")} (${race.knocking})`;

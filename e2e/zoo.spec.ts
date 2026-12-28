@@ -551,6 +551,16 @@ test("a Hungarian class of seven reads its race and its knockout without a wrong
       (said) => said === "Továbbjutottál!",
     ).length;
   await expect.poll(told).toBe(4);
+  const names = await screen.locator(".cup-names li").allTextContents();
+  const child = room.kids[0] as Page;
+  const wasThrough = (await child.locator(".zoo-say b").innerText()) === "Továbbjutottál!";
+  await screen.getByRole("button", { name: "Vissza az oldalra" }).click();
+  await host.locator("[data-lang=en]").click();
+  await expect(host.locator(".cup-names li")).toHaveText(names);
+  await child.locator("[data-lang=en]").click();
+  await expect(child.locator(".zoo-say b")).toHaveText(
+    wasThrough ? "You are through!" : "Out of the cup",
+  );
   expect(room.bad).toEqual([]);
   await room.close();
 });

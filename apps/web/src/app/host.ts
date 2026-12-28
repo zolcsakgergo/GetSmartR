@@ -17,7 +17,7 @@ import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
 import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { addStrings, gameName, lang, modeName, skillName, ui, word } from "./i18n.ts";
+import { addStrings, gameName, lang, modeName, skillName, ui, word, zooDrawRule } from "./i18n.ts";
 import {
   afterSwipe,
   catalog,
@@ -300,9 +300,7 @@ export function hostScreen(ctx: Ctx): Screen {
     const tied = eligible[through.length - 1]?.score === 0 && eligible[through.length]?.score === 0;
     const button = (act: string, label: string, kind = "") =>
       `<button class="btn${kind}" type="button" data-act="${act}" data-fid="${act}">${label}</button>`;
-    const draw = tied
-      ? `<p>${word("A draw decided the tied places at the start.", "A rajtnál holtversenyben állók helyéről sorsolás döntött.")}</p>`
-      : "";
+    const draw = tied ? `<p>${zooDrawRule()}</p>` : "";
     const body = winner
       ? `<h2>${esc(name ? word(`${name} wins the cup`, `${name} nyerte a kupát`) : word("The cup ended with no winner", "A kupa győztes nélkül ért véget"))}</h2>${draw}`
       : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><ul class="cup-names">${names.map((r) => `<li>${esc(r.nickname)}</li>`).join("")}</ul>${draw}<p>${end.next?.settings?.places === 1 ? word("Next: Final in", "Következik a döntő:") : word("Next round in", "Következő kör:")} <b data-bind="next"></b> ${word("s", "mp")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;

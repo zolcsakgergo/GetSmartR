@@ -1,7 +1,7 @@
 import "./zoo.css";
 import { t } from "@getsmartr/core";
 import { type HostedSeat, type PlayerRound, type PlayerState, zooStarGoal } from "@getsmartr/rooms";
-import { gameName, lang, ui, word } from "./i18n.ts";
+import { gameName, lang, ui, word, zooDrawRule, zooFinalRule } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import type { Ghost } from "./zoo-ghost.ts";
 import { ANIMALS, type Racer, starMeter, zooAnimal } from "./zoo-map.ts";
@@ -671,18 +671,10 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         : through
           ? word("You are through!", "Továbbjutottál!")
           : word("Out of the cup", "Kiestél a kupából");
-      small = !final
-        ? through
-          ? places <= 5
-            ? word("Next: The final. Wait for it to start.", "Következik a döntő. Várj a rajtra.")
-            : word(
-                "Next: The next round. Wait for it to start.",
-                "Következik a következő forduló. Várj a rajtra.",
-              )
-          : ownPlace
-        : "";
-      if (drawn)
-        small += ` ${word("A draw decided the tied places at the start.", "A rajtnál holtversenyben állók helyéről sorsolás döntött.")}`;
+      small = final
+        ? ""
+        : `${places <= 5 ? word("Next: Final.", "Következik a döntő.") : word("Next: Round.", "Következik a forduló.")} ${through ? "" : ownPlace}`;
+      if (drawn) small += ` ${zooDrawRule()}`;
     } else if (finished) {
       big = free
         ? word("You reached the waterfall!", "Elérted a vízesést!")
@@ -693,13 +685,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
       small = word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     } else if (!started) {
       big = ui("getReady");
-      if (knockout && (!inCup || final))
-        small = !inCup
-          ? ownPlace
-          : word(
-              "First finalist home wins. If time runs out, the finalist furthest along wins.",
-              "Az a döntős nyer, aki elsőként célba ér. Ha lejár az idő, az nyer, aki a legmesszebb jutott.",
-            );
+      if (knockout && (!inCup || final)) small = !inCup ? ownPlace : zooFinalRule();
     } else if (between && v?.last && (!choosing() || vine)) {
       const fact = written(v.last.text, v.last.kind, v.last.solution);
       if (!v.right) {
