@@ -11,11 +11,13 @@ function answerTo(line: string): number {
 }
 
 /**
- * Gives `kid` sums until one has a negative answer, which is typed as `enter` does; true once the game calls it right.
- * Sums above zero are answered one too high, so nobody wins the round before a negative one comes.
+ * Answers sums as `enter` types them until the game has called a negative answer right. The others are answered one too
+ * high, so nobody wins the round before a negative one comes.
  */
 async function answersNegative(page: Page, enter: (value: number) => Promise<void>) {
   for (;;) {
+    // Sprint holds a child who was wrong for a moment, and Enter does nothing until its note has gone.
+    await expect(page.getByText("Take a breath, then try the next one.")).toBeHidden();
     const line = ((await page.locator(".eq").first().textContent()) ?? "").trim();
     const value = answerTo(line);
     const minus = page.getByRole("button", { name: "−", exact: true });
