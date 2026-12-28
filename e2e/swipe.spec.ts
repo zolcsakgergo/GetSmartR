@@ -42,7 +42,7 @@ async function centred(page: Page, game: string): Promise<void> {
 /** Tab skips scrolling to a button already partly on screen, so a tilted neighbour's Play must show nothing. */
 async function outOfSight(page: Page, game: string): Promise<void> {
   const width = page.viewportSize()?.width ?? 0;
-  await expect(card(page, game)).not.toHaveCSS("rotate", /^(none|0deg)$/);
+  await expect(card(page, game)).not.toHaveCSS("transform", "none");
   const box = await card(page, game).locator("[data-act=useGame]").boundingBox();
   expect(box && (box.x >= width || box.x + box.width <= 0)).toBe(true);
 }
