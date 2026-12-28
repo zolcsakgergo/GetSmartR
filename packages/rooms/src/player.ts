@@ -360,11 +360,22 @@ function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): 
     case "lobby": {
       const roster = { lobby: msg.players, locked: msg.locked, running: msg.running === true };
       if (s.phase === "knocking") return same({ ...s, ...roster, phase: "waiting" });
-      return same({
+      const next: PlayerState = {
         ...s,
         ...roster,
         phase: s.phase === "results" && msg.restart === true ? "lobby" : s.phase,
-      });
+      };
+      // A seat keeps the sticker it was made with, while the tab may have rolled another since (on Home, before
+      // coming back). The child's page shows the one the class sees.
+      const seat = msg.players.find((p) => p.id === s.id);
+      if (!seat || seat.avatar === s.identity.avatar) return same(next);
+      return {
+        state: {
+          ...next,
+          identity: { ...s.identity, nickname: seat.nickname, avatar: seat.avatar },
+        },
+        effects: [{ type: "persist" }],
+      };
     }
     case "welcome": {
       const resumed = s.resuming && s.round?.start.roundId === msg.round?.roundId;

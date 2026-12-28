@@ -153,6 +153,31 @@ describe("a child coming back to a round they run themselves", { timeout: 30_000
     expect(answered(host, id)).toBe(4);
   });
 
+  it("is shown the sticker the class sees, though the tab picked another before coming back", async () => {
+    const { network, host } = await arena();
+    const tab = child(host, network);
+    const before = await tab.open();
+    await until(() => seated(host).length === 1);
+    host.admitAll();
+    await until(() => before.current.phase === "lobby");
+    before.detach();
+    const seat = seated(host)[0];
+    // What changing the language or the die on Home leaves in the tab.
+    const other =
+      seat?.avatar === "🦊"
+        ? { name: "Wise Koala", avatar: "🐨" }
+        : { name: "Calm Fox", avatar: "🦊" };
+    tab.memory.set("name", other.name);
+    tab.memory.set("avatar", other.avatar);
+
+    const after = await tab.open();
+    await until(() => after.current.identity.avatar === seat?.avatar);
+    expect(after.current.nickname).toBe(seat?.nickname);
+    // The next reload starts from the same pair.
+    await until(() => tab.memory.get("avatar") === seat?.avatar);
+    expect(tab.memory.get("name")).toBe(seat?.nickname);
+  });
+
   it("gets the results of a round that ended while their page was away", async () => {
     const { network, host } = await arena();
     const tab = child(host, network);
