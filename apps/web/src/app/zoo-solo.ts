@@ -153,9 +153,8 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       option.textContent = ui("minutesN", { n: LENGTHS[i]?.minutes ?? 5 });
     button("start", en ? "Start race" : "Verseny indítása", startedAt !== Infinity);
     button("again", ui("playAgain"), !done);
-    button("home", ui("back"), startedAt !== Infinity && !done);
+    button("home", ui("back"));
     board.root.classList.toggle("zoo-solo-done", done);
-    if (done) board.root.querySelector(".zoo-dock")?.append(chooser, lengths);
     board.sync({
       ghost: last,
       id: "p1",
@@ -169,6 +168,9 @@ export function zooSoloScreen(ctx: Ctx): Screen {
     });
     if (done && !announced) {
       announced = true;
+      board.root
+        .querySelector(".zoo-dock")
+        ?.append(chooser, lengths, board.root.querySelector(".zoo-cracked") as Element);
       const heading = board.root.querySelector<HTMLElement>(".zoo-say b");
       heading?.setAttribute("tabindex", "-1");
       heading?.focus({ preventScroll: true });

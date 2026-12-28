@@ -1,6 +1,17 @@
+/* The stage stands above the finished dock except where zoo.css puts the two side by side: this query is its opposite. */
+@media not all and (orientation: landscape) and (min-width: 640px) {
+  .zoo-solo-done.zoo-fill .zoo-dock {
+    max-height: 65%;
+    overflow-y: auto;
+  }
+}
+/* A button's shadow would touch the next one at the race's own spacing. */
 .zoo-solo-done.zoo-fill .zoo-dock {
-  max-height: 65%;
-  overflow-y: auto;
+  gap: 10px;
+}
+/* While the race fills the page its cross comes first; a child who has closed it finds Back under the race. */
+.zoo-fill:not(.zoo-solo-done) [data-act="home"] {
+  display: none;
 }
 .zoo-reward:empty {
   display: none;
