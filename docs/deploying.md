@@ -23,9 +23,12 @@ Two ways, which use the same port, 8787 by default, and so cannot run together:
 pnpm build
 pnpm --filter @getsmartr/relay dev
 
-# Automatic: builds, starts that same Worker itself (port 8787 must be free, or set `GSR_E2E_PORT` to another port) and runs the browsers against it.
+# Automatic: builds in e2e mode, starts the Worker itself and runs the browsers against it.
+# Port 8787 must be free, or set GSR_E2E_PORT to another port.
 pnpm e2e
 ```
+
+The `e2e` build mode keeps the localhost test harness. The regular `pnpm build` omits it and the same-computer broadcast connector, as do the Preview and production builds.
 
 `pnpm dev` serves the pages with Vite on port 5173 and proxies `/arena` to the relay on 8787, so start the relay first.
 
