@@ -371,14 +371,20 @@ describe("no hand reaches a kid who does not hold it", () => {
 
   it("never seals a message queued for one connection under the key of whoever holds the slot by the time it is sent", async () => {
     const { host, players, wire } = await arena(2);
-    const slot = slotOf(players[0] as PlayerSession);
+    const kid = players[0] as PlayerSession;
+    const slot = slotOf(kid);
     const inner = host as unknown as {
       pairwise: Map<number, { key: CryptoKey; pub: string }>;
       queue: Promise<void>;
       run(effect: unknown): void;
     };
-    const sealedTo = () => wire.tap.sent.filter((f) => f.from === 0 && f.to === slot).length;
-    const msg = { type: "lobby", players: [], locked: false };
+    // The host answers this kid's clock and sends rosters at moments of its own, so a bare count of frames changes with
+    // how busy the machine is. With no round running, only this test sends a view.
+    const msg = { type: "view", roundId: 1, tableId: "t", rev: 1, ack: 0, view: {} };
+    const viewsSealed = async () => {
+      const frames = wire.tap.sent.filter((f) => f.from === 0 && f.to === slot);
+      return (await readable(frames, keyOf(kid))).filter((m) => m.type === "view").length;
+    };
     const send = async (swap: boolean) => {
       let release = () => {};
       const gate = new Promise<void>((r) => {
@@ -394,11 +400,10 @@ describe("no hand reaches a kid who does not hold it", () => {
       await inner.queue;
       inner.pairwise.set(slot, kept as { key: CryptoKey; pub: string });
     };
-    const before = sealedTo();
     await send(false);
-    expect(sealedTo()).toBe(before + 1);
+    expect(await viewsSealed()).toBe(1);
     await send(true);
-    expect(sealedTo()).toBe(before + 1);
+    expect(await viewsSealed()).toBe(1);
     await host.endRoom();
   }, 30_000);
 });
