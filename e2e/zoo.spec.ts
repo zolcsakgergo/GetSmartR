@@ -151,7 +151,7 @@ test("six children race as one class, see where the others are and keep their mi
   const waiting = await card(b);
   await expect(b.locator(".zoo-stage")).toHaveAttribute("data-cart", "3");
   await b.reload();
-  await b.locator("[data-act=knock]").click();
+  await b.locator(".resume", { hasText: "Back to arena" }).click();
   expect(await card(b)).toBe(waiting);
   await paces(b, 3);
   await expect(b.locator(".zoo-stage")).toHaveAttribute("data-cart", "3");
@@ -285,7 +285,7 @@ test("the child at the back cracks the same crate as the leader, and reloads kee
   await host.locator("[data-act=host]").click();
   await expect(host.locator("[data-board] .pts")).toHaveText(["15 paces", "7 paces"]);
   await b.reload();
-  await b.locator("[data-act=knock]").click();
+  await b.locator(".resume", { hasText: "Back to arena" }).click();
   await expect(b.locator(".zoo-say b")).toHaveText("Harder sum!");
   await play(b);
   // The reloads took some of the card's time, so its speed earns 1, 2 or 3 paces beside the 3 extra.
@@ -388,7 +388,7 @@ test("a knockout halves six children, survives the teacher's reload and ends wit
   await expect(a.locator(".zoo-hud b")).toHaveText("Final");
   await expect(d.locator(".zoo-hud b")).toHaveText("Own place");
   await b.goto(link);
-  await b.locator("[data-act=knock]").click();
+  await b.locator(".resume", { hasText: "Back to arena" }).click();
   await play(b);
   await expect(late.page.locator(".zoo-hud b")).toHaveText("Own place");
   // The late joiner gets furthest and still cannot win.
