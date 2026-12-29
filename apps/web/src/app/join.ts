@@ -11,7 +11,7 @@ import { connector } from "./connector.ts";
 import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
 import { homeScreen, meCard, rerollInto } from "./home.ts";
 import { lang, ui } from "./i18n.ts";
-import { type PlaySnap, PlayView } from "./play.ts";
+import type { PlaySnap, PlayView } from "./play.ts";
 import { awardsHtml, boardHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { scoreUnit, slotHtml } from "./slots.ts";
@@ -36,6 +36,11 @@ export function joinScreen(
   let lastGame = "sprint";
   let drawn = "";
   let view: PlayView | null = null;
+  // The round view is fetched when Join opens, not with Home, whose first load has no room for it.
+  const loadPlay = () => import("./play.ts");
+  // A failure here is met again, and shown, at the knock.
+  loadPlay().catch(() => {});
+  let Play: typeof PlayView;
   let pin: { sync(v: never): void; destroy(): void } | null = null;
   let bal: import("./balance.ts").BalanceView | null = null;
   let pyramid: { sync(v: never): void } | null = null;
@@ -174,6 +179,8 @@ export function joinScreen(
     connecting = true;
     draw();
     try {
+      // Before the knock: a child already in an arena could miss a round waiting for the view.
+      ({ PlayView: Play } = await loadPlay());
       const joined = await PlayerSession.join({
         connector: connector(),
         memory: ctx.memory,
@@ -458,7 +465,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           });
           break;
         }
-        view = new PlayView(at, {
+        view = new Play(at, {
           answer: (v) => session?.answer(v),
           announce: ctx.announce,
         });

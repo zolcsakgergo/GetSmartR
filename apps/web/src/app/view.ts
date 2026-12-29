@@ -1,5 +1,6 @@
 import type { AnswerSpec, AnswerValue, Locale } from "@getsmartr/core";
 import { parseAnswer } from "@getsmartr/core";
+import { ui } from "./i18n.ts";
 
 /** m:ss for a clock that counts down to zero and never shows a negative time. */
 export function formatClock(ms: number): string {
@@ -101,3 +102,7 @@ export function typedAnswer(
 ): AnswerValue | null {
   return parseAnswer(text, kind, locale);
 }
+
+/** A comparison sign's name, for its button's label. */
+export const optionLabel = (o: string): string =>
+  o === "<" ? ui("cmp.lt") : o === "=" ? ui("cmp.eq") : o === ">" ? ui("cmp.gt") : o;

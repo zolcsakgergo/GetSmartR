@@ -1,4 +1,5 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, type Route, test } from "@playwright/test";
+import { hostGame } from "./support/picker.ts";
 import { open } from "./support/screens.ts";
 
 // Findings 15 and 16 of the whole-app test: the five ways typing the class code went wrong, and damaged join links.
@@ -117,4 +118,72 @@ test("a join link with a wrong key says so, and the code still gets the child to
   await expect(room.teacher.page.locator("[data-act=admit]")).toHaveCount(1);
   await context.close();
   await room.teacher.context.close();
+});
+
+// Source: the ask that the round view loads after Home instead of with it, and that a slow or failed load of it never
+// leaves a child on an empty screen.
+
+/** A child's phone on a join link, with every fetch of the round view handed to `onView`. */
+async function invited(browser: Browser, onView: (route: Route) => unknown) {
+  const room = await arena(browser);
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 } });
+  const page = await context.newPage();
+  const fetched: string[] = [];
+  await page.route(/\/assets\/play-[^/]+\.js$/, (route) => {
+    fetched.push(route.request().url());
+    return onView(route);
+  });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  expect(fetched).toEqual([]);
+  await page.goto(`/${room.hash}`);
+  await expect.poll(() => fetched.length).toBe(1);
+  /** Lets the child in and starts a Sprint, then looks for its first question. */
+  const play = async () => {
+    const teacher = room.teacher.page;
+    await teacher.locator("[data-act=admitAll]").click();
+    await hostGame(teacher, "sprint");
+    await teacher.locator("[data-v=same-questions]").click();
+    await teacher.locator("[data-act=start]").click();
+    await expect(page.locator(".eq")).toBeVisible({ timeout: 10_000 });
+    await context.close();
+    await room.teacher.context.close();
+  };
+  return { page, teacher: room.teacher.page, play };
+}
+
+test("Home does without the round view, and a knock waits for a slow one", async ({ browser }) => {
+  let arrive = () => {};
+  const held = new Promise<void>((done) => {
+    arrive = done;
+  });
+  const { page, teacher, play } = await invited(browser, async (route) => {
+    await held;
+    await route.continue();
+  });
+  const knock = page.locator("[data-act=knock]");
+  await knock.click();
+  await expect(knock).toHaveText("Connecting…");
+  await expect(knock).toBeDisabled();
+  // Long enough for a knock that did not wait to have reached the teacher.
+  await page.waitForTimeout(1_000);
+  await expect(teacher.locator("[data-act=admit]")).toHaveCount(0);
+  arrive();
+  await play();
+});
+
+test("a round view that will not load says so at the knock, and another knock gets in", async ({
+  browser,
+}) => {
+  let down = true;
+  const { page, play } = await invited(browser, (route) =>
+    down ? route.abort() : route.continue(),
+  );
+  await page.locator("[data-act=knock]").click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "We cannot reach the arena. Check your connection.",
+  );
+  down = false;
+  await page.locator("[data-act=knock]").click();
+  await play();
 });
