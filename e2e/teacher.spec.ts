@@ -179,6 +179,8 @@ test("a stopped Tug of War names the team that pulled ahead", async ({ browser }
   }
   await expect(puller.locator(".eq").first()).not.toHaveText(line);
 
+  // The rope opens over the class screen; the round's controls are behind it.
+  await host.page.getByRole("button", { name: "Back to the page" }).click();
   await host.page.getByRole("button", { name: "Stop the round" }).click();
   await host.page.locator("dialog button[value=yes]").click();
   for (const page of [host.page, puller, kids[1].page])

@@ -1,4 +1,4 @@
-import { MINIGAME_DEFAULTS, TUG_NOTCHES } from "@getsmartr/core";
+import { MINIGAME_DEFAULTS } from "@getsmartr/core";
 import { esc } from "./dom.ts";
 import * as art from "./drawings.ts";
 import { gameName, lang, ui } from "./i18n.ts";
@@ -111,7 +111,7 @@ export const games: Record<PickerGame, Game> = {
   tug: {
     kind: "versus",
     subject: "maths",
-    art: (n) => art.tugArt(n, TUG_NOTCHES, 2),
+    art: art.tugArt,
   },
   pinit: {
     kind: "puzzle",

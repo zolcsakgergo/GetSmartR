@@ -1,3 +1,4 @@
+import { word } from "../i18n.ts";
 import "./sea.css";
 
 /** What the sea games share: their pictures, the water, and a canvas that draws itself while it is on screen. */
@@ -8,7 +9,7 @@ const TAU = Math.PI * 2;
 const pictures = new Map<string, HTMLImageElement>();
 
 /** A picture from `public/sea`, fetched at its first use; `undefined` until it has arrived. */
-function picture(name: string): HTMLImageElement | undefined {
+export function picture(name: string): HTMLImageElement | undefined {
   let im = pictures.get(name);
   if (!im) {
     im = new Image();
@@ -311,8 +312,11 @@ export function sparks(bubble = "#ffffff66") {
   };
 }
 
-/** Keeps a canvas the size it is shown at and draws it every frame, until `stop` or until it leaves the page. */
-export function sea(canvas: HTMLCanvasElement, draw: (s: Stage) => void) {
+/**
+ * Keeps a canvas the size it is shown at and draws it every frame, until `stop` or until it leaves the page, when
+ * `gone` is told.
+ */
+export function sea(canvas: HTMLCanvasElement, draw: (s: Stage) => void, gone?: () => void) {
   const c = canvas.getContext("2d") as CanvasRenderingContext2D;
   const s: Stage = { c, w: 1, h: 1, u: 1, t: 0, dt: 0 };
   let last: number | undefined;
@@ -325,7 +329,10 @@ export function sea(canvas: HTMLCanvasElement, draw: (s: Stage) => void) {
     frame = requestAnimationFrame(loop);
     // A screen puts its canvas on the page a moment after making it, so only a canvas that was shown can be gone.
     if (!canvas.isConnected) {
-      if (shown) cancelAnimationFrame(frame);
+      if (shown) {
+        cancelAnimationFrame(frame);
+        gone?.();
+      }
       return;
     }
     shown = true;
@@ -354,4 +361,55 @@ export function sea(canvas: HTMLCanvasElement, draw: (s: Stage) => void) {
   };
   frame = requestAnimationFrame(loop);
   return { stage: s, stop: () => cancelAnimationFrame(frame) };
+}
+
+/** The camera of a `backdrop` scene: `k` is a board unit in CSS pixels, `hw` and `hh` the half of the canvas in units. */
+export function camera({ w, h }: Stage) {
+  const k = Math.max(w / 640, h / 400);
+  return { k, hw: w / 2 / k, hh: h / 2 / k };
+}
+
+/** How much a board `tall` units high may be enlarged, so that a narrow or a low canvas still shows all of it. */
+export const roomy = ({ hw, hh }: ReturnType<typeof camera>, tall: number): number =>
+  Math.max(0.5, Math.min(hw / 195, (hh + 60) / tall, 1.64));
+
+/**
+ * Lays a game's panel over the whole page with everything beside it out of reach. The answer undoes it, even after the
+ * panel has left the page.
+ */
+export function coverPage(panel: HTMLElement): () => void {
+  const page = document.documentElement;
+  const hidden: HTMLElement[] = [];
+  panel.classList.add("sea-fill");
+  page.classList.add("sea-lock");
+  for (let el: Element = panel; el !== document.body && el.parentElement; el = el.parentElement)
+    // The live region still has to speak.
+    for (const other of el.parentElement.children as HTMLCollectionOf<HTMLElement>)
+      if (other !== el && other.id !== "status" && !other.inert) {
+        other.inert = true;
+        hidden.push(other);
+      }
+  return () => {
+    panel.classList.remove("sea-fill");
+    page.classList.remove("sea-lock");
+    for (const el of hidden) el.inert = false;
+  };
+}
+
+/** The bar's two buttons: true full screen, and the page taken or given back, which `covered` says. */
+export function pageButtons(full: HTMLButtonElement, shrink: HTMLElement, covered: boolean): void {
+  full.hidden = !document.fullscreenEnabled;
+  full.setAttribute("aria-label", word("Full screen", "Teljes képernyő"));
+  // The whole page, not the game: a redraw that moves the game would end a full screen of its own.
+  full.onclick = () =>
+    void (
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen({ navigationUI: "hide" })
+    ).catch(() => {});
+  shrink.textContent = covered ? "✕" : "⤢";
+  shrink.setAttribute(
+    "aria-label",
+    covered ? word("Back to the page", "Vissza az oldalra") : word("Fill the page", "Teljes oldal"),
+  );
 }

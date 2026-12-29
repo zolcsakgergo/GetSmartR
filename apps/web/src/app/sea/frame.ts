@@ -1,5 +1,5 @@
-import { word } from "../i18n.ts";
 import "./sea.css";
+import { coverPage, pageButtons } from "./stage.ts";
 
 /** The number pad's keys three across, as every sea game with typed answers lays them out. */
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "go"];
@@ -26,45 +26,25 @@ ${
   const panel = get(".sea");
   const full = get<HTMLButtonElement>(".sea-full");
   const shrink = get<HTMLButtonElement>(".sea-shrink");
-  const page = document.documentElement;
-  let filled = false;
+  let uncover: (() => void) | undefined;
   let begun = false;
 
   /** The game over the whole page, with what it covers out of reach; true full screen takes a press of its own. */
   function fill(on: boolean) {
-    if (!on && !filled) return;
-    filled = on;
-    panel.classList.toggle("sea-fill", on);
-    page.classList.toggle("sea-lock", on);
-    for (let el: Element = panel; el !== document.body && el.parentElement; el = el.parentElement)
-      // The live region still has to speak.
-      for (const other of el.parentElement.children)
-        if (other !== el && other.id !== "status") (other as HTMLElement).inert = on;
+    if (!on && !uncover) return;
+    uncover?.();
+    uncover = on ? coverPage(panel) : undefined;
     label();
   }
   function label() {
-    shrink.textContent = filled ? "✕" : "⤢";
-    shrink.setAttribute(
-      "aria-label",
-      filled
-        ? word("Back to the page", "Vissza az oldalra")
-        : word("Fill the page", "Teljes oldal"),
-    );
-    full.setAttribute("aria-label", word("Full screen", "Teljes képernyő"));
+    pageButtons(full, shrink, !!uncover);
   }
   function leave() {
     fill(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
-  full.hidden = !document.fullscreenEnabled;
-  // The whole page, not the game: a redraw that moves the game would end a full screen of its own.
-  full.onclick = () =>
-    void (
-      document.fullscreenElement
-        ? document.exitFullscreen()
-        : page.requestFullscreen({ navigationUI: "hide" })
-    ).catch(() => {});
-  shrink.onclick = () => (filled ? leave() : fill(true));
+  label();
+  shrink.onclick = () => (uncover ? leave() : fill(true));
 
   get(".sea-pad")?.addEventListener("click", (e) => {
     const key = (e.target as HTMLElement).closest<HTMLElement>("[data-key]")?.dataset.key;
@@ -73,7 +53,7 @@ ${
   const keyboard = (e: KeyboardEvent) => {
     const at = e.target as Element;
     if (!root.isConnected) return;
-    if (e.key === "Escape" && filled) return leave();
+    if (e.key === "Escape" && uncover) return leave();
     if (!onKey || e.metaKey || e.ctrlKey || e.altKey) return;
     if (at.closest("input, textarea, select")) return;
     // Enter on a focused button presses that button; on a pad key it sends the answer.
@@ -108,7 +88,7 @@ ${
       if (starts && !begun) {
         begun = true;
         fill(true);
-      } else if (filled) fill(true);
+      } else if (uncover) fill(true);
       else label();
     },
     remove() {

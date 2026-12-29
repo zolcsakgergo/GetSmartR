@@ -1,0 +1,235 @@
+/* Tug of War: the rope on its toy scene. Team 1 is the coral fill with a circle, team 2 the aqua fill with a square,
+   so colour is never the only cue. */
+.tug {
+  position: relative;
+  aspect-ratio: 8 / 5;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #a5e57c;
+}
+.tug canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tug-sides {
+  position: absolute;
+  z-index: 1;
+  inset: 8px 8px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font:
+    800 16px / 1.2 "Baloo 2",
+    sans-serif;
+}
+.tug-s,
+.tug figcaption,
+.tug-big .sea-stage p {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  box-shadow: 0 2px #17153b55;
+}
+.tug-s {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 1px 3px 1px 10px;
+}
+.tug-s.mine {
+  border-width: 3px;
+}
+.tug-s.q0 {
+  background: var(--player-1);
+}
+.tug-s.q1 {
+  background: var(--player-4);
+  margin-left: auto;
+}
+.tug-s i {
+  font-style: normal;
+}
+/* A team's name can end in a number, so the score needs its own ground. */
+.tug-s b {
+  min-width: 1.4em;
+  border-radius: 999px;
+  background: var(--paper);
+  text-align: center;
+}
+.tug figcaption {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 2px 12px;
+  background: var(--paper);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* One child's page: the sea games' bar, scene and panel, with the table game's own keys in the panel. */
+.tug-page {
+  text-align: center;
+}
+.tug-page .tug {
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.tug-page .sea-hud .statbar {
+  flex: 1;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.tug-page .sea-hud .who {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tug-page .sea-hud .chips {
+  flex-wrap: nowrap;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tug-page .sea-hud .chip {
+  min-height: 0;
+  padding: 2px 8px;
+  border-width: 2px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.tug-page .sea-hud .chip b {
+  color: inherit;
+}
+.tug-page .sea-panel {
+  gap: 6px;
+  align-content: end;
+}
+.tug-page .teamcard {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.tug-page .teamcard h2 {
+  margin: 0;
+  font-size: 15px;
+}
+/* The members' names are too many for the page a game fills; a screen reader still has them. */
+.tug-page .teamcard ul {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.tug-page .teamcard .hint,
+.tug-page .tug-gap,
+.tug-page .fb {
+  min-height: 1.4em;
+  margin: 0;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.tug-page .fb .mark {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  border-width: 2px;
+}
+.tug-page .eq {
+  font-size: 30px;
+  line-height: 1.2;
+}
+.tug-page .typed {
+  min-height: 0;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 24px;
+  line-height: 34px;
+}
+.tug-page .pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.tug-page .pad .btn {
+  min-width: 0;
+  min-height: 0;
+  height: clamp(32px, 6vh, 52px);
+  padding: 0;
+  font-size: 23px;
+}
+.tug-page .pad .primary {
+  grid-column: 1 / -1;
+  font-size: 19px;
+}
+.tug-page .tiles {
+  gap: 8px;
+}
+.tug-page .choice {
+  min-height: 56px;
+  padding: 4px;
+  font-size: 1.4rem;
+}
+@media (max-height: 640px) {
+  .tug-page .sea-panel {
+    gap: 3px;
+  }
+  .tug-page .eq {
+    font-size: 22px;
+  }
+  .tug-page .typed {
+    height: 30px;
+    font-size: 19px;
+    line-height: 24px;
+  }
+  .tug-page .pad {
+    gap: 4px;
+  }
+  .tug-page .choice {
+    min-height: 40px;
+    font-size: 1.1rem;
+  }
+}
+@media (min-width: 620px) {
+  .tug-page .sea-panel {
+    align-content: safe center;
+    gap: 10px;
+  }
+  .tug-page .pad .btn {
+    height: clamp(32px, 7vh, 62px);
+  }
+  .tug-page .eq {
+    font-size: 36px;
+  }
+}
+
+/* The class screen. */
+.tug-big .sea-stage p {
+  inset: auto auto 3% 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: 92%;
+  padding: 2px 20px;
+  background: var(--paper);
+  -webkit-text-stroke: 0;
+}
+.tug-big .tug-sides {
+  inset: 14px 16px auto;
+  font-size: clamp(18px, 2.6vw, 34px);
+}

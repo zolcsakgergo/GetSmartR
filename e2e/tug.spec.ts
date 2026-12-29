@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { hostGame, playGame, toHome } from "./support/picker.ts";
-import { answer, open, type Screen, solve } from "./support/screens.ts";
+import { open, type Screen, solve } from "./support/screens.ts";
 
 /** One answer as a child gives it, through the screen's own controls: a comparison by its tiles, anything else on the keypad. */
 async function respond(page: Page, right = true): Promise<void> {
@@ -97,6 +97,11 @@ test("four kids pull as two teams: every member answers, and the host's board dr
   await host.page.locator("[data-act=start]").click();
 
   for (const k of kids) await expect(k.page.locator(".tug")).toBeVisible({ timeout: 60_000 });
+  // The round opens the rope over the whole class screen; ✕ gives the teacher the board under it.
+  const big = host.page.locator(".sea-class");
+  await expect(big.locator(".tug-s")).toHaveCount(2);
+  await big.getByRole("button", { name: "Back to the page" }).click();
+  await expect(big).toHaveCount(0);
   await expect(host.page.locator(".tug")).toBeVisible();
 
   const shots = process.env.GAME_SHOTS;
@@ -117,3 +122,46 @@ test("four kids pull as two teams: every member answers, and the host's board dr
   for (const k of kids) await k.context.close();
   await host.context.close();
 });
+
+// Intent, from the request for Tug of War's scene: its page is laid out as the sea games', nothing scrolls on a
+// 390 by 780 phone, and every key and label is whole at 320 px in English and Hungarian.
+for (const [width, height] of [
+  [390, 780],
+  [320, 568],
+] as const)
+  for (const lang of ["en", "hu"] as const)
+    test(`Tug of War fills a ${width} px phone in ${lang} with every key and label whole`, async ({
+      browser,
+    }) => {
+      const { context, page } = await open(browser, { width, height });
+      await toHome(page, lang);
+      await playGame(page, "tug");
+      // A comparison is answered on three tiles; the keypad comes with the next sum.
+      await page.waitForSelector(".tug-page .eq");
+      for (let i = 0; i < 6 && (await page.locator(".tug-page .tiles").count()); i++)
+        await page.locator(".tug-page .tiles button").first().click();
+      const keys = page.locator(".tug-page .pad button");
+      await expect(keys).toHaveCount(13);
+      for (const key of await keys.all()) {
+        await expect(key).toBeInViewport({ ratio: 1 });
+        // A trial click fails on a key that something else covers; Answer is off until a digit is typed.
+        if (await key.isEnabled()) await key.click({ trial: true });
+      }
+      const whole = ".tug-s, .tug figcaption, .tug-page .sea-hud > *:not([hidden]), .tug-page .eq";
+      for (const label of await page.locator(whole).all())
+        await expect(label).toBeInViewport({ ratio: 1 });
+      const cut = await page
+        .locator(whole)
+        .evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
+      expect(cut).toBe(0);
+      expect(
+        await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.scrollHeight,
+        ]),
+      ).toEqual([width, height]);
+      const back = lang === "en" ? "Back to the page" : "Vissza az oldalra";
+      await page.getByRole("button", { name: back }).click();
+      await expect(page.locator(".tug-page.sea-fill")).toHaveCount(0);
+      await context.close();
+    });

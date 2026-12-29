@@ -299,7 +299,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
         shared("product4", tx.where.pair, tx.games.product4.maths),
         { minutes: minutes(CONFIG.product4.durationMs) },
       ),
-      game("tug", tugArt(tx.games.tug.art, TUG_NOTCHES, 2), shared("tug", tx.where.teams), {
+      game("tug", tugArt(tx.games.tug.art), shared("tug", tx.where.teams), {
         minutes: minutes(TUG_BELL_MS),
         notches: TUG_NOTCHES,
       }),

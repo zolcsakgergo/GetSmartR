@@ -304,10 +304,12 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
         `<div class="narrow stack"><h1>${esc(gameName("detectives"))}</h1>${error}<div class="field"><label class="lbl" for="colour">${esc(ui("detectives.colour"))}</label><select id="colour" data-colour data-fid="colour"${disabled}>${COLOURS.map((c) => `<option value="${c}"${c === colour ? " selected" : ""}>${esc(ui(`colour.${c}`))}</option>`).join("")}</select></div><div class="field"><label class="lbl" for="mission">${esc(ui("detectives.missionPick"))}</label><select id="mission" data-mission data-fid="mission"${disabled}>${Array.from({ length: unlockedMissions() }, (_, i) => `<option value="${i + 1}"${i + 1 === mission ? " selected" : ""}>${i + 1}</option>`).join("")}</select></div><button class="btn primary big" type="button" data-act="startTable" data-fid="go"${disabled}>${esc(ui("play"))}</button><button class="btn" type="button" data-act="home"${disabled}>${esc(ui("back"))}</button></div>`,
       );
     } else if (stage === "table" && solo) {
-      render(
-        ctx.root,
-        `<div data-play></div><div class="narrow stack"><button class="btn" type="button" data-act="stopTable" data-fid="stop">${esc(ui(solo.over() ? "seeResults" : "finishGame"))}</button></div>`,
-      );
+      // Tug of War covers the page, so its own panel holds the way to finish.
+      const stopper =
+        tableGame === "tug"
+          ? ""
+          : `<div class="narrow stack"><button class="btn" type="button" data-act="stopTable" data-fid="stop">${esc(ui(solo.over() ? "seeResults" : "finishGame"))}</button></div>`;
+      render(ctx.root, `<div data-play></div>${stopper}`);
       tview = new TableView(ctx.root.querySelector("[data-play]") as HTMLElement, tableGame, {
         send: (a) => {
           solo?.act(a);
