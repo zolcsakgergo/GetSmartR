@@ -117,6 +117,8 @@ describe("sealed relay traffic", () => {
     const stop = autoplay(admitted);
     await until(() => admitted.current.phase === "results", 8000);
     stop();
+    // The host queues the waiting child's lobby update after the admitted child's results.
+    await host.flush();
     expect(waiting.current.phase).toBe("waiting");
     expect(waiting.current.lobby).toEqual([]);
     expect(seen.filter((f) => f.from === 0 && f.to === BROADCAST)).toEqual([]);
