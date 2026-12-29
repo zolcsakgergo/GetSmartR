@@ -85,9 +85,10 @@ export function tag(
   px: number,
   bg: string,
   edge = "#ffffffcc",
+  color = "#fff",
 ): void {
   pill(s, words, x, y + 2.5, px, "#0d3a6355", "#0000", "", 1.1);
-  pill(s, words, x, y, px, bg, "#fff", edge, 1.1);
+  pill(s, words, x, y, px, bg, color, edge, 1.1);
 }
 
 /** Patches of light and the shadows of far fish, moving over the seabed. None with reduced motion. */
