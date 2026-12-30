@@ -622,3 +622,72 @@ test("the corner map opens the whole board and Escape closes it, leaving the rac
   await expect(page.locator(".zoo-fill")).toHaveCount(1);
   await kid.context.close();
 });
+
+// Source: a golden acorn picked from a crate shows its name and its note on the child's screen, and the next right
+// answer counts double: its paces are twice those of an ordinary quick right answer.
+test("a golden acorn shows its name and note, and the next right answer's paces double", async ({
+  browser,
+}) => {
+  const kid = await open(browser, { width: 360 });
+  const { page } = kid;
+  const bad: string[] = [];
+  page.on("pageerror", (e) => bad.push(String(e)));
+  await start(page);
+  const offer = page.locator(".zoo-fork");
+  const boosts = offer.locator("button:visible b");
+  const pace = async () =>
+    Number(
+      (await page.locator(".zoo-mini").getAttribute("aria-label"))?.match(/You are (\d+) of/)?.[1],
+    );
+  for (let n = 0; n < 3; n++) await play(page);
+  await expect(boosts).toHaveText(["Leaf shield", "Tortoise time", "My usual sum"]);
+  await offer.getByRole("button", { name: "My usual sum" }).click();
+  await expect(offer).toBeHidden();
+  // Three quick answers light the next crate before the stones at 20 are offered; the first one is an ordinary run.
+  let ordinary = 0;
+  for (let n = 0; n < 3; n++) {
+    const was = await pace();
+    await play(page);
+    if (n === 0) ordinary = (await pace()) - was;
+  }
+  expect(ordinary).toBeGreaterThan(0);
+  await expect(boosts).toHaveText(["Wise owl", "Golden acorn", "My usual sum"]);
+  await offer.getByRole("button", { name: "Golden acorn" }).click();
+  await expect(offer).toBeHidden();
+  await expect(page.locator(".zoo-say small")).toHaveText("Get it right for Golden acorn.");
+  // The first answer after the pick is the harder sum the acorn asks for; the right answer after it is the doubled one.
+  await play(page);
+  const doubled = await pace();
+  await play(page);
+  expect((await pace()) - doubled).toBe(2 * ordinary);
+  expect(bad).toEqual([]);
+  await kid.context.close();
+});
+
+// Source: a missed stepping stone gains no paces; the paces already landed stay on screen.
+test("a missed stepping stone gains no paces", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const kid = await open(browser, { width: 360 });
+  const { page } = kid;
+  const bad: string[] = [];
+  page.on("pageerror", (e) => bad.push(String(e)));
+  await start(page);
+  const offer = page.locator(".zoo-fork");
+  const pace = async () =>
+    Number(
+      (await page.locator(".zoo-mini").getAttribute("aria-label"))?.match(/You are (\d+) of/)?.[1],
+    );
+  // Quick answers to the first stones at 20; each crate on the way is left with its usual sum.
+  while ((await pace()) < 20) {
+    await play(page);
+    if (await offer.isVisible()) await offer.getByRole("button", { name: "My usual sum" }).click();
+  }
+  await expect(offer.getByRole("button", { name: "2 stones +5" })).toBeVisible();
+  await offer.getByRole("button", { name: "2 stones +5" }).click();
+  await expect(offer).toBeHidden();
+  const before = await pace();
+  await play(page, false);
+  await expect.poll(pace).toBe(before);
+  expect(bad).toEqual([]);
+  await kid.context.close();
+});
