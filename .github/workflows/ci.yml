@@ -36,6 +36,13 @@ jobs:
     name: pnpm e2e
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The image carries the browsers and their system packages: fetching those from Ubuntu's mirror on every run once
+    # took 41 of this job's 45 minutes. The tag must be the @playwright/test version in pnpm-lock.yaml, because
+    # Playwright starts only the browser builds made for its own version.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-resolute
+      # The runner's own user id, so the job can write to the checkout and home folder mounted from the runner.
+      options: --user 1001
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -44,9 +51,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # WebKit is for the one swipe check of the iPhone's engine.
-      - name: Install Chromium and WebKit for Playwright
-        run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm e2e
       - name: Upload the Playwright report when a browser test fails
         if: failure()
