@@ -2,7 +2,7 @@ import { gameName, scored, word } from "./i18n.ts";
 import { type Fish, napScene, type Phase } from "./nap-scene.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { type SeaRound, seaChips, seaRound, seatOn } from "./sea/board.ts";
-import { classOverlay } from "./sea/class.ts";
+import { seaClass } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
 import { seaSolo } from "./sea/solo.ts";
 import { sea } from "./sea/stage.ts";
@@ -41,19 +41,9 @@ export function napBoard(
   let v: NapView | null = null;
   let typed = "";
   let hint = "";
-  let shout: ReturnType<typeof setTimeout> | undefined;
 
   const left = () => (round ? round.startsAt + round.durationMs - Date.now() : 0);
   const open = () => !!v && !!round?.started && !round.waiting && left() > 0;
-
-  function say(words: string, hot = false): void {
-    clearTimeout(shout);
-    f.big.textContent = words;
-    f.big.className = `sea-big on${hot ? " hot" : ""}`;
-    shout = setTimeout(() => {
-      f.big.className = "sea-big";
-    }, 1500);
-  }
 
   function press(key: string): void {
     if (!open() || !v) return;
@@ -102,7 +92,7 @@ export function napBoard(
       }
     }
     if (now.ph === "stir" && was.ph !== "stir") {
-      say(word("Shh…", "Psszt…"));
+      f.say(word("Shh…", "Psszt…"), 1500);
       hint = word("Is it only a snore?", "Csak horkol?");
     }
     if (now.ph === "nap" && was.ph !== "nap")
@@ -111,7 +101,7 @@ export function napBoard(
         "Mélyen alszik. Felelj, és szerezz egy gyöngyöt!",
       );
     if (now.ph === "wake" && was.ph !== "wake") {
-      say(word("Awake!", "Felébredt!"), true);
+      f.say(word("Awake!", "Felébredt!"), 1500, "sea-big on hot");
       typed = "";
       hint = now.out
         ? word("Awake! Swim home!", "Felébredt! Ússz haza!")
@@ -134,8 +124,7 @@ export function napBoard(
     f.time.textContent = formatClock(Math.max(0, Math.min(round.durationMs, ms)));
     f.fact.textContent = v && round.started && !over ? `${v.prompt} =` : "";
     f.typed.textContent = typed;
-    f.go.textContent = word("Go", "Kész");
-    f.pad.querySelector('[data-key="⌫"]')?.setAttribute("aria-label", word("Delete", "Törlés"));
+    f.keys();
     f.hint.textContent = over ? word("Time is up.", "Lejárt az idő.") : hint;
     const can = open() && !!v?.out && v.carry > 0;
     f.act.disabled = !can;
@@ -143,12 +132,7 @@ export function napBoard(
       ? word(`Swim home +${v?.worth}`, `Hazaúszás +${v?.worth}`)
       : word("Swim home", "Hazaúszás");
     for (const key of f.pad.querySelectorAll("button")) key.disabled = !open();
-    if (counting) {
-      f.over.hidden = round.started;
-      f.over.textContent = round.started
-        ? ""
-        : String(Math.max(1, Math.ceil((round.startsAt - Date.now()) / 1000)));
-    }
+    if (counting) f.count(round);
   }
 
   const { stop } = sea(f.canvas, (s) => {
@@ -161,10 +145,7 @@ export function napBoard(
     };
     scene.draw(s, v?.ph ?? "nap", [me], false);
   });
-  const clock = setInterval(() => {
-    if (!round?.started && round && Date.now() >= round.startsAt) round.started = true;
-    show();
-  }, 200);
+  f.tick(200, () => round, show);
 
   return {
     root,
@@ -182,8 +163,6 @@ export function napBoard(
     },
     stop() {
       stop();
-      clearInterval(clock);
-      clearTimeout(shout);
       document.removeEventListener("keydown", h);
       f.remove();
     },
@@ -201,15 +180,14 @@ export type NapClass = {
 
 /** The shared reef on the class screen: every fish, how many are out, and one total. */
 export function napClass(shut: () => void) {
-  const screen = classOverlay(gameName("nap"), shut, "toy");
   const scene = napScene();
   let data: NapClass | undefined;
-  const { stop } = sea(screen.canvas, (s) => {
+  const screen = seaClass(gameName("nap"), shut, "toy", (s, head) => {
     if (!data) return;
     const { ph, fish, total, startAt, endsAt } = data;
     const out = fish.filter((f) => f.out).length;
     scene.draw(s, ph, fish, true);
-    screen.head(
+    head(
       scored(total, "points"),
       endsAt - Math.max(Date.now(), startAt),
       word(
@@ -222,10 +200,7 @@ export function napClass(shut: () => void) {
     update(next: NapClass) {
       data = next;
     },
-    remove() {
-      stop();
-      screen.remove();
-    },
+    remove: screen.remove,
   };
 }
 

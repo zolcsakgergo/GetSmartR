@@ -12,7 +12,7 @@ import {
 } from "./reef-scene.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { type SeaRound, seaChips, seaRound, seatOn } from "./sea/board.ts";
-import { classOverlay } from "./sea/class.ts";
+import { seaClass } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
 import { sea } from "./sea/stage.ts";
 import { formatClock } from "./view.ts";
@@ -68,20 +68,10 @@ export function reefBoard(
   let typed = "";
   let hint = "";
   let placed = "";
-  let shout: ReturnType<typeof setTimeout> | undefined;
   let later: ReturnType<typeof setTimeout> | undefined;
 
   const left = () => (round ? round.startsAt + round.durationMs - Date.now() : 0);
   const open = () => !!v && !v.full && !!round?.started && !round.waiting && left() > 0;
-
-  function say(words: string): void {
-    clearTimeout(shout);
-    f.big.textContent = words;
-    f.big.className = "sea-big on";
-    shout = setTimeout(() => {
-      f.big.className = "sea-big";
-    }, 1800);
-  }
 
   function press(key: string): void {
     if (!open() || !v || v.holding) return;
@@ -146,12 +136,18 @@ export function reefBoard(
       scene.merged(merge.at, merge.from, merge.kind);
       const who = creatureName(merge.kind);
       // Only "octopus" starts with a vowel.
-      say(word(`${merge.kind === 3 ? "An" : "A"} ${who} moved in!`, `Beköltözött egy ${who}!`));
+      f.say(
+        word(`${merge.kind === 3 ? "An" : "A"} ${who} moved in!`, `Beköltözött egy ${who}!`),
+        1800,
+      );
       hint = word("The other spots are free again.", "A többi hely újra szabad.");
       if (merge.whale)
         later = setTimeout(() => {
           scene.whale();
-          say(word("All four live here. A whale came!", "Mind a négy itt él. Jött egy bálna!"));
+          f.say(
+            word("All four live here. A whale came!", "Mind a négy itt él. Jött egy bálna!"),
+            1800,
+          );
         }, 1800);
       return;
     }
@@ -212,8 +208,7 @@ export function reefBoard(
       coral.style.backgroundImage = `url(/sea/toy/coral-${v.coral}.webp)`;
       coral.setAttribute("aria-label", coralName(v.coral));
     }
-    f.go.textContent = word("Go", "Kész");
-    f.pad.querySelector('[data-key="⌫"]')?.setAttribute("aria-label", word("Delete", "Törlés"));
+    f.keys();
     f.hint.textContent = v?.full
       ? word("Your reef is full.", "Megtelt a zátonyod.")
       : over
@@ -221,12 +216,7 @@ export function reefBoard(
         : hint;
     for (const key of f.pad.querySelectorAll("button")) key.disabled = !open() || !!v?.holding;
     label();
-    if (counting) {
-      f.over.hidden = round.started;
-      f.over.textContent = round.started
-        ? ""
-        : String(Math.max(1, Math.ceil((round.startsAt - Date.now()) / 1000)));
-    }
+    if (counting) f.count(round);
   }
 
   const { stop } = sea(f.canvas, (s) => {
@@ -245,10 +235,7 @@ export function reefBoard(
       }
     }
   });
-  const clock = setInterval(() => {
-    if (!round?.started && round && Date.now() >= round.startsAt) round.started = true;
-    show();
-  }, 200);
+  f.tick(200, () => round, show);
 
   return {
     root,
@@ -269,8 +256,6 @@ export function reefBoard(
     },
     stop() {
       stop();
-      clearInterval(clock);
-      clearTimeout(shout);
       clearTimeout(later);
       f.remove();
     },
@@ -285,13 +270,12 @@ export type ReefClass = {
 
 /** The shared reef on the class screen: a patch for each child and one total. */
 export function reefClass(shut: () => void) {
-  const screen = classOverlay(gameName("reef"), shut, "toy");
   const scene = reefClassScene();
   let data: ReefClass | undefined;
   /** Whales already seen swim by; unknown until the first tables, so a reopened screen greets none twice. */
   let whales: number | undefined;
   let until = 0;
-  const { stop } = sea(screen.canvas, (s) => {
+  const screen = seaClass(gameName("reef"), shut, "toy", (s, head) => {
     if (!data) return;
     const { patches, startAt, endsAt } = data;
     const total = patches.reduce((n, p) => n + p.score, 0);
@@ -302,7 +286,7 @@ export function reefClass(shut: () => void) {
     }
     whales = now;
     scene.draw(s, patches);
-    screen.head(
+    head(
       scored(total, "creatures"),
       endsAt - Math.max(Date.now(), startAt),
       s.t < until
@@ -314,10 +298,7 @@ export function reefClass(shut: () => void) {
     update(next: ReefClass) {
       data = next;
     },
-    remove() {
-      stop();
-      screen.remove();
-    },
+    remove: screen.remove,
   };
 }
 
