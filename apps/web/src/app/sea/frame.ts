@@ -1,3 +1,4 @@
+import { word } from "../i18n.ts";
 import "./sea.css";
 import { coverPage, pageButtons } from "./stage.ts";
 
@@ -28,6 +29,8 @@ ${
   const shrink = get<HTMLButtonElement>(".sea-shrink");
   let uncover: (() => void) | undefined;
   let begun = false;
+  let shout: ReturnType<typeof setTimeout> | undefined;
+  let clock: ReturnType<typeof setInterval> | undefined;
 
   /** The game over the whole page, with what it covers out of reach; true full screen takes a press of its own. */
   function fill(on: boolean) {
@@ -78,6 +81,41 @@ ${
     act: get<HTMLButtonElement>(".sea-act"),
     pad: get(".sea-pad"),
     go: get('[data-key="go"]'),
+    /** Big words over the water for `ms`. */
+    say(words: string, ms: number, cls = "sea-big on"): void {
+      const big = get(".sea-big");
+      clearTimeout(shout);
+      big.textContent = words;
+      big.className = cls;
+      shout = setTimeout(() => {
+        big.className = "sea-big";
+      }, ms);
+    },
+    /** The words of the pad's two named keys, in the page's language. */
+    keys(): void {
+      get('[data-key="go"]').textContent = word("Go", "Kész");
+      get('[data-key="⌫"]').setAttribute("aria-label", word("Delete", "Törlés"));
+    },
+    /** The count-in over the board. */
+    count({ started, startsAt }: { started: boolean; startsAt: number }): void {
+      const over = get(".sea-over");
+      over.hidden = started;
+      over.textContent = started
+        ? ""
+        : String(Math.max(1, Math.ceil((startsAt - Date.now()) / 1000)));
+    },
+    /** Redraws every `ms`; a round whose count-in has run out is started here, without waiting to be told. */
+    tick(
+      ms: number,
+      round: () => { started: boolean; startsAt: number } | undefined,
+      show: () => void,
+    ): void {
+      clock = setInterval(() => {
+        const r = round();
+        if (r && !r.started && Date.now() >= r.startsAt) r.started = true;
+        show();
+      }, ms);
+    },
     /**
      * Takes the page when the count-in begins, once, so a child who left it is not pulled back. Called on every
      * redraw: a room's page moves the board, and what now lies beside it has to be put out of reach again.
@@ -92,6 +130,8 @@ ${
       else label();
     },
     remove() {
+      clearInterval(clock);
+      clearTimeout(shout);
       document.removeEventListener("keydown", keyboard);
       // Full screen is left alone: the next round's board, or a room's results, keeps it.
       fill(false);

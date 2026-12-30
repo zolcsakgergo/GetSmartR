@@ -1,6 +1,7 @@
 import "./sea.css";
 import { word } from "../i18n.ts";
 import { formatClock } from "../view.ts";
+import { type Stage, sea } from "./stage.ts";
 
 /**
  * A sea game on the big screen: the whole page, kept in place while the host screen redraws under it. The page
@@ -52,6 +53,23 @@ export function classOverlay(title: string, shut: () => void, look = "") {
       const held = root.contains(document.activeElement);
       root.remove();
       if (held) document.getElementById("view")?.focus({ preventScroll: true });
+    },
+  };
+}
+
+/** A class screen that draws its own canvas every frame, until `remove`. */
+export function seaClass(
+  title: string,
+  shut: () => void,
+  look: string,
+  draw: (s: Stage, head: ReturnType<typeof classOverlay>["head"]) => void,
+) {
+  const screen = classOverlay(title, shut, look);
+  const { stop } = sea(screen.canvas, (s) => draw(s, screen.head));
+  return {
+    remove() {
+      stop();
+      screen.remove();
     },
   };
 }

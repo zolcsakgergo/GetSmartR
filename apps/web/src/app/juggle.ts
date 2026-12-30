@@ -2,7 +2,7 @@ import { gameName, scored, word } from "./i18n.ts";
 import { type Ball, type Juggler, juggleCrowd, juggleScene } from "./juggle-scene.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { type SeaRound, seaChips, seaRound, seatOn } from "./sea/board.ts";
-import { classOverlay } from "./sea/class.ts";
+import { seaClass } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
 import { seaSolo } from "./sea/solo.ts";
 import { sea } from "./sea/stage.ts";
@@ -128,28 +128,19 @@ export function juggleBoard(
     f.time.textContent = formatClock(round.durationMs - elapsed());
     write(f.fact, v && round.started && !over ? word("Any ball", "Bármelyik labda") : "");
     f.typed.textContent = typed;
-    f.go.textContent = word("Go", "Kész");
-    f.pad.querySelector('[data-key="⌫"]')?.setAttribute("aria-label", word("Delete", "Törlés"));
+    f.keys();
     list.setAttribute("aria-label", word("Balls, lowest first", "Labdák, a legalsó elöl"));
     write(f.hint, over ? word("Time is up.", "Lejárt az idő.") : hint);
     for (const key of f.pad.querySelectorAll("button")) key.disabled = !open();
     (f.go as HTMLButtonElement).disabled = !open() || !!round.waiting;
     if (round.started) sums();
-    if (counting) {
-      f.over.hidden = round.started;
-      f.over.textContent = round.started
-        ? ""
-        : String(Math.max(1, Math.ceil((round.startsAt - Date.now()) / 1000)));
-    }
+    if (counting) f.count(round);
   }
 
   const { stop } = sea(f.canvas, (s) => {
     scene.draw(s, round?.started ? balls() : [], inkLeft(), f.chips.childElementCount > 0);
   });
-  const clock = setInterval(() => {
-    if (!round?.started && round && Date.now() >= round.startsAt) round.started = true;
-    show();
-  }, 100);
+  f.tick(100, () => round, show);
 
   return {
     root,
@@ -167,7 +158,6 @@ export function juggleBoard(
     },
     stop() {
       stop();
-      clearInterval(clock);
       f.remove();
     },
   };
@@ -177,15 +167,14 @@ export type JuggleClass = { kids: readonly Juggler[]; startAt: number; endsAt: n
 
 /** The class screen: every child's octopus, and the balls the class has in the air. */
 export function juggleClass(shut: () => void) {
-  const screen = classOverlay(gameName("juggle"), shut);
   const crowd = juggleCrowd();
   let data: JuggleClass | undefined;
-  const { stop } = sea(screen.canvas, (s) => {
+  const screen = seaClass(gameName("juggle"), shut, "", (s, head) => {
     if (!data) return;
     const { kids, startAt, endsAt } = data;
     crowd(s, kids);
     const air = kids.reduce((n, k) => n + k.balls, 0);
-    screen.head(
+    head(
       word(`${air} ball${air === 1 ? "" : "s"} in the air`, `Labdák a levegőben: ${air}`),
       endsAt - Math.max(Date.now(), startAt),
       "",
@@ -195,10 +184,7 @@ export function juggleClass(shut: () => void) {
     update(next: JuggleClass) {
       data = next;
     },
-    remove() {
-      stop();
-      screen.remove();
-    },
+    remove: screen.remove,
   };
 }
 

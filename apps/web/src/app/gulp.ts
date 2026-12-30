@@ -4,7 +4,7 @@ import { gulpCrowd, gulpScene, type Swimmer, sizeOf, spot } from "./gulp-scene.t
 import { gameName, word } from "./i18n.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { type SeaRound, seaChips, seaRound, seatOn } from "./sea/board.ts";
-import { classOverlay } from "./sea/class.ts";
+import { seaClass } from "./sea/class.ts";
 import { seaFrame } from "./sea/frame.ts";
 import { seaSolo } from "./sea/solo.ts";
 import { sea } from "./sea/stage.ts";
@@ -67,7 +67,6 @@ export function gulpBoard(
   const scene = gulpScene();
   let round: GulpRound | undefined;
   let v: GulpView | null = null;
-  let shout: ReturnType<typeof setTimeout> | undefined;
   /** The round time of the last tap: dizziness counts from it, not from when the creature arrives. */
   let tapped = 0;
 
@@ -75,15 +74,6 @@ export function gulpBoard(
   const ms = () => (round?.started ? Math.max(0, Date.now() - round.startsAt) : 0);
   const open = () => !!v && !!round?.started && !round.waiting && left() > 0;
   const dizzy = () => !!v && ms() < v.dizzyUntil;
-
-  function say(words: string): void {
-    clearTimeout(shout);
-    f.big.textContent = words;
-    f.big.className = "sea-big on";
-    shout = setTimeout(() => {
-      f.big.className = "sea-big";
-    }, 1500);
-  }
 
   function eat(fish: GulpFish | undefined): void {
     if (!fish || !open() || dizzy() || scene.busy()) return;
@@ -133,8 +123,8 @@ export function gulpBoard(
         const next =
           now.n === was.n ? "" : word(` Now eat ${now.n}.`, ` Most ezt edd meg: ${now.n}.`);
         told.textContent = `${sum}.${next}`;
-        if (now.size > was.size) say(grownInto(now.size));
-        else if (next) say(next.trim());
+        if (now.size > was.size) f.say(grownInto(now.size), 1500);
+        else if (next) f.say(next.trim(), 1500);
       }
     });
   }
@@ -158,12 +148,7 @@ export function gulpBoard(
     dots.hidden = want === "";
     for (const [i, dot] of [...dots.children].entries())
       dot.classList.toggle("on", i < (v?.run ?? 0));
-    if (counting) {
-      f.over.hidden = round.started;
-      f.over.textContent = round.started
-        ? ""
-        : String(Math.max(1, Math.ceil((round.startsAt - Date.now()) / 1000)));
-    }
+    if (counting) f.count(round);
   }
 
   const water = sea(f.canvas, (s) => {
@@ -184,10 +169,7 @@ export function gulpBoard(
       button.style.height = `${82 * p.k}px`;
     }
   });
-  const clock = setInterval(() => {
-    if (!round?.started && round && Date.now() >= round.startsAt) round.started = true;
-    show();
-  }, 200);
+  f.tick(200, () => round, show);
 
   return {
     root,
@@ -203,8 +185,6 @@ export function gulpBoard(
     },
     stop() {
       water.stop();
-      clearInterval(clock);
-      clearTimeout(shout);
       document.removeEventListener("keydown", arrows);
       f.remove();
     },
@@ -213,14 +193,13 @@ export function gulpBoard(
 
 /** Every child at their own size on the big screen, and how many are whales. */
 export function gulpClass(shut: () => void) {
-  const screen = classOverlay(gameName("gulp"), shut, "toy");
   const crowd = gulpCrowd();
   let swimmers: Swimmer[] = [];
   let times = { startAt: 0, endsAt: 0 };
-  const { stop } = sea(screen.canvas, (s) => {
+  const screen = seaClass(gameName("gulp"), shut, "toy", (s, head) => {
     crowd(s, swimmers);
     const n = whales(swimmers);
-    screen.head(
+    head(
       word(`${n} ${n === 1 ? "whale" : "whales"}`, `Bálnák: ${n}`),
       times.endsAt - Math.max(Date.now(), times.startAt),
       "",
@@ -239,10 +218,7 @@ export function gulpClass(shut: () => void) {
       }));
       times = { startAt, endsAt };
     },
-    remove() {
-      stop();
-      screen.remove();
-    },
+    remove: screen.remove,
   };
 }
 
