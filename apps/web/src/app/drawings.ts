@@ -288,17 +288,6 @@ export function pinitArt(
   );
 }
 
-/** A scale tipped toward the sum whose number is too big. */
-export function balanceArt(label: string, left: string, right: string): string {
-  const pan = (x: number, y: number, text: string) =>
-    `<path class="line thin" d="M${x} ${y}l-34 34M${x} ${y}l34 34"/><path class="paper" d="M${x - 44} ${y + 34}h88q-6 22-44 22t-44-22z"/><text x="${x}" y="${y + 51}" class="n">${esc(text)}</text>`;
-  return svg(
-    "0 0 340 150",
-    label,
-    `<path class="line" d="M170 36v104M130 140h80"/><path class="line wide" d="M80 52L260 20"/>${pan(80, 52, left)}${pan(260, 20, right)}<circle class="sun" cx="170" cy="36" r="7"/>`,
-  );
-}
-
 /** A three-row tower: each brick is the sum of the two below it, and one brick is still empty. */
 export function pyramidArt(label: string, rows: readonly (readonly (number | null)[])[]): string {
   const w = 64;
@@ -349,6 +338,8 @@ export const juggleArt = (label: string): string => card(label, "juggle");
 
 /** Two teams of zoo animals pulling the rope over the pond, as the game draws them. */
 export const tugArt = (label: string): string => card(label, "tug");
+/** The market scales with an owl, tipped to the left, with no number or word. */
+export const balanceArt = (label: string): string => card(label, "balance");
 
 /** The zoo gate, a winding trail of `total` sections with the first `done` earned and an animal on the last of them, and the waterfall. */
 export function zooArt(label: string, done: number, total: number): string {
