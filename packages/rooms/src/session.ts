@@ -17,6 +17,7 @@ import {
   restoreHost,
   snapshotHost,
 } from "./host.ts";
+import type { CloseReason } from "./hub.ts";
 import type { Levels } from "./levels.ts";
 import { rollIdentity } from "./names.ts";
 import {
@@ -124,6 +125,8 @@ export class HostSession {
   private closedLocally = false;
   /** The relay link is down and being taken back. */
   linkDown = false;
+  /** Another tab took the arena over; this page no longer runs it. */
+  replaced = false;
   /** The room went while the link was down, so it was not the teacher who closed it. */
   lost = false;
 
@@ -299,6 +302,11 @@ export class HostSession {
       closed: (reason) => {
         if (reason === "dropped" && !this.closedLocally) return void this.reconnect();
         this.stop();
+        // Another tab holds the arena now: claiming it again would take it back and forth between the two.
+        if (reason === "replaced") {
+          this.replaced = true;
+          return this.setLinkDown(false);
+        }
         this.dispatch({
           type: "close",
           reason: reason === "dropped" ? "host-ended" : (reason as "time-limit" | "host-ended"),
@@ -682,6 +690,8 @@ export class PlayerSession {
     if (!link.hostPub) throw new ConnectError("no-room");
     this.kx = await generateKx();
     this.pairKey = await deriveKxKey(this.kx.priv, this.kx.pub, link.hostPub, link.hostPub);
+    // Ahead of the events held for the listener, which are newer than the greeting's list of who is here.
+    this.dispatch({ type: "linkUp", away: !link.peers.includes(HOST_SLOT), now: this.now() });
     link.listen({
       frame: (f) => void this.enqueue(() => this.onFrame(f)),
       peer: (slot, up) => {
@@ -692,12 +702,15 @@ export class PlayerSession {
         if (reason === "dropped" && !this.leaving) return void this.reconnect();
         this.dispatch({
           type: "host",
-          msg: { type: "closed", reason: reason === "dropped" ? "host-gone" : reason },
+          msg: {
+            type: "closed",
+            // Only the host's seat is ever replaced.
+            reason: reason === "dropped" ? "host-gone" : (reason as CloseReason),
+          },
           now: this.now(),
         });
       },
     });
-    this.dispatch({ type: "linkUp", now: this.now() });
   }
 
   private async reconnect(): Promise<void> {
@@ -743,8 +756,10 @@ export class PlayerSession {
       this.kx = null;
       const token = `${this.code}.${identityToken}`;
       if (this.opts.memory?.get("rejoinToken") === token) {
-        // A kid who left on purpose comes back as the same kid; the mark keeps Home from offering the way back.
-        if (this.state.endedReason === "left") this.opts.memory.set("rejoinToken", `${token}.left`);
+        // A kid who left on purpose, or plays in another tab, comes back as the same kid; the mark keeps Home from
+        // offering the way back.
+        if (this.state.endedReason === "left" || this.state.denied === "tab")
+          this.opts.memory.set("rejoinToken", `${token}.left`);
         else this.opts.memory.remove("rejoinToken");
       }
       this.link.close();

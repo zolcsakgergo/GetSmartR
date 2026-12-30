@@ -189,7 +189,7 @@ export const welcomeMsg = z.object({
 });
 export const deniedMsg = z.object({
   type: z.literal("denied"),
-  reason: z.enum(["full", "locked", "name", "declined", "protocol", "link"]),
+  reason: z.enum(["full", "locked", "name", "declined", "protocol", "link", "tab"]),
 });
 export const lobbyMsg = z.object({
   type: z.literal("lobby"),

@@ -48,7 +48,7 @@ export class MemoryNetwork {
     );
     const port = new CallbackPort(
       (text) => link.receiveText(text),
-      () => link.carrierGone(),
+      (why) => link.carrierGone(why),
     );
     const result = enter(h, port);
     if ("refused" in result) throw new ConnectError(result.refused);

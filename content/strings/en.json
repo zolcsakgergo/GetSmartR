@@ -85,6 +85,7 @@
   "ui.denied.declined": "The host did not let you in this time.",
   "ui.denied.name": "That name was not accepted. Roll a new one.",
   "ui.denied.protocol": "This page is out of date. Reload it and try again.",
+  "ui.denied.tab": "This arena is open in another tab.",
   "ui.ended.host-ended": "The host closed the arena. Thanks for playing!",
   "ui.ended.host-gone": "The host's connection was lost for too long.",
   "ui.ended.time-limit": "This arena reached its 3-hour limit.",
