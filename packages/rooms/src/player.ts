@@ -98,7 +98,8 @@ export interface PlayerState {
 }
 
 export type PlayerEvent =
-  | { type: "linkUp"; now: number }
+  /** `away`: the relay has no teacher's page on the room. */
+  | { type: "linkUp"; away?: boolean; now: number }
   | { type: "linkDown" }
   | { type: "host"; msg: HostMsg; now: number }
   | { type: "peer"; slot: number; up: boolean }
@@ -254,7 +255,7 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
         state: {
           ...s,
           phase: "knocking",
-          hostAway: false,
+          hostAway: e.away === true,
           resuming: s.phase === "playing" || s.resuming,
         },
         effects: [{ type: "send", msg: hello(s.identity) }],

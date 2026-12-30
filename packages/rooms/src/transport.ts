@@ -17,7 +17,7 @@ export interface LinkListener {
   frame(f: Frame): void;
   /** Another seat came up or went down. Slot 0 is the host. */
   peer(slot: number, up: boolean): void;
-  closed(reason: CloseReason | "dropped"): void;
+  closed(reason: CloseReason | "dropped" | "replaced"): void;
 }
 
 export interface RoomLink {
@@ -85,10 +85,10 @@ export class LinkCore implements RoomLink {
     return false;
   }
 
-  /** The carrier went away without the relay saying why. */
-  carrierGone(): void {
+  /** The carrier went away: dropped, unless the relay says another page took the host's seat. */
+  carrierGone(why?: string): void {
     if (this.ended) return;
-    this.emit(() => this.listener?.closed("dropped"));
+    this.emit(() => this.listener?.closed(why === "replaced" ? why : "dropped"));
   }
 
   private emit(fn: () => void): void {
@@ -155,7 +155,7 @@ export class RelayConnector implements RoomConnector {
         }
       };
       ws.onclose = (e) => {
-        if (opened) return link.carrierGone();
+        if (opened) return link.carrierGone(e.reason);
         const reason = (["taken", "no-room", "full", "closed"] as const).find(
           (r) => r === e.reason,
         );

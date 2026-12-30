@@ -85,6 +85,7 @@
   "ui.denied.declined": "A házigazda most nem engedett be.",
   "ui.denied.name": "Ezt a nevet nem fogadtuk el. Dobj új nevet.",
   "ui.denied.protocol": "Ez az oldal elavult. Töltsd újra, és próbáld újra.",
+  "ui.denied.tab": "Ez az aréna egy másik lapon van nyitva.",
   "ui.ended.host-ended": "A házigazda bezárta az arénát. Köszönjük a játékot!",
   "ui.ended.host-gone": "A házigazda kapcsolata túl sokáig megszakadt.",
   "ui.ended.time-limit": "Ez az aréna elérte a 3 órás időkorlátot.",
