@@ -121,7 +121,7 @@ export const games: Record<PickerGame, Game> = {
   balance: {
     kind: "puzzle",
     subject: "maths",
-    art: (n) => art.balanceArt(n, "3 × □ + 5", "20"),
+    art: art.balanceArt,
   },
   pyramid: {
     kind: "puzzle",

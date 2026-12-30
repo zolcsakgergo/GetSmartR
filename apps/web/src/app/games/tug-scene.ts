@@ -3,6 +3,7 @@ import {
   backdrop,
   camera,
   near,
+  part,
   picture,
   roomy,
   type Stage,
@@ -25,14 +26,6 @@ const [POND, POST0, POST1, BOW] = [
 ] as const;
 /** The scene's ground, below the middle of the backdrop. */
 const GROUND = 80;
-
-function thing({ c }: Stage, rect: readonly number[], x: number, y: number, size: number) {
-  const im = picture(THINGS);
-  if (!im) return;
-  const [left, w, h, ax, ay] = rect as [number, number, number, number, number];
-  const z = size * (40 / 84);
-  c.drawImage(im, left, 0, w, h, x - ax * z, y - ay * z, w * z, h * z);
-}
 
 /** The animals of one side pulling the rope. Frames: 0 to 3 pull, 4 and 5 slip, 6 to 9 cheer, 10 and 11 sit dizzy. */
 function animal({ c }: Stage, row: number, frame: number, x: number, y: number, size: number) {
@@ -101,12 +94,12 @@ export function tugScene(
     c.save();
     c.translate(w / 2, h / 2 + GROUND * cam.k);
     c.scale(cam.k * e, cam.k * e);
-    thing(s, POND, 0, 2, scale + 0.02);
+    part(s, THINGS, POND, 0, 2, scale + 0.02);
     for (const [post, at] of [
       [POST0, -10],
       [POST1, 10],
     ] as const)
-      thing(s, post, at * step - 4, -13, many ? 0.75 : 0.9);
+      part(s, THINGS, post, at * step - 4, -13, many ? 0.75 : 0.9);
     if (!pub.over) {
       const x = off + jig;
       for (const [color, wide, dashes] of [
@@ -165,7 +158,7 @@ export function tugScene(
       c.fill();
       animal(s, a.side * 3 + (a.i % 3), frame, x, y - up, scale);
     }
-    if (!pub.over) thing(s, BOW, off + jig, rope + 1, many ? 0.8 : 1.05);
+    if (!pub.over) part(s, THINGS, BOW, off + jig, rope + 1, many ? 0.8 : 1.05);
     c.restore();
     // The splash as the losers land.
     if (winner >= 0 && !was)

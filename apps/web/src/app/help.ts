@@ -283,7 +283,7 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
       ),
       game(
         "balance",
-        balanceArt(tx.games.balance.art, "3 × □ + 5", "20"),
+        balanceArt(tx.games.balance.art),
         shared("balance", tx.where.both, tx.games.balance.maths),
         { minutes: minutes(CONFIG.balance.durationMs) },
       ),

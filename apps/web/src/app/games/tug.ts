@@ -2,7 +2,7 @@ import { type TugPublic, type TugState, tugPublic } from "@getsmartr/core";
 import { esc } from "../dom.ts";
 import { addStrings, gameName, ui } from "../i18n.ts";
 import { classOverlay } from "../sea/class.ts";
-import { coverPage, pageButtons } from "../sea/stage.ts";
+import { pageHold } from "../sea/stage.ts";
 import { registerSlot, tableCards } from "../slots.ts";
 import {
   answerFrom,
@@ -67,10 +67,8 @@ function line(p: TugPublic, label: (id: string) => string): string {
 type Shown = { pub: TugPublic; crowd: boolean; label: (id: string) => string };
 type Scene = { canvas: HTMLCanvasElement; now: Shown; cheers: boolean; stop(): void };
 let scene: Scene | undefined;
-/** Gives the page back while a child's game covers it. */
-let uncover: (() => void) | undefined;
-/** The child asked for the page back; a new rope takes it again. */
-let shrunk = false;
+/** A child's game over the page. */
+const page = pageHold();
 /** The open class screen's rope. */
 let big: { remove(): void } | undefined;
 
@@ -93,41 +91,19 @@ function mount(now: Shown): void {
   }
   scene.canvas.setAttribute("aria-label", line(now.pub, now.label));
   const panel = scene.canvas.closest<HTMLElement>(".tug-page");
-  uncover?.();
-  uncover = undefined;
+  page.give();
   // A child in a room: the host's board has its class screen, and a child alone keeps the scene until they leave it.
   scene.cheers = !!panel && !panel.querySelector("[data-act=stopTable]");
   if (!panel) return;
-  if (now.pub.sides.every((s) => !s.right)) shrunk = false;
-  // While the teacher is away the board is locked, so the page stays within reach.
-  if (!shrunk && !panel.closest("[inert]")) uncover = coverPage(panel);
-  buttons(panel);
+  if (now.pub.sides.every((s) => !s.right)) page.renew();
+  page.take(panel);
 }
-
-function buttons(panel: HTMLElement): void {
-  const full = panel.querySelector(".sea-full") as HTMLButtonElement;
-  const fit = panel.querySelector(".sea-shrink") as HTMLButtonElement;
-  pageButtons(full, fit, !!uncover);
-  fit.onclick = () => {
-    shrunk = !!uncover;
-    uncover?.();
-    uncover = shrunk ? undefined : coverPage(panel);
-    if (shrunk && document.fullscreenElement) void document.exitFullscreen();
-    buttons(panel);
-  };
-}
-
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && uncover)
-    scene?.canvas.closest(".tug-page")?.querySelector<HTMLElement>(".sea-shrink")?.click();
-});
 
 /** The scene has left the page. A rope just won is shown a little longer: the results follow the last pull at once. */
 function leave(left: Scene): void {
   if (scene !== left) return;
   scene = undefined;
-  uncover?.();
-  uncover = undefined;
+  page.give();
   const { pub, label } = left.now;
   if (pub.over && left.cheers) bigRope(() => {}).finish(pub, label);
 }

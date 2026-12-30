@@ -1,0 +1,49 @@
+/* Balance Scales' page: the sea games' bar, scene and panel, with the game's own keys in the panel. */
+.bal {
+  text-align: center;
+}
+.bal .sea-stage {
+  background: #ffe0a0;
+}
+.bal .sea-hud strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bal .sea-panel {
+  align-content: end;
+}
+.bal .sea-hint {
+  justify-content: center;
+  min-height: 1.4em;
+  font-size: 15px;
+  font-weight: 700;
+}
+.bal output {
+  height: 42px;
+  border: 3px solid #3f3df5;
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 36px;
+}
+@media (max-height: 640px) {
+  .bal output {
+    height: 34px;
+    font-size: 22px;
+    line-height: 28px;
+  }
+}
+.bal .sea-pad .primary {
+  grid-column: 1 / -1;
+  background: var(--sun);
+}
+.bal .sea-pad .primary:disabled {
+  border-style: dashed;
+}
+@media (min-width: 620px) {
+  .bal .sea-panel {
+    align-content: safe center;
+  }
+}
