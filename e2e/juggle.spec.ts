@@ -5,7 +5,8 @@ import { open, type Screen, solve } from "./support/screens.ts";
 // Octo Juggle, as the approved plan describes it: typing any ball's answer throws it back up with a new sum and pays
 // 1 point per ball in the air, every third throw adds a ball, a wrong answer is ink and the lowest ball shows its
 // answer, a crab takes a landed ball, and it plays alone and in a Brain Arena with a class screen, in English and
-// Hungarian, by touch and by keyboard, on a phone and a laptop.
+// Hungarian, by touch and by keyboard, on a phone and a laptop. It is drawn in the Toy lagoon look picked from the
+// drafts, and with reduced motion nothing but the sinking balls moves.
 
 const WORDS = {
   en: {
@@ -63,6 +64,16 @@ async function give(page: Page, which = 0, keys = false): Promise<string> {
   await type(page, sum(asked), keys);
   await expect.poll(async () => (await balls(page)).includes(asked)).toBe(false);
   return asked;
+}
+
+/** The paths of the sea pictures a page has been given. */
+function pictures(page: Page): string[] {
+  const got: string[] = [];
+  page.on("response", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith("/sea/") && r.ok()) got.push(path);
+  });
+  return got;
 }
 
 const fits = async (page: Page) =>
@@ -135,10 +146,43 @@ for (const lang of ["en", "hu"] as const)
     });
   }
 
+for (const motion of ["reduce", "no-preference"] as const)
+  test(`the toy lagoon ${motion === "reduce" ? "holds still with reduced motion" : "drifts and sways"}`, async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, { width: 390, height: 780, clock: true });
+    await page.emulateMedia({ reducedMotion: motion });
+    const got = pictures(page);
+    await toHome(page);
+    await playGame(page, "juggle");
+    await page.getByLabel(WORDS.en.speed).selectOption("slow");
+    await page.locator(".sea-over [data-act=start]").click();
+    // The count-in, then time for the pictures to be painted.
+    await page.clock.runFor(4000);
+    await page.waitForLoadState("networkidle");
+    await page.clock.runFor(1000);
+    // The bottom of the water: the octopus, its arms and the seabed, below the balls, which sink in any case.
+    const seabed = () =>
+      page.locator(".sea-stage canvas").evaluate((c: HTMLCanvasElement) => {
+        const low = document.createElement("canvas");
+        low.width = c.width;
+        low.height = Math.floor(c.height * 0.3);
+        low.getContext("2d")?.drawImage(c, 0, low.height - c.height);
+        return low.toDataURL();
+      });
+    const before = await seabed();
+    await page.clock.runFor(700);
+    expect((await seabed()) === before).toBe(motion === "reduce");
+    for (const name of ["juggle-back", "octopus", "arm"])
+      expect(got).toContain(`/sea/toy/${name}.webp`);
+    await context.close();
+  });
+
 test("a phone in English and a laptop in Hungarian juggle, and the class screen adds up their balls", async ({
   browser,
 }) => {
   const host = await open(browser, { width: 1280, height: 800, clipboard: true, clock: true });
+  const onClass = pictures(host.page);
   await host.page.locator("[data-act=host]").click();
   await host.page.locator("[data-act=copy]").click();
   const path = await host.page.evaluate(() => navigator.clipboard.readText());
@@ -164,6 +208,8 @@ test("a phone in English and a laptop in Hungarian juggle, and the class screen 
   const big = host.page.locator(".sea-class");
   await expect(big.locator("h1")).toHaveText("Octo Juggle");
   await expect(big.locator("header b")).toHaveText("6 balls in the air");
+  for (const name of ["class-back", "octo"])
+    await expect.poll(() => onClass).toContain(`/sea/toy/${name}.webp`);
   for (let i = 0; i < 3; i++) await give(phone);
   await expect(phone.locator(".sea-hud strong")).toHaveText("9 points");
   await expect(big.locator("header b")).toHaveText("7 balls in the air");

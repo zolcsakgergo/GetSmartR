@@ -344,7 +344,7 @@ const card = (label: string, name: string): string =>
 export const napArt = (label: string): string => card(label, "nap");
 /** A turtle going for a little fish with a sum on it, a shark behind. */
 export const gulpArt = (label: string): string => card(label, "gulp");
-/** An octopus under three beach balls, each with a sum. */
+/** An octopus on its shell under three beach balls. */
 export const juggleArt = (label: string): string => card(label, "juggle");
 
 /** Two teams of zoo animals pulling the rope over the pond, as the game draws them. */
