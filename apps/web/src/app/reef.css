@@ -1,7 +1,5 @@
 .reef-spots button {
   position: absolute;
-  width: 64px;
-  height: 50px;
   padding: 0;
   translate: -50% -62%;
   border: 0;
@@ -19,13 +17,19 @@
   width: 46px;
   height: 46px;
   border-radius: 12px;
-  background: #bfeaff center / 92% no-repeat;
+  background: #ffe0a0 center / 92% no-repeat;
 }
 /* A whole sentence, where Shark Nap shouts a word: it must fit a phone on two lines. */
 .reef .sea-big {
   font-size: 26px;
 }
-/* The reef fills the class screen's width; its one line stands over all of it. */
-.sea-class.reef-class .sea-stage p {
-  width: 100%;
+.reef .sea-stage {
+  container-type: size;
+  background: #ffe0a0;
+}
+/* The creatures that live here take the top of the water, so the other children's places go below the beds. */
+@container (min-height: 260px) {
+  .reef .sea-chips {
+    inset: auto 6px 6px;
+  }
 }

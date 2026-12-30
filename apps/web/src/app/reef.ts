@@ -209,7 +209,7 @@ export function reefBoard(
     f.typed.textContent = typed;
     coral.hidden = !asking;
     if (v) {
-      coral.style.backgroundImage = `url(/sea/coral-${v.coral}.webp)`;
+      coral.style.backgroundImage = `url(/sea/toy/coral-${v.coral}.webp)`;
       coral.setAttribute("aria-label", coralName(v.coral));
     }
     f.go.textContent = word("Go", "Kész");
@@ -230,8 +230,7 @@ export function reefBoard(
   }
 
   const { stop } = sea(f.canvas, (s) => {
-    const rows = round?.board ?? [];
-    scene.draw(s, v?.cells ?? [], !!v?.holding, rows.length > 1 ? 32 : 8);
+    scene.draw(s, v?.cells ?? [], !!v?.holding);
     // The spots follow the water's size, which a turned phone changes.
     const size = `${s.w} ${s.h}`;
     if (size !== placed) {
@@ -240,6 +239,9 @@ export function reefBoard(
         const p = spot(s, i);
         b.style.left = `${p.x}px`;
         b.style.top = `${p.y}px`;
+        // As wide as the painted bed, and tall enough to take in the coral standing on it.
+        b.style.width = `${80 * p.k}px`;
+        b.style.height = `${72 * p.k}px`;
       }
     }
   });
@@ -283,8 +285,7 @@ export type ReefClass = {
 
 /** The shared reef on the class screen: a patch for each child and one total. */
 export function reefClass(shut: () => void) {
-  const screen = classOverlay(gameName("reef"), shut);
-  screen.canvas.closest(".sea-class")?.classList.add("reef-class");
+  const screen = classOverlay(gameName("reef"), shut, "toy");
   const scene = reefClassScene();
   let data: ReefClass | undefined;
   /** Whales already seen swim by; unknown until the first tables, so a reopened screen greets none twice. */

@@ -303,29 +303,6 @@ export function pyramidArt(label: string, rows: readonly (readonly (number | nul
   return svg("0 0 340 150", label, bricks);
 }
 
-/** One frame of a strip of `frames` square pictures of the sea games. */
-const cut = (name: string, x: number, y: number, size: number, frames = 6, turn = "") =>
-  `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 1 1"><image href="/sea/${name}.webp" width="${frames}" height="1" preserveAspectRatio="none"${turn}/></svg>`;
-const still = (name: string, x: number, y: number, size: number) =>
-  `<image href="/sea/${name}.webp" x="${x}" y="${y}" width="${size}" height="${size}"/>`;
-/** The sea games' water, with sand from `sand` down. */
-const sea = (label: string, sand: number, body: string) =>
-  svg(
-    "0 0 340 150",
-    label,
-    `<rect class="water" width="340" height="150" rx="16"/><rect class="sand" y="${sand}" width="340" height="${150 - sand}"/>${body}`,
-  );
-
-/** A bed of corals on the sea games' water, two anemones side by side and a clownfish living in a third. */
-export function reefArt(label: string): string {
-  const coral = (kind: number, x: number, y: number) => still(`coral-${kind}`, x, y, 58);
-  return sea(
-    label,
-    76,
-    `${coral(3, 40, 46)}${coral(1, 118, 44)}${coral(0, 54, 86)}${coral(0, 116, 86)}${coral(2, 184, 84)}${coral(0, 228, 66)}${cut("fish-orange", 220, 28, 68)}<ellipse cx="208" cy="80" rx="24" ry="9" class="spot"/>`,
-  );
-}
-
 /** A picture from `public/sea` of a whole card: the first load has no room to draw one. */
 const card = (label: string, name: string): string =>
   svg("0 0 340 150", label, `<image href="/sea/${name}-card.webp" width="340" height="150"/>`);
@@ -335,6 +312,8 @@ export const napArt = (label: string): string => card(label, "nap");
 export const gulpArt = (label: string): string => card(label, "gulp");
 /** An octopus on its shell under three beach balls. */
 export const juggleArt = (label: string): string => card(label, "juggle");
+/** A bed of corals, a clownfish living in one and a free spot glowing. */
+export const reefArt = (label: string): string => card(label, "reef");
 
 /** Two teams of zoo animals pulling the rope over the pond, as the game draws them. */
 export const tugArt = (label: string): string => card(label, "tug");
