@@ -75,11 +75,15 @@ export class TargetView {
 
   show(snap: TargetSnap): void {
     this.#snap = snap;
-    const key = `${lang()}|${snap.round}|${snap.tiles.join(",")}`;
+    const round = `${snap.round}|${snap.tiles.join(",")}`;
+    const key = `${lang()}|${round}`;
     if (key === this.#frame) return;
+    // The same round in another language keeps the sum half built.
+    if (!this.#frame.endsWith(`|${round}`)) {
+      this.#order = [];
+      this.#ops = [];
+    }
     this.#frame = key;
-    this.#order = [];
-    this.#ops = [];
     this.#draw();
   }
 
@@ -192,13 +196,19 @@ export function targetSoloScreen(ctx: Ctx): Screen {
       view = null;
       return;
     }
+    if (view && ctx.root.querySelector("[data-play]")) {
+      view.show(snap());
+      return;
+    }
     render(ctx.root, `<div data-play></div>`);
     view = new TargetView(ctx.root.querySelector("[data-play]") as HTMLElement, (action) => {
       state = actTarget(state, action as unknown as TargetAction, Date.now() - shownAt);
       shownAt = Date.now();
       save();
-      if (nextTarget(state).kind === "done") draw();
-      else view?.show(snap());
+      if (nextTarget(state).kind === "done") {
+        scrollTo(0, 0);
+        draw();
+      } else view?.show(snap());
     });
     view.show(snap());
   }
@@ -210,9 +220,11 @@ export function targetSoloScreen(ctx: Ctx): Screen {
       if (name === "again") {
         state = start();
         shownAt = Date.now();
+        scrollTo(0, 0);
         draw();
       } else if (name === "home") ctx.go(homeScreen);
     },
+    solo: true,
     destroy() {},
   };
 }

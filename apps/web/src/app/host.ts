@@ -1082,6 +1082,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         ? (document.activeElement as HTMLElement)
         : undefined;
     const top = used?.getBoundingClientRect().top;
+    if (s?.phase !== shownPhase) scrollTo(0, 0);
     shownPhase = s?.phase;
     render(
       ctx.root,

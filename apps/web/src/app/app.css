@@ -2187,3 +2187,84 @@ body:has(.home) {
   bottom: 16px;
   text-align: center;
 }
+
+.top .leave {
+  margin-left: auto;
+}
+/* The way out takes its room from the wordmark, which would otherwise break at its R on a phone. */
+button.wordmark {
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  .top:has(.leave) {
+    gap: 6px;
+  }
+  .top:has(.leave) button.wordmark {
+    padding-inline: 0;
+    font-size: 22px;
+  }
+  .top .leave {
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 360px) {
+  .top:has(.leave) button.wordmark {
+    font-size: 18px;
+  }
+  .top .leave {
+    padding-inline: 6px;
+  }
+}
+
+/* A phone held sideways: Join on top, and the game's picture beside its name and Play. */
+@media (min-width: 600px) and (max-height: 500px) {
+  #app {
+    padding-top: 8px;
+  }
+  .top {
+    margin-bottom: 8px;
+  }
+  .home {
+    gap: 8px;
+  }
+  .home > .joinbar {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+  .home h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .home .pick-head {
+    margin-bottom: 6px;
+  }
+  .home .pick-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    column-gap: 16px;
+    padding-block: 6px;
+  }
+  .home .pick-card .pick-nav {
+    grid-row: 1 / 4;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    grid-template-areas: "count count count" "prev art next";
+    align-content: center;
+    gap: 4px 6px;
+  }
+  .home .pick-art {
+    height: 92px;
+  }
+  .home .pick-card h2 {
+    margin: 0;
+  }
+  .home .pick-card p {
+    margin: 0 0 6px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+}

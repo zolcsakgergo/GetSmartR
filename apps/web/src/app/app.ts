@@ -39,7 +39,7 @@ export function startApp(host: HTMLElement): void {
 
   function drawHeader(): void {
     skip.textContent = ui("skipLink");
-    header.innerHTML = `<button class="wordmark" type="button" data-top="home" aria-label="${esc(ui("app.name"))} · ${esc(ui("home"))}">${wordmark}</button><div class="row" role="group" aria-label="${esc(ui("language"))}">${(
+    header.innerHTML = `<button class="wordmark" type="button" data-top="home" aria-label="${esc(ui("app.name"))} · ${esc(ui("home"))}">${wordmark}</button>${screen?.solo ? `<button class="btn leave" type="button" data-top="leave">${esc(ui("back"))}</button>` : ""}<div class="row" role="group" aria-label="${esc(ui("language"))}">${(
       ["en", "hu"] as const
     )
       .map(
@@ -52,6 +52,7 @@ export function startApp(host: HTMLElement): void {
   function go(next: ScreenFactory): void {
     screen?.destroy();
     screen = next(ctx);
+    drawHeader();
     screen.render();
     document.title = ui("app.name");
     // Within the press that opened the screen, or a phone keeps its keyboard shut.

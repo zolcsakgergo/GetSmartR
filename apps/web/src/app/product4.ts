@@ -100,7 +100,7 @@ export class Board {
 
   set(v: Product4View): void {
     // The room sends state every second; redrawing an unchanged table would replace the buttons under a child's finger.
-    const seen = JSON.stringify(v);
+    const seen = lang() + JSON.stringify(v);
     if (seen === this.#seen) return;
     this.#seen = seen;
     const was = this.#view;
@@ -187,15 +187,27 @@ export function product4Solo(ctx: Ctx): Screen {
     }
   }
 
+  const names = { you: "", cpu: "" };
+
   function begin(): void {
     stop();
+    // A language change keeps the board, and with it the clip and factor picked for the move.
+    const kept = board && ctx.root.querySelector("[data-p4]");
+    Object.assign(names, { you: ctx.me().nickname, cpu: w("cpu") });
+    if (!kept) scrollTo(0, 0);
     state ??= product4.init({ seats: ["you", "cpu"], seed: randomToken(8), negatives });
     render(
       ctx.root,
       `<div class="narrow stack"><div data-p4></div><div class="stack" data-done></div><div class="row"><button class="btn" type="button" data-act="p4new" data-fid="p4-new">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="p4back" data-fid="p4-back">${esc(ui("back"))}</button></div></div>`,
     );
-    board = new Board(ctx.root.querySelector("[data-p4]") as HTMLElement, {
-      names: { you: ctx.me().nickname, cpu: w("cpu") },
+    const at = ctx.root.querySelector("[data-p4]") as HTMLElement;
+    if (kept) {
+      at.replaceWith(kept);
+      show();
+      return;
+    }
+    board = new Board(at, {
+      names,
       announce: ctx.announce,
       act: (a) => {
         if (!state || state.turn !== "you") return;
@@ -223,9 +235,11 @@ export function product4Solo(ctx: Ctx): Screen {
         begin();
       } else if (name === "p4new") {
         state = null;
+        board = null;
         begin();
       } else if (name === "p4back") ctx.go(homeScreen);
     },
+    solo: true,
     destroy: stop,
   };
 }

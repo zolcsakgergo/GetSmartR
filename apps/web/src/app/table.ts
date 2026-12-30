@@ -221,7 +221,8 @@ export class TableView {
   #key = "";
   #prev: unknown = null;
   #shown: unknown = null;
-  #feedback: Note | null = null;
+  /** The two views the last note came from, so it is written again in the language the page has now. */
+  #noted: [unknown, unknown] | null = null;
   #loadFailed = false;
 
   readonly #root: HTMLElement;
@@ -282,7 +283,7 @@ export class TableView {
     if (this.#prev !== null) {
       const note = this.#screen.note?.(this.#prev, s.view, this.#cx()) ?? null;
       if (note) {
-        this.#feedback = note;
+        this.#noted = [this.#prev, s.view];
         this.#hooks.announce(note.text);
       }
     }
@@ -308,8 +309,9 @@ export class TableView {
         banner = m.teamBanner;
         this.#draw();
       });
-    const fb = this.#feedback
-      ? `<p class="fb ${this.#feedback.good ? "good" : "bad"}">${this.#feedback.good ? tickIcon : crossIcon}<span>${esc(this.#feedback.text)}</span></p>`
+    const note = this.#noted && this.#screen?.note?.(...this.#noted, this.#cx());
+    const fb = note
+      ? `<p class="fb ${note.good ? "good" : "bad"}">${note.good ? tickIcon : crossIcon}<span>${esc(note.text)}</span></p>`
       : "";
     render(
       this.#root,

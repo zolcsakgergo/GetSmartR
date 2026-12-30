@@ -130,6 +130,8 @@ export function seaSolo<View>(
     if (!board) return;
     const select = board.over.querySelector("select");
     if (select) choice = select.value;
+    // Where the page is left when the game gives it back.
+    scrollTo(0, 0);
     startsAt = Date.now() + COUNTDOWN_MS;
     deal();
     init();
@@ -161,6 +163,7 @@ export function seaSolo<View>(
       if (name === "home") ctx.go(homeScreen);
       if (name === "start") play();
     },
+    solo: true,
     destroy() {
       disposed = true;
       clearInterval(timer);
