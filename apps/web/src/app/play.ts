@@ -9,7 +9,7 @@ import {
 import { crossIcon, esc, flameIcon, heartIcon, render, stickerHtml, tickIcon } from "./dom.ts";
 import { gameName, lang, ui } from "./i18n.ts";
 import { slotHtml } from "./slots.ts";
-import { formatClock, inputFor, keypadKeys, pressKey } from "./view.ts";
+import { formatClock, inputFor, keypadKeys, optionLabel, pressKey } from "./view.ts";
 
 export interface PlaySnap {
   gameId: string;
@@ -67,8 +67,6 @@ const answerText = (q: Question): string => {
       return a.digits;
   }
 };
-export const optionLabel = (o: string): string =>
-  o === "<" ? ui("cmp.lt") : o === "=" ? ui("cmp.eq") : o === ">" ? ui("cmp.gt") : o;
 
 /**
  * Draws one kid's play screen. The whole frame is redrawn when the question or stage changes; between those,

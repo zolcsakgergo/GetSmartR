@@ -7,9 +7,8 @@ import {
 } from "@getsmartr/core";
 import { crossIcon, esc, render, stickerHtml, tickIcon } from "./dom.ts";
 import { lang, ui } from "./i18n.ts";
-import { optionLabel } from "./play.ts";
 import { teamLocked, teamOf } from "./teams.ts";
-import { formatClock, keypadKeys, pressKey } from "./view.ts";
+import { formatClock, keypadKeys, optionLabel, pressKey } from "./view.ts";
 
 /**
  * The play area of the games the host runs (Fortune, Archipelago, Detectives, Conquest, Tricks). One view of the
