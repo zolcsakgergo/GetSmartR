@@ -92,27 +92,27 @@ export async function open(key: CryptoKey, route: Route, text: string): Promise<
 
 /** Per-sender counters: accepts a frame only if its counter is higher than any seen from that sender. */
 export class ReplayGuard {
-  private readonly last = new Map<number, number>();
+  readonly #last = new Map<number, number>();
   accept(from: number, counter: number): boolean {
-    const prev = this.last.get(from);
+    const prev = this.#last.get(from);
     if (prev !== undefined && counter <= prev) return false;
-    this.last.set(from, counter);
+    this.#last.set(from, counter);
     return true;
   }
   /** A sender's slot was handed to someone else, so its counter starts again. */
   forget(from: number): void {
-    this.last.delete(from);
+    this.#last.delete(from);
   }
 }
 
 /** Makes counters that rise within a connection and across reconnects, since they start at the clock. */
 export class Counter {
-  private n: number;
+  #n: number;
   constructor(start: number = Date.now()) {
-    this.n = start;
+    this.#n = start;
   }
   next(): number {
-    return ++this.n;
+    return ++this.#n;
   }
 }
 

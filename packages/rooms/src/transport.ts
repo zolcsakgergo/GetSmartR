@@ -51,14 +51,16 @@ export class LinkCore implements RoomLink {
   slot = -1;
   hostPub: string | null = null;
   peers: number[] = [];
-  private listener: LinkListener | null = null;
-  private queue: (() => void)[] = [];
-  private ended = false;
+  #listener: LinkListener | null = null;
+  #queue: (() => void)[] = [];
+  #ended = false;
 
-  constructor(
-    private readonly sendText: (text: string) => void,
-    private readonly closeCarrier: () => void,
-  ) {}
+  readonly #sendText: (text: string) => void;
+  readonly #closeCarrier: () => void;
+  constructor(sendText: (text: string) => void, closeCarrier: () => void) {
+    this.#sendText = sendText;
+    this.#closeCarrier = closeCarrier;
+  }
 
   /** Returns true once the opening hello has been read. */
   receiveText(text: string): boolean {
@@ -76,50 +78,52 @@ export class LinkCore implements RoomLink {
     }
     if (m.t === "frame") {
       const f = m as unknown as Frame;
-      this.emit(() => this.listener?.frame(f));
+      this.#emit(() => this.#listener?.frame(f));
     } else if (m.t === "peer") {
-      this.emit(() => this.listener?.peer(Number(m.slot), m.up === true));
+      this.#emit(() => this.#listener?.peer(Number(m.slot), m.up === true));
     } else if (m.t === "closed") {
-      this.emit(() => this.listener?.closed(m.reason as CloseReason));
+      this.#emit(() => this.#listener?.closed(m.reason as CloseReason));
     }
     return false;
   }
 
   /** The carrier went away: dropped, unless the relay says another page took the host's seat. */
   carrierGone(why?: string): void {
-    if (this.ended) return;
-    this.emit(() => this.listener?.closed(why === "replaced" ? why : "dropped"));
+    if (this.#ended) return;
+    this.#emit(() => this.#listener?.closed(why === "replaced" ? why : "dropped"));
   }
 
-  private emit(fn: () => void): void {
-    if (this.listener) fn();
-    else this.queue.push(fn);
+  #emit(fn: () => void): void {
+    if (this.#listener) fn();
+    else this.#queue.push(fn);
   }
 
   send(frame: OutFrame): void {
-    this.sendText(JSON.stringify({ t: "frame", ...frame }));
+    this.#sendText(JSON.stringify({ t: "frame", ...frame }));
   }
   endRoom(): void {
-    if (this.slot === HOST_SLOT) this.sendText(JSON.stringify({ t: "end" }));
+    if (this.slot === HOST_SLOT) this.#sendText(JSON.stringify({ t: "end" }));
   }
   listen(listener: LinkListener): void {
-    this.listener = listener;
-    const pending = this.queue;
-    this.queue = [];
+    this.#listener = listener;
+    const pending = this.#queue;
+    this.#queue = [];
     for (const fn of pending) fn();
   }
   close(): void {
-    this.ended = true;
-    this.closeCarrier();
+    this.#ended = true;
+    this.#closeCarrier();
   }
 }
 
 /** Production: one WebSocket per device to the relay at `baseUrl` (ws:// or wss://). */
 export class RelayConnector implements RoomConnector {
-  constructor(
-    private readonly baseUrl: string,
-    private readonly WS: typeof WebSocket = WebSocket,
-  ) {}
+  readonly #baseUrl: string;
+  readonly #WS: typeof WebSocket;
+  constructor(baseUrl: string, WS: typeof WebSocket = WebSocket) {
+    this.#baseUrl = baseUrl;
+    this.#WS = WS;
+  }
 
   claim(code: string, hostToken: string, hostPub: string, resume = false): Promise<RoomLink> {
     const q = new URLSearchParams({
@@ -128,17 +132,17 @@ export class RelayConnector implements RoomConnector {
       pub: hostPub,
       ...(resume ? { resume: "1" } : {}),
     });
-    return this.open(code, q);
+    return this.#open(code, q);
   }
   join(code: string): Promise<RoomLink> {
-    return this.open(code, new URLSearchParams({ role: "player" }));
+    return this.#open(code, new URLSearchParams({ role: "player" }));
   }
 
-  private open(code: string, query: URLSearchParams): Promise<RoomLink> {
+  #open(code: string, query: URLSearchParams): Promise<RoomLink> {
     return new Promise((resolve, reject) => {
       let ws: WebSocket;
       try {
-        ws = new this.WS(`${this.baseUrl.replace(/\/$/, "")}/room/${code}?${query}`);
+        ws = new this.#WS(`${this.#baseUrl.replace(/\/$/, "")}/room/${code}?${query}`);
       } catch {
         return reject(new ConnectError("unreachable"));
       }
@@ -169,18 +173,20 @@ export class RelayConnector implements RoomConnector {
 /** A hub's port that hands text to a function, later, so a reply never runs inside the call that caused it. */
 export class CallbackPort implements Port {
   open = true;
-  constructor(
-    private readonly deliver: (text: string) => void,
-    private readonly onClose: (reason: string) => void,
-  ) {}
+  readonly #deliver: (text: string) => void;
+  readonly #onClose: (reason: string) => void;
+  constructor(deliver: (text: string) => void, onClose: (reason: string) => void) {
+    this.#deliver = deliver;
+    this.#onClose = onClose;
+  }
   send(text: string): void {
-    if (this.open) queueMicrotask(() => this.open && this.deliver(text));
+    if (this.open) queueMicrotask(() => this.open && this.#deliver(text));
   }
   close(_code: number, reason: string): void {
     if (!this.open) return;
     queueMicrotask(() => {
       this.open = false;
-      this.onClose(reason);
+      this.#onClose(reason);
     });
   }
 }

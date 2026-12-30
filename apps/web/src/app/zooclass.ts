@@ -5,7 +5,7 @@ import { gameName, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import { crowd, type Panel, spot } from "./zoo-crowd.ts";
 import type { Racer } from "./zoo-map.ts";
-import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts?class";
+import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts";
 
 // Copies of zoo-map.ts's: a chunk shared with the race puts it over its size cap. zoo-animals.test.ts holds the animals alike.
 function starMeter(root: HTMLElement, count: number, goal: number, label: string) {

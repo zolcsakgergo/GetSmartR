@@ -18,7 +18,7 @@ import { avatarSeat } from "./identity.ts";
 import { chosen, finished, type PickerGame } from "./picker.ts";
 import { type PlaySnap, PlayView } from "./play.ts";
 import type { Solo } from "./practice-table.ts";
-import { resultsHtml } from "./results.ts";
+import { againHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen, ScreenFactory } from "./screen.ts";
 import { isMaterial, type MaterialGame, TableView, tableHead } from "./table.ts";
 
@@ -333,7 +333,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
           unit: r.unit,
           right: r.right,
           wrong: r.wrong,
-        })}${r.finished ? finished(ctx, card) : ""}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        })}${r.finished ? finished(ctx, card) : ""}${againHtml()}</div>`,
       );
     } else if (stage === "done" && state) {
       const r = minigames[gameId].result(state);
@@ -348,7 +348,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
           wrong: r.wrong,
           bestStreak: r.bestStreak,
           fastestRightMs: r.fastestRightMs,
-        })}${finished(ctx, card)}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        })}${finished(ctx, card)}${againHtml()}</div>`,
       );
     } else if (state) {
       render(ctx.root, `<div data-play></div>`);

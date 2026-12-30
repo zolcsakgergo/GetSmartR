@@ -215,155 +215,157 @@ export interface TableHooks {
 let banner: typeof import("./teams-banner.ts").teamBanner | null = null;
 
 export class TableView {
-  private snap: TableSnap | null = null;
-  private screen: GameUi | null = null;
-  private local = freshLocal();
-  private key = "";
-  private prev: unknown = null;
-  private shown: unknown = null;
-  private feedback: Note | null = null;
-  private loadFailed = false;
+  #snap: TableSnap | null = null;
+  #screen: GameUi | null = null;
+  #local = freshLocal();
+  #key = "";
+  #prev: unknown = null;
+  #shown: unknown = null;
+  #feedback: Note | null = null;
+  #loadFailed = false;
 
-  constructor(
-    private readonly root: HTMLElement,
-    private readonly game: string,
-    private readonly hooks: TableHooks,
-  ) {
+  readonly #root: HTMLElement;
+  readonly #game: string;
+  readonly #hooks: TableHooks;
+  constructor(root: HTMLElement, game: string, hooks: TableHooks) {
+    this.#root = root;
+    this.#game = game;
+    this.#hooks = hooks;
     loadScreen(game).then(
       (s) => {
-        this.screen = s;
-        this.draw();
+        this.#screen = s;
+        this.#draw();
       },
       () => {
-        this.loadFailed = true;
-        this.draw();
+        this.#loadFailed = true;
+        this.#draw();
       },
     );
   }
 
   sync(snap: TableSnap): void {
-    this.snap = snap;
-    if (snap.view !== this.shown) {
-      this.shown = snap.view;
-      this.watch();
+    this.#snap = snap;
+    if (snap.view !== this.#shown) {
+      this.#shown = snap.view;
+      this.#watch();
     }
-    this.draw();
+    this.#draw();
   }
 
   /** Called a few times a second: moves the round clock only. */
   tick(now = Date.now()): void {
-    const s = this.snap;
-    const el = this.root.querySelector<HTMLElement>("[data-bind=clock]");
+    const s = this.#snap;
+    const el = this.#root.querySelector<HTMLElement>("[data-bind=clock]");
     if (s && el) el.textContent = formatClock(s.endsAt - now);
   }
 
-  private cx(): PlayCx {
-    const s = this.snap as TableSnap;
+  #cx(): PlayCx {
+    const s = this.#snap as TableSnap;
     return {
       me: s.me,
       people: s.people,
-      local: this.local,
+      local: this.#local,
       wait: s.wait || teamLocked(teamOf(s.view)),
       alone: s.alone,
     };
   }
 
-  private watch(): void {
-    const s = this.snap;
-    if (!s || !this.screen || s.view === null) return;
+  #watch(): void {
+    const s = this.#snap;
+    if (!s || !this.#screen || s.view === null) return;
     const team = teamOf(s.view);
-    const key = `${this.screen.key(s.view)}|${team?.need ?? ""}|${JSON.stringify(team?.staged ?? null)}`;
-    if (key !== this.key) {
-      this.key = key;
-      this.local = { ...freshLocal(), typed: [""] };
+    const key = `${this.#screen.key(s.view)}|${team?.need ?? ""}|${JSON.stringify(team?.staged ?? null)}`;
+    if (key !== this.#key) {
+      this.#key = key;
+      this.#local = { ...freshLocal(), typed: [""] };
     }
-    if (this.prev !== null) {
-      const note = this.screen.note?.(this.prev, s.view, this.cx()) ?? null;
+    if (this.#prev !== null) {
+      const note = this.#screen.note?.(this.#prev, s.view, this.#cx()) ?? null;
       if (note) {
-        this.feedback = note;
-        this.hooks.announce(note.text);
+        this.#feedback = note;
+        this.#hooks.announce(note.text);
       }
     }
-    this.prev = s.view;
+    this.#prev = s.view;
   }
 
-  private draw(): void {
-    const s = this.snap;
+  #draw(): void {
+    const s = this.#snap;
     if (!s) return;
-    if (this.screen && this.prev === null && s.view !== null) this.watch();
-    const body = this.loadFailed
+    if (this.#screen && this.#prev === null && s.view !== null) this.#watch();
+    const body = this.#loadFailed
       ? `<p class="alert" role="alert">${esc(ui("hostFailed"))}</p>`
-      : !this.screen
+      : !this.#screen
         ? `<div class="panel center"><p class="lead" role="status">${esc(ui("loading"))}</p></div>`
         : s.view === null
           ? `<div class="panel center"><h2>${esc(ui(s.idle))}</h2></div>`
-          : this.screen.play(s.view, this.cx());
+          : this.#screen.play(s.view, this.#cx());
     const team = teamOf(s.view);
     // The banner's code and strings load with the first team view, so classes without teams never fetch them.
     const squad = team && banner ? banner(team, s.people) : "";
     if (team && !banner)
       void import("./teams-banner.ts").then((m) => {
         banner = m.teamBanner;
-        this.draw();
+        this.#draw();
       });
-    const fb = this.feedback
-      ? `<p class="fb ${this.feedback.good ? "good" : "bad"}">${this.feedback.good ? tickIcon : crossIcon}<span>${esc(this.feedback.text)}</span></p>`
+    const fb = this.#feedback
+      ? `<p class="fb ${this.#feedback.good ? "good" : "bad"}">${this.#feedback.good ? tickIcon : crossIcon}<span>${esc(this.#feedback.text)}</span></p>`
       : "";
     render(
-      this.root,
-      s.view !== null && this.screen?.page
-        ? this.screen.page(s.view, this.cx(), { head: s.head, squad, note: fb, body })
-        : `<div class="play tbl" data-game="${esc(this.game)}"><div class="statbar">${s.head}</div>${squad}${fb}${body}</div>`,
+      this.#root,
+      s.view !== null && this.#screen?.page
+        ? this.#screen.page(s.view, this.#cx(), { head: s.head, squad, note: fb, body })
+        : `<div class="play tbl" data-game="${esc(this.#game)}"><div class="statbar">${s.head}</div>${squad}${fb}${body}</div>`,
     );
   }
 
   /** A tap inside the play area. Returns true when the view used it. */
   act(name: string, el: HTMLElement): boolean {
     const mine = ["key", "delete", "pick", "submit"].includes(name) || name.startsWith("g:");
-    const s = this.snap;
+    const s = this.#snap;
     if (!mine) return false;
-    if (!s || !this.screen || s.view === null || this.cx().wait) return true;
-    if (name === "key") return this.typeKey(el.dataset.key as string);
-    if (name === "delete") return this.erase();
-    const action = this.screen.act(name, el, s.view, this.cx());
-    if (action) this.hooks.send(action);
-    else this.draw();
+    if (!s || !this.#screen || s.view === null || this.#cx().wait) return true;
+    if (name === "key") return this.#typeKey(el.dataset.key as string);
+    if (name === "delete") return this.#erase();
+    const action = this.#screen.act(name, el, s.view, this.#cx());
+    if (action) this.#hooks.send(action);
+    else this.#draw();
     return true;
   }
 
-  private erase(): boolean {
-    const l = this.local;
+  #erase(): boolean {
+    const l = this.#local;
     if ((l.typed[l.cur] ?? "") === "" && l.cur > 0) l.cur--;
     l.typed[l.cur] = pressKey(l.typed[l.cur] ?? "", { op: "delete" }, l.kind);
-    this.draw();
+    this.#draw();
     return true;
   }
 
-  private typeKey(key: string): boolean {
-    const l = this.local;
+  #typeKey(key: string): boolean {
+    const l = this.#local;
     const cur = l.typed[l.cur] ?? "";
     const next = pressKey(cur, { key }, l.kind, l.signed);
     if (next.length > l.max) return true;
     l.typed[l.cur] = next;
     // A one-character box hands over to the next empty box.
     if (l.max === 1 && next !== cur && l.cur < l.typed.length - 1) l.cur++;
-    this.draw();
+    this.#draw();
     return true;
   }
 
   /** Hardware keyboard: digits and the decimal key type, Backspace deletes, Enter sends. */
   keydown(ev: KeyboardEvent): void {
-    if (!this.screen || !this.snap || this.snap.view === null || this.cx().wait) return;
+    if (!this.#screen || !this.#snap || this.#snap.view === null || this.#cx().wait) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const target = ev.target as HTMLElement;
     if (ev.key === "Enter") {
       if (target.closest?.("button")) return;
-      this.root.querySelector<HTMLButtonElement>("[data-act=submit]:not(:disabled)")?.click();
-    } else if (ev.key === "Backspace") this.erase();
+      this.#root.querySelector<HTMLButtonElement>("[data-act=submit]:not(:disabled)")?.click();
+    } else if (ev.key === "Backspace") this.#erase();
     else if (ev.key.length === 1 && !target.closest?.("button, input, select")) {
       // Firefox opens its quick find on a slash, which would take the rest of a fraction.
       if (ev.key === "/") ev.preventDefault();
-      this.typeKey(ev.key);
+      this.#typeKey(ev.key);
     }
   }
 }

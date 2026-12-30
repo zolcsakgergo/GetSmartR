@@ -72,92 +72,93 @@ export interface BoardHooks {
 
 /** The Product Four table: two clips on the factor strip, the grid of products and who holds each square. */
 export class Board {
-  private clip: 0 | 1 = 0;
-  private to: number | null = null;
-  private view: Product4View | null = null;
-  private seen = "";
+  #clip: 0 | 1 = 0;
+  #to: number | null = null;
+  #view: Product4View | null = null;
+  #seen = "";
 
-  constructor(
-    private el: HTMLElement,
-    private hooks: BoardHooks,
-  ) {
+  #el: HTMLElement;
+  #hooks: BoardHooks;
+  constructor(el: HTMLElement, hooks: BoardHooks) {
+    this.#el = el;
+    this.#hooks = hooks;
     el.addEventListener("click", (e) => {
       const b = (e.target as Element).closest<HTMLButtonElement>("[data-p4]");
-      if (!b || b.disabled || !this.view) return;
+      if (!b || b.disabled || !this.#view) return;
       const n = Number(b.dataset.v);
       if (b.dataset.p4 === "clip") {
-        this.clip = n as 0 | 1;
-        this.to = null;
-      } else if (b.dataset.p4 === "f") this.to = n;
-      else if (this.to !== null) {
-        hooks.act({ type: "move", clip: this.clip, to: this.to, square: n });
-        this.to = null;
+        this.#clip = n as 0 | 1;
+        this.#to = null;
+      } else if (b.dataset.p4 === "f") this.#to = n;
+      else if (this.#to !== null) {
+        hooks.act({ type: "move", clip: this.#clip, to: this.#to, square: n });
+        this.#to = null;
       }
-      this.draw();
+      this.#draw();
     });
   }
 
   set(v: Product4View): void {
     // The room sends state every second; redrawing an unchanged table would replace the buttons under a child's finger.
     const seen = JSON.stringify(v);
-    if (seen === this.seen) return;
-    this.seen = seen;
-    const was = this.view;
-    if (v.turn !== v.you || was?.turn !== v.turn) this.to = null;
-    this.view = v;
-    this.draw();
+    if (seen === this.#seen) return;
+    this.#seen = seen;
+    const was = this.#view;
+    if (v.turn !== v.you || was?.turn !== v.turn) this.#to = null;
+    this.#view = v;
+    this.#draw();
     if (was && was.turn !== v.turn) {
       const lost = (v.wrong[was.turn ?? ""] ?? 0) > (was.wrong[was.turn ?? ""] ?? 0);
-      this.hooks.announce(lost && was.turn === v.you ? w("wrong") : this.status(v));
+      this.#hooks.announce(lost && was.turn === v.you ? w("wrong") : this.#status(v));
     }
   }
 
-  private name = (seat: string) => this.hooks.names[seat] ?? seat;
+  #name = (seat: string) => this.#hooks.names[seat] ?? seat;
 
-  private status(v: Product4View): string {
-    if (v.line) return w("line", { name: this.name(v.line.seat) });
+  #status(v: Product4View): string {
+    if (v.line) return w("line", { name: this.#name(v.line.seat) });
     if (v.finished) {
       const [a, b] = v.seats;
       const n = (s: string) => v.owner.filter((o) => o === s).length;
-      return n(a) === n(b) ? w("tie") : w("more", { name: this.name(n(a) > n(b) ? a : b) });
+      return n(a) === n(b) ? w("tie") : w("more", { name: this.#name(n(a) > n(b) ? a : b) });
     }
-    return v.turn === v.you ? w("mine") : w("theirs", { name: this.name(v.turn ?? "") });
+    return v.turn === v.you ? w("mine") : w("theirs", { name: this.#name(v.turn ?? "") });
   }
 
-  private draw(): void {
-    const v = this.view;
+  #draw(): void {
+    const v = this.#view;
     if (!v) return;
     const mine = v.turn === v.you && !v.finished;
-    const other = v.clips[this.clip === 0 ? 1 : 0];
+    const other = v.clips[this.#clip === 0 ? 1 : 0];
     const who = v.seats
       .map(
         (s, i) =>
-          `<span class="p4-who q${i}${v.turn === s ? " on" : ""}"><span aria-hidden="true">${MARKS[i]}</span> ${esc(this.name(s))} <b>${v.owner.filter((o) => o === s).length}</b></span>`,
+          `<span class="p4-who q${i}${v.turn === s ? " on" : ""}"><span aria-hidden="true">${MARKS[i]}</span> ${esc(this.#name(s))} <b>${v.owner.filter((o) => o === s).length}</b></span>`,
       )
       .join("");
     const clips = ([0, 1] as const)
       .map(
         (c) =>
-          `<button class="btn" type="button" data-p4="clip" data-v="${c}" data-fid="p4-k${c}" aria-pressed="${this.clip === c}" aria-label="${esc(w("clip", { c: "AB"[c] as string }))}"${mine ? "" : " disabled"}>${"AB"[c]} · ${v.clips[c]}</button>`,
+          `<button class="btn" type="button" data-p4="clip" data-v="${c}" data-fid="p4-k${c}" aria-pressed="${this.#clip === c}" aria-label="${esc(w("clip", { c: "AB"[c] as string }))}"${mine ? "" : " disabled"}>${"AB"[c]} · ${v.clips[c]}</button>`,
       )
       .join("");
     const strip = v.factors
       .map((f) => {
-        const ok = mine && v.legal.some((m) => m.clip === this.clip && m.to === f);
-        return `<button class="btn p4-f" type="button" data-p4="f" data-v="${f}" data-fid="p4-f${f}" aria-pressed="${this.to === f}"${ok ? "" : " disabled"}>${f}</button>`;
+        const ok = mine && v.legal.some((m) => m.clip === this.#clip && m.to === f);
+        return `<button class="btn p4-f" type="button" data-p4="f" data-v="${f}" data-fid="p4-f${f}" aria-pressed="${this.#to === f}"${ok ? "" : " disabled"}>${f}</button>`;
       })
       .join("");
     const grid = v.grid
       .map((p, i) => {
         const o = v.owner[i] ?? null;
         const k = o === null ? -1 : v.seats.indexOf(o);
-        const state = o === null ? w("free") : w("yours", { name: this.name(o) });
-        return `<button class="p4-c${k >= 0 ? ` q${k}` : ""}${v.line?.squares.includes(i) ? " win" : ""}" type="button" data-p4="sq" data-v="${i}" data-fid="p4-c${i}" aria-label="${p}, ${esc(state)}"${mine && this.to !== null && o === null ? "" : " disabled"}>${k >= 0 ? `<i aria-hidden="true">${MARKS[k]}</i>` : ""}${p}</button>`;
+        const state = o === null ? w("free") : w("yours", { name: this.#name(o) });
+        return `<button class="p4-c${k >= 0 ? ` q${k}` : ""}${v.line?.squares.includes(i) ? " win" : ""}" type="button" data-p4="sq" data-v="${i}" data-fid="p4-c${i}" aria-label="${p}, ${esc(state)}"${mine && this.#to !== null && o === null ? "" : " disabled"}>${k >= 0 ? `<i aria-hidden="true">${MARKS[k]}</i>` : ""}${p}</button>`;
       })
       .join("");
     render(
-      this.el,
-      `<div class="p4"><div class="p4-top">${who}</div><p class="p4-status" role="status">${esc(this.status(v))}</p><div class="row p4-clips">${clips}</div><div class="p4-strip">${strip}</div><p class="p4-sum">${this.to === null ? "" : esc(w("sum", { a: this.to, b: other }))}</p><div class="p4-grid">${grid}</div></div>`,
+      this.#el,
+      `<div class="p4"><div class="p4-top">${who}</div><p class="p4-status" role="status">${esc(this.#status(v))}</p><div class="row p4-clips">${clips}</div><div class="p4-strip">${strip}</div><p class="p4-sum">${this.#to === null ? "" : esc(w("sum", { a: this.#to, b: other }))}</p><div class="p4-grid">${grid}</div></div>`,
     );
   }
 }

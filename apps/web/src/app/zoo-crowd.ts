@@ -1,5 +1,5 @@
 /** Where the class screen puts the toy board and every face on it, in the screen's pixels. */
-import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts?class";
+import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts";
 
 /** `top` is how far down the board picture, in its own pixels, this piece of it starts. */
 export type Panel = { x: number; y: number; w: number; h: number; top: number };

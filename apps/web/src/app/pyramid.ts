@@ -18,7 +18,7 @@ import { homeScreen } from "./home.ts";
 import { addStrings, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { finished } from "./picker.ts";
-import { resultsHtml } from "./results.ts";
+import { againHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
 // The words only this screen uses travel with it, so the page's first load stays under its limit.
@@ -143,7 +143,7 @@ export function pyramidScreen(ctx: Ctx): Screen {
         wrong: state.wrong,
         bestStreak: 0,
         fastestRightMs: null,
-      })}${finished(ctx, "pyramid")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+      })}${finished(ctx, "pyramid")}${againHtml()}</div>`,
     );
   }
 
