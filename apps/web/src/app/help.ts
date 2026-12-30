@@ -425,10 +425,41 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
     });
   }
 
+  // An address of its own, so the browser's Back leaves the guide and not the site.
+  if (!location.hash.startsWith("#/help")) {
+    // Back returns to Home even where an invitation's address still stood.
+    history.replaceState(null, "", location.pathname + location.search);
+    history.pushState(1, "", "#/help");
+  }
+  // The section being read, and how far into it: turning a phone changes every section's height.
+  let read: [HTMLElement, number] | undefined;
+  const note = () => {
+    const at = [...ctx.root.querySelectorAll<HTMLElement>(".hsec")]
+      .reverse()
+      .find((s) => s.getBoundingClientRect().top < innerHeight / 3);
+    read = at && [at, at.getBoundingClientRect().top / at.offsetHeight];
+    // A reload or Forward comes back here. Written only on a new section: Safari caps how often an address changes.
+    const hash = `#/help/${at?.getAttribute("aria-labelledby")?.slice(2) ?? ""}`;
+    if (location.hash !== hash) history.replaceState(history.state, "", hash);
+  };
+  const keep = () => {
+    if (read) scrollBy(0, read[0].getBoundingClientRect().top - read[1] * read[0].offsetHeight);
+  };
+  const left = () => {
+    if (!location.hash.startsWith("#/help")) ctx.go(back);
+  };
+  addEventListener("scroll", note);
+  addEventListener("resize", keep);
+  addEventListener("hashchange", left);
+  // After the page has drawn the screen and scrolled to its top.
+  const [, , from] = location.hash.split("/");
+  if (from) queueMicrotask(() => ctx.root.querySelector(`#h-${from}`)?.scrollIntoView());
+
   return {
     render: draw,
     act(name, el) {
-      if (name === "back") ctx.go(back);
+      // Only the entry pushed above has a state to step back from.
+      if (name === "back") history.state ? history.back() : ctx.go(back);
       else if (name === "jump") {
         const heading = ctx.root.querySelector<HTMLElement>(`#h-${el.dataset.to}`);
         if (!heading) return;
@@ -437,6 +468,12 @@ export function helpScreen(ctx: Ctx, back: ScreenFactory): Screen {
         heading.focus({ preventScroll: true });
       }
     },
-    destroy() {},
+    destroy() {
+      removeEventListener("scroll", note);
+      removeEventListener("resize", keep);
+      removeEventListener("hashchange", left);
+      if (location.hash.startsWith("#/help"))
+        history.replaceState(null, "", location.pathname + location.search);
+    },
   };
 }

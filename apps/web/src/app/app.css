@@ -2232,6 +2232,19 @@ button.wordmark {
     grid-column: 1 / -1;
     min-height: 44px;
   }
+  /* The way back to a held seat shares Join's row. */
+  .home:has(> .resume) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .home > section {
+    grid-column: 1 / -1;
+  }
+  .home > .resume,
+  .home > .resume + .joinbar {
+    grid-column: auto;
+    min-height: 44px;
+    padding-block: 0;
+  }
   .home h1 {
     position: absolute;
     width: 1px;

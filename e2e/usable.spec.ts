@@ -1,10 +1,10 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, test, webkit } from "@playwright/test";
 import { choose, hostGame, playGame, toHome } from "./support/picker.ts";
 import { answer, open } from "./support/screens.ts";
 
 // Source: the findings the teacher asked to have fixed: a game played alone shows a way out without scrolling,
-// changing language in a game keeps what is half typed and rewrites its hint, and a phone held sideways shows Play
-// and Join and opens each screen at its top.
+// changing language in a game keeps what is half typed and rewrites its hint, a phone held sideways shows Play and
+// Join and opens each screen at its top, and How to play works with the browser's Back and a reload.
 
 const GAMES = [
   "sprint",
@@ -42,6 +42,7 @@ const START: Record<string, string> = {
 };
 /** Games that take the whole page once under way, and the button that gives it back. */
 const COVERS: Record<string, string> = {
+  balance: ".sea-shrink",
   tug: ".sea-shrink",
   nap: ".sea-shrink",
   gulp: ".sea-shrink",
@@ -60,6 +61,8 @@ test("every game played alone shows a way out without scrolling", async ({ brows
   test.setTimeout(150_000);
   const { page, context } = await open(browser, { width: 390, height: 664 });
   await toHome(page);
+  // A running round asks before it is left.
+  page.on("dialog", (d) => d.accept());
   const leave = '[data-top="leave"]';
   for (const game of GAMES) {
     await test.step(game, async () => {
@@ -84,6 +87,7 @@ test("changing language in a game keeps a half-typed answer and rewrites what th
 }) => {
   const { page, context } = await open(browser, { width: 390, height: 844 });
   await toHome(page);
+  page.on("dialog", (d) => d.accept());
 
   await playGame(page, "sprint");
   await page.waitForSelector(".eq");
@@ -104,6 +108,7 @@ test("changing language in a game keeps a half-typed answer and rewrites what th
   await playGame(page, "balance");
   await page.locator("[data-act=go]").click();
   await page.locator('[data-key="4"]').click();
+  await page.locator(".sea-shrink").click();
   await toLang(page, "hu");
   await expect(page.locator("[data-bind=typed]")).toHaveText("4");
   await toLang(page, "en");
@@ -167,12 +172,13 @@ test("a child's half-typed answer in an arena round survives a language change",
   await room.host.locator("[data-v=same-questions]").click();
   await room.host.locator("[data-act=start]").click();
   await room.kid.locator('[data-key="4"]').click();
+  await room.kid.locator(".sea-shrink").click();
   await toLang(room.kid, "hu");
-  await expect(room.kid.locator("h1, .kind").first()).toContainText("mérleg");
+  await expect(room.kid.locator(".sea-hint")).toContainText("Írj egy számot");
   await expect(room.kid.locator("[data-bind=typed]")).toHaveText("4");
   // The board that stayed is still the live one: what it sends is weighed.
   await room.kid.locator("[data-act=submit]").click();
-  await expect(room.kid.locator(".scales")).not.toHaveAttribute("data-dir", "");
+  await expect(room.kid.locator(".sea-hint")).not.toContainText("Írj egy számot");
   await room.close();
 });
 
@@ -207,5 +213,56 @@ test("a phone held sideways shows Play and Join, and opens each screen at its to
   await room.host.locator("[data-act=start]").click();
   await expect(room.kid.locator("[data-play]")).toBeVisible();
   await atTop(room.kid);
+  // Home offers the way back to a seat this tab still holds; Join and Play stay on screen beside it.
+  room.kid.on("dialog", (d) => d.accept());
+  await room.kid.locator('[data-top="home"]').click();
+  await inView(room.kid, '[data-fid="resume-back"]');
+  await inView(room.kid, "[data-act=join]");
+  await inView(room.kid, "[data-act=useGame]:visible");
   await room.close();
+});
+
+const jump = async (page: Page, section: string) => {
+  await page.locator(`[data-fid="to-${section}"]`).click();
+  await expect(page.locator(`#h-${section}`)).toBeInViewport();
+};
+
+test("How to play is a page of its own: Back leaves it, Forward and a reload return to the section", async ({
+  browser,
+}) => {
+  const { page, context } = await open(browser, { width: 390, height: 664 });
+  await toHome(page);
+  await page.locator("[data-act=help]").click();
+  await jump(page, "maths");
+  await page.goBack();
+  await expect(page.locator(".home")).toBeVisible();
+  await page.goForward();
+  await expect(page.locator("#h-maths")).toBeInViewport();
+  await jump(page, "race");
+  await page.reload();
+  await expect(page.locator("#h-race")).toBeInViewport();
+  // The guide's own Back takes the same step, so the browser's Back does not bring the guide back.
+  await page.locator('[data-fid="back-top"]').click();
+  await expect(page.locator(".home")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
+  await context.close();
+});
+
+// WebKit has no scroll anchoring of its own, so only there does turning the phone lose the place.
+test("turning a phone keeps the How to play section being read", async ({ baseURL }) => {
+  const safari = await webkit.launch();
+  const page = await safari.newPage({
+    baseURL: baseURL as string,
+    viewport: { width: 390, height: 664 },
+  });
+  await page.goto("/");
+  await page.locator("[data-act=help]").click();
+  await jump(page, "balance");
+  // Turned only once the smooth jump has come to rest.
+  await expect
+    .poll(() => page.locator("#h-balance").evaluate((h) => h.getBoundingClientRect().top))
+    .toBeLessThan(40);
+  await page.setViewportSize(SIDEWAYS);
+  await expect(page.locator("#h-balance")).toBeInViewport();
+  await safari.close();
 });

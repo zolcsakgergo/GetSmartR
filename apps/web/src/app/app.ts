@@ -4,6 +4,7 @@ import "./zoo-trail.ts";
 import { createBrowserMemory } from "@getsmartr/memory";
 import { normalizeRoomCode, parseJoinFragment } from "@getsmartr/rooms";
 import { announce, esc, wordmark } from "./dom.ts";
+import { loadHelp } from "./help-link.ts";
 import { heldSeat, homeScreen } from "./home.ts";
 import { browserLang, lang, setLang, ui, word } from "./i18n.ts";
 import { loadIdentity, type Me, reroll } from "./identity.ts";
@@ -108,6 +109,14 @@ export function startApp(host: HTMLElement): void {
   const openLink = (): boolean => {
     // A link cut or changed on its way still opens the join screen, with whatever code it holds.
     const [, route, typed = ""] = location.hash.split("/");
+    // How to play's own address, met after a reload or the browser's Forward.
+    if (route === "help") {
+      void loadHelp(homeScreen).then(
+        (help) => location.hash.startsWith("#/help") && go(help),
+        () => go(homeScreen),
+      );
+      return true;
+    }
     const link =
       parseJoinFragment(location.hash) ??
       (route === "join" ? { code: normalizeRoomCode(typed) ?? "", broken: true } : null);
