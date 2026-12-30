@@ -185,6 +185,7 @@ export function joinScreen(
     try {
       // Before the knock: a child already in an arena could miss a round waiting for the view.
       ({ PlayView: Play } = await loadPlay());
+      if (gone) return;
       const joined = await PlayerSession.join({
         connector: connector(),
         memory: ctx.memory,
