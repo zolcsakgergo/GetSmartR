@@ -19,7 +19,7 @@ export function cupNext(
 ) {
   const cup = config.cup as NonNullable<RoundConfig["cup"]>;
   const places = Number(config.settings?.places);
-  // Results are ranked, and the ranks settle ties by who got there first.
+  // The host's order also resolves zero-pace ties without changing the shared class rank.
   const through = rows
     .filter((r) => cup.in.includes(r.id))
     .slice(0, places)

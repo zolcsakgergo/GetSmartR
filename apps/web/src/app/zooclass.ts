@@ -1,10 +1,30 @@
 import "./zooclass.css";
+import "./zoo-map.css";
 import { esc } from "./dom.ts";
 import { gameName, ui, word } from "./i18n.ts";
 import { formatClock } from "./view.ts";
 import { crowd, type Panel, spot } from "./zoo-crowd.ts";
-import { ANIMALS, type Racer, starMeter, zooAnimal } from "./zoo-map.ts";
+import type { Racer } from "./zoo-map.ts";
 import { along, BOARD_H, BOARD_W, trail } from "./zoo-trail.ts?class";
+
+// Copies of zoo-map.ts's: a chunk shared with the race puts it over its size cap. zoo-animals.test.ts holds the animals alike.
+function starMeter(root: HTMLElement, count: number, goal: number, label: string) {
+  root.hidden = !goal;
+  if (!goal) return;
+  (root.firstElementChild as HTMLElement).textContent = `★ ${count} / ${goal}`;
+  const bar = root.lastElementChild as HTMLProgressElement;
+  bar.max = goal;
+  bar.value = count;
+  bar.setAttribute("aria-label", label);
+}
+
+const ANIMALS = ["fox", "rabbit", "panda", "elephant", "lion"] as const;
+const NAMED = [["Fox", "Róka"], ["Rabbit", "Nyuszi"], ["Panda"]] as const;
+function zooAnimal(r: { id: string; nickname: string }): number {
+  const word = r.nickname.split(" ")[1] ?? "";
+  const named = NAMED.findIndex((words) => (words as readonly string[]).includes(word));
+  return named < 0 ? (Number(r.id.slice(1)) - 1) % ANIMALS.length : named;
+}
 
 type Ranked = Racer & { rank: number };
 
@@ -37,7 +57,7 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
   const root = document.createElement("section");
   root.className = "zoo-class";
   root.setAttribute("aria-label", gameName("zoo"));
-  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><b></b><button type="button" class="let" hidden></button><div class="class-stars" hidden><span></span><progress></progress></div><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><div></div><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
+  root.innerHTML = `<header><h1>${gameName("zoo")}</h1><div class="class-info"><b></b><button type="button" class="let" hidden></button><div class="class-stars" hidden><span></span><progress></progress></div></div><time role="timer"></time><button type="button" class="full" aria-label="${word("Full screen", "Teljes képernyő")}">⛶</button><button type="button" class="shut" aria-label="${word("Back to the page", "Vissza az oldalra")}">✕</button></header><div class="trail"><div></div><s hidden></s><output></output></div><ol></ol><div class="end" hidden></div>`;
   const part = <T extends Element = HTMLElement>(s: string) =>
     root.querySelector(s) as unknown as T;
   const trail = part(".trail");
@@ -98,8 +118,8 @@ export function classScreen(shut: () => void, act: (name: string, el: HTMLElemen
       ? word(`${home.length} of ${rows.length} home`, `Célban: ${home.length} / ${rows.length}`)
       : final
         ? word(
-            "First finalist home, or furthest at 5:00, wins",
-            "A döntősök közül az első a célban vagy 5:00-kor elöl nyer",
+            "First finalist home wins. If time runs out, the finalist furthest along wins.",
+            "Az a döntős nyer, aki elsőként célba ér. Ha lejár az idő, az nyer, aki a legmesszebb jutott.",
           )
         : word(`${left} of ${cup.places} places left`, `Szabad hely: ${left} / ${cup.places}`);
     lets.hidden = !race.knocking;
