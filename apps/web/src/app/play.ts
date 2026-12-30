@@ -77,47 +77,49 @@ const scoreText = (s: PlaySnap): string => (s.pending || s.score === null ? "–
  * only the clock, score chips and pause state are updated, so focus and typed digits stay put.
  */
 export class PlayView {
-  private snap: PlaySnap | null = null;
-  private frame = "";
-  private typed = "";
-  private seen = 0;
-  private shown: Question | null = null;
-  private fb: { right: boolean; text: string } | null = null;
+  #snap: PlaySnap | null = null;
+  #frame = "";
+  #typed = "";
+  #seen = 0;
+  #shown: Question | null = null;
+  #fb: { right: boolean; text: string } | null = null;
 
-  constructor(
-    private readonly root: HTMLElement,
-    private readonly hooks: PlayHooks,
-  ) {}
+  readonly #root: HTMLElement;
+  readonly #hooks: PlayHooks;
+  constructor(root: HTMLElement, hooks: PlayHooks) {
+    this.#root = root;
+    this.#hooks = hooks;
+  }
 
   sync(snap: PlaySnap): void {
-    const previous = this.snap;
-    this.snap = snap;
-    if (!previous || snap.answered < this.seen) this.seen = snap.answered;
-    if (snap.answered > this.seen && this.shown) {
-      this.seen = snap.answered;
+    const previous = this.#snap;
+    this.#snap = snap;
+    if (!previous || snap.answered < this.#seen) this.#seen = snap.answered;
+    if (snap.answered > this.#seen && this.#shown) {
+      this.#seen = snap.answered;
       const right = snap.lastRight === true;
       const text = right
         ? `${ui("right")}${snap.lastPoints === null ? "" : ` ${ui("plusPoints", { n: snap.lastPoints })}`}`
-        : ui("wrong", { answer: answerText(this.shown) });
-      this.fb = { right, text };
-      this.hooks.announce(text);
+        : ui("wrong", { answer: answerText(this.#shown) });
+      this.#fb = { right, text };
+      this.#hooks.announce(text);
     }
     const key = `${lang()}|${snap.stage}|${snap.question?.index ?? "-"}|${snap.waitKey}|${snap.unit}|${snap.pending}`;
-    if (key !== this.frame) {
-      this.frame = key;
-      this.typed = "";
-      this.shown = snap.question;
-      render(this.root, this.html(snap));
+    if (key !== this.#frame) {
+      this.#frame = key;
+      this.#typed = "";
+      this.#shown = snap.question;
+      render(this.#root, this.#html(snap));
     }
     this.tick();
   }
 
   /** Called a few times a second: moves the clock and releases the answer buttons after a wrong-answer pause. */
   tick(now = Date.now()): void {
-    const s = this.snap;
+    const s = this.#snap;
     if (!s) return;
     const set = (bind: string, text: string) => {
-      const el = this.root.querySelector<HTMLElement>(`[data-bind="${bind}"]`);
+      const el = this.#root.querySelector<HTMLElement>(`[data-bind="${bind}"]`);
       if (el && el.textContent !== text) el.textContent = text;
     };
     if (s.stage === "countdown") {
@@ -130,8 +132,8 @@ export class PlayView {
     set("score", scoreText(s));
     set("streak", String(s.streak));
     set("right", `${s.right} / ${s.target}`);
-    if (s.rank) set("rank", this.rankText(s));
-    const bar = this.root.querySelector<HTMLElement>("[data-bar]");
+    if (s.rank) set("rank", this.#rankText(s));
+    const bar = this.#root.querySelector<HTMLElement>("[data-bar]");
     if (bar) {
       const fraction = s.warmup
         ? (s.warmup.n - 1) / s.warmup.total
@@ -143,80 +145,86 @@ export class PlayView {
       bar.style.width = `${Math.round(Math.min(1, Math.max(0, fraction)) * 100)}%`;
     }
     const paused = now < s.pausedUntil;
-    this.root.querySelector(".answers")?.toggleAttribute("data-paused", paused);
-    for (const b of this.root.querySelectorAll<HTMLButtonElement>(".answers button")) {
+    this.#root.querySelector(".answers")?.toggleAttribute("data-paused", paused);
+    for (const b of this.#root.querySelectorAll<HTMLButtonElement>(".answers button")) {
       if (b.dataset.keep === undefined) b.disabled = paused;
     }
-    const pauseNote = this.root.querySelector<HTMLElement>("[data-bind=pause]");
+    const pauseNote = this.#root.querySelector<HTMLElement>("[data-bind=pause]");
     if (pauseNote) pauseNote.hidden = !paused;
-    this.syncSubmit();
+    this.#syncSubmit();
   }
 
-  private rankText(s: PlaySnap): string {
+  #rankText(s: PlaySnap): string {
     const r = s.rank;
     if (!r) return "";
     return ui(r.tied ? "placeTied" : "place", { rank: r.rank, total: r.total });
   }
 
-  private syncSubmit(): void {
-    const submit = this.root.querySelector<HTMLButtonElement>("[data-act=submit]");
-    const s = this.snap;
+  #syncSubmit(): void {
+    const submit = this.#root.querySelector<HTMLButtonElement>("[data-act=submit]");
+    const s = this.#snap;
     if (!submit || !s?.question) return;
     submit.disabled =
       Date.now() < s.pausedUntil ||
-      parseAnswer(this.typed, s.question.answer.kind, lang()) === null;
-    const out = this.root.querySelector<HTMLElement>("[data-bind=typed]");
-    if (out) out.textContent = this.typed === "" ? "?" : this.typed;
+      parseAnswer(this.#typed, s.question.answer.kind, lang()) === null;
+    const out = this.#root.querySelector<HTMLElement>("[data-bind=typed]");
+    if (out) out.textContent = this.#typed === "" ? "?" : this.#typed;
   }
 
   /** Clicks inside the answer area. Returns true when the view used the click. */
   act(name: string, el: HTMLElement): boolean {
-    const s = this.snap;
+    const s = this.#snap;
     const q = s?.question;
     if (!s || !q || Date.now() < s.pausedUntil) return false;
     if (name === "choice") {
       const i = Number(el.dataset.i);
-      this.hooks.answer(q.answer.kind === "truefalse" ? i === 1 : i);
+      this.#hooks.answer(q.answer.kind === "truefalse" ? i === 1 : i);
       return true;
     }
     if (name === "key") {
-      this.typed = pressKey(this.typed, { key: el.dataset.key as string }, q.answer.kind, q.signed);
-      this.syncSubmit();
+      this.#typed = pressKey(
+        this.#typed,
+        { key: el.dataset.key as string },
+        q.answer.kind,
+        q.signed,
+      );
+      this.#syncSubmit();
       return true;
     }
     if (name === "delete" || name === "clear") {
-      this.typed = pressKey(this.typed, { op: name }, q.answer.kind);
-      this.syncSubmit();
+      this.#typed = pressKey(this.#typed, { op: name }, q.answer.kind);
+      this.#syncSubmit();
       return true;
     }
-    if (name === "submit") return this.submit();
+    if (name === "submit") return this.#submit();
     return false;
   }
 
   /** Hardware keyboard: digits and the decimal key type, Backspace deletes, Enter answers. */
   key(ev: KeyboardEvent): void {
-    const s = this.snap;
+    const s = this.#snap;
     const q = s?.question;
     if (!s || !q || s.stage !== "play" || inputFor(q.answer) !== "keypad") return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    if (ev.key === "Backspace") this.typed = pressKey(this.typed, { op: "delete" }, q.answer.kind);
-    else if (ev.key === "Enter" && !(ev.target as HTMLElement).closest("button")) this.submit();
+    if (ev.key === "Backspace")
+      this.#typed = pressKey(this.#typed, { op: "delete" }, q.answer.kind);
+    else if (ev.key === "Enter" && !(ev.target as HTMLElement).closest("button")) this.#submit();
     else if (ev.key.length === 1)
-      this.typed = pressKey(this.typed, { key: ev.key }, q.answer.kind, q.signed);
+      this.#typed = pressKey(this.#typed, { key: ev.key }, q.answer.kind, q.signed);
     else return;
-    this.syncSubmit();
+    this.#syncSubmit();
   }
 
-  private submit(): boolean {
-    const q = this.snap?.question;
+  #submit(): boolean {
+    const q = this.#snap?.question;
     if (!q) return false;
-    const value = parseAnswer(this.typed, q.answer.kind, lang());
+    const value = parseAnswer(this.#typed, q.answer.kind, lang());
     if (value === null) return false;
-    this.hooks.answer(value);
+    this.#hooks.answer(value);
     return true;
   }
 
-  private html(s: PlaySnap): string {
+  #html(s: PlaySnap): string {
     const who = `<div class="who">${stickerHtml(s.avatar, s.seat)}<strong class="name">${esc(s.name)}</strong></div>`;
     if (s.stage === "countdown") {
       return `<div class="play">${who}<div class="panel center"><h2>${esc(ui("getReady"))}</h2><p class="count" data-bind="count" aria-hidden="true">3</p><p class="sr">${esc(ui("startsIn", { n: Math.ceil(Math.max(0, s.startsAt - Date.now()) / 1000) }))}</p></div></div>`;
@@ -224,21 +232,21 @@ export class PlayView {
     const stats = `<div class="chips"><span class="chip sun">${flameIcon}<span class="sr">${esc(ui("streak"))}</span><b data-bind="streak">${s.streak}</b></span><span class="chip">${esc(s.unit === "points" ? ui("points") : ui(`unit.${s.unit}`))} <b data-bind="score">${scoreText(s)}</b></span></div>`;
     const head = `<div class="statbar">${who}${stats}</div>`;
     if (s.stage === "wait" || !s.question) {
-      return `<div class="play">${head}<div class="panel center"><h2>${esc(ui(s.waitKey))}</h2>${this.clockRow(s)}${s.rank ? `<p class="rank" data-bind="rank">${esc(this.rankText(s))}</p>` : ""}</div></div>`;
+      return `<div class="play">${head}<div class="panel center"><h2>${esc(ui(s.waitKey))}</h2>${this.#clockRow(s)}${s.rank ? `<p class="rank" data-bind="rank">${esc(this.#rankText(s))}</p>` : ""}</div></div>`;
     }
     const q = s.question;
     const n = s.warmup ? s.warmup.n : q.index + 1;
     const kind = s.warmup
       ? ui("warmupCount", { n: s.warmup.n, total: s.warmup.total })
       : ui("gameKind", { game: gameName(s.gameId), n });
-    const pad = inputFor(q.answer) === "choice" ? this.tiles(q) : this.keypad(q);
-    const fb = this.fb
-      ? `<p class="fb ${this.fb.right ? "good" : "bad"}">${this.fb.right ? tickIcon : crossIcon}<span>${esc(this.fb.text)}</span></p>`
+    const pad = inputFor(q.answer) === "choice" ? this.#tiles(q) : this.#keypad(q);
+    const fb = this.#fb
+      ? `<p class="fb ${this.#fb.right ? "good" : "bad"}">${this.#fb.right ? tickIcon : crossIcon}<span>${esc(this.#fb.text)}</span></p>`
       : `<p class="fb"></p>`;
-    return `<div class="play" data-game="${s.gameId}">${head}${this.clockRow(s)}${s.rank ? `<p class="rank" data-bind="rank">${esc(this.rankText(s))}</p>` : ""}<div class="qa"><div class="qside"><p class="kind">${esc(kind)}</p><div class="panel qcard"><div class="eq" data-q="${q.skillId}" aria-label="${esc(questionText(q, lang()))}">${esc(questionText(q, lang()))}</div></div>${fb}<p class="hint" data-bind="pause" hidden>${esc(ui("wrongPause"))}</p></div><div class="answers"><h2 class="sr">${esc(ui(inputFor(q.answer) === "choice" ? "pickAnswer" : "typeAnswer"))}</h2>${pad}</div></div>${slotHtml("actions", { gameId: s.gameId, rows: [] })}</div>`;
+    return `<div class="play" data-game="${s.gameId}">${head}${this.#clockRow(s)}${s.rank ? `<p class="rank" data-bind="rank">${esc(this.#rankText(s))}</p>` : ""}<div class="qa"><div class="qside"><p class="kind">${esc(kind)}</p><div class="panel qcard"><div class="eq" data-q="${q.skillId}" aria-label="${esc(questionText(q, lang()))}">${esc(questionText(q, lang()))}</div></div>${fb}<p class="hint" data-bind="pause" hidden>${esc(ui("wrongPause"))}</p></div><div class="answers"><h2 class="sr">${esc(ui(inputFor(q.answer) === "choice" ? "pickAnswer" : "typeAnswer"))}</h2>${pad}</div></div>${slotHtml("actions", { gameId: s.gameId, rows: [] })}</div>`;
   }
 
-  private clockRow(s: PlaySnap): string {
+  #clockRow(s: PlaySnap): string {
     if (s.warmup) {
       const text = ui("warmupCount", { n: s.warmup.n, total: s.warmup.total });
       return `<div class="clockrow"><div class="timer grow" role="img" aria-label="${esc(text)}"><span data-bar></span></div><b class="clock-text">${s.warmup.n} / ${s.warmup.total}</b></div>`;
@@ -260,7 +268,7 @@ export class PlayView {
     return `<div class="clockrow">${lives}${race}<strong class="clock-text" data-bind="clock" role="timer" aria-label="${esc(ui("timeLeft"))}">${formatClock(s.endsAt - Date.now())}</strong></div>`;
   }
 
-  private tiles(q: Question): string {
+  #tiles(q: Question): string {
     const a = q.answer;
     const options = a.kind === "choice" ? a.options : [ui("falseWord"), ui("trueWord")];
     const labels = a.kind === "choice" ? a.options.map(optionLabel) : options;
@@ -272,7 +280,7 @@ export class PlayView {
       .join("")}</div>`;
   }
 
-  private keypad(q: Question): string {
+  #keypad(q: Question): string {
     return `<output class="typed" data-bind="typed" aria-label="${esc(ui("answerField"))}">?</output><div class="pad">${keypadKeys(
       q.answer.kind,
       lang(),
