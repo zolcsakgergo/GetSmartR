@@ -125,3 +125,17 @@ test("Archipelago's first turn shows Roll the die without scrolling", async ({ b
   await expect(roll).toBeInViewport({ ratio: 1 });
   await context.close();
 });
+
+// Source: the ask to free page room with nothing on screen changing. Some screens' style lists name the page's own
+// sheet; linked a second time, its rules would come after a later screen's and win over them.
+test("playing alone links no stylesheet a second time", async ({ browser }) => {
+  const { context, page } = await open(browser, { width: 1280, height: 800 });
+  await toHome(page);
+  await playGame(page, "fortune");
+  await expect(page.getByRole("heading", { name: "How much do you risk?" })).toBeVisible();
+  const links = await page
+    .locator('link[rel="stylesheet"]')
+    .evaluateAll((all) => all.map((el) => el.getAttribute("href")));
+  expect(links).toEqual([...new Set(links)]);
+  await context.close();
+});

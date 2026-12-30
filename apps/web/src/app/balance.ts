@@ -6,7 +6,7 @@ import { homeScreen } from "./home.ts";
 import { addStrings, gameName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { finished } from "./picker.ts";
-import { resultsHtml } from "./results.ts";
+import { againHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { classOverlay } from "./sea/class.ts";
 import { pageHold } from "./sea/stage.ts";
@@ -72,29 +72,31 @@ const page = pageHold();
 
 /** One kid's Balance Scales screen: the same markup alone and in an arena, fed by the driver's view. */
 export class BalanceView {
-  private typed = "";
-  private data: BalanceData | null = null;
-  private frame = "";
+  #typed = "";
+  #data: BalanceData | null = null;
+  #frame = "";
   /** Kept across redraws, so the beam swings on from where it was. */
-  private art: HTMLCanvasElement | null = null;
+  #art: HTMLCanvasElement | null = null;
 
-  constructor(
-    private readonly root: HTMLElement,
-    private readonly hooks: BalanceHooks,
-  ) {}
+  readonly #root: HTMLElement;
+  readonly #hooks: BalanceHooks;
+  constructor(root: HTMLElement, hooks: BalanceHooks) {
+    this.#root = root;
+    this.#hooks = hooks;
+  }
 
   sync(b: BalanceData): void {
-    const was = this.data;
-    this.data = b;
+    const was = this.#data;
+    this.#data = b;
     const key = `${b.round}|${b.guess}|${b.attempts}|${b.done}`;
-    if (key === this.frame) return;
-    this.frame = key;
-    this.typed = "";
+    if (key === this.#frame) return;
+    this.#frame = key;
+    this.#typed = "";
     if (!b.round && !b.attempts) page.renew();
-    render(this.root, this.html(b));
-    this.mount();
+    render(this.#root, this.#html(b));
+    this.#mount();
     if (b.guess !== null && (was?.attempts !== b.attempts || was.round !== b.round))
-      this.hooks.announce(
+      this.#hooks.announce(
         ui(
           b.direction === 0
             ? "balance.level"
@@ -103,21 +105,21 @@ export class BalanceView {
               : "balance.light",
         ),
       );
-    this.submitState();
+    this.#submitState();
   }
 
   /** Puts the scene where the new markup wants it, and the game over the page. */
-  private mount(): void {
-    const slot = this.root.querySelector("canvas");
+  #mount(): void {
+    const slot = this.#root.querySelector("canvas");
     if (!slot) return;
-    if (this.art) slot.replaceWith(this.art);
+    if (this.#art) slot.replaceWith(this.#art);
     else {
-      this.art = slot;
+      this.#art = slot;
       balanceScene(
         slot,
         () => {
-          const b = this.data as BalanceData;
-          return { ...b, shown: this.typed || String(b.guess ?? "?"), ask: sum(b, "▢") };
+          const b = this.#data as BalanceData;
+          return { ...b, shown: this.#typed || String(b.guess ?? "?"), ask: sum(b, "▢") };
         },
         () => {
           // A screen made anew has covered the page itself by now.
@@ -125,47 +127,48 @@ export class BalanceView {
         },
       );
     }
-    page.take(this.root.querySelector(".sea") as HTMLElement);
+    page.take(this.#root.querySelector(".sea") as HTMLElement);
   }
 
-  private submitState(): void {
-    const b = this.data;
-    const go = this.root.querySelector<HTMLButtonElement>("[data-act=submit]");
-    if (go) go.disabled = !/^-?\d+$/.test(this.typed);
-    const box = this.root.querySelector<HTMLElement>("[data-bind=typed]");
-    if (box) box.textContent = this.typed || (b?.direction === 0 ? String(b.guess) : "?");
+  #submitState(): void {
+    const b = this.#data;
+    const go = this.#root.querySelector<HTMLButtonElement>("[data-act=submit]");
+    if (go) go.disabled = !/^-?\d+$/.test(this.#typed);
+    const box = this.#root.querySelector<HTMLElement>("[data-bind=typed]");
+    if (box) box.textContent = this.#typed || (b?.direction === 0 ? String(b.guess) : "?");
     if (!b) return;
-    const [left, right] = this.root.querySelectorAll("[data-pan]");
-    const held = sum(b, this.typed || String(b.guess ?? "▢"));
+    const [left, right] = this.#root.querySelectorAll("[data-pan]");
+    const held = sum(b, this.#typed || String(b.guess ?? "▢"));
     left?.setAttribute("aria-label", `${ui("balance.left")}: ${held}`);
     right?.setAttribute("aria-label", `${ui("balance.right")}: ${b.target}`);
   }
 
   act(name: string, key = ""): boolean {
-    const b = this.data;
+    const b = this.#data;
     if (!b || b.done) return false;
-    if (name === "key") this.typed = (this.typed + key).slice(0, 4).replace(/^(-?)0+(?=\d)/, "$1");
-    else if (name === "delete") this.typed = this.typed.slice(0, -1);
+    if (name === "key")
+      this.#typed = (this.#typed + key).slice(0, 4).replace(/^(-?)0+(?=\d)/, "$1");
+    else if (name === "delete") this.#typed = this.#typed.slice(0, -1);
     else if (name === "submit") {
-      if (!/^-?\d+$/.test(this.typed)) return true;
-      this.hooks.act({ kind: "try", value: Number(this.typed) });
-      this.typed = "";
-    } else if (name === "next") this.hooks.act({ kind: "next" });
+      if (!/^-?\d+$/.test(this.#typed)) return true;
+      this.#hooks.act({ kind: "try", value: Number(this.#typed) });
+      this.#typed = "";
+    } else if (name === "next") this.#hooks.act({ kind: "next" });
     else return false;
-    this.submitState();
+    this.#submitState();
     return true;
   }
 
   key(ev: KeyboardEvent): void {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey || !this.data || this.data.done) return;
-    const level = this.data.direction === 0;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || !this.#data || this.#data.done) return;
+    const level = this.#data.direction === 0;
     if (/^[0-9-]$/.test(ev.key) && !level) this.act("key", ev.key);
     else if (ev.key === "Backspace") this.act("delete");
     else if (ev.key === "Enter" && !(ev.target as HTMLElement).closest("button"))
       this.act(level ? "next" : "submit");
   }
 
-  private html(b: BalanceData): string {
+  #html(b: BalanceData): string {
     if (b.done)
       return `<div class="play"><p class="fb good" role="status">${esc(ui("balance.done"))}</p></div>`;
     const level = b.direction === 0;
@@ -249,7 +252,7 @@ export function balanceScreen(ctx: Ctx): Screen {
       const r = driver.result(state, "solo");
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1><p class="lead">${esc(ui("balance.done"))}</p>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: r.score, unit: "scales", right: r.right, wrong: r.wrong, bestStreak: 0, fastestRightMs: null })}${finished(ctx, "balance")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1><p class="lead">${esc(ui("balance.done"))}</p>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: r.score, unit: "scales", right: r.right, wrong: r.wrong, bestStreak: 0, fastestRightMs: null })}${finished(ctx, "balance")}${againHtml()}</div>`,
       );
     } else {
       render(ctx.root, `<div data-play></div>`);

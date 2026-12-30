@@ -101,3 +101,6 @@ export function awardsHtml(
     ? `<ul class="awards" aria-label="${esc(ui("awards"))}">${cards.join("")}</ul>`
     : `<p class="note">${esc(ui(emptyKey))}</p>`;
 }
+
+export const againHtml = (): string =>
+  `<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button>`;

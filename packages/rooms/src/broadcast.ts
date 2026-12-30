@@ -18,10 +18,13 @@ interface Wire {
  * BroadcastChannel. It does not survive a host reload, since the hub lives in the host's page.
  */
 export class BroadcastConnector implements RoomConnector {
-  constructor(private readonly hubOptions: Partial<HubOptions> = {}) {}
+  readonly #hubOptions: Partial<HubOptions>;
+  constructor(hubOptions: Partial<HubOptions> = {}) {
+    this.#hubOptions = hubOptions;
+  }
 
   async claim(code: string, token: string, pub: string): Promise<RoomLink> {
-    const hub = new RoomHub(this.hubOptions);
+    const hub = new RoomHub(this.#hubOptions);
     const channel = new BroadcastChannel(`gsr-room-${code}`);
     const remotes = new Map<string, { port: Port; slot: number }>();
     hub.onEnd = () => channel.close();

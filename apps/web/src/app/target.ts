@@ -18,7 +18,7 @@ import { homeScreen } from "./home.ts";
 import { gameName, lang, scored, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { finished } from "./picker.ts";
-import { resultsHtml } from "./results.ts";
+import { againHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
 /** What the screen shows of a round, from the engine when playing alone and from the host's view in a room. */
@@ -56,15 +56,16 @@ const SIGNS: Record<TargetOp, string> = { "+": "+", "-": "−", "*": "×", "/": 
 
 /** Draws a round and builds the kid's expression tile by tile: a tile, a sign, a tile, until every tile is used. */
 export class TargetView {
-  private order: number[] = [];
-  private ops: TargetOp[] = [];
-  private snap: TargetSnap | null = null;
-  private frame = "";
+  #order: number[] = [];
+  #ops: TargetOp[] = [];
+  #snap: TargetSnap | null = null;
+  #frame = "";
 
-  constructor(
-    private readonly root: HTMLElement,
-    private readonly send: (action: Record<string, unknown>) => void,
-  ) {
+  readonly #root: HTMLElement;
+  readonly #send: (action: Record<string, unknown>) => void;
+  constructor(root: HTMLElement, send: (action: Record<string, unknown>) => void) {
+    this.#root = root;
+    this.#send = send;
     // The view takes its own clicks, so a screen that hosts it needs no hook for them.
     root.addEventListener("click", (e) => {
       const el = (e.target as Element).closest<HTMLElement>("[data-act]");
@@ -73,13 +74,13 @@ export class TargetView {
   }
 
   show(snap: TargetSnap): void {
-    this.snap = snap;
+    this.#snap = snap;
     const key = `${lang()}|${snap.round}|${snap.tiles.join(",")}`;
-    if (key === this.frame) return;
-    this.frame = key;
-    this.order = [];
-    this.ops = [];
-    this.draw();
+    if (key === this.#frame) return;
+    this.#frame = key;
+    this.#order = [];
+    this.#ops = [];
+    this.#draw();
   }
 
   /** The host's view of a seat: a round to play, or the stars once the five rounds are done. */
@@ -91,62 +92,62 @@ export class TargetView {
     if (v.step.kind === "round") this.show({ ...v, tiles: v.step.tiles, target: v.step.target });
     else
       render(
-        this.root,
+        this.#root,
         `<div class="panel center"><h2>${esc(ui("roundOver"))}</h2><p class="bigscore"><b>${v.stars}</b> ${esc(ui("unit.stars", { n: v.stars }))}</p></div>`,
       );
   }
 
-  private text(): string {
-    const s = this.snap as TargetSnap;
-    return this.order.length ? targetText(s.tiles, this.order, this.ops) : "?";
+  #text(): string {
+    const s = this.#snap as TargetSnap;
+    return this.#order.length ? targetText(s.tiles, this.#order, this.#ops) : "?";
   }
 
-  private draw(): void {
-    const s = this.snap as TargetSnap;
+  #draw(): void {
+    const s = this.#snap as TargetSnap;
     const n = s.tiles.length;
-    const nextTile = this.order.length === this.ops.length;
-    const live = this.order.length === n ? evalTarget(s.tiles, this.order, this.ops) : null;
+    const nextTile = this.#order.length === this.#ops.length;
+    const live = this.#order.length === n ? evalTarget(s.tiles, this.#order, this.#ops) : null;
     const tiles = s.tiles
       .map(
         (t, i) =>
-          `<button class="btn choice" type="button" data-act="tile" data-i="${i}" data-fid="t${i}"${nextTile && !this.order.includes(i) ? "" : " disabled"}>${t}</button>`,
+          `<button class="btn choice" type="button" data-act="tile" data-i="${i}" data-fid="t${i}"${nextTile && !this.#order.includes(i) ? "" : " disabled"}>${t}</button>`,
       )
       .join("");
     const signs = (Object.keys(SIGNS) as TargetOp[])
       .map(
         (o) =>
-          `<button class="btn" type="button" data-act="sign" data-op="${o}" data-fid="o${o}"${!nextTile && this.order.length < n ? "" : " disabled"}>${SIGNS[o]}</button>`,
+          `<button class="btn" type="button" data-act="sign" data-op="${o}" data-fid="o${o}"${!nextTile && this.#order.length < n ? "" : " disabled"}>${SIGNS[o]}</button>`,
       )
       .join("");
     const last = s.last
       ? `<p class="fb ${s.last.stars === 3 ? "good" : ""}">${lastRound(s.last)}</p>`
       : `<p class="fb"></p>`;
     render(
-      this.root,
-      `<div class="play" data-game="target"><div class="statbar"><div class="chips"><span class="chip sun">★ <b>${s.stars}</b></span><span class="chip">${esc(say("round", { n: Math.min(s.round + 1, TARGET_ROUNDS), total: TARGET_ROUNDS }))}</span></div></div><div class="qa"><div class="qside"><p class="kind">${esc(gameName("target"))}</p><div class="panel qcard"><div class="eq">${esc(say("goal", { n: s.target }))}</div></div><output class="typed" data-fid="expr" aria-live="polite">${esc(this.text())}${live === null ? "" : ` = ${live}`}</output>${last}</div><div class="answers tgt"><div class="tiles">${tiles}</div><div class="tiles">${signs}</div><div class="tiles"><button class="btn" type="button" data-act="undo" data-fid="undo"${this.order.length ? "" : " disabled"}>${esc(say("undo"))}</button><button class="btn primary" type="button" data-act="go" data-fid="go"${live === null ? " disabled" : ""}>${esc(ui("submit"))}</button></div></div></div></div>`,
+      this.#root,
+      `<div class="play" data-game="target"><div class="statbar"><div class="chips"><span class="chip sun">★ <b>${s.stars}</b></span><span class="chip">${esc(say("round", { n: Math.min(s.round + 1, TARGET_ROUNDS), total: TARGET_ROUNDS }))}</span></div></div><div class="qa"><div class="qside"><p class="kind">${esc(gameName("target"))}</p><div class="panel qcard"><div class="eq">${esc(say("goal", { n: s.target }))}</div></div><output class="typed" data-fid="expr" aria-live="polite">${esc(this.#text())}${live === null ? "" : ` = ${live}`}</output>${last}</div><div class="answers tgt"><div class="tiles">${tiles}</div><div class="tiles">${signs}</div><div class="tiles"><button class="btn" type="button" data-act="undo" data-fid="undo"${this.#order.length ? "" : " disabled"}>${esc(say("undo"))}</button><button class="btn primary" type="button" data-act="go" data-fid="go"${live === null ? " disabled" : ""}>${esc(ui("submit"))}</button></div></div></div></div>`,
     );
   }
 
   /** Returns true when the click was this view's. */
   act(name: string, el: HTMLElement): boolean {
-    if (!this.snap) return false;
-    if (name === "tile" && this.order.length === this.ops.length)
-      this.order.push(Number(el.dataset.i));
-    else if (name === "sign" && this.order.length > this.ops.length)
-      this.ops.push(el.dataset.op as TargetOp);
+    if (!this.#snap) return false;
+    if (name === "tile" && this.#order.length === this.#ops.length)
+      this.#order.push(Number(el.dataset.i));
+    else if (name === "sign" && this.#order.length > this.#ops.length)
+      this.#ops.push(el.dataset.op as TargetOp);
     else if (name === "undo") {
-      if (this.ops.length === this.order.length - 1) this.order.pop();
-      else this.ops.pop();
+      if (this.#ops.length === this.#order.length - 1) this.#order.pop();
+      else this.#ops.pop();
     } else if (name === "go") {
-      if (this.order.length !== this.snap.tiles.length) return true;
-      const order = this.order;
-      const ops = this.ops;
-      this.order = [];
-      this.ops = [];
-      this.send({ kind: "answer", order, ops });
+      if (this.#order.length !== this.#snap.tiles.length) return true;
+      const order = this.#order;
+      const ops = this.#ops;
+      this.#order = [];
+      this.#ops = [];
+      this.#send({ kind: "answer", order, ops });
       return true;
     } else return false;
-    this.draw();
+    this.#draw();
     return true;
   }
 }
@@ -186,7 +187,7 @@ export function targetSoloScreen(ctx: Ctx): Screen {
       const me = ctx.me();
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${lastRound(state.last as NonNullable<typeof state.last>)}</p>${finished(ctx, "target")}<button class="btn" type="button" data-act="again" data-fid="again">${esc(ui("playAgain"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(ui("results"))}</h1>${resultsHtml({ name: me.nickname, avatar: me.avatar, seat: avatarSeat(me.avatar), score: state.stars, unit: "stars", right: state.exact, wrong: TARGET_ROUNDS - state.exact, bestStreak: 0, fastestRightMs: null })}<p class="fb">${lastRound(state.last as NonNullable<typeof state.last>)}</p>${finished(ctx, "target")}${againHtml()}</div>`,
       );
       view = null;
       return;

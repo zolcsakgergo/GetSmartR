@@ -1,3 +1,6 @@
+// In the first load so the race and the class screen share one copy of the trail without giving it a chunk of its own,
+// whose overhead puts the race over its size limit.
+import "./zoo-trail.ts";
 import { createBrowserMemory } from "@getsmartr/memory";
 import { normalizeRoomCode, parseJoinFragment } from "@getsmartr/rooms";
 import { announce, esc, wordmark } from "./dom.ts";

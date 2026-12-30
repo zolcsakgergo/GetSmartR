@@ -8,6 +8,12 @@ export default defineConfig({
     modulePreload: false,
     rollupOptions: {
       output: {
+        // Nothing here reads a property for its effect, so an unused read can go.
+        minify: {
+          compress: { treeshake: { propertyReadSideEffects: false } },
+          mangle: true,
+          codegen: true,
+        },
         // Every import repeats its file's hash, which gzip cannot shrink, so the hash is kept short. Seven characters,
         // not six: Rolldown refuses six once a build has more than 64 files (INVALID_OPTION), and seven costs about 40
         // bytes over six on the first load while still telling two versions of one file apart.
@@ -30,6 +36,31 @@ export default defineConfig({
   },
   plugins: [
     packedStrings(),
+    {
+      // Vite's own helper also handles script preloads, nonces and import maps, none of which this page uses. Its
+      // check for a stylesheet already on the page stays: some lists name the page's own, and linking that again would
+      // put its rules after a later screen's.
+      name: "small-preload-helper",
+      apply: "build",
+      enforce: "pre",
+      load: (id: string) =>
+        id === "\0vite/preload-helper.js"
+          ? `const styles = {};
+export const __vitePreload = (load, deps = []) => Promise.all(deps.map((dep) => styles[dep] ??= document.querySelector(\`link[href="/\${dep}"]\`) || new Promise((ok, no) => {
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.crossOrigin = "";
+  link.href = "/" + dep;
+  link.onload = ok;
+  link.onerror = () => {
+    link.remove();
+    delete styles[dep];
+    no(Error(dep));
+  };
+  document.head.append(link);
+}))).then(load);`
+          : undefined,
+    },
     {
       name: "security-headers",
       transformIndexHtml: (html: string) => html.replace("%CSP%", META_CSP),
