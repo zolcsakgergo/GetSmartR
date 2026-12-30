@@ -508,6 +508,70 @@ test("a class race that is not changed runs 5 minutes and 56 paces", async ({ br
   await room.close();
 });
 
+// Source: Escape closes the race's full page on a child's screen and the class screen, and the teacher's page behind the
+// class screen is out of reach only while the screen covers it.
+test("Escape closes the full race and the class screen, and the page behind is inert only while covered", async ({
+  browser,
+}) => {
+  const room = await arena(browser, [390], true);
+  const host = room.host.page;
+  const [a] = room.kids as [Page];
+  await hostGame(host, "zoo");
+  await host.locator("[data-v=same-questions]").click();
+  const inertBefore = await host.evaluate(() => document.querySelectorAll("[inert]").length);
+  await host.locator("[data-act=start]").click();
+  await card(a);
+  await expect(a.locator(".zoo-fill")).toHaveCount(1);
+  await expect(host.locator(".zoo-class")).toBeVisible();
+  await expect
+    .poll(() => host.evaluate(() => document.querySelectorAll("[inert]").length))
+    .toBeGreaterThan(inertBefore);
+  await host.keyboard.press("Escape");
+  await expect(host.locator(".zoo-class")).toHaveCount(0);
+  await expect
+    .poll(() => host.evaluate(() => document.querySelectorAll("[inert]").length))
+    .toBe(inertBefore);
+  await a.keyboard.press("Escape");
+  await expect(a.locator(".zoo-fill")).toHaveCount(0);
+  await a.getByRole("button", { name: "Fill the page" }).click();
+  await expect(a.locator(".zoo-fill")).toHaveCount(1);
+  expect(room.bad).toEqual([]);
+  await room.close();
+});
+
+// Source: an ordinary class race counts the children home on the class screen and lists them in the order they arrive;
+// a child who is home gets no new sum, while the classmates still race.
+test("the class screen counts and lists children home, and a child home gets no new sum", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const room = await arena(browser, [390, 390], true);
+  const host = room.host.page;
+  const [a, b] = room.kids as [Page, Page];
+  await hostGame(host, "zoo");
+  await host.locator("[data-v=same-questions]").click();
+  // The 3-minute race, 24 paces to the waterfall, so the first child gets home inside the test's time.
+  await host.getByRole("button", { name: "3 minutes" }).click();
+  await host.locator("[data-act=start]").click();
+  await card(a);
+  await card(b);
+  await expect(host.locator(".zoo-class header b")).toHaveText("0 of 2 home");
+  const pace = async () =>
+    Number(
+      (await a.locator(".zoo-mini").getAttribute("aria-label"))?.match(/You are (\d+) of/)?.[1],
+    );
+  while ((await pace()) < 24) await play(a);
+  await expect(host.locator(".zoo-class header b")).toHaveText("1 of 2 home", { timeout: 15_000 });
+  await expect(host.locator(".zoo-class ol li").first()).toHaveText(/^1\. .+/);
+  await expect(host.locator(".zoo-class ol li").nth(1)).toHaveText("2.");
+  // The child at the waterfall has no answer box and no new sum, while the classmate's race goes on.
+  await expect(a.locator(".zoo input")).toBeHidden();
+  await expect(a.locator("[data-fact]")).not.toContainText("=");
+  await expect(b.locator("[data-fact]")).toContainText("=", { timeout: 12_000 });
+  expect(room.bad).toEqual([]);
+  await room.close();
+});
+
 // Source: when the teacher's page drops out during a race, the child is told the host is away, cannot answer, and
 // carries on once the teacher is back.
 test("a child is told the teacher is away during a race, cannot answer, and carries on when they return", async ({
