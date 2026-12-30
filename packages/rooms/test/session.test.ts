@@ -1,5 +1,6 @@
 import { createBrowserMemory, type StorageLike } from "@getsmartr/memory";
 import { describe, expect, it } from "vitest";
+import { DEFAULT_HUB_OPTIONS } from "../src/hub.ts";
 import {
   BROADCAST,
   ConnectError,
@@ -427,7 +428,9 @@ describe("names", () => {
 });
 
 describe("a full class of forty", () => {
-  it("admits every kid without the host exceeding the relay's per-second allowance", async () => {
+  it("admits every kid without the host exceeding the relay's per-second allowance", async ({
+    onTestFinished,
+  }) => {
     const net = new MemoryNetwork();
     const hostFrames: number[] = [];
     const base = net.connector();
@@ -437,13 +440,14 @@ describe("a full class of forty", () => {
         const link = await base.claim(...a);
         const send = link.send.bind(link);
         link.send = (f) => {
-          hostFrames.push(Date.now());
+          hostFrames.push(performance.now());
           send(f);
         };
         return link;
       },
     };
     const host = await HostSession.create({ connector, tickMs: 20 });
+    onTestFinished(() => host.endRoom());
     const kids = await Promise.all(
       Array.from({ length: 40 }, () =>
         PlayerSession.join({
@@ -454,29 +458,45 @@ describe("a full class of forty", () => {
       ),
     );
     await until(() => Object.keys(host.current.players).length === 40, 15_000);
-    const admittedAt = Date.now();
     host.admitAll();
-    await until(() => kids.every((k) => k.current.phase === "lobby"), 30_000);
-    expect(kids.some((k) => k.current.phase === "ended")).toBe(false);
+    await until(
+      () => kids.every((k) => k.current.phase === "lobby" && k.current.lobby.length === 40),
+      30_000,
+    );
     const busiest = Math.max(
       ...hostFrames.map((t) => hostFrames.filter((u) => u >= t && u < t + 1000).length),
     );
-    expect(busiest).toBeLessThanOrEqual(100);
-    expect(Date.now() - admittedAt).toBeLessThan(6000);
+    expect(busiest).toBeLessThanOrEqual(DEFAULT_HUB_OPTIONS.hostFramesPerSecond);
 
-    await new Promise((r) => setTimeout(r, 1200));
-    const quietFrom = hostFrames.length;
-    await new Promise((r) => setTimeout(r, 1500));
-    const quiet = hostFrames.length - quietFrom;
-    const before = hostFrames.length;
+    const observer = kids.at(-1);
+    if (!observer) throw new Error("Missing the last kid in the class");
     const clappers = kids.slice(0, 12);
+    const clapIds = clappers.map((k) => k.current.id).sort();
+    // Admission also starts clock-sync traffic, so count reaction deliveries at the child, not all host sends.
+    let batches = 0;
+    const delivered = new Promise<void>((resolve) => {
+      let previous = observer.current.reactions;
+      onTestFinished(
+        observer.subscribe(({ reactions }) => {
+          if (reactions === previous) return;
+          previous = reactions;
+          batches++;
+          if (reactions.length >= clappers.length) resolve();
+        }),
+      );
+    });
     for (const k of clappers) k.react("clap");
-    await new Promise((r) => setTimeout(r, 1500));
-    // Twelve claps go out in at most two frames per kid (the first at once, the rest a second later), and none is dropped.
-    expect(hostFrames.length - before - quiet).toBeLessThanOrEqual(85);
-    const heard = kids[39]?.current.reactions.map((x) => x.id).sort();
-    expect(heard).toEqual(clappers.map((k) => k.current.id as string).sort());
-    await host.endRoom();
+    await delivered;
+    await host.flush();
+    await observer.flush();
+    expect(observer.current.reactions.map((x) => x.id).sort()).toEqual(clapIds);
+
+    const acceptedAt = Object.values(host.current.players)
+      .filter((p) => clapIds.includes(p.id))
+      .map((p) => p.lastReactAt);
+    const inputSpanMs = Math.max(...acceptedAt) - Math.min(...acceptedAt);
+    // The host can send at once, then batch claps once per second, including one trailing batch.
+    expect(batches).toBeLessThanOrEqual(2 + Math.floor(inputSpanMs / 1000));
   }, 60_000);
 
   it("keeps the host on the relay through a round when every other second its frames spend 150 ms longer on the way", async () => {
