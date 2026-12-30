@@ -432,8 +432,14 @@ function knock(s: HostState, ctx: HostContext, slot: number, hello: HelloMsg, no
     const here = withPlayer(s, back);
     // A child who was away at the start and takes no place is seated on coming back, too.
     const next = back.admitted ? seatLate(here, ctx, back.id, now) : here;
-    if (!back.admitted) return { state: next, effects: [knockReply(s, slot)] };
+    // A seat that moves to a second tab would leave the first one waiting for ever.
+    const moved: HostEffect[] =
+      known.slot === null || known.slot === slot
+        ? []
+        : [{ type: "send", to: known.slot, msg: { type: "denied", reason: "tab" } }];
+    if (!back.admitted) return { state: next, effects: [...moved, knockReply(s, slot)] };
     const effects: HostEffect[] = [
+      ...moved,
       welcome(next, back, now),
       { type: "send", to: "all", msg: currentLobby(next) },
     ];

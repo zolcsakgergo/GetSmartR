@@ -354,7 +354,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       : undefined;
   };
   function syncSea(): void {
-    const now = stopped ? undefined : seaRound(hs);
+    const now = stopped || host?.replaced ? undefined : seaRound(hs);
     if (!now || now.round.roundId !== seaRoundId) {
       seaView?.remove();
       seaView = undefined;
@@ -417,7 +417,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   /** Puts the class race over the page, keeps it current, or takes it away. */
   function syncClass(): void {
     syncSea();
-    if (stopped || !classRound(hs)) {
+    if (stopped || host?.replaced || !classRound(hs)) {
       classView?.remove();
       classView = undefined;
       return;
@@ -638,7 +638,8 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
 
   const lastSecond = { at: 0 };
   function secondTick(): void {
-    if (!hs) return;
+    // A replaced page must not start the cup's next race, nor save its stale room over the tab's copy.
+    if (!hs || host?.replaced) return;
     const now = Date.now();
     const clock = ctx.root.querySelector<HTMLElement>("[data-bind=clock]");
     if (clock && hs.round) {
@@ -666,6 +667,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     const players = Object.values(s.players);
     return [
       s.phase,
+      host?.replaced,
       s.locked,
       players.map((p) => `${p.id}${p.admitted ? "+" : "-"}${p.slot === null ? "x" : ""}`).join(","),
       s.lastResults?.roundId,
@@ -681,7 +683,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     const end = cupEnd(s);
     if (end?.next) nextAt(end.roundId);
     // A dialog about a round or a screen that has gone has nothing left to ask.
-    if (s.phase !== was) asking?.close();
+    if (s.phase !== was || host?.replaced) asking?.close();
     // A knock is drawn once no press is under way and the games' cards rest.
     if (k !== drawn) redraw();
     syncClass();
@@ -1037,6 +1039,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
   }
 
   let shownPhase: HostState["phase"] | undefined;
+  const endedHtml = (text: string) =>
+    `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(text)}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
   function draw(): void {
     // Game code and the saved room can arrive after the teacher has gone to another page.
     if (stopped) return;
@@ -1048,7 +1052,9 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     if (failed) {
       body = `<div class="narrow stack"><p class="alert" role="alert">${esc(ui("hostFailed"))}</p><button class="btn primary big" type="button" data-act="retry" data-fid="retry">${esc(ui("retry"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`;
     } else if (expired) {
-      body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(word(`The arena ${back} has ended.`, `Ez az aréna véget ért: ${back}`))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
+      body = endedHtml(word(`The arena ${back} has ended.`, `Ez az aréna véget ért: ${back}`));
+    } else if (host?.replaced) {
+      body = endedHtml(ui("denied.tab"));
     } else if (!s) {
       body = `<div class="narrow stack center"><p class="lead" role="status">${esc(ui("loading"))}</p></div>`;
     } else if (s.phase === "lobby") {
@@ -1067,7 +1073,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       const end = cupEnd(s);
       body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div>${winnerHtml(res.results)}${end ? cupPanel(s) : door(s)}<div class="bgrid"><div class="col">${givesAwards(id) ? `<h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}` : ""}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, showAll })}${res.results.length > 8 ? showAllButton() : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row">${end?.next ? "" : `<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button>`}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
     } else {
-      body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(ui(host?.lost ? "ended.host-gone" : "ended.host-ended"))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
+      body = endedHtml(ui(host?.lost ? "ended.host-gone" : "ended.host-ended"));
     }
     // Focus returns to the control the teacher used, and it stays where it was on the page: without this the
     // page scrolls to it, and a knock listed above pushes it away.
@@ -1199,7 +1205,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
   }
   return {
     keepsIdentity: true,
-    busy: () => hs?.phase === "countdown" || hs?.phase === "round",
+    busy: () => !host?.replaced && (hs?.phase === "countdown" || hs?.phase === "round"),
     render() {
       drawn = "";
       draw();
