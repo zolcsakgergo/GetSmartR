@@ -31,7 +31,7 @@ A new kind of maths is an entry in `content/skills.json` (levels with `beta`, `l
 
 ## Changing words
 
-Most of the screens' words are in `content/strings/en.json` and `content/strings/hu.json`. Keep the same keys in the same order in both files: `pnpm build` packs them into one key list for the page (`apps/web/packed-strings.ts`) and stops if they differ.
+Most of the screens' words are in `content/strings/en.json` and `content/strings/hu.json`. Keep the same keys in the same order in both files: `pnpm build` packs them into one key list for the page (`apps/web/packed-strings.ts`) and stops if they differ. The How to play words in `content/help/` are packed the same way and need matching keys and list lengths.
 
 ## Shared table games
 
