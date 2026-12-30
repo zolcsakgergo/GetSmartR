@@ -11,11 +11,11 @@
     "format": "biome check --write .",
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @getsmartr/relay typecheck",
     "test": "vitest run && pnpm --filter @getsmartr/relay test",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm size && pnpm addresses",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm size && pnpm addresses",
     "dev": "pnpm --filter @getsmartr/web dev",
     "build": "pnpm --filter @getsmartr/web build",
     "e2e": "playwright test",
-    "size": "pnpm --filter @getsmartr/web build:size && node scripts/size.mjs",
+    "size": "pnpm build && pnpm --filter @getsmartr/web build:size && node scripts/size.mjs",
     "addresses": "node scripts/check-addresses.mjs"
   },
   "devDependencies": {
