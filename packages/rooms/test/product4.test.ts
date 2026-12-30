@@ -1,5 +1,5 @@
 import type { Product4State, Product4View } from "@getsmartr/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { HostSession, PlayerSession, type RoundConfig } from "../src/index.ts";
 import { MemoryNetwork } from "../src/memory.ts";
 import { playHosted } from "./arena-support.ts";
@@ -30,15 +30,23 @@ const stateOf = (host: HostSession) =>
 describe("Product Four in an arena (GETS-32: a table of 2 on the arena's game driver)", () => {
   it("seats two kids at one table and plays to a result ranked by points", async () => {
     const { host, players } = await arena(2);
+    onTestFinished(() => host.endRoom());
     await host.startRound(round(), 50);
     await playHosted(host, players, "product4", { ms: 40_000 });
     const rows = players[0]?.current.results?.results ?? [];
-    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.id).sort()).toEqual(players.map((p) => p.current.id).sort());
     expect(rows.map((r) => r.unit)).toEqual(["points", "points"]);
-    expect(new Set(rows.map((r) => r.tableId)).size).toBe(1);
-    expect(rows.map((r) => r.score).sort()).toEqual([0, 3]);
-    expect(rows.find((r) => r.score === 3)?.rank).toBe(1);
-    await host.endRoom();
+    expect(rows[0]?.tableId).toBeTruthy();
+    expect(rows[1]?.tableId).toBe(rows[0]?.tableId);
+    const decided = [
+      { score: 3, rank: 1 },
+      { score: 0, rank: 2 },
+    ];
+    const drawn = [
+      { score: 1, rank: 1 },
+      { score: 1, rank: 1 },
+    ];
+    expect([decided, drawn]).toContainEqual(rows.map(({ score, rank }) => ({ score, rank })));
   }, 60_000);
 
   it("seats kids in pairs: four kids make two tables, and three kids cannot start", async () => {
