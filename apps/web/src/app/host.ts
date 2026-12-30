@@ -124,7 +124,11 @@ type SeaClass = {
 type SeaOpen = (shut: () => void) => SeaClass;
 const isSea = (id: string | undefined): id is keyof typeof SEA_CLASSES => !!id && id in SEA_CLASSES;
 /** Each drawn game's class screen, fetched when its round starts, and what it reads of the tables. */
-const SEA_CLASSES: Record<"nap" | "gulp" | "reef" | "juggle" | "tug", () => Promise<SeaOpen>> = {
+const SEA_CLASSES: Record<
+  "balance" | "nap" | "gulp" | "reef" | "juggle" | "tug",
+  () => Promise<SeaOpen>
+> = {
+  balance: async () => (await import("./balance.ts")).balanceClass,
   tug: async () => (await import("./games/tug.ts")).tugClass,
   nap: async () => {
     const m = await import("./nap.ts");

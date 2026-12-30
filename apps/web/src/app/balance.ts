@@ -1,5 +1,6 @@
 import { type Catalog, defaultCatalog } from "@getsmartr/core";
 import { type GameDriver, loadGame } from "@getsmartr/rooms";
+import { balanceCrowd, balanceScene, type Kid } from "./balance-scene.ts";
 import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { addStrings, gameName, ui } from "./i18n.ts";
@@ -7,6 +8,9 @@ import { avatarSeat } from "./identity.ts";
 import { finished } from "./picker.ts";
 import { resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
+import { classOverlay } from "./sea/class.ts";
+import { pageHold } from "./sea/stage.ts";
+import "./balance.css";
 
 // The words only this screen uses travel with it, so the page's first load stays under its limit.
 addStrings(
@@ -63,22 +67,16 @@ export interface BalanceHooks {
 const sum = (b: BalanceData, shown: string): string =>
   `${b.factor === 1 ? "" : `${b.factor} × `}${shown}${b.addend ? ` + ${b.addend}` : ""}`;
 
-/** The beam tips towards the heavier pan; before a first try it hangs level. */
-function scaleSvg(b: BalanceData, typed: string): string {
-  const a = -(b.direction ?? 0) * 0.17;
-  const dx = Math.cos(a) * 80;
-  const dy = Math.sin(a) * 80;
-  const pan = (x: number, y: number, text: string, label: string) =>
-    `<g role="img" aria-label="${esc(label)}: ${esc(text)}"><path d="M${x} ${y}v34" stroke="currentColor" stroke-width="3"/><rect x="${x - 56}" y="${y + 34}" width="112" height="44" rx="10" fill="var(--paper)" stroke="currentColor" stroke-width="3"/><text x="${x}" y="${y + 64}" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor">${esc(text)}</text></g>`;
-  const left = sum(b, typed === "" ? (b.guess === null ? "▢" : String(b.guess)) : typed);
-  return `<svg viewBox="0 0 320 190" width="100%" class="scales" data-dir="${b.direction ?? ""}"><path d="M160 60v110M120 170h80" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><g style="transition:transform var(--dur-med,0.2s)"><path d="M${160 - dx} ${60 - dy}L${160 + dx} ${60 + dy}" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>${pan(160 - dx, 60 - dy, left, ui("balance.left"))}${pan(160 + dx, 60 + dy, String(b.target), ui("balance.right"))}</g></svg>`;
-}
+/** A child's scales over the page. */
+const page = pageHold();
 
 /** One kid's Balance Scales screen: the same markup alone and in an arena, fed by the driver's view. */
 export class BalanceView {
   private typed = "";
   private data: BalanceData | null = null;
   private frame = "";
+  /** Kept across redraws, so the beam swings on from where it was. */
+  private art: HTMLCanvasElement | null = null;
 
   constructor(
     private readonly root: HTMLElement,
@@ -92,7 +90,9 @@ export class BalanceView {
     if (key === this.frame) return;
     this.frame = key;
     this.typed = "";
+    if (!b.round && !b.attempts) page.renew();
     render(this.root, this.html(b));
+    this.mount();
     if (b.guess !== null && (was?.attempts !== b.attempts || was.round !== b.round))
       this.hooks.announce(
         ui(
@@ -106,16 +106,39 @@ export class BalanceView {
     this.submitState();
   }
 
-  tick(): void {}
+  /** Puts the scene where the new markup wants it, and the game over the page. */
+  private mount(): void {
+    const slot = this.root.querySelector("canvas");
+    if (!slot) return;
+    if (this.art) slot.replaceWith(this.art);
+    else {
+      this.art = slot;
+      balanceScene(
+        slot,
+        () => {
+          const b = this.data as BalanceData;
+          return { ...b, shown: this.typed || String(b.guess ?? "?"), ask: sum(b, "▢") };
+        },
+        () => {
+          // A screen made anew has covered the page itself by now.
+          if (!document.querySelector(".bal")) page.give();
+        },
+      );
+    }
+    page.take(this.root.querySelector(".sea") as HTMLElement);
+  }
 
   private submitState(): void {
+    const b = this.data;
     const go = this.root.querySelector<HTMLButtonElement>("[data-act=submit]");
     if (go) go.disabled = !/^-?\d+$/.test(this.typed);
     const box = this.root.querySelector<HTMLElement>("[data-bind=typed]");
-    if (box) box.textContent = this.typed === "" ? "?" : this.typed;
-    const b = this.data;
-    const svg = this.root.querySelector<SVGElement>(".scalebox");
-    if (b && svg) svg.innerHTML = scaleSvg(b, this.typed);
+    if (box) box.textContent = this.typed || (b?.direction === 0 ? String(b.guess) : "?");
+    if (!b) return;
+    const [left, right] = this.root.querySelectorAll("[data-pan]");
+    const held = sum(b, this.typed || String(b.guess ?? "▢"));
+    left?.setAttribute("aria-label", `${ui("balance.left")}: ${held}`);
+    right?.setAttribute("aria-label", `${ui("balance.right")}: ${b.target}`);
   }
 
   act(name: string, key = ""): boolean {
@@ -150,18 +173,36 @@ export class BalanceView {
       b.direction === null
         ? ui("balance.q")
         : ui(level ? "balance.level" : b.direction === 1 ? "balance.heavy" : "balance.light");
-    const keys = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "-", "0"]
+    const off = level ? " disabled" : "";
+    const keys = [..."789456123-0"]
       .map(
         (k) =>
-          `<button class="btn" type="button" data-act="key" data-key="${k}" data-fid="k${k}"${level ? " disabled" : ""}${k === "-" ? ` aria-label="${esc(ui("balance.minus"))}"` : ""}>${k === "-" ? "−" : k}</button>`,
+          `<button type="button" data-act="key" data-key="${k}" data-fid="k${k}"${off}${k === "-" ? ` aria-label="${esc(ui("balance.minus"))}"` : ""}>${k === "-" ? "−" : k}</button>`,
       )
       .join("");
-    const last = b.round >= 9;
-    const pad = level
-      ? `<button class="btn primary big" type="button" data-act="next" data-fid="next">${esc(ui(last ? "balance.finish" : "balance.next"))}</button>`
-      : `<output class="typed" data-bind="typed" aria-label="${esc(ui("balance.box"))}">?</output><div class="pad">${keys}<button class="btn" type="button" data-act="delete" data-fid="del" aria-label="${esc(ui("delete"))}">⌫</button><button class="btn primary" type="button" data-act="submit" data-fid="submit" data-keep disabled>${esc(ui("submit"))}</button></div>`;
-    return `<div class="play" data-game="balance"><p class="kind">${esc(ui("balance.round", { n: b.round + 1 }))}</p><div class="panel"><div class="scalebox">${scaleSvg(b, "")}</div></div><p class="fb ${level ? "good" : ""}" role="status">${esc(note)}</p><div class="answers">${pad}</div></div>`;
+    // The last key is the next scale once this one hangs level, so nothing else moves.
+    const [act, label, dim] = level
+      ? ["next", b.round >= 9 ? "balance.finish" : "balance.next", ""]
+      : ["submit", "submit", " disabled"];
+    const go = `<button class="primary" type="button" data-act="${act}" data-fid="${act}"${dim}>${esc(ui(label))}</button>`;
+    const pan = `<span class="sr" role="img" data-pan></span>`;
+    return `<section class="panel sea bal" data-game="balance"><div class="sea-hud"><b>${esc(gameName("balance"))}</b><strong>${esc(ui("balance.round", { n: b.round + 1 }))}</strong><button type="button" class="sea-full" data-fid="full">⛶</button><button type="button" class="sea-shrink" data-fid="shrink"></button></div><div class="sea-stage"><canvas aria-hidden="true"></canvas>${pan}${pan}</div><div class="sea-panel"><p class="sea-hint fb ${level ? "good" : ""}" role="status">${esc(note)}</p><output data-bind="typed" aria-label="${esc(ui("balance.box"))}">?</output><div class="sea-pad">${keys}<button type="button" data-act="delete" data-fid="del" aria-label="${esc(ui("delete"))}"${off}>⌫</button>${go}</div></div></section>`;
   }
+}
+
+/** The class screen as the host runs it for a round: a crate for each child, with the scales they have made level. */
+export function balanceClass(shut: () => void) {
+  const over = classOverlay(gameName("balance"), shut, "toy");
+  let kids: Kid[] = [];
+  // The scene stops by itself once the overlay has left the page.
+  balanceCrowd(over.canvas, () => kids);
+  return {
+    update(seats: Kid[], _startAt: number, endsAt: number) {
+      kids = seats;
+      over.head("", endsAt - Date.now(), "");
+    },
+    remove: over.remove,
+  };
 }
 
 /** Kept for the page's life only; a kid's grade is not saved. */

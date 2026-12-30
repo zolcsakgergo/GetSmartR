@@ -59,6 +59,25 @@ export function sprite(
   c.restore();
 }
 
+/**
+ * A part cut from a picture's strip and held by one of its points: `rect` is its left edge, width, height and that
+ * point. The strips are rendered at 84 pixels to 40 units.
+ */
+export function part(
+  { c }: Stage,
+  name: string,
+  rect: readonly number[],
+  x: number,
+  y: number,
+  size: number,
+): void {
+  const im = picture(name);
+  if (!im) return;
+  const [left, w, h, ax, ay] = rect as [number, number, number, number, number];
+  const z = size * (40 / 84);
+  c.drawImage(im, left, 0, w, h, x - ax * z, y - ay * z, w * z, h * z);
+}
+
 export function text(
   { c }: Stage,
   words: string,
@@ -412,4 +431,41 @@ export function pageButtons(full: HTMLButtonElement, shrink: HTMLElement, covere
     "aria-label",
     covered ? word("Back to the page", "Vissza az oldalra") : word("Fill the page", "Teljes oldal"),
   );
+}
+
+/**
+ * Keeps a table game's page over the whole page, unless the child has asked for the page back or it is locked. Its
+ * bar holds the two buttons `pageButtons` takes. One for each game, since it listens for Escape for good.
+ */
+export function pageHold() {
+  let uncover: (() => void) | undefined;
+  let shrunk = false;
+  const give = () => {
+    uncover?.();
+    uncover = undefined;
+  };
+  const take = (panel: HTMLElement) => {
+    give();
+    // While the teacher is away the board is locked, so the page stays within reach.
+    if (!shrunk && !panel.closest("[inert]")) uncover = coverPage(panel);
+    const fit = panel.querySelector(".sea-shrink") as HTMLButtonElement;
+    pageButtons(panel.querySelector(".sea-full") as HTMLButtonElement, fit, !!uncover);
+    fit.onclick = () => {
+      shrunk = !!uncover;
+      if (shrunk && document.fullscreenElement) void document.exitFullscreen();
+      take(panel);
+    };
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && uncover)
+      document.querySelector<HTMLElement>(".sea-fill .sea-shrink")?.click();
+  });
+  return {
+    take,
+    give,
+    /** A new game takes the page again. */
+    renew: () => {
+      shrunk = false;
+    },
+  };
 }
