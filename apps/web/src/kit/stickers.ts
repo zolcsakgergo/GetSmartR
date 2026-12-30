@@ -60,7 +60,7 @@ const FACES: Record<string, { name: string; art: string }> = {
   },
   "🦔": {
     name: "Hedgehog",
-    art: `<path d="M6 36 L10 20 L16 28 L20 12 L28 22 L32 8 L38 22 L46 12 L48 28 L54 20 L58 36Z" fill="#17153b"/><ellipse cx="32" cy="42" rx="14" ry="10" fill="#f5f6ff"/>${eyes}${nose(40)}`,
+    art: `<path d="M6 36 L10 20 L16 28 L20 12 L28 22 L32 8 L38 22 L46 12 L48 28 L54 20 L58 36Z" fill="#17153b"/><ellipse cx="32" cy="36" rx="14" ry="16" fill="#f5f6ff"/>${eyes}${nose(40)}`,
   },
   "🐳": {
     name: "Whale",
