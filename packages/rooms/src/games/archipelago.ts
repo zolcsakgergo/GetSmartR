@@ -6,6 +6,7 @@ import {
   type FixedRiskCard,
   initArchipelago,
   nextArchipelago,
+  printedSpec,
   rngFromString,
 } from "@getsmartr/core";
 import * as z from "zod/mini";
@@ -95,7 +96,11 @@ export const driver: GameDriver = {
                 challenge: step.challenge,
                 square: step.square,
                 die: step.die,
-                card: { id: step.card.id, question: step.card.question },
+                card: {
+                  id: step.card.id,
+                  question: step.card.question,
+                  answerKind: printedSpec(step.card.printedAnswer)?.kind,
+                },
               }
           : step,
     };

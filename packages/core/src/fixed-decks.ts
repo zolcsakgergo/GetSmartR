@@ -30,11 +30,20 @@ export interface FixedMission {
   printedCode: string;
 }
 
-export function fixedAnswerIsRight(printed: string, value: AnswerValue): boolean {
-  const number = parseNumber(printed, "en");
-  if (number !== null) return checkAnswer({ kind: "number", value: number }, value);
+/**
+ * What a printed answer asks for: a number or a fraction, or null where it reads as neither. Grading and the keys a
+ * child is offered both come from here, so a card cannot ask for an answer its keypad lacks.
+ */
+export function printedSpec(printed: string): AnswerSpec | null {
+  const value = parseNumber(printed, "en");
+  if (value !== null) return { kind: "number", value };
   const fraction = parseFraction(printed);
-  return fraction !== null && checkAnswer({ kind: "fraction", ...fraction }, value);
+  return fraction && { kind: "fraction", ...fraction };
+}
+
+export function fixedAnswerIsRight(printed: string, value: AnswerValue): boolean {
+  const spec = printedSpec(printed);
+  return spec !== null && checkAnswer(spec, value);
 }
 
 export function fixedRating(
@@ -66,12 +75,8 @@ export interface PrintedCard {
  * carry no rating; the printed answer must read as a number or a fraction.
  */
 export function printedQuestion(card: PrintedCard, index: number): Question {
-  const number = parseNumber(card.printedAnswer, "en");
-  const fraction = number === null ? parseFraction(card.printedAnswer) : null;
-  if (number === null && fraction === null)
-    throw new RangeError(`Printed card ${card.id} has no numeric answer`);
-  const answer: AnswerSpec =
-    number !== null ? { kind: "number", value: number } : { kind: "fraction", ...fraction! };
+  const answer = printedSpec(card.printedAnswer);
+  if (!answer) throw new RangeError(`Printed card ${card.id} has no numeric answer`);
   return {
     op: "printed",
     id: card.id,

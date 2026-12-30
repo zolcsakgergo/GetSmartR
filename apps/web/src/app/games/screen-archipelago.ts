@@ -7,6 +7,7 @@ import {
   answerHtml,
   type GameUi,
   type HiddenQuestion,
+  type Kind,
   questionLine,
 } from "../table.ts";
 
@@ -23,7 +24,7 @@ interface View {
         square: number;
         die: number;
         question?: HiddenQuestion;
-        card?: { question: Record<"en" | "hu", string> };
+        card?: { question: Record<"en" | "hu", string>; answerKind?: Kind };
       }
     | { kind: "done" };
 }
@@ -57,7 +58,7 @@ export const screen: GameUi = {
       return `${head}<button class="btn primary big" type="button" data-act="g:roll" data-fid="roll"${cx.wait ? " disabled" : ""}>${dieIcon}<span>${esc(ui("archipelago.roll"))}</span></button>`;
     const q = s.question;
     const text = q ? questionLine(q) : (s.card?.question[lang()] ?? "");
-    return `${head}<div class="qa"><div class="qside"><p class="kind">${esc(ui(s.challenge ? "archipelago.challenge" : "archipelago.rolled", { n: s.die }))}</p><div class="panel qcard"><div class="eq" aria-label="${esc(text)}">${esc(text)}</div></div><p class="hint">${esc(ui(s.challenge ? "archipelago.challengeHint" : "archipelago.hint"))}</p></div><div class="answers"><h2 class="sr">${esc(ui("typeAnswer"))}</h2>${answerHtml(cx, q ?? { op: "printed" })}</div></div>`;
+    return `${head}<div class="qa"><div class="qside"><p class="kind">${esc(ui(s.challenge ? "archipelago.challenge" : "archipelago.rolled", { n: s.die }))}</p><div class="panel qcard"><div class="eq" aria-label="${esc(text)}">${esc(text)}</div></div><p class="hint">${esc(ui(s.challenge ? "archipelago.challengeHint" : "archipelago.hint"))}</p></div><div class="answers"><h2 class="sr">${esc(ui("typeAnswer"))}</h2>${answerHtml(cx, q ?? { op: "printed", ...s.card })}</div></div>`;
   },
   act(name, el, view, cx) {
     const s = (view as View).step;
