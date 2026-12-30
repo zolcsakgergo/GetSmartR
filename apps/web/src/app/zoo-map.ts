@@ -16,7 +16,8 @@ export interface Racer {
   score: number;
 }
 export const ANIMALS = ["fox", "rabbit", "panda", "elephant", "lion"] as const;
-const NAMED = [["Fox", "Róka"], ["Rabbit", "Nyuszi"], ["Panda"]] as const;
+// The empty elephant slot keeps the nickname indexes aligned with ANIMALS.
+const NAMED = [["Fox", "Róka"], ["Rabbit", "Nyuszi"], ["Panda"], [], ["Lion", "Oroszlán"]] as const;
 /** A nickname that names one of the animals gets it; the rest take turns by seat, the same on every screen. */
 export function zooAnimal(r: { id: string; nickname: string }): number {
   const word = r.nickname.split(" ")[1] ?? "";
