@@ -157,6 +157,7 @@ export function bingoScreen(ctx: Ctx): Screen {
   }
 
   return {
+    busy: () => stage === "play",
     render: draw,
     act(name, el) {
       if (name === "bingo-go") begin();

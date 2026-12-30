@@ -203,6 +203,7 @@ export function targetSoloScreen(ctx: Ctx): Screen {
   }
 
   return {
+    busy: () => nextTarget(state).kind !== "done",
     render: draw,
     act(name) {
       if (name === "again") {

@@ -155,6 +155,7 @@ export function seaSolo<View>(
       if (!disposed) ctx.go(homeScreen);
     });
   return {
+    busy: () => startsAt < Infinity && !over(elapsed()),
     render: show,
     act(name) {
       if (name === "home") ctx.go(homeScreen);

@@ -16,6 +16,7 @@ import {
   hostState,
   playerState,
   playTable,
+  stopAutoplay,
 } from "./support/room.ts";
 
 const PORT = process.env.GSR_E2E_PORT ?? "8787";
@@ -158,6 +159,88 @@ async function expectSealedPerKid(kids: Device[], perKid: Capture[]) {
     }
   }
 }
+
+/** Keeps everything the page manages to decrypt, so a test can read what reached a child and not only who could. */
+function readMail() {
+  const w = window as unknown as { opened: string[] };
+  w.opened = [];
+  const decrypt = crypto.subtle.decrypt.bind(crypto.subtle);
+  crypto.subtle.decrypt = async (...args) => {
+    const plain = await decrypt(...args);
+    w.opened.push(new TextDecoder().decode(plain));
+    return plain;
+  };
+}
+
+type Mail = {
+  type: string;
+  done?: unknown[];
+  results?: { id: string; levels?: unknown }[];
+};
+/** The messages a page has opened since `readMail`, taking them so the next read starts afresh. */
+const mail = async (d: Device) =>
+  (await d.page.evaluate(() => (window as unknown as { opened: string[] }).opened.splice(0)))
+    .map((text) => (JSON.parse(text) as { m: Mail | string }).m)
+    .filter((m): m is Mail => typeof m === "object");
+
+test("a returning child's own answers and results reach that child alone", async ({ browser }) => {
+  const all = emptyCapture();
+  const host = await device(browser, "/", (p) => record(p, all));
+  const { code, link } = await host.page.evaluate(() => window.gsrRooms.host());
+  const byLink = await device(browser, link, (p) => record(p, all));
+  const byCode = await device(browser, "/", (p) => record(p, all));
+  await byLink.page.evaluate(() => window.gsrRooms.joinFromFragment());
+  await byCode.page.evaluate((c) => window.gsrRooms.join({ code: c }), code);
+  await expect.poll(async () => Object.keys((await hostState(host))?.players ?? {}).length).toBe(2);
+  await host.page.evaluate(() => window.gsrRooms.admitAll());
+  await expect.poll(async () => (await playerState(byCode))?.phase).toBe("lobby");
+  await host.page.evaluate(() =>
+    window.gsrRooms.startRound(
+      { gameId: "sprint", skills: ["add.within10"], mode: "own-level", durationMs: 20_000 },
+      500,
+    ),
+  );
+  const answered = async (d: Device) => (await playerState(d))?.round?.game?.answers.length ?? 0;
+  for (const d of [byLink, byCode]) {
+    await expect.poll(async () => (await playerState(d))?.round?.started).toBe(true);
+    await autoplay(d);
+    await expect.poll(() => answered(d)).toBeGreaterThan(1);
+    await stopAutoplay(d);
+  }
+  const held = await answered(byLink);
+  const theirs = await answered(byCode);
+  const id = async (d: Device) => (await playerState(d))?.id as string;
+  const ids = [await id(byLink), await id(byCode)] as const;
+  for (const d of [byLink, byCode]) await d.page.context().addInitScript(readMail);
+
+  await byCode.page.evaluate(readMail);
+  await byLink.page.reload();
+  await byLink.page.waitForFunction(() => "gsrRooms" in window);
+  await byLink.page.evaluate(() => window.gsrRooms.joinFromFragment());
+  await expect.poll(() => answered(byLink)).toBe(held);
+  const histories = (read: Mail[]) => read.flatMap((m) => (m.done ? [m.done.length] : []));
+  expect(histories(await mail(byLink))).toEqual([held]);
+  expect(histories(await mail(byCode))).toEqual([]);
+  expect(await answered(byCode)).toBe(theirs);
+
+  await expect
+    .poll(async () => (await playerState(byCode))?.phase, { timeout: 30_000 })
+    .toBe("results");
+  await expect.poll(async () => (await playerState(byLink))?.phase).toBe("results");
+  await mail(byLink);
+  await byCode.page.reload();
+  await byCode.page.waitForFunction(() => "gsrRooms" in window);
+  await byCode.page.evaluate((c) => window.gsrRooms.join({ code: c }), code);
+  await expect.poll(async () => (await playerState(byCode))?.phase).toBe("results");
+  const resent = (await mail(byCode)).filter((m) => m.type === "roundEnd");
+  expect(resent).toHaveLength(1);
+  const rows = resent[0]?.results ?? [];
+  expect(rows.map((r) => r.id).sort()).toEqual([...ids].sort());
+  expect(rows.filter((r) => r.levels).map((r) => r.id)).toEqual([ids[1]]);
+  expect((await mail(byLink)).filter((m) => m.type === "roundEnd")).toEqual([]);
+  expect(findLeaks(all, { words: [], origins: OWN_ORIGINS })).toEqual([]);
+  for (const d of [host, byLink, byCode]) await d.context.close();
+});
 
 test("a hosted round of Maths Tricks puts no hand, answer or name in plain text and no hand on another kid's connection", async ({
   browser,

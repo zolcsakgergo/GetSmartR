@@ -198,17 +198,21 @@ const SEA_CLASSES: Record<
   },
 };
 
-/** The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen. */
 /** Ends the arena this tab hosts, telling everyone in it. Rejects when the arena cannot be reached. */
 export async function closeArena(ctx: Ctx): Promise<void> {
   const host = await HostSession.resume({ connector: connector(), memory: ctx.memory });
   await host?.endRoom();
 }
 
-export function hostScreen(ctx: Ctx): Screen {
+/**
+ * The teacher's screen: opens a room, admits kids, sets each round up and shows the live board on the big screen.
+ * `back` is the code Home offered to return to: only that arena is taken back, never a new one opened.
+ */
+export function hostScreen(ctx: Ctx, back?: string): Screen {
   let host: HostSession | null = null;
   let hs: HostState | null = null;
   let failed = false;
+  let expired = false;
   let game: GameKey = "sprint";
   let draft: GameKey | null = null;
   let starting = false;
@@ -532,21 +536,97 @@ export function hostScreen(ctx: Ctx): Screen {
   const lifts = ["pointerup", "pointercancel", "contextmenu", "blur"];
   ctx.root.addEventListener("pointerdown", press);
   for (const type of lifts) addEventListener(type, lift);
+  /** The teacher's choices for the next round, kept in the tab so a reload or the logo does not clear them. */
+  function keepSetup(): void {
+    if (!host) return;
+    ctx.memory.set("hostSetup", {
+      game,
+      mode,
+      skills: [...skills],
+      level,
+      grade,
+      negatives,
+      zooRace,
+      shark,
+      swim,
+      corals,
+      sink,
+      setup,
+    });
+  }
+  function restoreSetup(): void {
+    const kept = ctx.memory.get("hostSetup") as
+      | {
+          game: GameKey;
+          mode: RoomMode | null;
+          skills: string[];
+          level: string;
+          grade: number;
+          negatives: boolean;
+          zooRace: typeof zooRace;
+          shark: typeof shark;
+          swim: typeof swim;
+          corals: typeof corals;
+          sink: typeof sink;
+          setup: HostedSetup;
+        }
+      | undefined;
+    if (!kept) return;
+    ({ game, mode, level, grade, negatives, zooRace, shark, swim, corals, sink } = kept);
+    skills = new Set(kept.skills);
+    Object.assign(setup, kept.setup);
+    picked();
+  }
+  /** Fetches what the picked game needs before it can be set up. */
+  function picked(): void {
+    packs = [];
+    prepare(game);
+    if (game === "product4" && !p4Loaded)
+      void loadProduct4().then(() => {
+        p4Loaded = true;
+        if (hs) draw();
+      });
+  }
+  /** Shown over the page and the class screens while the relay link is being taken back. */
+  let banner: HTMLElement | undefined;
+  function syncLink(): void {
+    if (stopped || !host?.linkDown || host.lost) {
+      banner?.remove();
+      banner = undefined;
+      return;
+    }
+    if (!banner) {
+      banner = document.createElement("p");
+      banner.className = "alert linkdown";
+      banner.setAttribute("role", "status");
+      document.body.append(banner);
+      ctx.announce(ui("reconnecting"));
+    }
+    banner.textContent = ui("reconnecting");
+  }
   // A reload would drop a save still waiting on its gap, and with it the moves kids were just shown as counted.
-  const keep = () => host?.saveNow();
+  const keep = () => {
+    host?.saveNow();
+    keepSetup();
+  };
   addEventListener("pagehide", keep);
 
   async function open(): Promise<void> {
     failed = false;
     draw();
     try {
-      host =
-        (await HostSession.resume({ connector: connector(), memory: ctx.memory })) ??
-        (await HostSession.create({ connector: connector(), memory: ctx.memory }));
+      let found = await HostSession.resume({ connector: connector(), memory: ctx.memory });
+      if (!found && back) {
+        expired = true;
+        return draw();
+      }
+      found ??= await HostSession.create({ connector: connector(), memory: ctx.memory });
+      host = found;
       if (stopped) {
         host.detach();
         return;
       }
+      restoreSetup();
       unsubscribe = host.subscribe(onState);
       timer = setInterval(secondTick, 250);
       onState(host.current);
@@ -605,6 +685,7 @@ export function hostScreen(ctx: Ctx): Screen {
     // A knock is drawn once no press is under way and the games' cards rest.
     if (k !== drawn) redraw();
     syncClass();
+    syncLink();
   }
 
   function pending(s: HostState) {
@@ -957,6 +1038,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
 
   let shownPhase: HostState["phase"] | undefined;
   function draw(): void {
+    // Game code and the saved room can arrive after the teacher has gone to another page.
+    if (stopped) return;
     const details = ctx.root.querySelector<HTMLDetailsElement>("[data-skills]");
     if (details) skillsOpen = details.open;
     const s = hs;
@@ -964,6 +1047,8 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     let body: string;
     if (failed) {
       body = `<div class="narrow stack"><p class="alert" role="alert">${esc(ui("hostFailed"))}</p><button class="btn primary big" type="button" data-act="retry" data-fid="retry">${esc(ui("retry"))}</button><button class="btn" type="button" data-act="home">${esc(ui("home"))}</button></div>`;
+    } else if (expired) {
+      body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(word(`The arena ${back} has ended.`, `Ez az aréna véget ért: ${back}`))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
     } else if (!s) {
       body = `<div class="narrow stack center"><p class="lead" role="status">${esc(ui("loading"))}</p></div>`;
     } else if (s.phase === "lobby") {
@@ -982,7 +1067,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       const end = cupEnd(s);
       body = `<div class="row between"><h1 class="h2">${esc(ui("results"))} · ${esc(title)}</h1></div>${winnerHtml(res.results)}${end ? cupPanel(s) : door(s)}<div class="bgrid"><div class="col">${givesAwards(id) ? `<h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, res.results)}` : ""}${slotHtml("teams", { gameId: id, rows: [] })}</div><section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(res.results, { ownId: null, showAll })}${res.results.length > 8 ? showAllButton() : ""}${slotHtml("table", { gameId: id, rows: [] })}</section></div><div class="row">${end?.next ? "" : `<button class="btn primary big" type="button" data-act="again" data-fid="again">${esc(ui("nextRound"))}</button>`}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>`;
     } else {
-      body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(ui("ended.host-ended"))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
+      body = `<div class="narrow stack"><div class="panel center"><h1 class="h2" role="alert">${esc(ui(host?.lost ? "ended.host-gone" : "ended.host-ended"))}</h1></div><button class="btn primary big" type="button" data-act="home" data-fid="home">${esc(ui("home"))}</button></div>`;
     }
     // Focus returns to the control the teacher used, and it stays where it was on the page: without this the
     // page scrolls to it, and a knock listed above pushes it away.
@@ -1023,13 +1108,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       const changed = game !== draft;
       game = draft;
       if (changed) {
-        packs = [];
-        prepare(game);
-        if (game === "product4" && !p4Loaded)
-          void loadProduct4().then(() => {
-            p4Loaded = true;
-            if (hs) draw();
-          });
+        picked();
       }
       closePicker();
     } else if (name === "grade") {
@@ -1108,8 +1187,10 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
         () => {
           stopped = true;
           void (host?.endRoom() ?? Promise.resolve()).then(() => {
-            ctx.memory.remove("hostSnapshot");
+            // Forgotten after leaving, which saves the setup one last time; the next arena starts fresh.
             ctx.go(homeScreen);
+            ctx.memory.remove("hostSnapshot");
+            ctx.memory.remove("hostSetup");
           });
         },
       );
@@ -1118,9 +1199,11 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
   }
   return {
     keepsIdentity: true,
+    busy: () => hs?.phase === "countdown" || hs?.phase === "round",
     render() {
       drawn = "";
       draw();
+      syncLink();
     },
     act,
     keydown(ev) {
@@ -1175,10 +1258,12 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     },
     destroy() {
       stopped = true;
+      keepSetup();
       syncClass();
       asking?.close();
       ctx.root.removeEventListener("pointerdown", press);
       for (const type of lifts) removeEventListener(type, lift);
+      syncLink();
       removeEventListener("pagehide", keep);
       if (timer) clearInterval(timer);
       unsubscribe?.();

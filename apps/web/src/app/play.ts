@@ -26,8 +26,10 @@ export interface PlaySnap {
   /** Answers given so far, and what the newest earned. */
   answered: number;
   lastRight: boolean | null;
-  lastPoints: number;
-  score: number;
+  /** Null in a room, where only the referee's total is shown and it arrives a moment after the answer. */
+  lastPoints: number | null;
+  /** Null until the referee's total arrives. */
+  score: number | null;
   /** What the score counts: points, or a table game's tokens, squares, missions or cards. */
   unit: string;
   /** A table-game seat whose first board has not arrived, so there is no score or rank to show yet. */
@@ -68,6 +70,8 @@ const answerText = (q: Question): string => {
   }
 };
 
+const scoreText = (s: PlaySnap): string => (s.pending || s.score === null ? "–" : String(s.score));
+
 /**
  * Draws one kid's play screen. The whole frame is redrawn when the question or stage changes; between those,
  * only the clock, score chips and pause state are updated, so focus and typed digits stay put.
@@ -93,7 +97,7 @@ export class PlayView {
       this.seen = snap.answered;
       const right = snap.lastRight === true;
       const text = right
-        ? `${ui("right")} ${ui("plusPoints", { n: snap.lastPoints })}`
+        ? `${ui("right")}${snap.lastPoints === null ? "" : ` ${ui("plusPoints", { n: snap.lastPoints })}`}`
         : ui("wrong", { answer: answerText(this.shown) });
       this.fb = { right, text };
       this.hooks.announce(text);
@@ -123,7 +127,7 @@ export class PlayView {
     }
     const left = Math.max(0, s.endsAt - now);
     set("clock", formatClock(left));
-    set("score", s.pending ? "–" : String(s.score));
+    set("score", scoreText(s));
     set("streak", String(s.streak));
     set("right", `${s.right} / ${s.target}`);
     if (s.rank) set("rank", this.rankText(s));
@@ -217,7 +221,7 @@ export class PlayView {
     if (s.stage === "countdown") {
       return `<div class="play">${who}<div class="panel center"><h2>${esc(ui("getReady"))}</h2><p class="count" data-bind="count" aria-hidden="true">3</p><p class="sr">${esc(ui("startsIn", { n: Math.ceil(Math.max(0, s.startsAt - Date.now()) / 1000) }))}</p></div></div>`;
     }
-    const stats = `<div class="chips"><span class="chip sun">${flameIcon}<span class="sr">${esc(ui("streak"))}</span><b data-bind="streak">${s.streak}</b></span><span class="chip">${esc(s.unit === "points" ? ui("points") : ui(`unit.${s.unit}`))} <b data-bind="score">${s.pending ? "–" : s.score}</b></span></div>`;
+    const stats = `<div class="chips"><span class="chip sun">${flameIcon}<span class="sr">${esc(ui("streak"))}</span><b data-bind="streak">${s.streak}</b></span><span class="chip">${esc(s.unit === "points" ? ui("points") : ui(`unit.${s.unit}`))} <b data-bind="score">${scoreText(s)}</b></span></div>`;
     const head = `<div class="statbar">${who}${stats}</div>`;
     if (s.stage === "wait" || !s.question) {
       return `<div class="play">${head}<div class="panel center"><h2>${esc(ui(s.waitKey))}</h2>${this.clockRow(s)}${s.rank ? `<p class="rank" data-bind="rank">${esc(this.rankText(s))}</p>` : ""}</div></div>`;

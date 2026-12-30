@@ -35,7 +35,7 @@
       "Az összehasonlító és az igaz-hamis kérdéseknél nagy lapok jelennek meg: koppints a jóra."
     ],
     "feedbackTitle": "Jó vagy rossz",
-    "right": "Jó válasz: azonnal pontot kapsz, és nő a sorozatod.",
+    "right": "Jó válasz: pontot kapsz, és nő a sorozatod.",
     "wrong": "Rossz válasz: látod a helyes választ, a sorozatod nulláról indul újra, és a válaszgombok {pause} másodpercig pihennek."
   },
   "games": {
