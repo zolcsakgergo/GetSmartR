@@ -148,6 +148,7 @@ export function pyramidScreen(ctx: Ctx): Screen {
   }
 
   return {
+    busy: () => !pyramidView(state).over,
     render() {
       board = null;
       draw();

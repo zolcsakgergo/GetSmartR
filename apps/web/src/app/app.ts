@@ -1,8 +1,8 @@
 import { createBrowserMemory } from "@getsmartr/memory";
 import { normalizeRoomCode, parseJoinFragment } from "@getsmartr/rooms";
 import { announce, esc, wordmark } from "./dom.ts";
-import { homeScreen } from "./home.ts";
-import { browserLang, lang, setLang, ui } from "./i18n.ts";
+import { heldSeat, homeScreen } from "./home.ts";
+import { browserLang, lang, setLang, ui, word } from "./i18n.ts";
 import { loadIdentity, type Me, reroll } from "./identity.ts";
 import { joinScreen } from "./join.ts";
 import type { PickerGame } from "./picker.ts";
@@ -70,7 +70,12 @@ export function startApp(host: HTMLElement): void {
       header.querySelector<HTMLElement>(`[data-lang="${code}"]`)?.focus();
       return;
     }
-    if (target.closest("[data-top]")) go(homeScreen);
+    if (
+      target.closest("[data-top]") &&
+      (!screen?.busy?.() ||
+        confirm(word("A round is running. Leave it?", "Még tart a forduló. Kilépsz?")))
+    )
+      go(homeScreen);
   });
   root.addEventListener("click", (e) => {
     // The results of every game offer the next one, so the page opens it for all of them.
@@ -90,6 +95,11 @@ export function startApp(host: HTMLElement): void {
     root.focus();
   });
 
+  // A reload or Back gets the browser's own question; some phones skip it, and Home then offers the way back.
+  addEventListener("beforeunload", (e) => {
+    if (screen?.busy?.()) e.preventDefault();
+  });
+
   drawHeader();
   const openLink = (): boolean => {
     // A link cut or changed on its way still opens the join screen, with whatever code it holds.
@@ -97,8 +107,12 @@ export function startApp(host: HTMLElement): void {
     const link =
       parseJoinFragment(location.hash) ??
       (route === "join" ? { code: normalizeRoomCode(typed) ?? "", broken: true } : null);
-    if (link) go((c) => joinScreen(c, link));
-    return link !== null;
+    if (!link) return false;
+    // An invitation to the arena this tab already sits in is no new one: Home offers the way back, and Back or
+    // Forward onto it leaves a running screen alone.
+    if (link.code !== heldSeat(ctx)) go((c) => joinScreen(c, link));
+    else if (!screen?.busy?.()) go(homeScreen);
+    return true;
   };
   // A link opened in a tab that is already running the page replaces the screen only when it is a join link.
   window.addEventListener("hashchange", openLink);

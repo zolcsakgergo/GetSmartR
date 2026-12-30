@@ -172,6 +172,34 @@ test("Home does without the round view, and a knock waits for a slow one", async
   await play();
 });
 
+test("leaving Join while the round view downloads cancels the knock", async ({ browser }) => {
+  let release = () => {};
+  let viewUrl = "";
+  const held = new Promise<void>((done) => {
+    release = done;
+  });
+  const { page, teacher } = await invited(browser, async (route) => {
+    viewUrl = route.request().url();
+    await held;
+    await route.continue();
+  });
+  const sockets: string[] = [];
+  page.on("websocket", (socket) => sockets.push(socket.url()));
+  await page.locator("[data-act=knock]").click();
+  await expect(page.locator("[data-act=knock]")).toBeDisabled();
+  await page.locator('[data-top="home"]').click();
+  await expect(page.locator(".home")).toBeVisible();
+  release();
+  await page.evaluate(async (url) => {
+    await import(url);
+  }, viewUrl);
+  await page.waitForEvent("websocket", { timeout: 2_000 }).catch(() => undefined);
+  expect(sockets).toEqual([]);
+  await expect(teacher.locator("[data-act=admit]")).toHaveCount(0);
+  await page.context().close();
+  await teacher.context().close();
+});
+
 test("a round view that will not load says so at the knock, and another knock gets in", async ({
   browser,
 }) => {

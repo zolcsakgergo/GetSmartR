@@ -35,7 +35,7 @@
       "Comparisons and true-or-false questions show big tiles: tap the right one."
     ],
     "feedbackTitle": "Right or wrong",
-    "right": "Right: you score points at once and your streak grows.",
+    "right": "Right: you score points and your streak grows.",
     "wrong": "Wrong: you see the right answer, your streak starts again from zero, and the answer buttons rest for {pause} seconds."
   },
   "games": {

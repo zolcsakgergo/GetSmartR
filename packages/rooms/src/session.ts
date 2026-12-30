@@ -5,6 +5,7 @@ import { type HostedGameId, isHosted, loadDeck, loadGame } from "./games/index.t
 import {
   currentBoard,
   currentLobby,
+  forKid,
   type HostContext,
   type HostEffect,
   type HostEvent,
@@ -80,6 +81,8 @@ export interface HostOptions {
   memory?: BrowserMemory;
   clock?: Clock;
   tickMs?: number;
+  /** Pause between reconnect attempts; tests shorten it. */
+  retryMs?: number;
 }
 
 const PERSIST_GAP_MS = 300;
@@ -119,6 +122,10 @@ export class HostSession {
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private closedLocally = false;
+  /** The relay link is down and being taken back. */
+  linkDown = false;
+  /** The room went while the link was down, so it was not the teacher who closed it. */
+  lost = false;
 
   private constructor(
     state: HostState,
@@ -175,12 +182,9 @@ export class HostSession {
     try {
       const link = await opts.connector.claim(saved.code, saved.hostToken, kx.pub, true);
       const ctx: HostContext = { catalog: opts.catalog ?? defaultCatalog };
-      const gameId = saved.snapshot.state.round?.config.gameId;
       const config = saved.snapshot.state.round?.config;
-      if (gameId && isHosted(gameId)) {
-        const loaded = await loadFor(config?.gameId as HostedGameId, config?.settings);
-        if (loaded.games) ctx.games = loaded.games;
-        if (loaded.decks) ctx.decks = loaded.decks;
+      if (config && isHosted(config.gameId)) {
+        Object.assign(ctx, await loadFor(config.gameId, config.settings));
       }
       return new HostSession(
         restoreHost(saved.snapshot, ctx, (opts.clock ?? systemClock).now()),
@@ -190,10 +194,7 @@ export class HostSession {
         kx,
         saved.hostToken,
         opts,
-        {
-          ...(ctx.games ? { games: ctx.games } : {}),
-          ...(ctx.decks ? { decks: ctx.decks } : {}),
-        },
+        ctx,
       );
     } catch (e) {
       if (e instanceof ConnectError && e.reason !== "unreachable") {
@@ -294,16 +295,7 @@ export class HostSession {
         const arrivedAt = this.now();
         void this.enqueue(() => this.onFrame(f, arrivedAt));
       },
-      peer: (slot, up) => {
-        void this.enqueue(async () => {
-          if (up) {
-            this.guard.forget(slot);
-          } else {
-            this.pairwise.delete(slot);
-          }
-          this.dispatch({ type: "peer", slot, up, now: this.now() });
-        });
-      },
+      peer: (slot, up) => void this.enqueue(async () => this.peer(slot, up)),
       closed: (reason) => {
         if (reason === "dropped" && !this.closedLocally) return void this.reconnect();
         this.stop();
@@ -315,20 +307,46 @@ export class HostSession {
     });
   }
 
+  private peer(slot: number, up: boolean): void {
+    if (up) this.guard.forget(slot);
+    else this.pairwise.delete(slot);
+    this.dispatch({ type: "peer", slot, up, now: this.now() });
+  }
+
+  /** Tries for as long as it takes: only the relay can say that the room is gone. */
   private async reconnect(): Promise<void> {
-    for (let attempt = 0; attempt < 20 && !this.closedLocally; attempt++) {
-      await new Promise((r) => setTimeout(r, Math.min(500 * 2 ** attempt, 5000)));
+    this.setLinkDown(true);
+    for (let attempt = 0; !this.closedLocally; attempt++) {
+      await new Promise((r) =>
+        setTimeout(r, this.opts.retryMs ?? Math.min(500 * 2 ** attempt, 5000)),
+      );
       try {
-        this.attach(
-          await this.opts.connector.claim(this.state.code, this.hostToken, this.kx.pub, true),
+        const link = await this.opts.connector.claim(
+          this.state.code,
+          this.hostToken,
+          this.kx.pub,
+          true,
         );
-        return;
+        if (this.closedLocally) return link.close();
+        // Seats changed hands unseen while the link was down: a kid on a slot another one held starts their count
+        // again, and one whose slot is empty is away.
+        this.attach(link);
+        // Seats are numbered from 1, after the host's own.
+        for (let slot = 1; slot <= MAX_PLAYERS; slot++) this.peer(slot, link.peers.includes(slot));
+        return this.setLinkDown(false);
       } catch (e) {
         if (e instanceof ConnectError && e.reason !== "unreachable") break;
       }
     }
+    if (this.closedLocally) return;
+    this.lost = true;
     this.stop();
     this.dispatch({ type: "close", reason: "host-ended" });
+  }
+
+  private setLinkDown(down: boolean): void {
+    this.linkDown = down;
+    for (const l of this.listeners) l(this.state);
   }
 
   private stop(): void {
@@ -443,16 +461,7 @@ export class HostSession {
       if (msg.type === "roundStart") {
         const own = msg.playerLevels?.[recipient.id];
         msg = { ...msg, playerLevels: own ? { [recipient.id]: own } : {} };
-      } else if (msg.type === "roundEnd") {
-        msg = {
-          ...msg,
-          results: msg.results.map((row) => {
-            if (row.id === recipient.id) return row;
-            const { levels: _private, ...publicRow } = row;
-            return publicRow;
-          }),
-        };
-      }
+      } else if (msg.type === "roundEnd") msg = forKid(msg, recipient.id);
       const bound = this.pairwise.get(slot);
       void this.enqueue(async () => {
         const current = this.state.players[recipient.id];
@@ -589,8 +598,7 @@ export class PlayerSession {
     if (!code) throw new ConnectError("no-room");
     const memory = opts.memory;
     const locale = opts.locale ?? "en";
-    const savedToken = memory?.get("rejoinToken");
-    const [savedCode, token] = typeof savedToken === "string" ? savedToken.split(".") : [];
+    const [savedCode, token] = memory?.get("rejoinToken")?.split(".") ?? [];
     const fresh = rollIdentity(locale);
     const identity = {
       nickname:
@@ -653,8 +661,22 @@ export class PlayerSession {
     this.dispatch({ type: "leave" });
   }
 
+  /** The page moved on without leaving: let go of the relay and keep the token, so the kid can come back. */
+  detach(): void {
+    this.halt();
+    this.link.close();
+  }
+
+  private halt(): void {
+    this.leaving = true;
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
   private async connect(): Promise<void> {
     const link = await this.opts.connector.join(this.code);
+    // Detached while this was connecting: keep no socket open.
+    if (this.leaving) return link.close();
     this.link = link;
     // Every join, by link or by typed code, agrees a key of this kid's own with the host.
     if (!link.hostPub) throw new ConnectError("no-room");
@@ -680,7 +702,8 @@ export class PlayerSession {
 
   private async reconnect(): Promise<void> {
     this.dispatch({ type: "linkDown" });
-    for (let attempt = 0; attempt < 30 && !this.leaving; attempt++) {
+    // A kid's own network may be gone for any length of time; only the relay can say that the room is.
+    for (let attempt = 0; !this.leaving; attempt++) {
       await new Promise((r) =>
         setTimeout(r, this.opts.retryMs ?? Math.min(500 * 2 ** attempt, 5000)),
       );
@@ -688,9 +711,11 @@ export class PlayerSession {
         await this.connect();
         return;
       } catch (e) {
-        if (e instanceof ConnectError && e.reason !== "unreachable") break;
+        // A full room may only be holding this kid's own dead socket for a while.
+        if (e instanceof ConnectError && e.reason !== "unreachable" && e.reason !== "full") break;
       }
     }
+    if (this.leaving) return;
     this.dispatch({ type: "host", msg: { type: "closed", reason: "host-gone" }, now: this.now() });
   }
 
@@ -712,14 +737,16 @@ export class PlayerSession {
     const changed = step.state !== this.state;
     this.state = step.state;
     if (this.state.phase === "ended" && !this.leaving) {
-      this.leaving = true;
-      if (this.timer) clearInterval(this.timer);
-      this.timer = null;
+      this.halt();
       this.key = null;
       this.pairKey = null;
       this.kx = null;
-      const token = this.opts.memory?.get("rejoinToken");
-      if (token === `${this.code}.${identityToken}`) this.opts.memory?.remove("rejoinToken");
+      const token = `${this.code}.${identityToken}`;
+      if (this.opts.memory?.get("rejoinToken") === token) {
+        // A kid who left on purpose comes back as the same kid; the mark keeps Home from offering the way back.
+        if (this.state.endedReason === "left") this.opts.memory.set("rejoinToken", `${token}.left`);
+        else this.opts.memory.remove("rejoinToken");
+      }
       this.link.close();
     }
     for (const effect of step.effects) this.run(effect);

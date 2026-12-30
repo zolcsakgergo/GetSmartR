@@ -1,6 +1,6 @@
 import { announce, dieIcon, esc, render, stickerHtml } from "./dom.ts";
 import { loadHelp } from "./help-link.ts";
-import { gameName, ui } from "./i18n.ts";
+import { gameName, ui, word } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { joinScreen } from "./join.ts";
 import {
@@ -23,6 +23,12 @@ import type { Ctx, Screen, ScreenFactory } from "./screen.ts";
 export function meCard(ctx: Ctx, tag = "section", more = ""): string {
   const me = ctx.me();
   return `<${tag} class="panel me" data-me><span class="me-art">${stickerHtml(me.avatar, avatarSeat(me.avatar), me.nickname)}</span><div class="grow"><small>${esc(ui("youAre"))}</small><strong class="name">${esc(me.nickname)}</strong>${more}</div><button class="btn die" type="button" data-act="reroll" data-fid="die" aria-label="${esc(ui("reroll"))}">${dieIcon}</button></${tag}>`;
+}
+
+/** The arena this tab holds a child's seat in; one left on purpose does not count. */
+export function heldSeat(ctx: Pick<Ctx, "memory">): string | undefined {
+  const [code, token, left] = ctx.memory.get("rejoinToken")?.split(".") ?? [];
+  return token && !left ? code : undefined;
 }
 
 /** Rerolls the name and redraws only the card, so focus stays on the die. */
@@ -50,10 +56,23 @@ export function homeScreen(ctx: Ctx): Screen {
     if (!swiped) draw();
     ctx.announce(`${gameName(id)}, ${position("solo", id)}`);
   }
+  /** The child's seat and the teacher's room this tab can still go back to, by code, read afresh each time. */
+  function held() {
+    const hosting = (ctx.memory.get("hostSnapshot") as { code?: string } | undefined)?.code;
+    return { seat: heldSeat(ctx), hosting };
+  }
+
   function draw(): void {
     const me = ctx.me();
     const narrow = phone();
     const join = `<button class="btn joinbar" type="button" data-act="join">${esc(ui("haveCode"))}<b>${esc(ui("joinShort"))}</b></button>`;
+    // The tab still holds a seat or a room of its own: after a reload or the logo, say so and offer the way back.
+    const { seat, hosting } = held();
+    const back = (act: string, code: string | undefined) =>
+      code
+        ? `<button class="btn primary big resume" type="button" data-act="${act}" data-fid="resume-${act}">${esc(word("Back to arena", "Vissza az arénába:"))} <b>${esc(code)}</b></button>`
+        : "";
+    const resume = back("rehost", hosting) + back("back", seat);
     const title = `<h1>${esc(ui("chooseGame"))}</h1>`;
     const greeting = narrow
       ? `<div class="greet">${stickerHtml(me.avatar, avatarSeat(me.avatar))}<div class="grow"><small>${esc(ui("hi", { name: me.nickname }))}</small>${title}</div><button class="btn" type="button" data-act="games" data-fid="games" aria-label="${esc(ui("allGames"))}">${esc(ui("all"))}</button></div>`
@@ -63,7 +82,7 @@ export function homeScreen(ctx: Ctx): Screen {
       : `<p class="note">${esc(ui("privacy"))} <button class="link" type="button" data-act="forget" data-fid="forget">${esc(ui("forget"))}</button></p>`;
     render(
       ctx.root,
-      `<div class="home">${narrow ? join : ""}<section class="play-first">${greeting}${failed ? `<p class="alert" role="alert">${esc(ui(failed))}</p>` : ""}${picker("solo", card, false, ctx)}</section><section class="actions stack" aria-label="${esc(ui("app.name"))}">${meCard(ctx, "section", `<small>${esc(stampCount(ctx))}</small>`)}${narrow ? "" : join}
+      `<div class="home">${resume}${narrow ? join : ""}<section class="play-first">${greeting}${failed ? `<p class="alert" role="alert">${esc(ui(failed))}</p>` : ""}${picker("solo", card, false, ctx)}</section><section class="actions stack" aria-label="${esc(ui("app.name"))}">${meCard(ctx, "section", `<small>${esc(stampCount(ctx))}</small>`)}${narrow ? "" : join}
 <button class="btn brand big" type="button" data-act="host">${esc(ui("host"))}</button>
 <button class="btn wide helpbtn" type="button" data-act="help" data-fid="help"><span class="q" aria-hidden="true">?</span>${esc(ui("help"))}</button>
 ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
@@ -131,10 +150,17 @@ ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
         // The phone's greeting names the child too.
         draw();
       } else if (name === "join") ctx.go((c) => joinScreen(c));
-      else if (name === "useGame")
+      // A return refused after Home was drawn takes its record with it: the button goes, and nothing else opens.
+      else if ((name === "back" && !held().seat) || (name === "rehost" && !held().hosting)) draw();
+      else if (name === "back") {
+        const code = held().seat;
+        ctx.go((c) => joinScreen(c, undefined, code));
+      } else if (name === "useGame")
         launch(() => import("./practice.ts").then((m) => (c) => m.practiceScreen(c, card)));
-      else if (name === "host") launch(() => import("./host.ts").then((m) => m.hostScreen));
-      else if (name === "help") launch(() => loadHelp(homeScreen));
+      else if (name === "host" || name === "rehost") {
+        const code = name === "rehost" ? held().hosting : undefined;
+        launch(() => import("./host.ts").then((m) => (c) => m.hostScreen(c, code)));
+      } else if (name === "help") launch(() => loadHelp(homeScreen));
       else if (name === "forget" || name === "forgetNo") {
         // Cancel also drops a close still on its way.
         request++;

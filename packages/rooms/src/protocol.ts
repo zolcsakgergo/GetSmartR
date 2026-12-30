@@ -219,6 +219,8 @@ export const roundStartMsg = z.object({
   playerLevels: z.optional(z.record(text(16), levels)),
   target: z.optional(int(1, 100)),
   lives: z.optional(int(1, 20)),
+  /** For a kid back in a round they run themselves: each answer the host holds, with its value `v`, the time it scored in `s` and the time it rated in `r`. */
+  done: z.optional(z.array(z.object({ v: answerValue, s: ms, r: ms }))),
   /** Hosted games: every table and who sits at it. A solo game seats each kid alone. */
   tables: z.optional(z.array(table).check(z.maxLength(MAX_PLAYERS))),
   settings: z.optional(roundSettings),
@@ -235,6 +237,8 @@ export const roundEndMsg = z.object({
   roundId: int(1, 1e6),
   results: z.array(resultRow).check(z.maxLength(MAX_PLAYERS)),
   awards: z.object({ bestStreak: award, fastestRight: award, mostImproved: award }),
+  /** The game these results are of: a returning kid's page may not know what was played. */
+  gameId: z.optional(gameId),
   /** Hosted games: the seed, shown only now that nothing it decides can still be gained from. */
   seed: z.optional(text(64)),
 });

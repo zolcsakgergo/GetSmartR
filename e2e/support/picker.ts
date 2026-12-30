@@ -30,6 +30,7 @@ export async function toHome(page: Page, lang: "en" | "hu" = "en") {
     await page.waitForSelector(".eq");
     await answer(page, true, lang);
   }
-  // The warm-up leads into that Sprint; the wordmark leaves it.
+  // The warm-up leads into that Sprint; the wordmark leaves it, once the child says so.
+  page.once("dialog", (d) => void d.accept());
   await page.locator('[data-top="home"]').click();
 }
