@@ -20,6 +20,7 @@ The site opens on its game cards, one illustrated game at a time, coloured by ki
 ```sh
 pnpm install
 pnpm check   # biome + tsc (strict) + vitest with fast-check + relay tests in workerd + bundle size + no unapproved addresses in the build
+pnpm size    # rebuild the production page and core plus rooms, then check their gzipped JavaScript sizes
 pnpm e2e     # Playwright: solo practice, host and kids through the local Worker (pages + relay), plus the headers and privacy checks
 pnpm dev     # dev harness
 ```
