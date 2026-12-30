@@ -496,6 +496,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     // 0 until a board ranks this child, and for one who is out.
     const at = still.findIndex((x) => x.id === id) + 1;
     const final = places === 1;
+    const finalName = word("Final", "Döntő");
     // What the last place has run: 0 until someone holds it.
     const line = !final && r ? (still[places - 1]?.score ?? 0) : 0;
     const cup = get(".zoo-hud b");
@@ -516,9 +517,9 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         : !inCup
           ? word("Own place", "Saját helyezés")
           : final
-            ? word("Final", "Döntő")
+            ? finalName
             : !(still[at - 1]?.score || line)
-              ? word(`${places} places`, `${places} hely`)
+              ? `${places} ${word("places", "hely")}`
               : at > places
                 ? word(`${at - places} to pass`, `Még ${at - places} előzés`)
                 : word("In", "Bent vagy"),
@@ -658,20 +659,22 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
     let big: string;
     let small = "";
     const ownPlace = word("Race for your place.", "Fuss a helyedért.");
-    if (knockout && !r && still.length && (final || at)) {
-      const winner = final ? (still[0] as Racer) : undefined;
-      const through = !!at && at <= places;
+    if (knockout && !r) {
+      const winner = final && still[0];
+      const through = at > 0 && at <= places;
       big = winner
         ? winner.id === id
           ? word("You win the cup!", "Megnyerted a kupát!")
-          : word(`${winner.nickname} wins the cup`, `${winner.nickname} nyerte a kupát`)
-        : through
-          ? word("You are through!", "Továbbjutottál!")
-          : word("Out of the cup", "Kiestél a kupából");
-      if (!winner)
-        small = through
-          ? word(`${places} of you race on.`, `${places} versenyző fut tovább.`)
-          : ownPlace;
+          : `${winner.nickname} ${word("wins the cup", "nyerte a kupát")}`
+        : final
+          ? word("The cup ended with no winner", "A kupa győztes nélkül ért véget")
+          : through
+            ? word("You are through!", "Továbbjutottál!")
+            : word("Out of the cup", "Kiestél a kupából");
+      if (!final)
+        small = `${ui("nextRound")}${places <= 5 ? `: ${finalName}` : ""}. ${through ? "" : ownPlace}`;
+      if (still[places - 1]?.score === 0 && still[places]?.score === 0)
+        small += ` ${word("A draw decided the tied places at the start.", "A rajtnál holtversenyben állók helyéről sorsolás döntött.")}`;
     } else if (finished) {
       big = free
         ? word("You reached the waterfall!", "Elérted a vízesést!")
@@ -686,8 +689,8 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         small = !inCup
           ? ownPlace
           : word(
-              "First finalist home, or furthest at 5:00, wins.",
-              "A döntősök közül az első a célban vagy 5:00-kor elöl nyer.",
+              "First finalist home wins. If time runs out, the finalist furthest along wins.",
+              "Az a döntős nyer, aki elsőként célba ér. Ha lejár az idő, az nyer, aki a legmesszebb jutott.",
             );
     } else if (between && v?.last && (!choosing() || vine)) {
       const fact = written(v.last.text, v.last.kind, v.last.solution);
@@ -717,7 +720,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
         small = v.last.again
           ? word("Solved. The buggy drops back.", "Megoldottad. A kisautó lemarad.")
           : v.got && v.item
-            ? word(`Crate! ${itemName(v.item)}`, `Láda! ${itemName(v.item)}`)
+            ? `${word("Crate!", "Láda!")} ${itemName(v.item)}`
             : fact;
       }
     } else if (choosing()) {
@@ -766,7 +769,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
           : steps
             ? `${word("Owl", "Bagoly")}: ${steps}`
             : v?.pick
-              ? word(`Get it right for ${itemName(v.pick)}.`, `Ha jó, jár: ${itemName(v.pick)}.`)
+              ? `${word("Get it right for", "Ha jó, jár:")} ${itemName(v.pick)}.`
               : v?.slow
                 ? word(`Tortoise time: ${v.slow} to go.`, `Teknősidő: még ${v.slow}.`)
                 : v?.hard
@@ -784,7 +787,7 @@ export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) =
                       : word("Quick answers go further.", "A gyors válasz messzebbre visz.");
     }
     if (finished && v?.stars !== undefined && stars >= starGoal)
-      small = word("Together you lit the waterfall!", "Együtt ragyog a vízesés!");
+      small += ` ${word("Together you lit the waterfall!", "Együtt ragyog a vízesés!")}`;
     if (s.hostAway && !finished) small = ui("hostAway");
     text(say, big);
     text(hint, small);

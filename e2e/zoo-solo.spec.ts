@@ -28,6 +28,12 @@ const fits = async (page: Page) =>
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);
 
+/** GETS-174: whole on screen without scrolling and with nothing over it, as the full-page race once lay over the rewards. */
+const atHand = async (page: Page, part: string) => {
+  await expect(page.locator(part)).toBeInViewport({ ratio: 1 });
+  await page.locator(part).click({ trial: true });
+};
+
 for (const lang of ["en", "hu"] as const) {
   test(`a child reaches the waterfall alone in ${lang} with quick answers, and plays again from the gate`, async ({
     browser,
@@ -88,8 +94,11 @@ for (const lang of ["en", "hu"] as const) {
     await expect(page.locator(".zoo-stage")).toHaveClass(/escaped/);
     await expect(page.locator(".zoo form")).toBeHidden();
     // The finished race earns its star and offers the next game; a new race clears both.
-    await expect(page.locator(".stamps .stamp.on")).toBeVisible();
-    await expect(page.locator("[data-next]")).toBeVisible();
+    for (const part of [".stamps .stamp.on", "[data-next]", "[data-act=again]", "[data-act=home]"])
+      await atHand(page, part);
+    // GETS-174: the result heading receives focus and the phone deck offers the next game immediately.
+    await expect(page.locator(".zoo-say b")).toBeFocused();
+    await expect(page.locator("[data-next]")).toHaveAttribute("data-next", "nap");
     await fits(page);
     await page.locator("[data-act=again]").click();
     await card(page);
@@ -181,12 +190,15 @@ test("the finish line is crossed only on the answer that ends the race", async (
 test("after five minutes the round ends short of the waterfall and can be replayed", async ({
   browser,
 }) => {
-  const kid = await open(browser, { width: 390, clock: true });
+  const kid = await open(browser, { width: 320, height: 568, clock: true });
   const { page } = kid;
   await toMenu(page);
   await playGame(page, "zoo");
   await page.locator("[data-act=start]").click();
   await page.clock.fastForward(3_500);
+  // Three sums and a cracked crate, so the finish has a harder sum to list.
+  for (let n = 0; n < 3; n++) await play(page);
+  await page.locator(".zoo-fork button").first().click();
   await play(page);
   // Past three minutes the race is still on.
   await page.clock.fastForward(181_000);
@@ -194,11 +206,27 @@ test("after five minutes the round ends short of the waterfall and can be replay
   await page.clock.fastForward(120_000);
   await expect(page.locator(".zoo form")).toBeHidden();
   await expect(page.locator(".zoo-say b")).toHaveText("Round over.");
-  await paces(page, 3);
+  await expect(page.locator(".zoo-say b")).toBeFocused();
+  await atHand(page, ".stamps .stamp.on");
+  await atHand(page, "[data-next]");
+  const top = (part: string) =>
+    page.locator(part).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await expect(page.locator(".zoo-cracked li")).toHaveCount(1);
+  expect(await top(".zoo-cracked")).toBeGreaterThan(await top("[data-act=home]"));
+  // On its side the results are a column of their own, as tall as the screen.
+  await page.setViewportSize({ width: 844, height: 390 });
+  expect((await page.locator(".zoo-dock").boundingBox())?.height).toBe(390);
+  await atHand(page, ".stamps .stamp.on");
+  await atHand(page, "[data-next]");
+  await page.setViewportSize({ width: 320, height: 568 });
+  const stamp = await page.locator(".stamps").innerText();
+  await paces(page, 15);
   await page.locator("[data-act=again]").click();
   await page.clock.fastForward(3_500);
   await card(page);
   await paces(page, 0);
+  await page.clock.fastForward(301_000);
+  await expect(page.locator(".stamps")).toHaveText(stamp);
   await kid.context.close();
 });
 
@@ -547,8 +575,12 @@ test("the race fills the page without scrolling on phones, tablets and laptops",
     });
     expect(outside, `${width} × ${height}`).toEqual({ parts: [], scroll: 0 });
   }
+  // Leaving mid-race: the cross first, then Back, which waits under the race.
+  const back = page.locator("[data-act=home]");
+  await expect(back).toBeHidden();
   await page.getByRole("button", { name: "Back to the page" }).click();
   await expect(page.locator(".zoo-fill")).toHaveCount(0);
+  await back.click({ trial: true });
   await expect(page.locator(".wordmark")).toBeVisible();
   await page.getByRole("button", { name: "Fill the page" }).click();
   await expect(page.locator(".zoo-fill")).toHaveCount(1);
