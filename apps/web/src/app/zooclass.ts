@@ -19,7 +19,8 @@ function starMeter(root: HTMLElement, count: number, goal: number, label: string
 }
 
 const ANIMALS = ["fox", "rabbit", "panda", "elephant", "lion"] as const;
-const NAMED = [["Fox", "Róka"], ["Rabbit", "Nyuszi"], ["Panda"]] as const;
+// The empty elephant slot keeps the nickname indexes aligned with ANIMALS.
+const NAMED = [["Fox", "Róka"], ["Rabbit", "Nyuszi"], ["Panda"], [], ["Lion", "Oroszlán"]] as const;
 function zooAnimal(r: { id: string; nickname: string }): number {
   const word = r.nickname.split(" ")[1] ?? "";
   const named = NAMED.findIndex((words) => (words as readonly string[]).includes(word));
