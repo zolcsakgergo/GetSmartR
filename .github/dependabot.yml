@@ -1,0 +1,32 @@
+version: 2
+updates:
+  # One entry at the root covers every package in pnpm-workspace.yaml, because they share one lockfile.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Leaves a week for a broken or hijacked release to be found and withdrawn. Security updates never wait for it.
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Its version must equal the Playwright image tag in workflows/ci.yml, which Dependabot cannot change, so raise
+      # both by hand in one change. Listing the update types, not only the name, keeps its security updates on.
+      - dependency-name: "@playwright/test"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      # Workflows name an action by its major version (v4), so a minor and patch group would match nothing.
+      actions:
+        patterns: ["*"]
