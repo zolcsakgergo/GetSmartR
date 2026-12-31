@@ -223,7 +223,8 @@
   .panel.sea.tug-page.sea-fill {
     --tug-keys-width: clamp(220px, 45vw, 260px);
     display: grid;
-    /* The bar, the news, the sum, what is typed, and the keys; Finish needs its 144px in Hungarian. */
+    /* The bar, the news, the question or what is typed, the rest of a long question, and the rope; the keys fill the
+       last rows. Finish needs its 144px in Hungarian. */
     grid-template:
       repeat(4, auto) minmax(0, 1fr) / minmax(0, 1fr) calc(var(--tug-keys-width) - 144px)
       144px;
@@ -265,23 +266,33 @@
       font-size: 15px;
       white-space: nowrap;
     }
+    /* The question stands above the rope, which gives up the height, so a question of any length leaves the keys whole. */
     .sea-stage {
-      grid-area: 3 / 1 / -1;
+      grid-area: 5 / 1;
       border-right: 3px solid var(--ink);
     }
+    /* Lower than elsewhere, to clear the animals' feet in the shorter picture. */
+    .tug figcaption {
+      bottom: 3px;
+    }
     .eq {
+      grid-area: 3 / 1 / span 2;
+      align-content: center;
       padding: 2px 8px;
+      border-right: 3px solid var(--ink);
+      font-size: 22px;
     }
     .typed {
-      margin-inline: 10px;
+      grid-row: 3;
+      margin: 4px 10px 0;
     }
     .tiles {
-      grid-row: 4 / -1;
+      grid-row: 3 / -1;
       align-self: center;
       padding: 0 10px 6px;
     }
     .pad {
-      grid-row: 5;
+      grid-row: 4 / -1;
       grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr);
       grid-auto-rows: minmax(34px, 1fr);
       padding: 4px 12px 8px 10px;
@@ -304,31 +315,32 @@
     .panel.center h2 {
       font-size: 22px;
     }
-    /* Below these heights the sum, the typed answer and four rows of keys no longer stack. The sum stands above the rope,
-       which gives up the height, so a question of any length leaves the keys whole. */
-    @media (max-height: 316px), (min-width: 620px) and (max-height: 333px) {
-      .eq {
-        grid-area: 3 / 1 / span 2;
-        align-content: center;
-        border-right: 3px solid var(--ink);
-        font-size: 22px;
-      }
-      .typed {
-        grid-row: 3;
-        margin-top: 4px;
-      }
-      .pad {
-        grid-row: 4 / -1;
-      }
-      .tiles {
-        grid-row: 3 / -1;
-      }
-      .sea-stage {
-        grid-row: 5;
-      }
-      /* Lower than elsewhere, to clear the animals' feet in the shorter picture. */
-      .tug figcaption {
-        bottom: 3px;
+    /* From these heights a question of one line, the typed answer and four rows of keys stack beside the whole rope. */
+    @media (min-height: 334px), (max-width: 619px) and (min-height: 317px) {
+      &:not(.tug-long) {
+        .sea-stage {
+          grid-row: 3 / -1;
+        }
+        .tug figcaption {
+          bottom: 8px;
+        }
+        .eq {
+          grid-area: 3 / 2 / auto / -1;
+          border-right: 0;
+          @media (min-width: 620px) {
+            font-size: 36px;
+          }
+        }
+        .typed {
+          grid-row: 4;
+          margin-top: 0;
+        }
+        .tiles {
+          grid-row: 4 / -1;
+        }
+        .pad {
+          grid-row: 5;
+        }
       }
     }
   }

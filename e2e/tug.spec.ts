@@ -189,11 +189,21 @@ for (const [width, height] of [
       await context.close();
     });
 
-// Intent, from the same follow-up: every answer control shows at 620 by 300 without a scroll. A class can be asked
-// questions in words, which had pushed all 13 keys off that screen.
-test("a question in words leaves every Tug of War key on a 620 by 300 phone", async ({
+// Intent, from the two follow-ups on hidden keys: every answer control shows without a scroll at 620 by 300, and on
+// taller sideways phones such as 667 by 375 and 844 by 390. A class can be asked questions in words, which had pushed
+// up to all 13 keys off those screens, and sums of many steps, which had cut off four at 620 by 334. 480 by 317 and
+// 620 by 334 are the lowest screens on which a short sum stands over the keys.
+test("a question in words or a long sum leaves every Tug of War key on a sideways phone", async ({
   browser,
 }) => {
+  test.setTimeout(120_000);
+  const sideways = [
+    [620, 300],
+    [480, 317],
+    [620, 334],
+    [667, 375],
+    [844, 390],
+  ] as const;
   const host = await open(browser, { width: 1280, height: 800 });
   const kids = [
     await open(browser, { width: 620, height: 300 }),
@@ -205,13 +215,31 @@ test("a question in words leaves every Tug of War key on a 620 by 300 phone", as
   await host.page.locator("[data-fid=skills-sum]").click();
   const ticked = host.page.locator("[data-skill]:checked");
   while ((await ticked.count()) > 0) await ticked.first().click();
-  await host.page.locator('[data-skill="measure"]').check();
+  for (const skill of ["measure", "expr.steps"])
+    await host.page.locator(`[data-skill="${skill}"]`).check();
+  // Only the skills just ticked go up to this level.
+  await host.page.getByLabel("Level for everyone").selectOption({ label: "Level 5" });
   await host.page.locator("[data-act=start]").click();
-  for (const { page } of kids) {
-    const question = page.locator(".tug-page .eq");
-    await expect(question).toHaveText(/\w+ \w+.*\?$/, { timeout: 20_000 });
-    await expect(question).toBeInViewport({ ratio: 1 });
-    await wholeKeys(page);
-  }
+  await Promise.all(
+    kids.map(async ({ page }) => {
+      const question = page.locator(".tug-page .eq");
+      await expect(question).toBeVisible({ timeout: 20_000 });
+      // The two kinds of question take turns.
+      const asked: string[] = [];
+      for (let i = 0; i < 2; i++) {
+        asked.push((await question.textContent()) ?? "");
+        for (const [width, height] of sideways) {
+          await page.setViewportSize({ width, height });
+          await expect(question).toBeInViewport({ ratio: 1 });
+          await wholeKeys(page);
+        }
+        await page.locator('[data-key="1"]').click();
+        await page.locator("[data-act=submit]").click();
+        await expect(question).not.toHaveText(asked[i] as string);
+      }
+      expect(asked).toContainEqual(expect.stringMatching(/\w+ \w+.*\?$/));
+      expect(asked).toContainEqual(expect.stringMatching(/ = \?$/));
+    }),
+  );
   for (const { context } of [host, ...kids]) await context.close();
 });

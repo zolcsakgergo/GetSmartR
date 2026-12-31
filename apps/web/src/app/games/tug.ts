@@ -47,6 +47,8 @@ interface View extends TugPublic {
 
 const name = (people: Readonly<Record<string, Person>>, id: string) => people[id]?.nickname ?? id;
 const MARKS = ["●", "■"];
+/** The most characters sure to fit one line beside the rope on a sideways phone: 244px of the question's 36px type. */
+const ONE_LINE = 15;
 
 const chips = (p: TugPublic, label: (id: string) => string, mine?: string) =>
   `<ul class="tug-sides">${p.sides
@@ -195,7 +197,8 @@ export const screen: GameUi = {
     const act = cx.alone
       ? `<button class="btn sea-act" type="button" data-act="stopTable" data-fid="stop">${esc(ui(v.over || cx.wait ? "seeResults" : "finishGame"))}</button>`
       : "";
-    return `<section class="panel sea tug-page tbl" data-game="tug"><div class="sea-hud"><b>${esc(gameName("tug"))}</b><div class="statbar">${head}</div><button type="button" class="sea-full" data-fid="full">⛶</button><button type="button" class="sea-shrink" data-fid="shrink"></button></div>${ropeHtml(v, cx.people, cx.me, "sea-stage")}<div class="sea-panel">${squad}${note || '<p class="tug-gap"></p>'}${body}${act}</div></section>`;
+    const long = v.question && questionLine(v.question).length > ONE_LINE ? " tug-long" : "";
+    return `<section class="panel sea tug-page tbl${long}" data-game="tug"><div class="sea-hud"><b>${esc(gameName("tug"))}</b><div class="statbar">${head}</div><button type="button" class="sea-full" data-fid="full">⛶</button><button type="button" class="sea-shrink" data-fid="shrink"></button></div>${ropeHtml(v, cx.people, cx.me, "sea-stage")}<div class="sea-panel">${squad}${note || '<p class="tug-gap"></p>'}${body}${act}</div></section>`;
   },
   act(name, el, view, cx) {
     const v = view as View;
