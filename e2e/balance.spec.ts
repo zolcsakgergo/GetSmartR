@@ -60,6 +60,86 @@ for (const lang of ["en", "hu"] as const)
     await context.close();
   });
 
+/** A label's left, top, right and bottom, in CSS pixels of the canvas. */
+type Edges = [number, number, number, number];
+
+/** From here on `window.labels` holds where each label was last drawn on the scales, by its words. */
+const watchLabels = (page: Page) =>
+  page.evaluate(() => {
+    const at: Record<string, number[]> = {};
+    Object.assign(window, { labels: at });
+    const words = new WeakMap<object, string>();
+    const proto = CanvasRenderingContext2D.prototype;
+    const { fillText, drawImage } = proto;
+    // A label is painted once on a canvas of its own, off the page, and that canvas is then copied to the scene.
+    proto.fillText = function (said, x, y) {
+      if (!this.canvas.isConnected) words.set(this.canvas, said);
+      fillText.call(this, said, x, y);
+    };
+    proto.drawImage = function (this: CanvasRenderingContext2D, ...args: unknown[]) {
+      const said = words.get(args[0] as object);
+      if (said && this.canvas.isConnected) {
+        const [x, y, w, h] = args.slice(1) as [number, number, number, number];
+        const m = this.getTransform();
+        const dots = this.canvas.width / this.canvas.clientWidth;
+        const edges = [m.a * x + m.e, m.d * y + m.f, m.a * (x + w) + m.e, m.d * (y + h) + m.f];
+        at[said] = edges.map((v) => v / dots);
+      }
+      Reflect.apply(drawImage, this, args);
+    } as typeof drawImage;
+  });
+
+/** The labels of the next two frames, so none is left from a canvas of another size. */
+const labels = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<Record<string, Edges>>((done) => {
+        const at = (window as unknown as { labels: Record<string, Edges> }).labels;
+        for (const said of Object.keys(at)) delete at[said];
+        requestAnimationFrame(() => requestAnimationFrame(() => done({ ...at })));
+      }),
+  );
+
+// Source: a finding on a 390 by 664 phone: with the page given back, the short picture cut off the two sums under the
+// baskets.
+for (const [width, height] of [
+  [390, 664],
+  [320, 568],
+  [568, 320],
+] as const)
+  test(`a ${width} by ${height} phone with the page given back shows both sums under the baskets whole`, async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, { width, height });
+    await toHome(page);
+    await watchLabels(page);
+    await playGame(page, "balance");
+    // The oldest grade's sums are the longest.
+    await page.locator('[data-act=grade][data-v="8"]').click();
+    await page.locator("[data-act=go]").click();
+    await page.locator(".sea-shrink").click();
+    await expect(page.getByRole("button", { name: "Fill the page" })).toBeVisible();
+    const canvas = await box(page.locator(".bal canvas"));
+    const drawn = await labels(page);
+    const edges = async (side: string) => {
+      const pan = page.getByRole("img", { name: new RegExp(`^${side} pan`) });
+      const sum = ((await pan.getAttribute("aria-label")) as string).split(": ")[1] as string;
+      expect(Object.keys(drawn)).toContain(sum);
+      return drawn[sum] as Edges;
+    };
+    const left = await edges("Left");
+    const right = await edges("Right");
+    for (const label of [left, right]) {
+      expect(label[0]).toBeGreaterThanOrEqual(0);
+      expect(label[1]).toBeGreaterThanOrEqual(0);
+      expect(label[2]).toBeLessThanOrEqual(canvas.width);
+      expect(label[3]).toBeLessThanOrEqual(canvas.height);
+    }
+    // Neither covers the other.
+    expect(left[2]).toBeLessThan(right[0]);
+    await context.close();
+  });
+
 test("a laptop puts the keys beside the scales, takes a typed number and gives the page back", async ({
   browser,
 }) => {
