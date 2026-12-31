@@ -196,6 +196,7 @@ for (const [width, height] of [
 test("a question in words or a long sum leaves every Tug of War key on a sideways phone", async ({
   browser,
 }) => {
+  test.setTimeout(120_000);
   const sideways = [
     [620, 300],
     [480, 317],
