@@ -99,7 +99,11 @@ export function balanceScene(canvas: HTMLCanvasElement, read: () => Look, gone: 
     backdrop(s, BACK);
     const cam = camera(s);
     const k = cam.k * roomy(cam, 262);
-    const floor = h / 2 + 94 * cam.k;
+    // Never under 12.5 px on the screen.
+    const px = Math.max(16, 12.5 / k);
+    const low = 28 + (px - 16) / 2;
+    // On the paving's own line, or higher where a short canvas would cut off the labels under the baskets.
+    const floor = Math.min(h / 2 + 94 * cam.k, h - 4 - (low + px * 0.8) * k);
     c.save();
     c.translate(w / 2, floor);
     c.scale(k, k);
@@ -139,9 +143,6 @@ export function balanceScene(canvas: HTMLCanvasElement, read: () => Look, gone: 
     const frame = level ? 2 + (((beat * 6) | 0) % 2) : sorry > 0 ? 1 : 0;
     // The owl's four frames stand 156 apart: calm, wrong and two of joy.
     part(s, PARTS, [1539 + frame * 156, 154, 152, 77, 72], 0, -156 - hop, 0.95);
-    // Never under 12.5 px on the screen.
-    const px = Math.max(16, 12.5 / k);
-    const low = 28 + (px - 16) / 2;
     pill(s, now.ask, -122, low, px, "#fff", INK, INK);
     pill(s, `${now.target}`, 122, low, px, "#fff", INK, INK);
     c.restore();
