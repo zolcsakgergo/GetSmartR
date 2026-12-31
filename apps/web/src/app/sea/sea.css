@@ -502,3 +502,53 @@ html.sea-lock {
 .sea-class .count:empty {
   display: none;
 }
+
+/* A small phone on its side: keys under the water leave it no height, so they stand beside it. The hint crosses the
+   page above both, since in the keys' column a long one takes two lines and pushes the keys off the screen. */
+@media (min-width: 480px) and (max-width: 619px) and (max-height: 500px) {
+  .panel.sea-fill:has(.sea-ask) {
+    display: grid;
+    /* The bar, the hint, the sum, the action button where a game has one, and the keys. */
+    grid-template: repeat(4, auto) minmax(0, 1fr) / minmax(0, 1fr) clamp(220px, 45vw, 260px);
+    .sea-panel {
+      display: contents;
+    }
+    .sea-hud,
+    .sea-hint {
+      grid-column: 1 / -1;
+    }
+    .sea-hint {
+      grid-row: 2;
+      padding: 3px 8px;
+      border-bottom: 3px solid var(--ink);
+    }
+    .sea-stage {
+      grid-area: 3 / 1 / -1;
+      border-right: 3px solid var(--ink);
+    }
+    .sea-ask,
+    .sea-act {
+      grid-column: 2;
+      margin: 3px 8px 0;
+    }
+    /* The narrower the column, the smaller the words: Octo Juggle's in Hungarian just fit beside the answer box. */
+    .sea-ask {
+      gap: 5px;
+      margin-top: 6px;
+      font-size: 3.9vw;
+    }
+    .sea-ask output {
+      min-width: 58px;
+    }
+    .sea-pad {
+      grid-area: 5 / 2;
+      grid-auto-rows: minmax(34px, 1fr);
+      gap: 4px;
+      padding: 4px 10px 6px;
+      overflow: auto;
+    }
+    .sea-pad button {
+      height: auto;
+    }
+  }
+}

@@ -218,6 +218,89 @@
     font-size: 36px;
   }
 }
+/* A small phone on its side, laid out as the sea games are there: the news and Finish, or the team's name, cross the page
+   above the rope and the keys, and Answer stands beside the four rows of keys, which have no height for a fifth. */
+@media (min-width: 480px) and (max-width: 619px) and (max-height: 500px) {
+  .tug-page.sea-fill {
+    display: grid;
+    /* The bar, the news, the sum, what is typed, and the keys; Finish needs its 144px in Hungarian. */
+    grid-template: repeat(4, auto) minmax(0, 1fr) / minmax(0, 1fr) clamp(76px, 45vw - 144px, 116px) 144px;
+    .sea-panel {
+      display: contents;
+    }
+    .sea-panel > * {
+      grid-column: 2 / -1;
+    }
+    /* The line under the news, across the page. */
+    .sea-panel::before {
+      content: "";
+      grid-area: 2 / 1 / auto / -1;
+      border-bottom: 3px solid var(--ink);
+    }
+    .sea-hud {
+      grid-column: 1 / -1;
+    }
+    .fb,
+    .tug-gap {
+      grid-area: 2 / 1 / auto / span 2;
+      align-self: center;
+      min-height: 28px;
+      margin-bottom: 3px;
+      padding: 3px 8px;
+    }
+    .teamcard,
+    .sea-act {
+      grid-area: 2 / 3;
+      align-self: center;
+      margin: 3px 10px 8px 0;
+    }
+    .sea-act {
+      justify-self: stretch;
+      padding-inline: 2px;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+    .sea-stage {
+      grid-area: 3 / 1 / -1;
+      border-right: 3px solid var(--ink);
+    }
+    .eq {
+      padding: 2px 8px;
+    }
+    .typed {
+      margin-inline: 10px;
+    }
+    .tiles {
+      grid-row: 4 / -1;
+      align-self: center;
+      padding: 0 10px 6px;
+    }
+    .pad {
+      grid-row: 5;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr);
+      grid-auto-rows: minmax(34px, 1fr);
+      padding: 4px 12px 8px 10px;
+      overflow: auto;
+    }
+    .pad .btn {
+      height: auto;
+    }
+    .pad .primary {
+      grid-area: 1 / 4 / span 4;
+      font-size: 17px;
+    }
+    /* The rope is won: there is nothing left to answer. */
+    .panel.center {
+      grid-row: 3 / -1;
+      align-self: center;
+      margin: 10px;
+      padding: 10px;
+    }
+    .panel.center h2 {
+      font-size: 22px;
+    }
+  }
+}
 
 /* The class screen. */
 .tug-big .sea-stage p {

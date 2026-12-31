@@ -124,13 +124,16 @@ test("four kids pull as two teams: every member answers, and the host's board dr
 });
 
 // Intent, from the request for Tug of War's scene: its page is laid out as the sea games', nothing scrolls on a
-// 390 by 780 phone, and every key and label is whole at 320 px in English and Hungarian.
+// 390 by 780 phone, and every key and label is whole at 320 px in English and Hungarian. On a phone on its side, from a
+// finding at 568 by 320, the keys had left the rope no height: the whole picture stands beside them.
 for (const [width, height] of [
   [390, 780],
   [320, 568],
+  [568, 320],
+  [480, 320],
 ] as const)
   for (const lang of ["en", "hu"] as const)
-    test(`Tug of War fills a ${width} px phone in ${lang} with every key and label whole`, async ({
+    test(`Tug of War fills a ${width} by ${height} phone in ${lang} with every key and label whole`, async ({
       browser,
     }) => {
       const { context, page } = await open(browser, { width, height });
@@ -154,6 +157,17 @@ for (const [width, height] of [
         .locator(whole)
         .evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
       expect(cut).toBe(0);
+      if (width > height) {
+        const [rope, answer, finish] = await Promise.all(
+          [".tug canvas", ".tug-page .typed", "[data-act=stopTable]"].map((at) =>
+            page.locator(at).boundingBox(),
+          ),
+        );
+        if (!rope || !answer || !finish) throw new Error("not on the page");
+        expect(rope.x + rope.width).toBeLessThanOrEqual(answer.x);
+        expect(finish.y + finish.height).toBeLessThanOrEqual(rope.y);
+        expect(rope.y + rope.height).toBe(height);
+      }
       expect(
         await page.evaluate(() => [
           document.documentElement.scrollWidth,
