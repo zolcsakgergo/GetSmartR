@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 // The entry files Playwright lists under the config's testDir: each top-level suite's file, so a spec in a subfolder
 // is included and a helper imported by a spec is not. `name` is the path under testDir (sub/x.spec.ts) and keys the
-// seconds file; `path` is the path from the repository root (e2e/sub/x.spec.ts).
+// seconds file; `file` is the absolute path, which Playwright matches its file arguments against.
 export function discoverTestFiles() {
   const out = execFileSync("pnpm", ["exec", "playwright", "test", "--list", "--reporter=json"], {
     encoding: "utf8",
@@ -18,14 +18,19 @@ export function discoverTestFiles() {
   const report = JSON.parse(out);
   const root = report.config.rootDir;
   const names = [...new Set(report.suites.map((suite) => suite.file))].sort();
-  return names.map((name) => ({ name, path: relative(process.cwd(), `${root}/${name}`) }));
+  return names.map((name) => ({
+    name,
+    path: relative(process.cwd(), `${root}/${name}`),
+    file: `${root}/${name}`,
+  }));
 }
 
-// Playwright reads each command-line file argument as an unanchored regex, so `e2e/zoo.spec.ts` would also select
-// zoo.spec.tsx. This /…/ literal matches only the file's own path, at its end, with the dots escaped.
-export function selectorFor(path) {
-  const escaped = `/${path}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return `/${escaped}$/`;
+// Playwright reads each command-line file argument as a regex, unanchored: `e2e/zoo.spec.ts` would also select
+// zoo.spec.tsx, and the relative path would also select e2e/nested/e2e/zoo.spec.ts. This /…/ literal matches the
+// file's absolute path only, anchored at both ends, with every regex character escaped.
+export function selectorFor(file) {
+  const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return `/^${escaped}$/`;
 }
 
 // Longest first, each file into the part with the least time so far (ties go to the lower part number).
@@ -58,7 +63,7 @@ function main(argv) {
     process.exit(1);
   }
   console.error(list.map((file) => file.path).join("\n"));
-  console.log(list.map((file) => selectorFor(file.path)).join("\n"));
+  console.log(list.map((file) => selectorFor(file.file)).join("\n"));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

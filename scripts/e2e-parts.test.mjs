@@ -35,10 +35,10 @@ describe("browser test parts", () => {
   // d goes to part 2, sub/b joins it (40s), and c (10s) joins it (50s), against 100s in part 1.
   it("gives a nested file its own timing key, not a top-level file's time with the same basename", () => {
     const files = [
-      { name: "b.spec.ts", path: "e2e/b.spec.ts" },
-      { name: "sub/b.spec.ts", path: "e2e/sub/b.spec.ts" },
-      { name: "c.spec.ts", path: "e2e/c.spec.ts" },
-      { name: "d.spec.ts", path: "e2e/d.spec.ts" },
+      { name: "b.spec.ts", path: "e2e/b.spec.ts", file: "/repo/e2e/b.spec.ts" },
+      { name: "sub/b.spec.ts", path: "e2e/sub/b.spec.ts", file: "/repo/e2e/sub/b.spec.ts" },
+      { name: "c.spec.ts", path: "e2e/c.spec.ts", file: "/repo/e2e/c.spec.ts" },
+      { name: "d.spec.ts", path: "e2e/d.spec.ts", file: "/repo/e2e/d.spec.ts" },
     ];
     const measured = { "b.spec.ts": 100, "c.spec.ts": 10, "d.spec.ts": 20 };
     const part = (n) =>
@@ -47,19 +47,22 @@ describe("browser test parts", () => {
     expect(part(2)).toEqual(["d.spec.ts", "sub/b.spec.ts", "c.spec.ts"]);
   });
 
-  // Playwright takes each argument as an unanchored regex, so the selector must match only its own file.
-  it("selects a spec file and no other file whose name it contains", () => {
-    const selector = selectorFor("e2e/zoo.spec.ts");
+  // Playwright takes each argument as a regex. The selector must match its own absolute path and no other path:
+  // not a longer name, not a similar name in the same folder, and not a nested folder ending in the same path.
+  it("selects a spec file's absolute path and no other path", () => {
+    const selector = selectorFor("/repo/e2e/zoo.spec.ts");
     expect(selects(selector, "/repo/e2e/zoo.spec.ts")).toBe(true);
     expect(selects(selector, "/repo/e2e/zoo.spec.tsx")).toBe(false);
     expect(selects(selector, "/repo/e2e/zoo.spec.ts.bak")).toBe(false);
     expect(selects(selector, "/repo/xe2e/zoo.spec.ts")).toBe(false);
     expect(selects(selector, "/repo/e2e/zoo-solo.spec.ts")).toBe(false);
+    expect(selects(selector, "/repo/e2e/nested/e2e/zoo.spec.ts")).toBe(false);
+    expect(selects(selector, "/other/repo/e2e/zoo.spec.ts")).toBe(false);
   });
 
-  // 3 files into 4 parts leaves part 4 empty whatever the suite holds: the command must stop with no selectors.
+  // A part past the number of spec files is empty: the command must stop with no selectors on stdout.
   it("exits non-zero with no selector output when a part has no spec files", () => {
-    const count = discoverTestFiles().length;
+    const count = onDisk.length;
     const run = spawnSync(
       process.execPath,
       ["scripts/e2e-parts.mjs", `${count + 1}/${count + 1}`, secondsPath],
