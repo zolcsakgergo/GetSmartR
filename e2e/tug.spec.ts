@@ -189,20 +189,23 @@ for (const [width, height] of [
       await context.close();
     });
 
-// Intent, from the two follow-ups on hidden keys: every answer control shows without a scroll at 620 by 300, and on
+// Intent, from the three follow-ups on hidden keys: every answer control shows without a scroll at 620 by 300, and on
 // taller sideways phones such as 667 by 375 and 844 by 390. A class can be asked questions in words, which had pushed
 // up to all 13 keys off those screens, and sums of many steps, which had cut off four at 620 by 334. 480 by 317 and
-// 620 by 334 are the lowest screens on which a short sum stands over the keys.
-test("a question in words or a long sum leaves every Tug of War key on a sideways phone", async ({
+// 620 by 334 are the lowest screens on which a short sum stands over the keys. On a small tablet, such as 1024 by 600, a
+// sentence had pushed Answer off the screen, and more keys on smaller ones; 620 by 501 has the least room of them.
+test("a question in words or a long sum leaves every Tug of War key on a sideways phone or small tablet", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
-  const sideways = [
+  const sizes = [
     [620, 300],
     [480, 317],
     [620, 334],
     [667, 375],
     [844, 390],
+    [620, 501],
+    [1024, 600],
   ] as const;
   const host = await open(browser, { width: 1280, height: 800 });
   const kids = [
@@ -228,7 +231,7 @@ test("a question in words or a long sum leaves every Tug of War key on a sideway
       const asked: string[] = [];
       for (let i = 0; i < 2; i++) {
         asked.push((await question.textContent()) ?? "");
-        for (const [width, height] of sideways) {
+        for (const [width, height] of sizes) {
           await page.setViewportSize({ width, height });
           await expect(question).toBeInViewport({ ratio: 1 });
           await wholeKeys(page);
