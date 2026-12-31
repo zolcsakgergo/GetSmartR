@@ -35,11 +35,8 @@ const BOARDS = {
   target: () => import("./target.ts"),
 };
 /** Everything a child's page needs before it can take its first answer in a game. */
-const gameCode = (id: string) =>
-  Promise.all([
-    loadPlay(),
-    isMaterial(id) ? loadScreen(id) : BOARDS[id as keyof typeof BOARDS]?.(),
-  ]);
+const gameCode = (id: string): Promise<unknown> =>
+  isMaterial(id) ? loadScreen(id) : (BOARDS[id as keyof typeof BOARDS]?.() ?? Promise.resolve());
 
 /** The kid's side: code or QR link, knock, wait, play, results, and every way a room can end. */
 export function joinScreen(
@@ -95,7 +92,7 @@ export function joinScreen(
   /** Draws a board once its code is in, unless the page has moved on. */
   function mount<M>(at: HTMLElement, get: () => Promise<M>, draw: (m: M) => void) {
     const id = ps?.round?.start.gameId;
-    void loading(get, leave, `game.${id}`).then((m) => {
+    void loading(get, home, `game.${id}`).then((m) => {
       if (at.isConnected) draw(m);
     });
   }
@@ -249,7 +246,7 @@ export function joinScreen(
   async function getReady(id: string, starting: number): Promise<void> {
     if (starting) {
       wait = 1;
-      await loading(() => gameCode(id), leave, `game.${id}`);
+      await loading(() => gameCode(id), home, `game.${id}`);
       // Still in the lobby: the others may not be ready yet.
       wait = 2;
     } else {
@@ -263,6 +260,7 @@ export function joinScreen(
               ? "zoo/heads"
               : /^(nap|gulp|reef|juggle)$/.test(id) && `sea/toy/${id}-back`;
         if (art) new Image().src = `/${art}.webp`;
+        if (id === "tug") new Image().src = "/sea/zoo/back.webp";
       }
       if (!wait) return;
       // The start was called off, or has gone ahead without this page.
@@ -272,6 +270,9 @@ export function joinScreen(
     drawn = "";
     if (ps) onState(ps);
   }
+
+  /** Home, with the way back to this seat: a wait that failed must not cost a child their place. */
+  const home = () => ctx.go(homeScreen);
 
   function leave(): void {
     session?.leave();
@@ -332,7 +333,11 @@ export function joinScreen(
     // A new screen in the same place starts at its top; a child scrolled down to the button before it.
     if (s.phase !== ps?.phase || s.round?.start.roundId !== ps?.round?.start.roundId)
       scrollTo(0, 0);
-    if (s.phase !== "lobby") wait = 0;
+    // A start this child is not in has gone ahead, or a round is on: there is nothing left to wait for.
+    if (s.running || (s.phase !== "lobby" && s.phase !== "results")) {
+      if (wait === 1) stopLoading();
+      wait = 0;
+    }
     ps = s;
     if (s.round?.start.gameId === "zoo" && s.round.hosted?.view)
       privateRace = s.round.hosted.view as import("./zoo.ts").ZooView;
@@ -512,8 +517,8 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           mount(
             at,
             () => loadScreen(game),
-            () => {
-              tview = new TableView(at, game, {
+            (screen) => {
+              tview = new TableView(at, game, screen, {
                 send: (a) => session?.act(a),
                 announce: ctx.announce,
               });

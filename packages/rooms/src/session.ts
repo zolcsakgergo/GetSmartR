@@ -84,6 +84,8 @@ export interface HostOptions {
   tickMs?: number;
   /** Pause between reconnect attempts; tests shorten it. */
   retryMs?: number;
+  /** Shows the wait for what a saved round needs, and may ask for it again. */
+  wait?: <T>(game: HostedGameId, get: () => Promise<T>) => Promise<T>;
 }
 
 const PERSIST_GAP_MS = 300;
@@ -201,13 +203,16 @@ export class HostSession {
     const roomKey = await importKey(saved.roomKey);
     const kx = await restoreKx(saved.kxPriv);
     if (!roomKey || !kx) return null;
+    // Before the claim: a download that fails must not leave this page holding the room.
+    const ctx: HostContext = { catalog: opts.catalog ?? defaultCatalog };
+    const config = saved.snapshot.state.round?.config;
+    if (config && isHosted(config.gameId)) {
+      const { gameId, settings } = config;
+      const get = () => loadFor(gameId, settings);
+      Object.assign(ctx, await (opts.wait?.(gameId, get) ?? get()));
+    }
     try {
       const link = await opts.connector.claim(saved.code, saved.hostToken, kx.pub, true);
-      const ctx: HostContext = { catalog: opts.catalog ?? defaultCatalog };
-      const config = saved.snapshot.state.round?.config;
-      if (config && isHosted(config.gameId)) {
-        Object.assign(ctx, await loadFor(config.gameId, config.settings));
-      }
       return new HostSession(
         restoreHost(saved.snapshot, ctx, (opts.clock ?? systemClock).now()),
         link,
@@ -296,16 +301,13 @@ export class HostSession {
     this.#fanOut({ type: "prepare", gameId, n: this.named.n });
   }
   /**
-   * The kids whose pages are ready for the numbered start, over the connection they answered on; with `any`, those
-   * whose pages have answered it at all.
+   * Where a kid's page stands on the numbered start: ready over the connection they are on, still fetching, or with no
+   * answer yet.
    */
-  answered(any?: boolean): string[] {
-    return Object.values(this.#state.players)
-      .filter((p) => {
-        const pub = this.named?.pages.get(p.slot as number);
-        return any ? pub !== undefined : pub && pub === this.pairwise.get(p.slot as number)?.pub;
-      })
-      .map((p) => p.id);
+  ready(id: string): boolean | undefined {
+    const slot = this.#state.players[id]?.slot as number;
+    const pub = this.named?.pages.get(slot);
+    return pub === undefined ? undefined : pub === this.pairwise.get(slot)?.pub;
   }
   /** Loads what starting a round needs on the host, so that the start itself waits on nothing. */
   async load(config: Pick<RoundConfig, "gameId" | "settings">): Promise<void> {
@@ -376,6 +378,8 @@ export class HostSession {
 
   /** Tries for as long as it takes: only the relay can say that the room is gone. */
   async #reconnect(): Promise<void> {
+    // Cleared whole, before any seat is looked at again: a start must not go on a half-read roster.
+    this.named?.pages.clear();
     this.#setLinkDown(true);
     for (let attempt = 0; !this.#closedLocally; attempt++) {
       await new Promise((r) =>
@@ -906,11 +910,15 @@ export class PlayerSession {
 
   /** Not awaited by the queue: the frames behind it must not wait for a download. */
   #prepare(gameId: RoundConfig["gameId"], n: number): void {
+    const { link } = this;
+    // An answer belongs to the connection that was asked: after a drop the host asks the new one again.
+    const answer = (wait?: true) =>
+      void this.#enqueue(async () => {
+        if (n && link === this.link) await this.#send({ type: "ready", n, ...(wait && { wait }) });
+      });
     // Said at once, so the teacher can tell a slow page from one too old to answer.
-    if (n) void this.#enqueue(() => this.#send({ type: "ready", n, wait: true }));
-    void Promise.resolve(this.#opts.prepare?.(gameId, n)).then(() => {
-      if (n) void this.#enqueue(() => this.#send({ type: "ready", n }));
-    });
+    answer(true);
+    void Promise.resolve(this.#opts.prepare?.(gameId, n)).then(() => answer());
   }
 }
 

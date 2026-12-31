@@ -24,13 +24,14 @@
     <div id="app"><p style="text-align:center"><span>GetSmartR: loading…</span> <a href="">Reload</a></p></div>
     <!-- Allowed by its hash in headers.ts: the first load must speak the browser's language before any file arrives. -->
     <script>
+      const shell = document.getElementById("app");
       if (/^hu/i.test(navigator.language)) {
         document.documentElement.lang = "hu";
-        app.querySelector("span").textContent = "GetSmartR: betöltés…";
-        app.querySelector("a").textContent = "Újratöltés";
+        shell.querySelector("span").textContent = "GetSmartR: betöltés…";
+        shell.querySelector("a").textContent = "Újratöltés";
       }
       // The invitation and How to play live in the fragment, where following a link would only scroll.
-      app.querySelector("a").onclick = () => !!location.reload();
+      shell.querySelector("a").onclick = () => !!location.reload();
     </script>
     <noscript>GetSmartR needs JavaScript to run in your browser.</noscript>
     <script type="module" src="/src/main.ts"></script>

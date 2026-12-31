@@ -100,7 +100,8 @@ export function startApp(host: HTMLElement): void {
   document.addEventListener("keydown", (e) => screen?.keydown?.(e));
   skip.addEventListener("click", (e) => {
     e.preventDefault();
-    root.focus();
+    // While a wait hides the page, its panel stands in front of it.
+    ((root.hidden && (root.previousElementSibling as HTMLElement)) || root).focus();
   });
 
   // A reload or Back gets the browser's own question; some phones skip it, and Home then offers the way back.

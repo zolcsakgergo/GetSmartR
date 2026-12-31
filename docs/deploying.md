@@ -1,6 +1,6 @@
 # Deploying
 
-GetSmartR is one Cloudflare Worker (`wrangler.jsonc` at the repository root). It serves the built pages from `apps/web/dist` as static assets and runs the study-room relay (`services/relay`) under `/arena`. Pages and relay therefore share one origin, which is why the page's Content Security Policy is `default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'` and names no other address.
+GetSmartR is one Cloudflare Worker (`wrangler.jsonc` at the repository root). It serves the built pages from `apps/web/dist` as static assets and runs the study-room relay (`services/relay`) under `/arena`. Pages and relay therefore share one origin, which is why the page's Content Security Policy (`apps/web/headers.ts`) names no other address: everything is `'self'`, plus inline styles and, by its hash, the few lines in `index.html` that run before the app's files arrive.
 
 Nothing in this repository deploys by itself. Connecting a Cloudflare account to the repository is a separate step that needs the account owner's sign-in.
 

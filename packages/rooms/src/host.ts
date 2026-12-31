@@ -119,6 +119,8 @@ export interface RoundRun {
   endsAt: number;
   /** Who plays this round. Kids who join later watch. */
   participants: string[];
+  /** Knockout racers the start went on without: reconnecting does not seat them before the next race. */
+  out?: string[];
   games: Record<string, GameState>;
   /** Every accepted answer, so a reload can replay them. */
   log: Record<string, LoggedAnswer[]>;
@@ -360,7 +362,13 @@ function seatLate(s: HostState, ctx: HostContext, id: string, now: number): Host
   const { round } = s;
   const p = s.players[id] as HostPlayer;
   const hosted = round?.hosted;
-  if (!round?.config.cup || !hosted || round.participants.includes(id) || now >= round.endsAt)
+  if (
+    !round?.config.cup ||
+    !hosted ||
+    round.participants.includes(id) ||
+    round.out?.includes(id) ||
+    now >= round.endsAt
+  )
     return s;
   const seatLevels = { ...hosted.seatLevels, [id]: p.levels };
   const tid = TABLE_IDS(hosted.tables.length);
@@ -592,13 +600,20 @@ function start(
 ): Step {
   if (s.phase !== "lobby" && s.phase !== "results") return same(s);
   // A child still in a knockout keeps a place while away or still fetching, and is shown their race on coming back.
-  const participants = admittedPlayers(s).filter(
-    (p) => (p.slot !== null && (only?.includes(p.id) ?? true)) || asked.cup?.in.includes(p.id),
+  const participants = admittedPlayers(s).filter((p) =>
+    p.slot === null ? asked.cup?.in.includes(p.id) : (only?.includes(p.id) ?? true),
   );
   if (participants.length === 0) return same(s);
   const config = { ...asked, sums: 2 };
-  if (isHosted(config.gameId))
-    return startHosted(s, ctx, config, seed, now, countdownMs, participants);
+  if (isHosted(config.gameId)) {
+    const step = startHosted(s, ctx, config, seed, now, countdownMs, participants);
+    const { round } = step.state;
+    if (!only || !config.cup || !round) return step;
+    const out = admittedPlayers(s).flatMap((p) =>
+      p.slot === null || only.includes(p.id) ? [] : [p.id],
+    );
+    return { ...step, state: { ...step.state, round: { ...round, out } } };
+  }
   if (!config.skills.every((id) => ctx.catalog.byId.has(id)))
     throw new RangeError("Unknown round skill");
   const levels: Levels = {

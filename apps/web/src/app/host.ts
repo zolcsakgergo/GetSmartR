@@ -5,11 +5,9 @@ import {
   currentAwards,
   HostSession,
   type HostState,
-  isHosted,
   loadGame,
   MAX_PLAYERS,
   type RoundConfig,
-  type StoredHostRoom,
   TABLE_SIZES,
   ZOO_COURSE,
   ZOO_LONG_COURSE,
@@ -17,7 +15,7 @@ import {
 } from "@getsmartr/rooms";
 import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
-import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
+import { esc, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { addStrings, gameName, lang, modeName, skillName, ui, word } from "./i18n.ts";
 import { loading, spare } from "./loading.ts";
@@ -84,6 +82,8 @@ addStrings(
   {
     startNeedsTwo: "This game needs two players at a table. Let in more players to start.",
     startNeedsTeams: "Let in more players, or choose fewer teams.",
+    p4Even: "Product Four needs an even number of kids.",
+    p4Negatives: "Include negative factors (grades 6–8)",
     startNeedsMode: "Choose how questions work to start.",
     finishPicking: "Confirm or cancel your game choice first.",
     tooManySkills: "Select at most eight maths skills.",
@@ -103,6 +103,8 @@ addStrings(
   {
     startNeedsTwo: "Ehhez a játékhoz két játékos kell egy asztalhoz. Engedj be még játékosokat.",
     startNeedsTeams: "Engedj be még játékosokat, vagy válassz kevesebb csapatot.",
+    p4Even: "A Négyes szorzathoz páros számú gyerek kell.",
+    p4Negatives: "Negatív tényezőkkel (6–8. osztály)",
     startNeedsMode: "A kezdéshez válaszd ki, hogyan jönnek a kérdések.",
     finishPicking: "Előbb válassz játékot, vagy lépj vissza.",
     tooManySkills: "Legfeljebb nyolc matematikai készséget válassz.",
@@ -259,8 +261,8 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   let grade = 3;
   /** Whether Product Four uses the factors -9 to 9, for grades 6 to 8. */
   let negatives = false;
-  /** Product Four's setup words arrive with its code, fetched when the host first picks it. */
-  let p4Loaded = false;
+  /** Games whose board drawing has been asked for, so a redraw does not ask again. */
+  const asked = new Set<string>();
   const screens = new Map<string, GameUi>();
   /** Only the class screen's cross uncovers the board's trail, so the code that draws it is in by then. */
   let zooMap: typeof import("./zooclass.ts").zooMap | undefined;
@@ -582,21 +584,10 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   /** Fetches what the picked game needs before it can be set up. */
   function picked(): void {
     packs = [];
+    asked.clear();
     prepare(game);
     host?.prepare(game);
     if (spare()) preload(game);
-    if (game === "product4" && !p4Loaded)
-      void loading(
-        loadProduct4,
-        () => {
-          draft = game;
-          draw();
-        },
-        "game.product4",
-      ).then(() => {
-        p4Loaded = true;
-        if (hs) draw();
-      });
   }
   /** The class screen's code, fetched ahead; a failure is met again when the round starts. */
   function preload(id: GameKey): void {
@@ -637,18 +628,12 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   async function open(): Promise<void> {
     failed = false;
     draw();
-    // An arena left in a round needs that game's rules before it can be taken back.
-    const kept = ctx.memory.get("hostSnapshot") as StoredHostRoom | undefined;
-    const running = kept?.snapshot.state.round?.config.gameId;
-    if (running && isHosted(running))
-      await loading(
-        () => loadGame(running),
-        () => ctx.go(homeScreen),
-        `game.${running}`,
-      );
-    if (stopped) return;
     try {
-      let found = await HostSession.resume({ connector: connector(), memory: ctx.memory });
+      let found = await HostSession.resume({
+        connector: connector(),
+        memory: ctx.memory,
+        wait: (id, get) => loading(get, () => ctx.go(homeScreen), `game.${id}`),
+      });
       if (!found && back) {
         expired = true;
         return draw();
@@ -707,7 +692,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       players.map((p) => `${p.id}${p.admitted ? "+" : "-"}${p.slot === null ? "x" : ""}`).join(","),
       s.lastResults?.roundId,
       s.round?.roundId,
-      held && `${host?.answered()}|${host?.answered(true)}|${Date.now() - held.since < 5000}`,
+      held && `${connected(s).map((p) => host?.ready(p.id))}|${Date.now() - held.since < 5000}`,
     ].join("|");
   }
 
@@ -739,7 +724,6 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     if (selectedSkills().length > MAX_SKILLS) return "tooManySkills";
     if (selectedSkills().length === 0) return "startNeedsSkill";
     const here = connected(s).length;
-    if (game === "product4" && !p4Loaded) return "loading";
     return unseated(here);
   }
 
@@ -761,19 +745,21 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   async function start(): Promise<void> {
     if (!host || hs?.phase !== "lobby" || blocker(hs) || mode === null) return;
     const ids = selectedSkills();
-    const config: RoundConfig = {
+    const asks = mode;
+    // Built again once the download is in: a printed pack is known only from the game's own code.
+    const build = (): RoundConfig => ({
       gameId: game,
       skills: ids,
-      mode,
+      mode: asks,
       ...(isMaterial(game) ? hostedConfig(game) : CONFIG[game]),
       ...(game === "balance" ? { settings: { grade } } : {}),
-      ...(game === "zoo" ? zooConfig(connected(hs).map((p) => p.id)) : {}),
+      ...(game === "zoo" ? zooConfig(connected(hs as HostState).map((p) => p.id)) : {}),
       ...(game === "nap" ? { settings: { shark } } : {}),
       ...(game === "gulp" ? { settings: { swim } } : {}),
       ...(game === "reef" ? { settings: { corals } } : {}),
       ...(game === "juggle" ? { settings: { sink } } : {}),
       ...(game === "product4" && negatives ? { settings: { negatives: true } } : {}),
-      ...(mode === "same-questions" && level !== ""
+      ...(asks === "same-questions" && level !== ""
         ? {
             levels: Object.fromEntries(
               ids.map((id) => [
@@ -783,27 +769,31 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
             ),
           }
         : {}),
-    };
+    });
     starting = true;
     startFailed = false;
     draw();
     // The teacher's own download is waited for on the shared panel, which Back leaves.
     await loading(
-      () => (host as HostSession).load(config),
+      async () => {
+        if (isMaterial(game)) packs = (await loadGame(game)).packs ?? [];
+        await (host as HostSession).load(build());
+      },
       () => {
         starting = false;
         draw();
       },
-      `game.${config.gameId}`,
+      `game.${game}`,
     );
     if (stopped || hs?.phase !== "lobby") {
       starting = false;
       return;
     }
-    hold(config);
+    hold(build());
   }
 
   function hold(config: RoundConfig): void {
+    asked.delete(config.gameId);
     held = { config, since: Date.now() };
     counted = "";
     host?.prepare(config.gameId, true);
@@ -821,8 +811,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   /** The kids here, and those of them whose pages are ready. */
   function readiness(s: HostState) {
     const here = connected(s);
-    const ready = host?.answered() ?? [];
-    return { here, ready: here.filter((p) => ready.includes(p.id)).map((p) => p.id) };
+    return { here, ready: here.filter((p) => host?.ready(p.id)).map((p) => p.id) };
   }
 
   /** Starts the held round: with everyone, or with only the kids who are ready. */
@@ -830,12 +819,15 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     let config = held?.config;
     if (!config) return;
     // A knockout not yet run is between the kids who start it.
-    if (only && config.cup && !config.cup.path.length) config = { ...config, ...zooConfig(only) };
-    unhold();
+    if (config.cup && !config.cup.path.length)
+      config = { ...config, ...zooConfig(only ?? connected(hs as HostState).map((p) => p.id)) };
+    // Not unhold: its cancel would queue ahead of the countdown, once for every child.
+    held = undefined;
     starting = true;
     try {
       await host?.startRound(config, undefined, only);
     } catch {
+      host?.prepare(config.gameId);
       startFailed = true;
       // A knockout race that could not load is tried again after another wait.
       deadline = undefined;
@@ -867,9 +859,9 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     const why = short(ready.length);
     const late = Date.now() - held.since >= 5000;
     // A page from before the class wait never answers, however long it is given.
-    const old = here.filter((p) => !host?.answered(true).includes(p.id)).map((p) => p.nickname);
+    const old = here.filter((p) => host?.ready(p.id) === undefined).map((p) => p.nickname);
     const without = late
-      ? `${old.length ? `<p class="alert">${esc(word("Reload needed: ", "Frissítés kell: ") + old.join(", "))}</p>` : ""}<button class="btn yes wide" type="button" data-act="without" data-fid="without"${why ? " disabled" : ""}>${word("Start with ready players", "Indítás a kész játékosokkal")}</button>${why ? `<p class="hint">${esc(ui(why))}</p>` : ""}`
+      ? `${old.length ? `<p class="alert">${esc(word("No answer yet, try a reload: ", "Még nincs válasz, frissítés segíthet: ") + old.join(", "))}</p>` : ""}<button class="btn yes wide" type="button" data-act="without" data-fid="without"${why || !ready.length ? " disabled" : ""}>${word("Start with ready players", "Indítás a kész játékosokkal")}</button>${why ? `<p class="hint">${esc(ui(why))}</p>` : ""}`
       : "";
     return `<p class="hint">${esc(waitingText(`${ready.length}/${here.length}`))}</p>${without}<button class="btn" type="button" data-act="unhold" data-fid="unhold">${esc(ui("cancelGame"))}</button>`;
   }
@@ -1042,17 +1034,23 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   /** Loads what a game needs to be drawn and set up, then draws again. */
   function prepare(id: GameKey): void {
     if (!isMaterial(id)) return;
-    void loadGame(id).then((d) => {
-      if (game === id) {
-        packs = d.packs ?? [];
-        draw();
-      }
-    });
+    asked.add(id);
+    // A refusal is met again by Start, on the panel that offers another try.
+    void loadGame(id).then(
+      (d) => {
+        if (game === id) {
+          packs = d.packs ?? [];
+          draw();
+        }
+      },
+      () => {},
+    );
     // The board's drawing is only needed once a round runs, so it is fetched ahead for those who have data to spare.
     if (!screens.has(id) && (spare() || hs?.phase === "round"))
-      void loadScreen(id).then((u) => {
-        screens.set(id, u);
-      });
+      void loadScreen(id).then(
+        (u) => screens.set(id, u),
+        () => {},
+      );
   }
 
   /** Who is knocking, each with a way in and out, on the lobby and while a round runs. */
@@ -1091,7 +1089,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       draft
         ? `<h2>${esc(ui("chooseGame"))}</h2>${picker("host", draft)}`
         : `<div class="pick-confirmed ${kindClass(game)}">${gameArt(game)}<div class="grow"><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame"${starting ? " disabled" : ""}>${esc(ui("changeGame"))}</button></div>
-${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "nap" ? `<div class="field"><span class="lbl" id="l-shark">${word("Shark sleeps", "A cápa alvása")}</span><div class="segs" role="group" aria-labelledby="l-shark">${(["short", "medium", "long"] as const).map((m) => seg(`shark-${m}`, m === "short" ? word("Short", "Rövid") : m === "long" ? word("Long", "Hosszú") : word("Medium", "Közepes"), shark === m, "shark", m)).join("")}</div></div>` : ""}${game === "gulp" ? `<div class="field"><span class="lbl" id="l-swim">${word("Fish swim", "A halak úszása")}</span><div class="segs" role="group" aria-labelledby="l-swim">${(["slow", "medium", "fast"] as const).map((m) => seg(`swim-${m}`, m === "slow" ? word("Slow", "Lassú") : m === "fast" ? word("Fast", "Gyors") : word("Medium", "Közepes"), swim === m, "swim", m)).join("")}</div></div>` : ""}${game === "reef" ? `<div class="field"><span class="lbl" id="l-corals">${word("Corals come", "Így jönnek a korallok")}</span><div class="segs" role="group" aria-labelledby="l-corals">${(["calm", "wild"] as const).map((m) => seg(`corals-${m}`, m === "calm" ? word("In small groups", "Kis csoportokban") : word("All mixed", "Teljesen vegyesen"), corals === m, "corals", m)).join("")}</div></div>` : ""}${game === "juggle" ? `<div class="field"><span class="lbl" id="l-sink">${word("Balls sink", "A labdák süllyednek")}</span><div class="segs" role="group" aria-labelledby="l-sink">${(["slow", "medium", "fast"] as const).map((m) => seg(`sink-${m}`, m === "slow" ? word("Slowly", "Lassan") : m === "fast" ? word("Fast", "Gyorsan") : word("Medium", "Közepesen"), sink === m, "sink", m)).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
+${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "nap" ? `<div class="field"><span class="lbl" id="l-shark">${word("Shark sleeps", "A cápa alvása")}</span><div class="segs" role="group" aria-labelledby="l-shark">${(["short", "medium", "long"] as const).map((m) => seg(`shark-${m}`, m === "short" ? word("Short", "Rövid") : m === "long" ? word("Long", "Hosszú") : word("Medium", "Közepes"), shark === m, "shark", m)).join("")}</div></div>` : ""}${game === "gulp" ? `<div class="field"><span class="lbl" id="l-swim">${word("Fish swim", "A halak úszása")}</span><div class="segs" role="group" aria-labelledby="l-swim">${(["slow", "medium", "fast"] as const).map((m) => seg(`swim-${m}`, m === "slow" ? word("Slow", "Lassú") : m === "fast" ? word("Fast", "Gyors") : word("Medium", "Közepes"), swim === m, "swim", m)).join("")}</div></div>` : ""}${game === "reef" ? `<div class="field"><span class="lbl" id="l-corals">${word("Corals come", "Így jönnek a korallok")}</span><div class="segs" role="group" aria-labelledby="l-corals">${(["calm", "wild"] as const).map((m) => seg(`corals-${m}`, m === "calm" ? word("In small groups", "Kis csoportokban") : word("All mixed", "Teljesen vegyesen"), corals === m, "corals", m)).join("")}</div></div>` : ""}${game === "juggle" ? `<div class="field"><span class="lbl" id="l-sink">${word("Balls sink", "A labdák süllyednek")}</span><div class="segs" role="group" aria-labelledby="l-sink">${(["slow", "medium", "fast"] as const).map((m) => seg(`sink-${m}`, m === "slow" ? word("Slowly", "Lassan") : m === "fast" ? word("Fast", "Gyorsan") : word("Medium", "Közepesen"), sink === m, "sink", m)).join("")}</div></div>` : ""}${game === "product4" ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
 ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary class="btn" data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`
     }</section>
@@ -1104,7 +1102,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     const awards = currentAwards(s);
     const id = s.round?.config.gameId ?? game;
     const shown = isMaterial(id) ? screens.get(id) : undefined;
-    if (isMaterial(id) && !screens.has(id)) prepare(id);
+    if (isMaterial(id) && !screens.has(id) && !asked.has(id)) prepare(id);
     // Only each table's public part leaves the host's state, so a private hand never reaches the shared screen.
     const tables =
       shown?.pub && s.round?.hosted
@@ -1237,9 +1235,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     else if (name === "useGame" && draft) {
       const changed = game !== draft;
       game = draft;
-      if (changed) {
-        picked();
-      }
+      if (changed) picked();
       closePicker();
     } else if (name === "grade") {
       grade = Number(el.dataset.v);

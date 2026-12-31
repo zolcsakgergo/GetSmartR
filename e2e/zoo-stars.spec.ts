@@ -70,50 +70,55 @@ test("two children and the class screen share stars and light the waterfall", as
 
 // GETS-174: every knockout result tells a child what they race for next. The class keeps its stars from round to round,
 // so once it has reached its goal the words about the waterfall must join that line and not replace it.
-test("a knockout result still names the next race once the class has lit the waterfall", async ({
-  browser,
-}) => {
-  test.setTimeout(150_000);
-  const host = await open(browser, { width: 1280, height: 800, clipboard: true, clock: true });
-  await host.page.locator("[data-act=host]").click();
-  await host.page.locator("[data-act=copy]").click();
-  const link = await host.page.evaluate(() => navigator.clipboard.readText());
-  const kids = await Promise.all(
-    Array.from({ length: 6 }, () => open(browser, { path: link, clock: true })),
-  );
-  for (const k of kids) await k.page.locator("[data-act=knock]").click();
-  await expect(host.page.locator(".knocks li")).toHaveCount(6);
-  await host.page.locator("[data-act=admitAll]").click();
-  await hostGame(host.page, "zoo");
-  await host.page.locator("[data-v=same-questions]").click();
-  await host.page.getByRole("button", { name: "Knockout" }).click();
-  await host.page.locator("[data-act=start]").click();
-  // Two cracked crates each are 12 stars, over the 9 that six children need.
-  await Promise.all(
-    kids.map(async ({ page }) => {
-      for (let crate = 0; crate < 2; crate++) {
-        for (let n = 0; n < 3; n++) await play(page);
-        await page.locator('.zoo-fork button[data-boost="1"]').click();
-        await play(page);
-      }
-    }),
-  );
-  await expect(host.page.locator(".class-stars span")).toHaveText("★ 12 / 9");
-  await Promise.all([host, ...kids].map((k) => k.page.clock.fastForward("05:00")));
-  await expect(host.page.locator(".zoo-class .end h2")).toHaveText("3 go through");
-  let out = 0;
-  for (const { page } of kids) {
-    const line = page.locator(".zoo-say small");
-    await expect(line).toContainText("Next round: Final.");
-    await expect(line).toContainText("Together you lit the waterfall!");
-    if ((await page.locator(".zoo-say b").innerText()) === "You are through!") continue;
-    out++;
-    await expect(line).toContainText("Race for your place.");
-  }
-  expect(out).toBe(3);
-  for (const k of kids) await k.context.close();
-  await host.context.close();
-});
+// The loading plan adds that the next round, asked for or counted down, starts once the racers' pages are ready.
+for (const how of ["Start now", "the countdown"])
+  test(`a knockout result still names the next race once the class has lit the waterfall, and ${how} starts it`, async ({
+    browser,
+  }) => {
+    test.setTimeout(150_000);
+    const host = await open(browser, { width: 1280, height: 800, clipboard: true, clock: true });
+    await host.page.locator("[data-act=host]").click();
+    await host.page.locator("[data-act=copy]").click();
+    const link = await host.page.evaluate(() => navigator.clipboard.readText());
+    const kids = await Promise.all(
+      Array.from({ length: 6 }, () => open(browser, { path: link, clock: true })),
+    );
+    for (const k of kids) await k.page.locator("[data-act=knock]").click();
+    await expect(host.page.locator(".knocks li")).toHaveCount(6);
+    await host.page.locator("[data-act=admitAll]").click();
+    await hostGame(host.page, "zoo");
+    await host.page.locator("[data-v=same-questions]").click();
+    await host.page.getByRole("button", { name: "Knockout" }).click();
+    await host.page.locator("[data-act=start]").click();
+    // Two cracked crates each are 12 stars, over the 9 that six children need.
+    await Promise.all(
+      kids.map(async ({ page }) => {
+        for (let crate = 0; crate < 2; crate++) {
+          for (let n = 0; n < 3; n++) await play(page);
+          await page.locator('.zoo-fork button[data-boost="1"]').click();
+          await play(page);
+        }
+      }),
+    );
+    await expect(host.page.locator(".class-stars span")).toHaveText("★ 12 / 9");
+    await Promise.all([host, ...kids].map((k) => k.page.clock.fastForward("05:00")));
+    await expect(host.page.locator(".zoo-class .end h2")).toHaveText("3 go through");
+    let out = 0;
+    for (const { page } of kids) {
+      const line = page.locator(".zoo-say small");
+      await expect(line).toContainText("Next round: Final.");
+      await expect(line).toContainText("Together you lit the waterfall!");
+      if ((await page.locator(".zoo-say b").innerText()) === "You are through!") continue;
+      out++;
+      await expect(line).toContainText("Race for your place.");
+    }
+    expect(out).toBe(3);
+    if (how === "Start now") await host.page.locator(".zoo-class [data-act=cupnext]").click();
+    else await Promise.all([host, ...kids].map((k) => k.page.clock.fastForward("00:21")));
+    await Promise.all(kids.map(({ page }) => card(page)));
+    for (const k of kids) await k.context.close();
+    await host.context.close();
+  });
 
 test("a phone, a laptop and the class screen agree with 40 racers", async ({ browser }) => {
   test.setTimeout(240_000);

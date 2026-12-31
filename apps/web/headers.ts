@@ -6,7 +6,7 @@
  * page's own files and, by its hash, the few lines in index.html that run before any of them arrives.
  */
 export const CSP =
-  "default-src 'self'; script-src 'self' 'sha256-nhlHiwa6S0btgLsA8w7KQYJOIE7ScLdcn5mD94teBs8='; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self' 'sha256-hl6RlgHBLKYkk2rGUoZJyZvuOkIqKwD61/4eVrT8IsA='; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'";
 
 /** Browsers ignore `frame-ancestors` in a meta tag and log a warning, so the tag carries the rest. */
 export const META_CSP = CSP.replace("; frame-ancestors 'none'", "");

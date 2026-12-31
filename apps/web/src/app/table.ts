@@ -217,7 +217,7 @@ let banner: typeof import("./teams-banner.ts").teamBanner | null = null;
 
 export class TableView {
   #snap: TableSnap | null = null;
-  #screen: GameUi | null = null;
+  readonly #screen: GameUi;
   #local = freshLocal();
   #key = "";
   #prev: unknown = null;
@@ -228,15 +228,11 @@ export class TableView {
   readonly #root: HTMLElement;
   readonly #game: string;
   readonly #hooks: TableHooks;
-  constructor(root: HTMLElement, game: string, hooks: TableHooks) {
+  constructor(root: HTMLElement, game: string, screen: GameUi, hooks: TableHooks) {
     this.#root = root;
     this.#game = game;
     this.#hooks = hooks;
-    // Whoever opens a table has waited for its screen code, on a panel that offers another try.
-    void loadScreen(game).then((s) => {
-      this.#screen = s;
-      this.#draw();
-    });
+    this.#screen = screen;
   }
 
   sync(snap: TableSnap): void {
@@ -289,9 +285,8 @@ export class TableView {
     const s = this.#snap;
     if (!s) return;
     if (this.#screen && this.#prev === null && s.view !== null) this.#watch();
-    const body = !this.#screen
-      ? ""
-      : s.view === null
+    const body =
+      s.view === null
         ? `<div class="panel center"><h2>${esc(ui(s.idle))}</h2></div>`
         : this.#screen.play(s.view, this.#cx());
     const team = teamOf(s.view);

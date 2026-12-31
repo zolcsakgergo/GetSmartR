@@ -10,7 +10,7 @@ import {
   WARMUP_QUESTIONS,
   warmupPool,
 } from "@getsmartr/core";
-import { randomToken } from "@getsmartr/rooms";
+import { loadGame, randomToken } from "@getsmartr/rooms";
 import { esc, loadProduct4, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui } from "./i18n.ts";
@@ -21,7 +21,14 @@ import { type PlaySnap, PlayView } from "./play.ts";
 import type { Solo } from "./practice-table.ts";
 import { againHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen, ScreenFactory } from "./screen.ts";
-import { isMaterial, loadScreen, type MaterialGame, TableView, tableHead } from "./table.ts";
+import {
+  type GameUi,
+  isMaterial,
+  loadScreen,
+  type MaterialGame,
+  TableView,
+  tableHead,
+} from "./table.ts";
 
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Longest a solo Race or Survival may run, as in a room. */
@@ -47,11 +54,15 @@ const OWN: Partial<Record<PickerGame, () => Promise<ScreenFactory>>> = {
   gulp: () => import("./gulp.ts").then((m) => m.gulpSoloScreen),
   juggle: () => import("./juggle.ts").then((m) => m.juggleSoloScreen),
   nap: () => import("./nap.ts").then((m) => m.napSoloScreen),
-  zoo: () => import("./zoo-solo.ts").then((m) => m.zooSoloScreen),
+  zoo: () =>
+    Promise.all([import("./zoo-solo.ts"), loadGame("zoo")]).then(
+      ([m, driver]) =>
+        (ctx) =>
+          m.zooSoloScreen(ctx, driver),
+    ),
 };
 /** A table game played alone needs its referee and its board. */
-const table = (id: MaterialGame) =>
-  Promise.all([import("./practice-table.ts"), loadScreen(id)]).then(([m]) => m);
+const table = (id: MaterialGame) => Promise.all([import("./practice-table.ts"), loadScreen(id)]);
 
 type Stage = "intro" | "warmup" | "open" | "setup" | "play" | "table" | "done";
 
@@ -69,6 +80,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
   let timer: ReturnType<typeof setInterval> | null = null;
   let solo: Solo | null = null;
   let tableGame: MaterialGame = "fortune";
+  let tableUi: GameUi;
   let tview: TableView | null = null;
   let colour = "red";
   let mission = 1;
@@ -139,8 +151,9 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
   function beginTable(id: MaterialGame): void {
     const me = ctx.me();
     whileLoading(
-      async () =>
-        (await table(id)).startSolo({
+      async () => {
+        const [m, screen] = await table(id);
+        const started = await m.startSolo({
           game: id,
           catalog: defaultCatalog,
           skills: unlockedSkills(learner, defaultCatalog).map((sk) => sk.id),
@@ -151,9 +164,12 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
           avatar: me.avatar,
           computerName: ui(id === "tug" ? "tug.pacer" : "computer"),
           ...(id === "detectives" ? { colour, mission } : {}),
-        }),
-      (loaded) => {
+        });
+        return [started, screen] as const;
+      },
+      ([loaded, screen]) => {
         solo = loaded;
+        tableUi = screen;
         tableGame = id;
         stage = "table";
         stop();
@@ -318,7 +334,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
       // A language change redraws the words around the game; its own node keeps what the child has typed.
       if (kept) at.replaceWith(kept);
       else
-        tview = new TableView(at, tableGame, {
+        tview = new TableView(at, tableGame, tableUi, {
           send: (a) => {
             solo?.act(a);
             saveProgress();

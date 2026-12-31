@@ -5,7 +5,7 @@ import { CSP, isLive, META_CSP, renderHeaders } from "../headers.ts";
 
 // What every page must send, typed here and not derived from renderHeaders, before and after go-live.
 const ALWAYS = [
-  "Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-nhlHiwa6S0btgLsA8w7KQYJOIE7ScLdcn5mD94teBs8='; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+  "Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-hl6RlgHBLKYkk2rGUoZJyZvuOkIqKwD61/4eVrT8IsA='; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
   "Referrer-Policy: no-referrer",
   "X-Content-Type-Options: nosniff",
   "Permissions-Policy: camera=(), microphone=(), geolocation=()",
@@ -57,7 +57,7 @@ describe("renderHeaders", () => {
 
   it("gives the page's meta tag the same policy minus frame-ancestors, which meta tags ignore", () => {
     expect(META_CSP).toBe(
-      "default-src 'self'; script-src 'self' 'sha256-nhlHiwa6S0btgLsA8w7KQYJOIE7ScLdcn5mD94teBs8='; style-src 'self' 'unsafe-inline'; connect-src 'self'",
+      "default-src 'self'; script-src 'self' 'sha256-hl6RlgHBLKYkk2rGUoZJyZvuOkIqKwD61/4eVrT8IsA='; style-src 'self' 'unsafe-inline'; connect-src 'self'",
     );
   });
 });

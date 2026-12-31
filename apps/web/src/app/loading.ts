@@ -45,9 +45,10 @@ export function loading<T>(get: () => Promise<T>, back?: () => void, name?: stri
         used = document.activeElement as HTMLElement;
         panel = document.createElement("div");
         panel.className = "panel center loading";
+        panel.tabIndex = -1;
         const button = (name: string, label: string, kind = "") =>
           `<button class="btn${kind}" type="button" data-${name}>${label}</button>`;
-        panel.innerHTML = `${name ? `<h1 class="h2">${both(t("en", name), t("hu", name))}</h1>` : ""}<p class="lead">${both("Getting it ready…", "Előkészítés…")}</p><p class="slow">${both("It is taking longer than usual.", "A szokásosnál tovább tart.")}</p><p class="alert" data-fail></p><div class="row">${button("retry", both("Try again", "Újra"), " primary")}${button("reload", both("Reload", "Frissítés"))}${button("back", both("Back", "Vissza"))}</div>`;
+        panel.innerHTML = `${name ? `<h1 class="h2">${both(t("en", name), t("hu", name))}</h1>` : ""}<p class="lead">${both("Getting it ready…", "Előkészítés…")}</p><p class="slow">${both("It is taking longer than usual.", "A szokásosnál tovább tart.")}</p><p class="alert" data-fail></p><div class="row">${button("retry", both("Try again", "Újra"), " primary")}${button("back", both("Back", "Vissza"))}${button("reload", both("Reload", "Frissítés"))}</div>`;
         panel.onclick = (e) => {
           const b = (e.target as Element).closest("button");
           if (!b) return;
@@ -120,7 +121,13 @@ export function loading<T>(get: () => Promise<T>, back?: () => void, name?: stri
       const held = panel.contains(document.activeElement);
       panel.remove();
       root.hidden = false;
-      if (held) used?.focus();
+      // A redraw or a language switch behind the panel replaces the control; its stand-in carries the same name.
+      const { fid, act } = used?.dataset ?? {};
+      if (held)
+        (used?.isConnected
+          ? used
+          : root.querySelector<HTMLElement>(`[data-fid="${fid}"],[data-act="${act}"]`) || root
+        ).focus();
     };
     run();
   });

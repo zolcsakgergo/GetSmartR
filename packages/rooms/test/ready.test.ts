@@ -1,5 +1,14 @@
+import { defaultCatalog } from "@getsmartr/core";
 import { describe, expect, it } from "vitest";
-import { HostSession, PlayerSession, type RoundConfig } from "../src/index.ts";
+import { type HostEvent, hostReduce, newHostState } from "../src/host.ts";
+import {
+  HostSession,
+  loadGame,
+  PlayerSession,
+  PROTOCOL_VERSION,
+  type RoomConnector,
+  type RoundConfig,
+} from "../src/index.ts";
 import { MemoryNetwork } from "../src/memory.ts";
 import { until } from "./helpers.ts";
 
@@ -44,6 +53,10 @@ async function classOfTwo() {
   return { net, host, fast, slow };
 }
 
+const here = (host: HostSession) => Object.keys(host.current.players);
+/** The kids the teacher's page counts as ready. */
+const readyOf = (host: HostSession) => here(host).filter((id) => host.ready(id));
+
 describe("getting a class ready", () => {
   it("counts a child only once their page has what the named game needs", async () => {
     const { host, fast, slow } = await classOfTwo();
@@ -51,13 +64,13 @@ describe("getting a class ready", () => {
     await until(() => fast.asked.length === 1 && slow.asked.length === 1);
     expect(fast.asked[0]).toEqual({ gameId: "sprint", n: 1 });
     // Both pages have answered that they are fetching, and neither is ready.
-    await until(() => host.answered(true).length === 2);
-    expect(host.answered()).toEqual([]);
+    await until(() => here(host).filter((id) => host.ready(id) === false).length === 2);
+    expect(readyOf(host)).toEqual([]);
     fast.arrive();
-    await until(() => host.answered().length > 0);
-    expect(host.answered()).toEqual([fast.session.current.id]);
+    await until(() => readyOf(host).length > 0);
+    expect(readyOf(host)).toEqual([fast.session.current.id]);
     slow.arrive();
-    await until(() => host.answered().length === 2);
+    await until(() => readyOf(host).length === 2);
     await host.endRoom();
   });
 
@@ -70,8 +83,8 @@ describe("getting a class ready", () => {
     fast.arrive();
     await until(() => fast.asked.length === 2 && slow.asked.length === 2);
     slow.arrive();
-    await until(() => host.answered().length > 0);
-    expect(host.answered()).toEqual([slow.session.current.id]);
+    await until(() => readyOf(host).length > 0);
+    expect(readyOf(host)).toEqual([slow.session.current.id]);
     await host.endRoom();
   });
 
@@ -91,8 +104,8 @@ describe("getting a class ready", () => {
     host.prepare("sprint", true);
     await until(() => fast.asked.length === 1);
     fast.arrive();
-    await until(() => host.answered().length === 1);
-    await host.startRound(SPRINT, 50, host.answered());
+    await until(() => readyOf(host).length === 1);
+    await host.startRound(SPRINT, 50, readyOf(host));
     expect(host.current.round?.participants).toEqual([fast.session.current.id]);
     await until(() => slow.session.current.running === true);
     expect(slow.session.current.phase).toBe("lobby");
@@ -101,5 +114,78 @@ describe("getting a class ready", () => {
     await host.startRound(SPRINT, 50);
     await until(() => slow.session.current.phase === "playing");
     await host.endRoom();
+  });
+
+  it("forgets every answer the moment the teacher's own link drops", async () => {
+    const network = new MemoryNetwork();
+    let dropTeacher = () => {};
+    const inner = network.connector();
+    const connector: RoomConnector = {
+      join: (code) => inner.join(code),
+      claim: async (...a) => {
+        const link = await inner.claim(...a);
+        const listen = link.listen.bind(link);
+        link.listen = (l) => {
+          dropTeacher = () => l.closed("dropped");
+          listen(l);
+        };
+        return link;
+      },
+    };
+    const host = await HostSession.create({ connector, tickMs: 20, retryMs: 60_000 });
+    const kid = await child(host, network);
+    await until(() => Object.keys(host.current.players).length === 1);
+    host.admitAll();
+    await until(() => kid.session.current.lobby.length === 1);
+    host.prepare("sprint", true);
+    await until(() => kid.asked.length === 1);
+    kid.arrive();
+    await until(() => readyOf(host).length === 1);
+    dropTeacher();
+    // Before any seat is looked at again, so a start cannot go on a half-read roster.
+    expect(readyOf(host)).toEqual([]);
+    await host.endRoom();
+  });
+
+  it("keeps a racer the knockout started without out of it when their page comes back", async () => {
+    const ctx = { catalog: defaultCatalog, games: { zoo: await loadGame("zoo") } };
+    let state = newHostState("ABC234");
+    const run = (event: HostEvent) => {
+      state = hostReduce(state, event, ctx).state;
+    };
+    const knock = (slot: number, now: number) =>
+      run({
+        type: "knock",
+        slot,
+        now,
+        hello: {
+          type: "hello",
+          protocol: PROTOCOL_VERSION,
+          avatar: "🐼",
+          nickname: "Swift Panda",
+          token: `seat-${slot}`,
+          levels: {},
+        },
+      });
+    for (let slot = 1; slot <= 3; slot++) knock(slot, 0);
+    run({ type: "admitAll", now: 1 });
+    run({
+      type: "start",
+      seed: "left-out",
+      now: 2,
+      only: ["p1", "p2"],
+      config: {
+        gameId: "zoo",
+        mode: "same-questions",
+        skills: ["add.within10"],
+        durationMs: 300000,
+        settings: { course: 56, places: 1 },
+        cup: { in: ["p1", "p2"], path: [] },
+      },
+    });
+    run({ type: "peer", slot: 3, up: false, now: 10 });
+    run({ type: "peer", slot: 3, up: true, now: 20 });
+    knock(3, 30);
+    expect(state.round?.participants).toEqual(["p1", "p2"]);
   });
 });

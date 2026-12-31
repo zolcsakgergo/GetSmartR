@@ -28,8 +28,16 @@ const [POND, POST0, POST1, BOW] = [
 const GROUND = 80;
 
 /** The animals of one side pulling the rope. Frames: 0 to 3 pull, 4 and 5 slip, 6 to 9 cheer, 10 and 11 sit dizzy. */
-function animal({ c }: Stage, row: number, frame: number, x: number, y: number, size: number) {
-  const im = picture(tugTeams());
+function animal(
+  { c }: Stage,
+  sheet: string,
+  row: number,
+  frame: number,
+  x: number,
+  y: number,
+  size: number,
+) {
+  const im = picture(sheet);
   if (!im) return;
   // The cells below are measured on the full sheet.
   const k = im.naturalWidth / (CW * 12);
@@ -53,6 +61,7 @@ export function tugScene(
   read: () => { pub: TugPublic; crowd: boolean } | undefined,
   gone?: () => void,
 ) {
+  const sheet = tugTeams();
   let knot: number | undefined;
   const right = [0, 0];
   let won = 0;
@@ -159,7 +168,7 @@ export function tugScene(
       c.beginPath();
       c.ellipse(x, y + 1, 27 * scale, 7 * scale, 0, 0, 7);
       c.fill();
-      animal(s, a.side * 3 + (a.i % 3), frame, x, y - up, scale);
+      animal(s, sheet, a.side * 3 + (a.i % 3), frame, x, y - up, scale);
     }
     if (!pub.over) part(s, THINGS, BOW, off + jig, rope + 1, many ? 0.8 : 1.05);
     c.restore();

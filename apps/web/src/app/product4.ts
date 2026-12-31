@@ -8,7 +8,7 @@ import {
 import { randomToken } from "@getsmartr/rooms";
 import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { addStrings, gameName, lang, ui } from "./i18n.ts";
+import { gameName, lang, ui } from "./i18n.ts";
 import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
 
@@ -47,18 +47,6 @@ const WORDS = {
     wait: "Várakozás az asztalra.",
   },
 };
-// The host's setup words for this game, added when the host first picks it.
-addStrings(
-  {
-    p4Even: "Product Four needs an even number of kids.",
-    p4Negatives: "Include negative factors (grades 6–8)",
-  },
-  {
-    p4Even: "A Négyes szorzathoz páros számú gyerek kell.",
-    p4Negatives: "Negatív tényezőkkel (6–8. osztály)",
-  },
-);
-
 const w = (key: keyof typeof WORDS.en, vars: Record<string, string | number> = {}): string =>
   WORDS[lang()][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
 const MARKS = ["●", "■"];

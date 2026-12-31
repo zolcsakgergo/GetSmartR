@@ -57,10 +57,23 @@ export const __vitePreload = (load, deps = []) => Promise.all(deps.map((dep) => 
     delete styles[dep];
     no(Error(dep));
   };
-  document.head.append(link);
+  document.body.append(link);
 }))).then(load);
 export const __vitePreloadThunk = (load, deps) => __vitePreload(load, deps).then((run) => run());`
           : undefined,
+    },
+    {
+      // A stylesheet in the head holds back the first paint and every script after it. At the end of the body it leaves
+      // the first shell readable, in the browser's language and with a working Reload, while the file is on its way.
+      name: "shell-before-styles",
+      apply: "build",
+      transformIndexHtml: {
+        order: "post",
+        handler: (html: string) => {
+          const link = /\s*<link rel="stylesheet"[^>]*>/.exec(html)?.[0] ?? "";
+          return html.replace(link, "").replace("</body>", `${link}\n  </body>`);
+        },
+      },
     },
     {
       name: "security-headers",

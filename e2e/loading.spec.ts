@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, type Route, test, webkit } from "@playwright/test";
 import { playGame, toHome } from "./support/picker.ts";
-import { open } from "./support/screens.ts";
+import { open, respond } from "./support/screens.ts";
 
 // The approved loading plan: one panel wherever a download holds the screen, with honest slow and failed states,
 // the chosen game fetched ahead, and one class countdown once the racers' pages can play.
@@ -61,6 +61,9 @@ test("a slow download says so, stops after 15 s and opens on another try, in eit
   await expect(page.locator("[data-retry]")).toBeHidden();
   await expect(page.locator("[data-back]")).toBeFocused();
   await expect(page.getByRole("status")).toHaveText("Getting it ready…");
+  // The page under the panel is hidden, so the keyboard's way to the content leads to the panel.
+  await page.locator(".skip").press("Enter");
+  await expect(panel(page)).toBeFocused();
 
   await page.clock.runFor(5000);
   await expect(page.getByText("It is taking longer than usual.").first()).toBeVisible();
@@ -124,8 +127,8 @@ test("a table game whose screen is refused opens on another try", async ({ brows
   await expect(page.getByRole("alert")).toContainText("It did not arrive.");
   down = false;
   await page.locator("[data-retry]").click();
+  await expect(page.getByRole("heading", { name: "How much do you risk?" })).toBeVisible();
   await expect(panel(page)).toHaveCount(0);
-  await expect(page.getByRole("alert")).toHaveCount(0);
   await context.close();
 });
 
@@ -169,11 +172,14 @@ test("Back leaves a wait, and what arrives later changes nothing", async ({ brow
   await context.close();
 });
 
+const STYLESHEET = /\/assets\/[^/]+\.css$/;
+
 test("before the app arrives the page says so and offers a reload", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.route(/\/assets\/index-[^/]+\.js$/, (route) => route.abort());
-  await page.goto("/");
+  await page.route(STYLESHEET, () => {});
+  await page.goto("/", { waitUntil: "commit" });
   await expect(page.locator("#app")).toContainText("GetSmartR: loading…");
   await expect(page.locator("#app")).not.toContainText("betöltés");
   await expect(page.getByRole("link", { name: "Reload", exact: true })).toBeVisible();
@@ -186,9 +192,11 @@ test("before the app arrives a Hungarian browser reads Hungarian, and Reload kee
   const context = await browser.newContext({ locale: "hu-HU" });
   const page = await context.newPage();
   await page.route(/\/assets\/index-[^/]+\.js$/, (route) => route.abort());
-  await page.goto("/#/join/ABCDEF");
+  await page.route(STYLESHEET, () => {});
+  await page.goto("/#/join/ABCDEF", { waitUntil: "commit" });
   await expect(page.locator("#app")).toContainText("GetSmartR: betöltés…");
-  const again = page.waitForEvent("load");
+  // The held stylesheet keeps the page from ever finishing its load; the new document is the reload.
+  const again = page.waitForRequest((r) => r.isNavigationRequest());
   await page.getByRole("link", { name: "Újratöltés" }).click();
   await again;
   expect(new URL(page.url()).hash).toBe("#/join/ABCDEF");
@@ -252,6 +260,26 @@ const hint = (teacher: Page, n: string) =>
 const start = (teacher: Page) => teacher.locator("[data-act=start]").click();
 const playing = (child: Page) => child.locator(".gulp canvas");
 
+/** A child's first input on Gulp: a fish taken, and told back to them. */
+async function take(page: Page) {
+  const water = (await page.locator(".sea canvas").boundingBox()) as { x: number; width: number };
+  // A fish swims in from a side, so the first one well on the water is taken.
+  await expect
+    .poll(async () => {
+      for (const fish of await page.locator(".gulp-fish button").all()) {
+        const box = await fish.boundingBox();
+        const x = box ? box.x + box.width / 2 : 0;
+        if (box && x > water.x + 20 && x < water.x + water.width - 20) {
+          await page.mouse.click(x, box.y + box.height / 2);
+          return true;
+        }
+      }
+      return false;
+    })
+    .toBe(true);
+  await expect(page.locator(".sea-stage p.sr")).toContainText("=");
+}
+
 test("the countdown waits until both children can play, and starts them together", async ({
   browser,
 }) => {
@@ -270,27 +298,18 @@ test("the countdown waits until both children can play, and starts them together
   await expect(playing(room.a)).toHaveCount(0);
   await expect(room.teacher.locator("[data-act=start]")).toHaveCount(0);
   await slow?.release();
-  await expect(playing(room.a)).toBeVisible({ timeout: 10_000 });
-  await expect(playing(room.b)).toBeVisible({ timeout: 2000 });
-  // The first input each can give: a fish taken by keyboard, told back to that child.
-  for (const page of [room.a, room.b]) {
-    const water = (await page.locator(".sea canvas").boundingBox()) as { x: number; width: number };
-    // A fish swims in from a side, so the first one well on the water is taken.
-    await expect
-      .poll(async () => {
-        for (const fish of await page.locator(".gulp-fish button").all()) {
-          const box = await fish.boundingBox();
-          const x = box ? box.x + box.width / 2 : 0;
-          if (box && x > water.x + 20 && x < water.x + water.width - 20) {
-            await page.mouse.click(x, box.y + box.height / 2);
-            return true;
-          }
-        }
-        return false;
-      })
-      .toBe(true);
-    await expect(page.locator(".sea-stage p.sr")).toContainText("=");
-  }
+  const count = (child: Page) => child.locator(".sea-over");
+  await Promise.all(
+    [room.a, room.b].map(async (page) => {
+      await expect(count(page)).toBeVisible();
+      await expect(count(page)).toHaveText("3");
+    }),
+  );
+  await Promise.all(
+    [room.a, room.b].map((page) => expect(playing(page)).toBeVisible({ timeout: 10_000 })),
+  );
+  // The first input each can give, at the same time.
+  await Promise.all([room.a, room.b].map(take));
   await room.close();
 });
 
@@ -307,6 +326,22 @@ test("the teacher may start without a child whose download keeps failing", async
   await expect(panel(room.b)).toHaveCount(0);
   await expect(room.b.locator("#view")).toBeVisible();
   await expect(room.b.locator("#view")).toContainText("A round is running.");
+  // The child left out is in the next round, once their page can play it.
+  await room.b.unroute(GULP);
+  await room.teacher
+    .locator(".sea-class")
+    .getByRole("button", { name: "Back to the page" })
+    .click();
+  await room.teacher.locator("[data-act=stop]").click();
+  await room.teacher
+    .locator("dialog[open]")
+    .getByRole("button", { name: "Stop the round" })
+    .click();
+  await room.teacher.locator("[data-act=again]").click();
+  await room.teacher.locator("[data-v=same-questions]").click();
+  await start(room.teacher);
+  await expect(playing(room.b)).toBeVisible({ timeout: 10_000 });
+  await take(room.b);
   await room.close();
 });
 
@@ -341,6 +376,62 @@ test("a cancelled start is forgotten, and a child who reloads is waited for agai
   await expect(playing(room.a)).toBeVisible({ timeout: 10_000 });
   await expect(playing(room.b)).toBeVisible({ timeout: 2000 });
   await room.close();
+});
+
+test("Back from a child's wait keeps the seat, and the way back waits with the class", async ({
+  browser,
+}) => {
+  const slow: Awaited<ReturnType<typeof hold>>[] = [];
+  const delay = async (page: Page) => {
+    slow.push(await hold(page, GULP));
+  };
+  const room = await classOfTwo(browser, { a: delay, b: delay });
+  await choose(room.teacher, "gulp");
+  await start(room.teacher);
+  await expect(hint(room.teacher, "0/2")).toBeVisible();
+  await room.b.locator(".loading [data-back]").click();
+  // Away, the child is not waited for, and their seat stays.
+  await expect(hint(room.teacher, "0/1")).toBeVisible();
+  await room.b.locator(".resume").click();
+  await expect(hint(room.teacher, "0/2")).toBeVisible();
+  await expect(panel(room.b)).toBeVisible();
+  for (const held of slow) await held.release();
+  await expect(playing(room.b)).toBeVisible({ timeout: 10_000 });
+  await room.close();
+});
+
+test("a teacher coming back waits for the saved game before the arena reopens", async ({
+  browser,
+}) => {
+  const room = await classOfTwo(browser);
+  await choose(room.teacher, "gulp");
+  await start(room.teacher);
+  await expect(playing(room.a)).toBeVisible({ timeout: 10_000 });
+  const driver = await hold(room.teacher, GULP);
+  await room.teacher.reload();
+  // The reloaded tab opens on Home, which offers the way back.
+  await room.teacher.locator(".resume").click();
+  await expect(panel(room.teacher).getByRole("heading")).toHaveText("Big Gulp", {
+    useInnerText: true,
+  });
+  await expect(room.teacher.locator(".loading [data-back]")).toBeVisible();
+  await driver.release();
+  await expect(room.teacher.locator("[data-bind=clock]")).toBeVisible();
+  await expect(panel(room.teacher)).toHaveCount(0);
+  await room.close();
+});
+
+test("Zoo Escape alone waits for its race rules behind the same panel", async ({ browser }) => {
+  const { page, context } = await home(browser);
+  await toHome(page);
+  const driver = await hold(page, /\/assets\/zoo-(?!solo)[^/]+\.js$/);
+  await playGame(page, "zoo");
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page)).toContainText("Getting it ready");
+  await driver.release();
+  await expect(page.locator(".zoo-mini")).toBeVisible();
+  await expect(panel(page)).toHaveCount(0);
+  await context.close();
 });
 
 test("choosing a game fetches it ahead, except on a device that saves data", async ({
@@ -388,6 +479,8 @@ test("a big screen that cannot load holds no child back", async ({ browser }) =>
   await expect(playing(room.a)).toBeVisible({ timeout: 10_000 });
   await expect(playing(room.b)).toBeVisible();
   await expect(room.teacher.locator("[data-bind=clock]")).toBeVisible();
+  // The standings stand where the big screen would have.
+  await expect(room.teacher.locator(".bgrid .everyone li, .bgrid section li")).not.toHaveCount(0);
   await room.close();
 });
 
@@ -438,7 +531,9 @@ test("How to play, reloaded, shows the panel while its guide is on the way", asy
   await context.close();
 });
 
-test("a phone in class fetches Tug's smaller sheet of animals", async ({ browser }) => {
+test("a phone in class fetches Tug's smaller sheet of animals and plays on it", async ({
+  browser,
+}) => {
   const asked: string[] = [];
   const room = await classOfTwo(browser, {
     a: (page) => {
@@ -450,5 +545,10 @@ test("a phone in class fetches Tug's smaller sheet of animals", async ({ browser
   await choose(room.teacher, "tug");
   await expect.poll(() => asked).toContain("/sea/zoo/teams-s.webp");
   expect(asked).not.toContain("/sea/zoo/teams.webp");
+  // The sheet is picked, not merely fetched: both sides stand in the scene and an answer is taken.
+  await start(room.teacher);
+  await expect(room.a.locator(".tug-s")).toHaveCount(2, { timeout: 10_000 });
+  await respond(room.a);
+  await expect(room.a.locator(".fb")).toBeVisible();
   await room.close();
 });
