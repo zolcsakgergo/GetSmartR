@@ -47,12 +47,14 @@
     align-content: safe center;
   }
 }
-/* A small phone on its side: keys under the picture leave it no height, so they stand beside it. The hint crosses the
-   page above both, since in the keys' column it takes three lines in Hungarian and pushes the keys off the screen. */
-@media (min-width: 480px) and (max-width: 619px) and (max-height: 500px) {
-  .panel.bal.sea-fill {
+/* A phone on its side: under 620 px wide, keys under the picture leave it no height, so they stand beside it. The hint
+   crosses the page above both, since in the keys' column it takes three lines in Hungarian. A wider phone has the keys
+   beside the picture already, and its hint leaves their column only under 360 px high, where three lines do not fit. */
+@media (min-width: 480px) and (max-width: 619px) and (max-height: 500px),
+  (min-width: 620px) and (max-height: 359px) {
+  .panel.sea.bal.sea-fill {
     display: grid;
-    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) 260px;
+    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) clamp(260px, 30vw, 372px);
     .sea-panel {
       display: contents;
     }
