@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   CODE_ALPHABET,
@@ -40,8 +40,8 @@ describe("room codes", () => {
     expect(normalizeRoomCode("AB3K9X7")).toBeNull();
   });
 
-  it("normalizing a generated code changes nothing", () => {
-    fc.assert(
+  it("normalizing a generated code changes nothing", async () => {
+    await fc.assert(
       fc.property(fc.constant(null), () => {
         const code = generateRoomCode();
         expect(normalizeRoomCode(code)).toBe(code);

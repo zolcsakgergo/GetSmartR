@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rngFromString, sfc32 } from "../src/index.ts";
 
@@ -9,8 +9,8 @@ describe("sfc32", () => {
     expect(out).toEqual([417285410, 1196253302, 123583739, 800524041, 903873393]);
   });
 
-  it("gives every browser the same stream for the same seed", () => {
-    fc.assert(
+  it("gives every browser the same stream for the same seed", async () => {
+    await fc.assert(
       fc.property(fc.string(), (seed) => {
         const a = rngFromString(seed);
         const b = rngFromString(seed);
@@ -21,8 +21,8 @@ describe("sfc32", () => {
     );
   });
 
-  it("keeps int() inside its inclusive range", () => {
-    fc.assert(
+  it("keeps int() inside its inclusive range", async () => {
+    await fc.assert(
       fc.property(
         fc.string(),
         fc.integer({ min: -50, max: 50 }),
@@ -39,8 +39,8 @@ describe("sfc32", () => {
     );
   });
 
-  it("shuffles into a permutation", () => {
-    fc.assert(
+  it("shuffles into a permutation", async () => {
+    await fc.assert(
       fc.property(fc.string(), fc.array(fc.integer(), { maxLength: 30 }), (seed, items) => {
         const shuffled = rngFromString(seed).shuffle(items);
         expect([...shuffled].sort((a, b) => a - b)).toEqual([...items].sort((a, b) => a - b));
