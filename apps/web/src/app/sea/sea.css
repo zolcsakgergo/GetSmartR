@@ -314,6 +314,28 @@
     padding-block: 6px;
   }
 }
+@media (min-width: 620px) and (orientation: landscape) {
+  .sea-fill:has(.sea-balls) {
+    /* Octo Juggle's label must not set the minimum width of the track shared by the hint and keys. */
+    .sea-panel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sea-ask {
+      height: auto;
+      line-height: 1.15;
+      white-space: normal;
+    }
+    @media (max-height: 640px) {
+      .sea-ask {
+        gap: 5px;
+        font-size: clamp(20px, 2.4vw, 24px);
+      }
+      .sea-ask output {
+        min-width: 64px;
+      }
+    }
+  }
+}
 html.sea-lock {
   overflow: hidden;
 }
