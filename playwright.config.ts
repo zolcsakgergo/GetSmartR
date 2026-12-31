@@ -9,8 +9,12 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
   fullyParallel: false,
+  // One test at a time on each machine. CI runs the files in four parts on four machines instead (see
+  // .github/workflows/ci.yml), so the speed comes from the machines. Two tests on one machine slow each page
+  // and have broken timing-sensitive tests before (GETS-112, GETS-181, GETS-91).
   workers: 1,
-  reporter: [["list"]],
+  // On CI each part writes a blob report, which the last CI job merges into one report.
+  reporter: process.env.CI ? [["blob"], ["list"]] : [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, browserName: "chromium", headless: true },
   webServer: {
     command: `pnpm build --mode e2e && pnpm --filter @getsmartr/relay dev --port ${PORT} --var HOST_GRACE_MS:4000`,

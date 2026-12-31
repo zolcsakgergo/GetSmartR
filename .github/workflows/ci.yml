@@ -32,10 +32,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-  e2e:
-    name: pnpm e2e
+  # The browser tests run as four parts on four machines, so one run takes about 7 minutes instead of 25. Each part
+  # runs its own files (scripts/e2e-parts.mjs splits them by measured time). One test at a time stays on each machine,
+  # because sharing a machine slows the pages and breaks timing-sensitive tests. Every part runs even if another fails,
+  # so one report lists the failures of all of them.
+  e2e-part:
+    name: pnpm e2e part ${{ matrix.part }} of 4
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     # The image carries the browsers and their system packages: fetching those from Ubuntu's mirror on every run once
     # took 41 of this job's 45 minutes. The tag must be the @playwright/test version in pnpm-lock.yaml, because
     # Playwright starts only the browser builds made for its own version.
@@ -51,14 +59,68 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm e2e
-      - name: Upload the Playwright report when a browser test fails
-        if: failure()
+      # The part's files are worked out before pnpm e2e runs: with no files, pnpm e2e would run every test. The script
+      # exits 1 on an empty part, which stops this step.
+      - name: Run this part's spec files
+        env:
+          # Each part writes its own blob report, so the last job can merge them without the names colliding.
+          # The name is the whole file name, so it ends in .zip; merge-reports reads only files ending so.
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-part-${{ matrix.part }}.zip
+        run: |
+          files="$(node scripts/e2e-parts.mjs "${{ matrix.part }}/4" scripts/e2e-seconds.json)"
+          echo "Part ${{ matrix.part }} runs: $files"
+          pnpm e2e $files
+      - name: Upload this part's blob report when it does not pass
+        if: ${{ !success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-part-${{ matrix.part }}
+          path: blob-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The gate that branch protection requires, named pnpm e2e. It always runs, so a part that failed, was cancelled or
+  # was skipped cannot leave this check green: GitHub counts a skipped required check as passed.
+  e2e:
+    name: pnpm e2e
+    needs: e2e-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        if: needs.e2e-part.result != 'success'
+      - uses: pnpm/action-setup@v4
+        if: needs.e2e-part.result != 'success'
+      - uses: actions/setup-node@v4
+        if: needs.e2e-part.result != 'success'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: needs.e2e-part.result != 'success'
+      - name: Download the blob reports of the parts that did not pass
+        if: needs.e2e-part.result != 'success'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-part-*
+          path: all-blob-reports
+          merge-multiple: true
+      - name: Merge the reports into one and print the failed tests
+        if: needs.e2e-part.result != 'success'
+        run: pnpm exec playwright merge-reports --reporter list,html ./all-blob-reports
+      - name: Upload the merged Playwright report
+        if: needs.e2e-part.result != 'success'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: |
-            playwright-report
-            test-results
+          path: playwright-report
           if-no-files-found: ignore
           retention-days: 7
+      - name: Fail unless every part passed
+        if: always()
+        run: |
+          if [ "${{ needs.e2e-part.result }}" != "success" ]; then
+            echo "pnpm e2e part result: ${{ needs.e2e-part.result }}. Every part must pass." >&2
+            exit 1
+          fi

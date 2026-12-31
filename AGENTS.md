@@ -7,6 +7,10 @@ The full suite runs in GitHub Actions, not on a developer's machine. `.github/wo
 - `pnpm check` (lint, typecheck, unit and relay tests, build, bundle size, address check)
 - `pnpm e2e` (Playwright in Chromium, and one swipe check in WebKit, against the local Worker)
 
+The browser tests run as four jobs named `pnpm e2e part N of 4`, one per GitHub machine, so a run takes about 7 minutes instead of 25. `scripts/e2e-parts.mjs <part>/4` prints each part's spec files: the longest files go first, each into the part with the least time so far, using the measured seconds in `scripts/e2e-seconds.json`. A spec file with no measured time counts as the median. The script exits 1 for an empty part, because `pnpm e2e` with no files would run every test. The `pnpm e2e` job that branch protection requires is a last job that always runs and fails unless every part passed; when a part fails, it merges the parts' blob reports into one `playwright-report` artifact and prints the failed tests.
+
+To rebalance after the tests change a lot, re-measure the seconds per file and replace `scripts/e2e-seconds.json`. To change the number of parts, change the matrix in `.github/workflows/ci.yml` and the `/4` in its run step together.
+
 Read the result with `check_change` on the pull request. Do not run `pnpm check` or `pnpm e2e` on the Mac to confirm a change; each run is slow and its output costs tokens. The Cloudflare Workers Builds check is separate and runs alongside these; leave it alone.
 
 `main` is protected on GitHub, administrators included: a merge needs the checks named `pnpm check` and `pnpm e2e` to pass on a branch that is up to date with `main`. After another change merges, a waiting pull request must update its branch and pass again. Keep those two job names as they are; renaming either blocks every merge.
