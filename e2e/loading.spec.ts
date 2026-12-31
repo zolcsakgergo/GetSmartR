@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, type Route, test, webkit } from "@playwright/test";
-import { playGame, toHome } from "./support/picker.ts";
-import { open, respond } from "./support/screens.ts";
+import { choose as pick, playGame, toHome } from "./support/picker.ts";
+import { open, respond, solve } from "./support/screens.ts";
 
 // The approved loading plan: one panel wherever a download holds the screen, with honest slow and failed states,
 // the chosen game fetched ahead, and one class countdown once the racers' pages can play.
@@ -38,13 +38,18 @@ async function home(browser: Browser, opts: { clock?: boolean } = {}) {
 }
 
 test("a download that lands at once shows no panel", async ({ browser }) => {
-  const { page, context } = await home(browser);
+  const { page, context } = await home(browser, { clock: true });
+  const code = await hold(page, SOLO);
   await page.evaluate(() => {
     new MutationObserver(() => {
       if (document.querySelector(".loading")) document.body.dataset.flashed = "yes";
     }).observe(document.body, { subtree: true, childList: true });
   });
+  await page.clock.pauseAt(Date.now() + 1000);
   await solo(page).click();
+  await expect.poll(() => code.seen.length).toBeGreaterThan(0);
+  await page.clock.runFor(80);
+  await code.release();
   await expect(page.locator("[data-act=warmup]")).toBeVisible();
   await expect(page.locator("body")).not.toHaveAttribute("data-flashed", "yes");
   await context.close();
@@ -172,6 +177,38 @@ test("Back leaves a wait, and what arrives later changes nothing", async ({ brow
   await context.close();
 });
 
+// The browser's own Back leaves How to play's wait as the panel's Back does.
+test("going back in the browser leaves the wait for How to play", async ({ browser }) => {
+  const { page, context } = await home(browser);
+  await page.locator("[data-act=help]").click();
+  await expect(page).toHaveURL(/#\/help/);
+  await expect(page.locator(".hsec").first()).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(".home")).toBeVisible();
+  // A new document has no guide yet, so the browser's Forward waits for it with Home still behind the panel.
+  await page.reload();
+  const guide = await hold(page, /\/assets\/help-[^/]+\.js$/);
+  await page.goForward();
+  await expect(panel(page)).toBeVisible();
+  await page.goBack();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator(".home")).toBeVisible();
+  // Reloaded on the guide's address there is no screen behind the panel, and back still has to draw Home.
+  await page.goForward();
+  await page.reload();
+  await expect(panel(page)).toBeVisible();
+  await page.goBack();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator(".home")).toBeVisible();
+  const landed = page.waitForResponse(/\/assets\/help-/);
+  await guide.release();
+  await landed;
+  await page.waitForTimeout(500);
+  await expect(page.locator(".home")).toBeVisible();
+  await expect(page.locator(".hsec")).toHaveCount(0);
+  await context.close();
+});
+
 const STYLESHEET = /\/assets\/[^/]+\.css$/;
 
 test("before the app arrives the page says so and offers a reload", async ({ browser }) => {
@@ -214,6 +251,9 @@ test("a phone's Home fetches only the pictures of cards near the screen", async 
   await page.waitForLoadState("networkidle");
   // Home holds six painted cards side by side, and a phone shows one.
   expect(cards.size).toBeLessThan(6);
+  // A card brought forward gets its picture.
+  await pick(page, "gulp");
+  await expect.poll(() => [...cards]).toContain("/sea/gulp-card.webp");
   await context.close();
 });
 
@@ -260,8 +300,8 @@ const hint = (teacher: Page, n: string) =>
 const start = (teacher: Page) => teacher.locator("[data-act=start]").click();
 const playing = (child: Page) => child.locator(".gulp canvas");
 
-/** A child's first input on Gulp: a fish taken, and told back to them. */
-async function take(page: Page) {
+/** A child's first input on Gulp: a fish taken, and told back to them. `right` takes one that makes the goal. */
+async function take(page: Page, right = false) {
   const water = (await page.locator(".sea canvas").boundingBox()) as { x: number; width: number };
   // A fish swims in from a side, so the first one well on the water is taken.
   await expect
@@ -269,6 +309,8 @@ async function take(page: Page) {
       for (const fish of await page.locator(".gulp-fish button").all()) {
         const box = await fish.boundingBox();
         const x = box ? box.x + box.width / 2 : 0;
+        const goal = Number(/\d+/.exec(await page.locator(".gulp-goal b").innerText())?.[0]);
+        if (right && solve(`${await fish.textContent()} = ?`) !== goal) continue;
         if (box && x > water.x + 20 && x < water.x + water.width - 20) {
           await page.mouse.click(x, box.y + box.height / 2);
           return true;
@@ -309,7 +351,7 @@ test("the countdown waits until both children can play, and starts them together
     [room.a, room.b].map((page) => expect(playing(page)).toBeVisible({ timeout: 10_000 })),
   );
   // The first input each can give, at the same time.
-  await Promise.all([room.a, room.b].map(take));
+  await Promise.all([room.a, room.b].map((page) => take(page)));
   await room.close();
 });
 
@@ -320,7 +362,10 @@ test("the teacher may start without a child whose download keeps failing", async
   await choose(room.teacher, "gulp");
   await start(room.teacher);
   await expect(room.b.getByRole("alert")).toContainText("It did not arrive.");
-  await room.teacher.locator("[data-act=without]").click({ timeout: 10_000 });
+  await expect(room.teacher.locator("[data-act=without]")).toBeVisible({ timeout: 10_000 });
+  // A page that said it is still fetching is not told to reload from the teacher's screen.
+  await expect(room.teacher.locator(".startbox")).not.toContainText("try a reload");
+  await room.teacher.locator("[data-act=without]").click();
   await expect(playing(room.a)).toBeVisible({ timeout: 10_000 });
   await expect(playing(room.b)).toHaveCount(0);
   await expect(panel(room.b)).toHaveCount(0);
@@ -480,7 +525,12 @@ test("a big screen that cannot load holds no child back", async ({ browser }) =>
   await expect(playing(room.b)).toBeVisible();
   await expect(room.teacher.locator("[data-bind=clock]")).toBeVisible();
   // The standings stand where the big screen would have.
-  await expect(room.teacher.locator(".bgrid .everyone li, .bgrid section li")).not.toHaveCount(0);
+  const standings = room.teacher.locator(".bgrid .everyone, .bgrid section").first();
+  await expect(standings.locator("li")).not.toHaveCount(0);
+  await expect(standings).not.toContainText("1 point");
+  await take(room.a, true);
+  await expect(standings).toContainText("1 point");
+  await expect(room.teacher.locator(".sea-class")).toHaveCount(0);
   await room.close();
 });
 
@@ -504,12 +554,12 @@ test("a teacher's own slow download can be left, and Start offered again", async
     mine = await hold(page, GULP);
   });
   await choose(room.teacher, "gulp");
-  await start(room.teacher);
+  await room.teacher.locator("[data-act=start]").press("Enter");
   await expect(panel(room.teacher).getByRole("heading")).toHaveText("Big Gulp", {
     useInnerText: true,
   });
-  await room.teacher.locator(".loading [data-back]").click();
-  await expect(room.teacher.locator("[data-act=start]")).toBeEnabled();
+  await room.teacher.locator(".loading [data-back]").press("Enter");
+  await expect(room.teacher.locator("[data-act=start]")).toBeFocused();
   await mine?.release();
   await expect(playing(room.a)).toHaveCount(0);
   await room.close();
@@ -536,7 +586,20 @@ test("a phone in class fetches Tug's smaller sheet of animals and plays on it", 
 }) => {
   const asked: string[] = [];
   const room = await classOfTwo(browser, {
-    a: (page) => {
+    a: async (page) => {
+      await page.route(/teams-s\.webp$/, (route) => route.continue());
+      await page.addInitScript(() => {
+        const drawn = new Set<string>();
+        Object.assign(window, { drawn });
+        const draw = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function (
+          this: CanvasRenderingContext2D,
+          ...a
+        ) {
+          if (a[0] instanceof HTMLImageElement) drawn.add(new URL(a[0].src).pathname);
+          return draw.apply(this, a as Parameters<typeof draw>);
+        } as typeof draw;
+      });
       page.on("request", (r) => {
         if (/teams[^/]*\.webp$/.test(r.url())) asked.push(new URL(r.url()).pathname);
       });
@@ -545,10 +608,80 @@ test("a phone in class fetches Tug's smaller sheet of animals and plays on it", 
   await choose(room.teacher, "tug");
   await expect.poll(() => asked).toContain("/sea/zoo/teams-s.webp");
   expect(asked).not.toContain("/sea/zoo/teams.webp");
-  // The sheet is picked, not merely fetched: both sides stand in the scene and an answer is taken.
+  // The sheet is picked, not merely fetched: it is drawn, both sides stand in the scene and an answer is taken.
   await start(room.teacher);
   await expect(room.a.locator(".tug-s")).toHaveCount(2, { timeout: 10_000 });
+  await expect
+    .poll(() => room.a.evaluate(() => [...(window as unknown as { drawn: Set<string> }).drawn]))
+    .toContain("/sea/zoo/teams-s.webp");
   await respond(room.a);
   await expect(room.a.locator(".fb")).toBeVisible();
+  await room.close();
+});
+
+test("a child whose wait is stuck reloads and takes their seat back", async ({ browser }) => {
+  let other: Awaited<ReturnType<typeof hold>> | undefined;
+  const room = await classOfTwo(browser, {
+    a: async (page) => {
+      other = await hold(page, GULP);
+    },
+    b: (page) => page.route(GULP, (route) => route.abort()),
+  });
+  await choose(room.teacher, "gulp");
+  await start(room.teacher);
+  await expect(room.b.getByRole("alert")).toContainText("It did not arrive.");
+  await expect(room.b.locator("[data-reload]")).toBeHidden();
+  await room.b.locator("[data-retry]").click();
+  await room.b.unroute(GULP);
+  await room.b.locator("[data-reload]").click();
+  await room.b.locator(".resume").click();
+  await expect(hint(room.teacher, "1/2")).toBeVisible();
+  await other?.release();
+  await expect(playing(room.a)).toBeVisible({ timeout: 10_000 });
+  await expect(playing(room.b)).toBeVisible();
+  await room.close();
+});
+
+test("a phone in class fetches its own runner as soon as Zoo Escape is chosen", async ({
+  browser,
+}) => {
+  const asked: string[] = [];
+  const room = await classOfTwo(browser, {
+    a: (page) => {
+      page.on("request", (r) => {
+        if (/\/zoo\/(fox|rabbit|panda|elephant|lion)\.webp$/.test(r.url())) asked.push(r.url());
+      });
+    },
+  });
+  expect(asked).toEqual([]);
+  await choose(room.teacher, "zoo");
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await room.close();
+});
+
+// Source: a teacher on a data-saving device reloads in a running round, and the board's drawing was never asked for.
+test("a teacher who saves data gets the table's board back after a reload, even past a refusal", async ({
+  browser,
+}) => {
+  const room = await classOfTwo(browser, {}, (page) =>
+    page.addInitScript(() =>
+      Object.defineProperty(navigator, "connection", { value: { saveData: true } }),
+    ),
+  );
+  await room.teacher.locator("[data-act=changeGame]").click();
+  await playGame(room.teacher, "conquest");
+  await room.teacher.locator("#source").selectOption("printed");
+  await room.teacher.locator("[data-v=same-questions]").click();
+  await start(room.teacher);
+  const board = room.teacher.locator("[data-slot=table] .conq-scores");
+  await expect(board).toBeVisible({ timeout: 10_000 });
+  let asked = 0;
+  await room.teacher.route(/\/assets\/screen-conquest-[^/]+\.js$/, (route) =>
+    asked++ ? route.continue() : route.abort(),
+  );
+  await room.teacher.reload();
+  await room.teacher.locator(".resume").click();
+  await expect(board).toBeVisible({ timeout: 20_000 });
+  expect(asked).toBe(2);
   await room.close();
 });

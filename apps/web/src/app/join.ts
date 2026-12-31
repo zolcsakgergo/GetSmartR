@@ -261,6 +261,15 @@ export function joinScreen(
               : /^(nap|gulp|reef|juggle)$/.test(id) && `sea/toy/${id}-back`;
         if (art) new Image().src = `/${art}.webp`;
         if (id === "tug") new Image().src = "/sea/zoo/back.webp";
+        // The child's own runner, which their seat and name already settle. The track is not known before the start.
+        const me = ps?.id ? { id: ps.id, nickname: ps.nickname } : null;
+        if (id === "zoo" && me)
+          BOARDS.zoo().then(
+            (m) => {
+              new Image().src = `/zoo/${m.zooRunner(me)}.webp`;
+            },
+            () => {},
+          );
       }
       if (!wait) return;
       // The start was called off, or has gone ahead without this page.
@@ -297,7 +306,7 @@ export function joinScreen(
       s.endedReason,
       s.hostAway,
       // Only the screens that say so, or a child let in mid-round would redraw everyone's board.
-      (s.phase === "waiting" || s.phase === "lobby") && s.running,
+      s.phase !== "playing" && s.running,
       racing || s.locked,
       racing || s.lobby.map((p) => p.id).join(","),
       s.results?.roundId,
@@ -487,7 +496,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         // These have nothing to draw before the start, so they share the other games' count-in.
         const early =
           !s.round?.started &&
-          /^(balance|pyramid|product4|target)$/.test(s.round?.start.gameId ?? "");
+          /^(balance|pyramid|product4|target|pinit)$/.test(s.round?.start.gameId ?? "");
         if (s.round?.start.gameId === "zoo") {
           mountZoo(at);
           break;
@@ -527,7 +536,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           );
           break;
         }
-        if (s.round?.start.gameId === "pinit") {
+        if (!early && s.round?.start.gameId === "pinit") {
           // Pin It has its own screen, fetched the first time a kid plays it.
           mount(at, BOARDS.pinit, (m) => {
             const mounted = m.mountPin(at, {
@@ -614,7 +623,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
             rank: { rank: mine.rank, tied, total: rows.length },
           })
         : ""
-    }<section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: s.id, showAll })}${rows.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}</section><section class="stack"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, rows)}</section>${slotHtml("table", { gameId, rows: [] })}<p class="note">${esc(ui("waitHost"))}</p><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`;
+    }<section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: s.id, showAll })}${rows.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}</section><section class="stack"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, rows)}</section>${slotHtml("table", { gameId, rows: [] })}<p class="note">${esc(ui(s.running ? "roundRunning" : "waitHost"))}</p><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`;
   }
 
   if (back) void knock();

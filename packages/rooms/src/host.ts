@@ -585,7 +585,12 @@ function startHosted(
     throw new RangeError("Invalid round configuration");
   return {
     state: { ...s, phase: "countdown", nextRound: roundId + 1, round, lastResults: null },
-    effects: [{ type: "send", to: "all", msg: message }, { type: "persist" }],
+    // Each child holds their first view through the count-in, so that Go waits on no queue. No move counts before it.
+    effects: [
+      { type: "send", to: "all", msg: message },
+      ...openTables(ctx, draft, round, startAt).effects,
+      { type: "persist" },
+    ],
   };
 }
 
@@ -1141,10 +1146,16 @@ function reduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
     case "action": {
       const round = s.round;
       const p = findBySlot(s, e.slot);
-      if (s.phase !== "round" || !round?.hosted || !p || e.msg.roundId !== round.roundId)
-        return same(s);
+      if (!round?.hosted || !p || e.msg.roundId !== round.roundId) return same(s);
       if (e.now >= round.endsAt || !round.participants.includes(p.id)) return same(s);
-      return settle(hostedAction(ctx, s, round, p, e.msg, e.now), ctx);
+      if (s.phase === "round") return settle(hostedAction(ctx, s, round, p, e.msg, e.now), ctx);
+      // A kid's Go may come before the host's tick, and they already hold a view to move on: the move opens the round.
+      // Dropped, it would leave them waiting for a view that never comes.
+      if (s.phase !== "countdown" || e.now < round.startAt - START_SLACK_MS) return same(s);
+      const live = { ...s, phase: "round" as const };
+      const opened = openTables(ctx, live, round, e.now);
+      const step = hostedAction(ctx, live, opened.round, p, e.msg, e.now);
+      return settle({ state: step.state, effects: [...opened.effects, ...step.effects] }, ctx);
     }
     case "hostAction": {
       const round = s.round;

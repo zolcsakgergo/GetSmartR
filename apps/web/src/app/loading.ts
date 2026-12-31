@@ -31,9 +31,18 @@ const updated = () =>
 export function loading<T>(get: () => Promise<T>, back?: () => void, name?: string): Promise<T> {
   stopLoading();
   const root = document.getElementById("view") as HTMLElement;
+  const used = document.activeElement as HTMLElement;
+  const held = root.contains(used);
+  // A redraw or a language switch behind the panel replaces the control; its stand-in carries the same name.
+  const restore = () => {
+    const { fid, act } = used.dataset;
+    (used.isConnected
+      ? used
+      : root.querySelector<HTMLElement>(`[data-fid="${fid}"],[data-act="${act}"]`) || root
+    ).focus();
+  };
   return new Promise((done) => {
     let panel: HTMLElement | undefined;
-    let used: HTMLElement | undefined;
     let attempt = 0;
     let failures = 0;
     let timers: ReturnType<typeof setTimeout>[] = [];
@@ -42,7 +51,6 @@ export function loading<T>(get: () => Promise<T>, back?: () => void, name?: stri
 
     function show(step: "" | "slow" | "fail"): void {
       if (!panel) {
-        used = document.activeElement as HTMLElement;
         panel = document.createElement("div");
         panel.className = "panel center loading";
         panel.tabIndex = -1;
@@ -57,12 +65,14 @@ export function loading<T>(get: () => Promise<T>, back?: () => void, name?: stri
             find("back").focus();
             run();
           } else {
+            const inside = panel?.contains(document.activeElement);
             stopLoading();
             back?.();
+            // Again, for a control that Back's own redraw brings back to use.
+            if (inside) restore();
           }
         };
         // Focus moves only when the panel takes the place of what held it.
-        const held = root.contains(used);
         root.before(panel);
         root.hidden = true;
         if (held) find("back").focus();
@@ -118,16 +128,10 @@ export function loading<T>(get: () => Promise<T>, back?: () => void, name?: stri
       attempt++;
       halt();
       if (!panel) return;
-      const held = panel.contains(document.activeElement);
+      const inside = panel.contains(document.activeElement);
       panel.remove();
       root.hidden = false;
-      // A redraw or a language switch behind the panel replaces the control; its stand-in carries the same name.
-      const { fid, act } = used?.dataset ?? {};
-      if (held)
-        (used?.isConnected
-          ? used
-          : root.querySelector<HTMLElement>(`[data-fid="${fid}"],[data-act="${act}"]`) || root
-        ).focus();
+      if (inside) restore();
     };
     run();
   });

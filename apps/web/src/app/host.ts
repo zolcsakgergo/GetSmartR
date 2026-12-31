@@ -772,9 +772,9 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     });
     starting = true;
     startFailed = false;
-    draw();
-    // The teacher's own download is waited for on the shared panel, which Back leaves.
-    await loading(
+    // The teacher's own download is waited for on the shared panel, which Back leaves. Asked for before the redraw
+    // disables Start, so that the panel knows where the keyboard was.
+    const wait = loading(
       async () => {
         if (isMaterial(game)) packs = (await loadGame(game)).packs ?? [];
         await (host as HostSession).load(build());
@@ -785,6 +785,8 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       },
       `game.${game}`,
     );
+    draw();
+    await wait;
     if (stopped || hs?.phase !== "lobby") {
       starting = false;
       return;
@@ -817,7 +819,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   /** Starts the held round: with everyone, or with only the kids who are ready. */
   async function release(only?: string[]): Promise<void> {
     let config = held?.config;
-    if (!config) return;
+    if (!config || host?.linkDown) return;
     // A knockout not yet run is between the kids who start it.
     if (config.cup && !config.cup.path.length)
       config = { ...config, ...zooConfig(only ?? connected(hs as HostState).map((p) => p.id)) };
@@ -839,7 +841,8 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   }
 
   function checkHeld(s: HostState): void {
-    if (!held) return;
+    // With the teacher's own link down, the roster and its answers are not this class's yet.
+    if (!held || host?.linkDown) return;
     const { here, ready } = readiness(s);
     if (ready.length === here.length && !short(here.length)) return void release();
     const text = `${ready.length}/${here.length}`;
@@ -858,7 +861,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     const { here, ready } = readiness(s);
     const why = short(ready.length);
     const late = Date.now() - held.since >= 5000;
-    // A page from before the class wait never answers, however long it is given.
+    // No answer comes from a page older than the class wait, or one the question has not reached. A reload suits both.
     const old = here.filter((p) => host?.ready(p.id) === undefined).map((p) => p.nickname);
     const without = late
       ? `${old.length ? `<p class="alert">${esc(word("No answer yet, try a reload: ", "Még nincs válasz, frissítés segíthet: ") + old.join(", "))}</p>` : ""}<button class="btn yes wide" type="button" data-act="without" data-fid="without"${why || !ready.length ? " disabled" : ""}>${word("Start with ready players", "Indítás a kész játékosokkal")}</button>${why ? `<p class="hint">${esc(ui(why))}</p>` : ""}`
@@ -1034,7 +1037,6 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   /** Loads what a game needs to be drawn and set up, then draws again. */
   function prepare(id: GameKey): void {
     if (!isMaterial(id)) return;
-    asked.add(id);
     // A refusal is met again by Start, on the panel that offers another try.
     void loadGame(id).then(
       (d) => {
@@ -1046,11 +1048,17 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       () => {},
     );
     // The board's drawing is only needed once a round runs, so it is fetched ahead for those who have data to spare.
-    if (!screens.has(id) && (spare() || hs?.phase === "round"))
+    if (!screens.has(id) && !asked.has(id) && (spare() || (hs && hs.phase !== "lobby"))) {
+      asked.add(id);
       void loadScreen(id).then(
-        (u) => screens.set(id, u),
-        () => {},
+        (u) => {
+          screens.set(id, u);
+          if (hs?.phase !== "lobby") draw();
+        },
+        // Tried again after a pause: each redraw until then would otherwise ask at once.
+        () => setTimeout(() => asked.delete(id), 5000),
       );
+    }
   }
 
   /** Who is knocking, each with a way in and out, on the lobby and while a round runs. */

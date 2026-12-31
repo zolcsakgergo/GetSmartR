@@ -378,8 +378,10 @@ export class HostSession {
 
   /** Tries for as long as it takes: only the relay can say that the room is gone. */
   async #reconnect(): Promise<void> {
-    // Cleared whole, before any seat is looked at again: a start must not go on a half-read roster.
-    this.named?.pages.clear();
+    // Forgotten whole, before any seat is looked at again: a start must not go on a half-read roster. The start takes a
+    // new number, so that an answer still on its way from the dropped link counts for nothing.
+    if (this.named)
+      this.named = { ...this.named, n: this.named.n && ++this.#starts, pages: new Map() };
     this.#setLinkDown(true);
     for (let attempt = 0; !this.#closedLocally; attempt++) {
       await new Promise((r) =>

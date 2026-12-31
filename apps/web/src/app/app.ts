@@ -20,6 +20,8 @@ export function startApp(host: HTMLElement): void {
   setLang(saved === "hu" || saved === "en" ? saved : browserLang());
   let me: Me = loadIdentity(memory);
   let screen: Screen | null = null;
+  /** Whether the wait on screen is for How to play's own address. */
+  let helping = false;
 
   host.innerHTML = `<a class="skip" href="#view" data-act-skip></a><header class="top"></header><main id="view" tabindex="-1"></main><div id="status" class="sr" role="status" aria-live="polite"></div>`;
   const header = host.querySelector<HTMLElement>(".top") as HTMLElement;
@@ -53,6 +55,7 @@ export function startApp(host: HTMLElement): void {
 
   function go(next: ScreenFactory): void {
     stopLoading();
+    helping = false;
     screen?.destroy();
     screen = next(ctx);
     drawHeader();
@@ -114,7 +117,13 @@ export function startApp(host: HTMLElement): void {
     // A link cut or changed on its way still opens the join screen, with whatever code it holds.
     const [, route, typed = ""] = location.hash.split("/");
     // How to play's own address, met after a reload or the browser's Forward.
+    // A guide still on its way has nothing to say once its address is left.
+    if (helping && route !== "help") {
+      helping = false;
+      stopLoading();
+    }
     if (route === "help") {
+      helping = true;
       void loading(
         () => loadHelp(homeScreen),
         () => {
@@ -122,8 +131,7 @@ export function startApp(host: HTMLElement): void {
           go(homeScreen);
         },
         "ui.help",
-        // The browser's Back may have left the address while the guide was on its way.
-      ).then((help) => go(location.hash.startsWith("#/help") ? help : homeScreen));
+      ).then(go);
       return true;
     }
     const link =
@@ -137,6 +145,8 @@ export function startApp(host: HTMLElement): void {
     return true;
   };
   // A link opened in a tab that is already running the page replaces the screen only when it is a join link.
-  window.addEventListener("hashchange", openLink);
+  window.addEventListener("hashchange", () => {
+    if (!openLink() && !screen) go(homeScreen);
+  });
   if (!openLink()) go(homeScreen);
 }

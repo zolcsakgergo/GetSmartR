@@ -147,6 +147,103 @@ describe("getting a class ready", () => {
     await host.endRoom();
   });
 
+  it("counts no answer that left before the teacher's link came back", async () => {
+    const network = new MemoryNetwork();
+    const inner = network.connector();
+    let drop = () => {};
+    let frames = 0;
+    const connector: RoomConnector = {
+      join: (code) => inner.join(code),
+      claim: async (...a) => {
+        const link = await inner.claim(...a);
+        const listen = link.listen.bind(link);
+        link.listen = (l) => {
+          drop = () => {
+            link.close();
+            l.closed("dropped");
+          };
+          listen({
+            ...l,
+            frame: (f) => {
+              frames++;
+              l.frame(f);
+            },
+          });
+        };
+        return link;
+      },
+    };
+    const host = await HostSession.create({ connector, tickMs: 20, retryMs: 20 });
+    const arrivals: (() => void)[] = [];
+    const kid = await PlayerSession.join({
+      connector: network.connector(),
+      code: host.code,
+      roomKey: host.roomKeyText,
+      prepare: () => new Promise<void>((done) => void arrivals.push(done)),
+    });
+    await until(() => Object.keys(host.current.players).length === 1);
+    host.admitAll();
+    await until(() => kid.current.lobby.length === 1);
+    host.prepare("sprint", true);
+    await until(() => readyOf(host).length === 0 && host.ready(kid.current.id as string) === false);
+    drop();
+    // Asked again once the link is back.
+    await until(() => arrivals.length >= 2 && host.ready(kid.current.id as string) === false);
+    const before = frames;
+    arrivals[0]?.();
+    await until(() => frames > before);
+    await host.flush();
+    expect(readyOf(host)).toEqual([]);
+    for (const arrive of arrivals.slice(1)) arrive();
+    await until(() => readyOf(host).length === 1);
+    await host.endRoom();
+  });
+
+  it("gives every child of a full class their first view before Go", async () => {
+    const net = new MemoryNetwork();
+    const host = await HostSession.create({ connector: net.connector(), tickMs: 20 });
+    const kids = await Promise.all(
+      Array.from({ length: 40 }, () =>
+        PlayerSession.join({
+          connector: net.connector(),
+          code: host.code,
+          roomKey: host.roomKeyText,
+        }),
+      ),
+    );
+    await until(() => Object.keys(host.current.players).length === 40, 10_000);
+    host.admitAll();
+    await until(() => kids.every((k) => k.current.lobby.length === 40), 10_000);
+    await host.startRound({ ...SPRINT, gameId: "gulp" }, 3000);
+    await until(() => kids.every((k) => k.current.round?.hosted?.view), 10_000);
+    expect(host.current.phase).toBe("countdown");
+    await host.endRoom();
+  }, 30_000);
+
+  // The child's clock reaches Go on its own; neither their next tick nor the host's need have come.
+  it("counts a first move made at Go, before either page's next tick", async () => {
+    const net = new MemoryNetwork();
+    const host = await HostSession.create({ connector: net.connector(), tickMs: 60_000 });
+    const kid = await PlayerSession.join({
+      connector: net.connector(),
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => Object.keys(host.current.players).length === 1);
+    host.admitAll();
+    await until(() => kid.current.lobby.length === 1);
+    await host.startRound({ ...SPRINT, gameId: "gulp" }, 500);
+    await until(() => !!kid.current.round?.hosted?.view);
+    const view = kid.current.round?.hosted?.view as { fish: { id: number }[] };
+    // Held without yielding, so no timer can run between Go and the move.
+    const go = kid.current.round?.startsAtLocal as number;
+    while (Date.now() <= go);
+    expect([kid.current.round?.started, host.current.phase]).toEqual([false, "countdown"]);
+    kid.act({ id: view.fish[0]?.id as number });
+    await until(() => kid.current.round?.hosted?.ack === 1);
+    await host.endRoom();
+  });
+
   it("keeps a racer the knockout started without out of it when their page comes back", async () => {
     const ctx = { catalog: defaultCatalog, games: { zoo: await loadGame("zoo") } };
     let state = newHostState("ABC234");

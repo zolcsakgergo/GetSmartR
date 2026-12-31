@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { hostGame } from "./support/picker.ts";
 import { open } from "./support/screens.ts";
 import { card, play } from "./support/zoo.ts";
@@ -83,6 +83,14 @@ for (const how of ["Start now", "the countdown"])
     const kids = await Promise.all(
       Array.from({ length: 6 }, () => open(browser, { path: link, clock: true })),
     );
+    // One child's page can be made to stop answering while its screen keeps hearing the arena.
+    let muted = false;
+    await kids[0]?.page.routeWebSocket(/./, (ws) => {
+      const server = ws.connectToServer();
+      ws.onMessage((frame) => {
+        if (!muted) server.send(frame);
+      });
+    });
     for (const k of kids) await k.page.locator("[data-act=knock]").click();
     await expect(host.page.locator(".knocks li")).toHaveCount(6);
     await host.page.locator("[data-act=admitAll]").click();
@@ -113,9 +121,20 @@ for (const how of ["Start now", "the countdown"])
       await expect(line).toContainText("Race for your place.");
     }
     expect(out).toBe(3);
+    muted = true;
     if (how === "Start now") await host.page.locator(".zoo-class [data-act=cupnext]").click();
     else await Promise.all([host, ...kids].map((k) => k.page.clock.fastForward("00:21")));
-    await Promise.all(kids.map(({ page }) => card(page)));
+    await expect(
+      host.page.locator(".zoo-class").getByText("Waiting for players: 5/6 ready").first(),
+    ).toBeVisible();
+    await host.page.clock.fastForward("00:05");
+    await expect(host.page.locator(".zoo-class")).toContainText("No answer yet, try a reload:");
+    await host.page.locator(".zoo-class [data-act=without]").click();
+    await Promise.all(kids.slice(1).map(({ page }) => card(page)));
+    // The child left out keeps the old result, and is told that the next race is on.
+    const left = kids[0]?.page as Page;
+    await expect(left.getByText("A round is running.")).toBeVisible();
+    await expect(left.locator(".zoo-say")).toBeVisible();
     for (const k of kids) await k.context.close();
     await host.context.close();
   });
