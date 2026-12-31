@@ -40,7 +40,8 @@ export function napBoard(
   let round: NapRound | undefined;
   let v: NapView | null = null;
   let typed = "";
-  let hint = "";
+  /** Kept as a way to say it, not as words said, so a language change rewrites it. */
+  let hint = () => "";
 
   const left = () => (round ? round.startsAt + round.durationMs - Date.now() : 0);
   const open = () => !!v && !!round?.started && !round.waiting && left() > 0;
@@ -73,45 +74,47 @@ export function napBoard(
   function news(was: NapView, now: NapView): void {
     if (now.score > was.score) {
       scene.banked(now.score - was.score);
-      hint = word(
-        "Safe at home. Answer to sneak out again.",
-        "Hazaértél. Felelj, és ossonj ki újra!",
-      );
+      hint = () =>
+        word("Safe at home. Answer to sneak out again.", "Hazaértél. Felelj, és ossonj ki újra!");
     }
     if (now.n > was.n && now.last) {
       const { ok, text, solution, dropped } = now.last;
       if (ok) {
         scene.got();
-        hint = word(
-          `Carrying ${now.carry}. The next pearl is worth ${now.carry + 1}.`,
-          `Gyöngy nálad: ${now.carry}. A következő értéke: ${now.carry + 1}.`,
-        );
+        hint = () =>
+          word(
+            `Carrying ${now.carry}. The next pearl is worth ${now.carry + 1}.`,
+            `Gyöngy nálad: ${now.carry}. A következő értéke: ${now.carry + 1}.`,
+          );
       } else {
-        const slip = dropped ? word(" One pearl slips away.", " Egy gyöngy elgurul.") : "";
-        hint = `${text} = ${solution}.${slip}`;
+        const slip = () => (dropped ? word(" One pearl slips away.", " Egy gyöngy elgurul.") : "");
+        hint = () => `${text} = ${solution}.${slip()}`;
       }
     }
     if (now.ph === "stir" && was.ph !== "stir") {
       f.say(word("Shh…", "Psszt…"), 1500);
-      hint = word("Is it only a snore?", "Csak horkol?");
+      hint = () => word("Is it only a snore?", "Csak horkol?");
     }
     if (now.ph === "nap" && was.ph !== "nap")
-      hint = word(
-        "Fast asleep. Answer to grab a pearl.",
-        "Mélyen alszik. Felelj, és szerezz egy gyöngyöt!",
-      );
+      hint = () =>
+        word(
+          "Fast asleep. Answer to grab a pearl.",
+          "Mélyen alszik. Felelj, és szerezz egy gyöngyöt!",
+        );
     if (now.ph === "wake" && was.ph !== "wake") {
       f.say(word("Awake!", "Felébredt!"), 1500, "sea-big on hot");
       typed = "";
-      hint = now.out
-        ? word("Awake! Swim home!", "Felébredt! Ússz haza!")
-        : word("Phew, you were home.", "Huh, otthon voltál.");
+      hint = () =>
+        now.out
+          ? word("Awake! Swim home!", "Felébredt! Ússz haza!")
+          : word("Phew, you were home.", "Huh, otthon voltál.");
     }
     if (now.caught > was.caught || (now.lost && !was.lost))
-      hint = word(
-        `Whoosh! ${now.lost} ${now.lost === 1 ? "pearl" : "pearls"} rolled back.`,
-        `Hú! Elgurult gyöngyök: ${now.lost}.`,
-      );
+      hint = () =>
+        word(
+          `Whoosh! ${now.lost} ${now.lost === 1 ? "pearl" : "pearls"} rolled back.`,
+          `Hú! Elgurult gyöngyök: ${now.lost}.`,
+        );
   }
 
   function show(): void {
@@ -125,7 +128,7 @@ export function napBoard(
     f.fact.textContent = v && round.started && !over ? `${v.prompt} =` : "";
     f.typed.textContent = typed;
     f.keys();
-    f.hint.textContent = over ? word("Time is up.", "Lejárt az idő.") : hint;
+    f.hint.textContent = over ? word("Time is up.", "Lejárt az idő.") : hint();
     const can = open() && !!v?.out && v.carry > 0;
     f.act.disabled = !can;
     f.act.textContent = can
@@ -156,7 +159,8 @@ export function napBoard(
       round = next;
       v = next.view;
       if (v && !was)
-        hint = word("Answer to sneak out and grab a pearl.", "Felelj, és ossonj ki egy gyöngyért!");
+        hint = () =>
+          word("Answer to sneak out and grab a pearl.", "Felelj, és ossonj ki egy gyöngyért!");
       else if (v && was) news(was, v);
       seaChips(f.chips, round);
       show();

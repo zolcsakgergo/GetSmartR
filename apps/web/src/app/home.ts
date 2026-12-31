@@ -65,6 +65,8 @@ export function homeScreen(ctx: Ctx): Screen {
   function draw(): void {
     const me = ctx.me();
     const narrow = phone();
+    // A phone held sideways has no room under the games: the class code goes on top there too.
+    const low = narrow || matchMedia("(max-height: 500px)").matches;
     const join = `<button class="btn joinbar" type="button" data-act="join">${esc(ui("haveCode"))}<b>${esc(ui("joinShort"))}</b></button>`;
     // The tab still holds a seat or a room of its own: after a reload or the logo, say so and offer the way back.
     const { seat, hosting } = held();
@@ -82,7 +84,7 @@ export function homeScreen(ctx: Ctx): Screen {
       : `<p class="note">${esc(ui("privacy"))} <button class="link" type="button" data-act="forget" data-fid="forget">${esc(ui("forget"))}</button></p>`;
     render(
       ctx.root,
-      `<div class="home">${resume}${narrow ? join : ""}<section class="play-first">${greeting}${failed ? `<p class="alert" role="alert">${esc(ui(failed))}</p>` : ""}${picker("solo", card, false, ctx)}</section><section class="actions stack" aria-label="${esc(ui("app.name"))}">${meCard(ctx, "section", `<small>${esc(stampCount(ctx))}</small>`)}${narrow ? "" : join}
+      `<div class="home">${resume}${low ? join : ""}<section class="play-first">${greeting}${failed ? `<p class="alert" role="alert">${esc(ui(failed))}</p>` : ""}${picker("solo", card, false, ctx)}</section><section class="actions stack" aria-label="${esc(ui("app.name"))}">${meCard(ctx, "section", `<small>${esc(stampCount(ctx))}</small>`)}${low ? "" : join}
 <button class="btn brand big" type="button" data-act="host">${esc(ui("host"))}</button>
 <button class="btn wide helpbtn" type="button" data-act="help" data-fid="help"><span class="q" aria-hidden="true">?</span>${esc(ui("help"))}</button>
 ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,

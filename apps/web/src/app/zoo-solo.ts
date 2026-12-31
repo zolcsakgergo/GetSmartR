@@ -194,6 +194,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
         level = Number((ctx.root.querySelector(".zoo-level select") as HTMLSelectElement).value);
         const minutes = (ctx.root.querySelector(".zoo-length select") as HTMLSelectElement).value;
         length = LENGTHS.find((l) => String(l.minutes) === minutes) ?? LENGTHS[0];
+        scrollTo(0, 0);
         startedAt = Date.now() + COUNTDOWN_MS;
         shownAt = startedAt;
         run = { course: length.course, at: [] };
@@ -214,6 +215,7 @@ export function zooSoloScreen(ctx: Ctx): Screen {
         }, 200);
       }
     },
+    solo: true,
     destroy() {
       disposed = true;
       clearInterval(timer);

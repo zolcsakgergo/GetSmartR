@@ -60,8 +60,11 @@ export function bingoScreen(ctx: Ctx): Screen {
   let stage: "intro" | "play" | "done" = "intro";
   let startedAt = 0;
   let shownAt = 0;
-  let fb: { right: boolean; text: string } | null = null;
+  let fb: { right: boolean; answer: string } | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
+
+  /** Written when shown, so a language change rewrites it. */
+  const fbText = () => (fb?.right ? w("hit") : w("miss", { answer: fb?.answer ?? "" }));
 
   const stop = () => {
     if (timer) clearInterval(timer);
@@ -83,6 +86,7 @@ export function bingoScreen(ctx: Ctx): Screen {
       learner,
     });
     stage = "play";
+    scrollTo(0, 0);
     fb = null;
     startedAt = shownAt = Date.now();
     draw();
@@ -97,6 +101,7 @@ export function bingoScreen(ctx: Ctx): Screen {
       ctx.memory.set("learner", learner);
     }
     stage = "done";
+    scrollTo(0, 0);
     draw();
   }
 
@@ -108,8 +113,8 @@ export function bingoScreen(ctx: Ctx): Screen {
     const next = actBingo(state, { kind: "tap", cell }, Math.max(MIN_ELAPSED_MS, now - shownAt));
     const right = next.right > state.right;
     const answer = call.answer.kind === "number" ? formatNumber(call.answer.value, lang()) : "";
-    fb = { right, text: right ? w("hit") : w("miss", { answer }) };
-    ctx.announce(fb.text);
+    fb = { right, answer };
+    ctx.announce(fbText());
     state = next;
     shownAt = now;
     if (bingoDone(state)) finish();
@@ -148,7 +153,7 @@ export function bingoScreen(ctx: Ctx): Screen {
     const call = bingoCall(s);
     const text = call ? questionText(call, lang()) : "";
     const note = fb
-      ? `<p class="fb ${fb.right ? "good" : "bad"}">${fb.right ? tickIcon : crossIcon}<span>${esc(fb.text)}</span></p>`
+      ? `<p class="fb ${fb.right ? "good" : "bad"}">${fb.right ? tickIcon : crossIcon}<span>${esc(fbText())}</span></p>`
       : `<p class="fb"></p>`;
     render(
       ctx.root,
@@ -164,6 +169,7 @@ export function bingoScreen(ctx: Ctx): Screen {
       else if (name === "bingo-cell" && stage === "play") tap(Number(el.dataset.i));
       else if (name === "home") ctx.go(homeScreen);
     },
+    solo: true,
     destroy: stop,
   };
 }

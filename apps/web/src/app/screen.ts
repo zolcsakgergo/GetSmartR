@@ -18,6 +18,8 @@ export interface Screen {
   keepsIdentity?: boolean;
   /** True while a round runs here that leaving would drop or leave behind, so the page asks first. */
   busy?(): boolean;
+  /** A game played alone: the header then holds its way out, where no game's own layout can push it off the screen. */
+  solo?: boolean;
   /** Draws the screen. Called once on arrival and again when the language changes. */
   render(): void;
   act?(name: string, el: HTMLElement, ev: Event): void;

@@ -47,7 +47,8 @@ export function juggleBoard(
   let round: JuggleRound | undefined;
   let v: JuggleView | null = null;
   let typed = "";
-  let hint = "";
+  /** Kept as a way to say it, not as words said, so a language change rewrites it. */
+  let hint = () => "";
 
   /** Time into the round, held within it. */
   const elapsed = () =>
@@ -80,21 +81,23 @@ export function juggleBoard(
     if (landed > 0)
       for (const g of now.gone.slice(-landed)) {
         scene.took(g.lane, g.id);
-        hint = `${word("The crab took", "A rák elvitte:")} ${g.text} = ${g.solution}`;
+        hint = () => `${word("The crab took", "A rák elvitte:")} ${g.text} = ${g.solution}`;
       }
     const move = now.move;
     if (!move) return;
     if (now.right > was.right) {
       scene.threw(move.lane, move.got);
-      const paid = move.got
-        ? `+${move.got}`
-        : word("saved, no points this time", "megmentve, ezúttal pont nélkül");
-      hint = `${move.text} = ${move.solution} · ${paid}`;
+      const paid = () =>
+        move.got
+          ? `+${move.got}`
+          : word("saved, no points this time", "megmentve, ezúttal pont nélkül");
+      hint = () => `${move.text} = ${move.solution} · ${paid()}`;
     } else if (now.wrong > was.wrong)
-      hint = word(
-        `Splat! No ball makes ${move.value}. Look: ${move.text} = ${move.solution}`,
-        `Loccs! Nincs ilyen eredményű labda: ${move.value}. Nézd: ${move.text} = ${move.solution}`,
-      );
+      hint = () =>
+        word(
+          `Splat! No ball makes ${move.value}. Look: ${move.text} = ${move.solution}`,
+          `Loccs! Nincs ilyen eredményű labda: ${move.value}. Nézd: ${move.text} = ${move.solution}`,
+        );
   }
 
   /** Written only when the words change, or a screen reader would hear them again and again. */
@@ -130,7 +133,7 @@ export function juggleBoard(
     f.typed.textContent = typed;
     f.keys();
     list.setAttribute("aria-label", word("Balls, lowest first", "Labdák, a legalsó elöl"));
-    write(f.hint, over ? word("Time is up.", "Lejárt az idő.") : hint);
+    write(f.hint, over ? word("Time is up.", "Lejárt az idő.") : hint());
     for (const key of f.pad.querySelectorAll("button")) key.disabled = !open();
     (f.go as HTMLButtonElement).disabled = !open() || !!round.waiting;
     if (round.started) sums();
@@ -151,7 +154,7 @@ export function juggleBoard(
       round = next;
       v = next.view;
       if (v && !was)
-        hint = word("Answer the lowest ball first.", "Először a legalsó labdára felelj.");
+        hint = () => word("Answer the lowest ball first.", "Először a legalsó labdára felelj.");
       else if (v && was) news(was, v);
       seaChips(f.chips, round);
       show();

@@ -66,7 +66,8 @@ export function reefBoard(
   let round: ReefRound | undefined;
   let v: ReefView | null = null;
   let typed = "";
-  let hint = "";
+  /** Kept as a way to say it, not as words said, so a language change rewrites it. */
+  let hint = () => "";
   let placed = "";
   let later: ReturnType<typeof setTimeout> | undefined;
 
@@ -90,7 +91,7 @@ export function reefBoard(
     if (!at || !open() || !v) return;
     const i = Number(at.dataset.spot);
     if (!v.holding) {
-      hint = word("Answer the sum first, then plant.", "Előbb felelj, utána ültess.");
+      hint = () => word("Answer the sum first, then plant.", "Előbb felelj, utána ültess.");
       show();
     } else if (!v.cells[i]) {
       // A spot left focused would take the Enter meant for the next answer.
@@ -114,23 +115,25 @@ export function reefBoard(
   /** What the news between two views says, under the sum and over the water. */
   function news(was: ReefView, now: ReefView): void {
     if (now.holding && !was.holding) {
-      hint = word(
-        `Tap a glowing spot for ${aCoral(now.coral)}.`,
-        `Koppints egy világító helyre: ${aCoral(now.coral)}.`,
-      );
+      hint = () =>
+        word(
+          `Tap a glowing spot for ${aCoral(now.coral)}.`,
+          `Koppints egy világító helyre: ${aCoral(now.coral)}.`,
+        );
       return;
     }
     if (now.n === was.n || !now.last) return;
     if (!was.holding && !now.last.ok) {
       const { text, solution, coral } = now.last;
       scene.lost(coral);
-      hint = word(
-        `${text} = ${solution}. The current took ${aCoral(coral)}.`,
-        `${text} = ${solution}. Az áramlat elvitte: ${aCoral(coral)}.`,
-      );
+      hint = () =>
+        word(
+          `${text} = ${solution}. The current took ${aCoral(coral)}.`,
+          `${text} = ${solution}. Az áramlat elvitte: ${aCoral(coral)}.`,
+        );
       return;
     }
-    hint = word("Answer to earn this coral.", "Felelj, és tiéd a korall!");
+    hint = () => word("Answer to earn this coral.", "Felelj, és tiéd a korall!");
     const merge = now.merge;
     if (merge) {
       scene.merged(merge.at, merge.from, merge.kind);
@@ -140,7 +143,7 @@ export function reefBoard(
         word(`${merge.kind === 3 ? "An" : "A"} ${who} moved in!`, `Beköltözött egy ${who}!`),
         1800,
       );
-      hint = word("The other spots are free again.", "A többi hely újra szabad.");
+      hint = () => word("The other spots are free again.", "A többi hely újra szabad.");
       if (merge.whale)
         later = setTimeout(() => {
           scene.whale();
@@ -160,10 +163,11 @@ export function reefBoard(
         Math.abs((i % 4) - (at % 4)) + Math.abs(Math.floor(i / 4) - Math.floor(at / 4)) === 1,
     );
     if (pair)
-      hint = word(
-        "Two together. One more brings a creature.",
-        "Kettő már egymás mellett. Még egy, és beköltözik egy lény.",
-      );
+      hint = () =>
+        word(
+          "Two together. One more brings a creature.",
+          "Kettő már egymás mellett. Még egy, és beköltözik egy lény.",
+        );
   }
 
   /** Each spot says where it is and what it holds, for a child who cannot see the water. */
@@ -213,7 +217,7 @@ export function reefBoard(
       ? word("Your reef is full.", "Megtelt a zátonyod.")
       : over
         ? word("Time is up.", "Lejárt az idő.")
-        : hint;
+        : hint();
     for (const key of f.pad.querySelectorAll("button")) key.disabled = !open() || !!v?.holding;
     label();
     if (counting) f.count(round);
@@ -245,7 +249,7 @@ export function reefBoard(
       const was = v;
       round = next;
       v = next.view;
-      if (v && !was) hint = word("Answer to earn this coral.", "Felelj, és tiéd a korall!");
+      if (v && !was) hint = () => word("Answer to earn this coral.", "Felelj, és tiéd a korall!");
       else if (v && was) news(was, v);
       seaChips(f.chips, round);
       show();
