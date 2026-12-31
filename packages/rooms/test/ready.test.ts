@@ -50,12 +50,14 @@ describe("getting a class ready", () => {
     host.prepare("sprint", true);
     await until(() => fast.asked.length === 1 && slow.asked.length === 1);
     expect(fast.asked[0]).toEqual({ gameId: "sprint", n: 1 });
-    expect(host.ready).toEqual([]);
+    // Both pages have answered that they are fetching, and neither is ready.
+    await until(() => host.answered(true).length === 2);
+    expect(host.answered()).toEqual([]);
     fast.arrive();
-    await until(() => host.ready.length > 0);
-    expect(host.ready).toEqual([fast.session.current.id]);
+    await until(() => host.answered().length > 0);
+    expect(host.answered()).toEqual([fast.session.current.id]);
     slow.arrive();
-    await until(() => host.ready.length === 2);
+    await until(() => host.answered().length === 2);
     await host.endRoom();
   });
 
@@ -68,8 +70,8 @@ describe("getting a class ready", () => {
     fast.arrive();
     await until(() => fast.asked.length === 2 && slow.asked.length === 2);
     slow.arrive();
-    await until(() => host.ready.length > 0);
-    expect(host.ready).toEqual([slow.session.current.id]);
+    await until(() => host.answered().length > 0);
+    expect(host.answered()).toEqual([slow.session.current.id]);
     await host.endRoom();
   });
 
@@ -89,8 +91,8 @@ describe("getting a class ready", () => {
     host.prepare("sprint", true);
     await until(() => fast.asked.length === 1);
     fast.arrive();
-    await until(() => host.ready.length === 1);
-    await host.startRound(SPRINT, 50, host.ready);
+    await until(() => host.answered().length === 1);
+    await host.startRound(SPRINT, 50, host.answered());
     expect(host.current.round?.participants).toEqual([fast.session.current.id]);
     await until(() => slow.session.current.running === true);
     expect(slow.session.current.phase).toBe("lobby");

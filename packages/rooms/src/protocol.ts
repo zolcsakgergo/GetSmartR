@@ -122,8 +122,14 @@ export const pingMsg = z.object({
   rttMs: z.optional(int(0, 60_000)),
 });
 
-/** The kid's page holds everything it needs to play the start the host numbered. */
-export const readyMsg = z.object({ type: z.literal("ready"), n: int(1, 1e6) });
+/**
+ * The kid's page holds everything it needs to play the start the host numbered, or with `wait` has begun to fetch it.
+ */
+export const readyMsg = z.object({
+  type: z.literal("ready"),
+  n: int(1, 1e6),
+  wait: z.optional(z.boolean()),
+});
 
 export const playerMsg = z.discriminatedUnion("type", [
   readyMsg,

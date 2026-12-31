@@ -92,10 +92,10 @@ ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
     );
     followDeck(ctx.root, card, select);
   }
-  function launch(load: () => Promise<ScreenFactory>): void {
+  function launch(load: () => Promise<ScreenFactory>, name: string): void {
     // A newer press takes the place of an older one still waiting.
     request++;
-    void loading(load).then(ctx.go);
+    void loading(load, undefined, name).then(ctx.go);
   }
   const forgetQuestion = () => (ctx.memory.get("hostSnapshot") ? "forgetArena" : "forgetAsk");
   /** An arena this tab hosts is closed first: wiping the tab drops the only way back to it, with the class inside. */
@@ -147,11 +147,14 @@ ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
         const code = held().seat;
         ctx.go((c) => joinScreen(c, undefined, code));
       } else if (name === "useGame")
-        launch(() => import("./practice.ts").then((m) => (c) => m.practiceScreen(c, card)));
+        launch(
+          () => import("./practice.ts").then((m) => (c) => m.practiceScreen(c, card)),
+          `game.${card}`,
+        );
       else if (name === "host" || name === "rehost") {
         const code = name === "rehost" ? held().hosting : undefined;
-        launch(() => import("./host.ts").then((m) => (c) => m.hostScreen(c, code)));
-      } else if (name === "help") launch(() => loadHelp(homeScreen));
+        launch(() => import("./host.ts").then((m) => (c) => m.hostScreen(c, code)), "ui.host");
+      } else if (name === "help") launch(() => loadHelp(homeScreen), "ui.help");
       else if (name === "forget" || name === "forgetNo") {
         // Cancel also drops a close still on its way.
         request++;

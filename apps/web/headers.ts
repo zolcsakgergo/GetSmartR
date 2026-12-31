@@ -3,10 +3,10 @@
  * file for static assets). One source: the page's own Content-Security-Policy meta tag uses the same policy.
  * The page and the relay share one origin, so `'self'` is the only address the page may talk to. Inline styles are
  * allowed because the screens set a bar's width and a sticker's colour at run time; scripts stay limited to the
- * page's own files.
+ * page's own files and, by its hash, the few lines in index.html that run before any of them arrives.
  */
 export const CSP =
-  "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self' 'sha256-nhlHiwa6S0btgLsA8w7KQYJOIE7ScLdcn5mD94teBs8='; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'";
 
 /** Browsers ignore `frame-ancestors` in a meta tag and log a warning, so the tag carries the rest. */
 export const META_CSP = CSP.replace("; frame-ancestors 'none'", "");

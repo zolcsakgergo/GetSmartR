@@ -34,14 +34,6 @@ const BOARDS = {
   balance: () => import("./balance.ts"),
   target: () => import("./target.ts"),
 };
-/** A picture each game draws first, fetched ahead but never waited for. Zoo's two boards wait until the course is known. */
-const ART: Record<string, string> = {
-  zoo: "zoo/heads",
-  nap: "sea/toy/nap-back",
-  gulp: "sea/toy/gulp-back",
-  reef: "sea/toy/reef-back",
-  juggle: "sea/toy/juggle-back",
-};
 /** Everything a child's page needs before it can take its first answer in a game. */
 const gameCode = (id: string) =>
   Promise.all([
@@ -66,8 +58,8 @@ export function joinScreen(
   /** The code was sent short, or something longer was pasted. */
   let wrongLength = false;
   let showAll = false;
-  /** The start this child has said it is ready for. */
-  let ready = 0;
+  /** 1 while a start the host numbered is being fetched for, 2 once this page is ready for it. */
+  let wait = 0;
   /** The phase a wait on screen belongs to. */
   let shown: string | undefined;
   let lastGame = "sprint";
@@ -102,7 +94,8 @@ export function joinScreen(
   }
   /** Draws a board once its code is in, unless the page has moved on. */
   function mount<M>(at: HTMLElement, get: () => Promise<M>, draw: (m: M) => void) {
-    void loading(get, leave).then((m) => {
+    const id = ps?.round?.start.gameId;
+    void loading(get, leave, `game.${id}`).then((m) => {
       if (at.isConnected) draw(m);
     });
   }
@@ -215,7 +208,7 @@ export function joinScreen(
     error = null;
     // Before the knock: a child already in an arena could miss a round waiting for the view. A second press takes the
     // place of the first, so one knock is sent.
-    ({ PlayView: Play } = await loading(loadPlay));
+    ({ PlayView: Play } = await loading(loadPlay, undefined, "ui.joinTitle"));
     if (gone || connecting) return;
     connecting = true;
     draw();
@@ -255,16 +248,29 @@ export function joinScreen(
   /** The host names the next game: fetched quietly, and waited for in the open once a start needs this child. */
   async function getReady(id: string, starting: number): Promise<void> {
     if (starting) {
-      await loading(() => gameCode(id), leave);
+      wait = 1;
+      await loading(() => gameCode(id), leave, `game.${id}`);
       // Still in the lobby: the others may not be ready yet.
-      ready = starting;
-      drawn = "";
-      if (ps) onState(ps);
-    } else if (spare()) {
-      gameCode(id).catch(() => {});
-      const art = id === "tug" ? `sea/${tugTeams()}` : ART[id];
-      if (art) new Image().src = `/${art}.webp`;
+      wait = 2;
+    } else {
+      if (spare()) {
+        gameCode(id).catch(() => {});
+        // The picture each game draws first, asked for ahead but never waited for. Zoo's boards wait for the course.
+        const art =
+          id === "tug"
+            ? `sea/${tugTeams()}`
+            : id === "zoo"
+              ? "zoo/heads"
+              : /^(nap|gulp|reef|juggle)$/.test(id) && `sea/toy/${id}-back`;
+        if (art) new Image().src = `/${art}.webp`;
+      }
+      if (!wait) return;
+      // The start was called off, or has gone ahead without this page.
+      wait = 0;
+      stopLoading();
     }
+    drawn = "";
+    if (ps) onState(ps);
   }
 
   function leave(): void {
@@ -326,7 +332,7 @@ export function joinScreen(
     // A new screen in the same place starts at its top; a child scrolled down to the button before it.
     if (s.phase !== ps?.phase || s.round?.start.roundId !== ps?.round?.start.roundId)
       scrollTo(0, 0);
-    if (s.phase !== "lobby") ready = 0;
+    if (s.phase !== "lobby") wait = 0;
     ps = s;
     if (s.round?.start.gameId === "zoo" && s.round.hosted?.view)
       privateRace = s.round.hosted.view as import("./zoo.ts").ZooView;
@@ -463,7 +469,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         break;
       case "lobby": {
         // One left out of a start sits ready too, and is told about the round instead.
-        const waiting = ready && !s.running;
+        const waiting = wait > 1 && !s.running;
         render(
           ctx.root,
           `<div class="narrow stack">${banner}<div class="panel center"><h1 class="h2">${esc(waiting ? word("Waiting for players", "Várunk a játékosokra") : ui("admitted"))}</h1>${waiting ? "" : `<p>${esc(ui(s.running ? "roundRunning" : "admittedSub"))}</p>`}${me}</div>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}<section class="panel"><h2>${esc(ui("roster", { n: s.lobby.length }))}</h2><ul class="crowd">${s.lobby.map((p) => `<li class="${p.id === s.id ? "own" : ""}">${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.id === s.id ? ` <small>(${esc(ui("you"))})</small>` : ""}</span></li>`).join("")}</ul></section><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
@@ -502,11 +508,18 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         if (s.round?.hosted && s.round.started && isMaterial(s.round.start.gameId)) {
-          tview = new TableView(at, s.round.start.gameId, {
-            send: (a) => session?.act(a),
-            announce: ctx.announce,
-          });
-          syncTable(s);
+          const game = s.round.start.gameId;
+          mount(
+            at,
+            () => loadScreen(game),
+            () => {
+              tview = new TableView(at, game, {
+                send: (a) => session?.act(a),
+                announce: ctx.announce,
+              });
+              if (ps) syncTable(ps);
+            },
+          );
           break;
         }
         if (s.round?.start.gameId === "pinit") {
@@ -654,6 +667,8 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         el.setSelectionRange(at, at);
       }
       if (next !== code && link && next !== link.code) roomKey = undefined;
+      // A knock still waiting for the round view was for the code as it was.
+      if (next !== code) stopLoading();
       code = next;
       ctx.root.querySelectorAll<HTMLElement>("[data-tiles] span").forEach((t, i) => {
         t.textContent = code[i] ?? " ";

@@ -93,7 +93,7 @@ const loaders: Record<string, () => Promise<{ screen: GameUi }>> = {
   tug: () => import("./games/tug.ts"),
 };
 const loaded = new Map<string, Promise<GameUi>>();
-/** The game's screen code, fetched once on first use. */
+/** The game's screen code, fetched once; a failed fetch is forgotten, so the next call asks again. */
 export function loadScreen(game: string): Promise<GameUi> {
   let p = loaded.get(game);
   if (!p) {
@@ -101,6 +101,7 @@ export function loadScreen(game: string): Promise<GameUi> {
     if (!load) throw new RangeError(`No screen for ${game}`);
     p = load().then((m) => m.screen);
     loaded.set(game, p);
+    p.catch(() => loaded.delete(game));
   }
   return p;
 }
@@ -223,7 +224,6 @@ export class TableView {
   #shown: unknown = null;
   /** The two views the last note came from, so it is written again in the language the page has now. */
   #noted: [unknown, unknown] | null = null;
-  #loadFailed = false;
 
   readonly #root: HTMLElement;
   readonly #game: string;
@@ -232,16 +232,11 @@ export class TableView {
     this.#root = root;
     this.#game = game;
     this.#hooks = hooks;
-    loadScreen(game).then(
-      (s) => {
-        this.#screen = s;
-        this.#draw();
-      },
-      () => {
-        this.#loadFailed = true;
-        this.#draw();
-      },
-    );
+    // Whoever opens a table has waited for its screen code, on a panel that offers another try.
+    void loadScreen(game).then((s) => {
+      this.#screen = s;
+      this.#draw();
+    });
   }
 
   sync(snap: TableSnap): void {
@@ -294,13 +289,11 @@ export class TableView {
     const s = this.#snap;
     if (!s) return;
     if (this.#screen && this.#prev === null && s.view !== null) this.#watch();
-    const body = this.#loadFailed
-      ? `<p class="alert" role="alert">${esc(ui("hostFailed"))}</p>`
-      : !this.#screen
-        ? `<div class="panel center"><p class="lead" role="status">${esc(ui("loading"))}</p></div>`
-        : s.view === null
-          ? `<div class="panel center"><h2>${esc(ui(s.idle))}</h2></div>`
-          : this.#screen.play(s.view, this.#cx());
+    const body = !this.#screen
+      ? ""
+      : s.view === null
+        ? `<div class="panel center"><h2>${esc(ui(s.idle))}</h2></div>`
+        : this.#screen.play(s.view, this.#cx());
     const team = teamOf(s.view);
     // The banner's code and strings load with the first team view, so classes without teams never fetch them.
     const squad = team && banner ? banner(team, s.people) : "";

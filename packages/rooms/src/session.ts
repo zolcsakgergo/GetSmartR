@@ -115,8 +115,15 @@ export class HostSession {
   private readonly pairwise = new Map<number, { key: CryptoKey; pub: string }>();
   private queue: Promise<void> = Promise.resolve();
   #startToken = 0;
-  /** The game named to the class, and the seats that have said they are ready for its numbered start. */
-  private named: { gameId: RoundConfig["gameId"]; n: number; ready: Set<number> } | null = null;
+  /**
+   * The game named to the class. `pages` holds, for each seat that has answered its numbered start, the key of the
+   * connection that is ready, or "" while that page is still fetching.
+   */
+  private named: {
+    gameId: RoundConfig["gameId"];
+    n: number;
+    pages: Map<number, string>;
+  } | null = null;
   #starts = 0;
   readonly #sentAt: number[] = [];
   #persistedAt = 0;
@@ -285,13 +292,19 @@ export class HostSession {
    * Has every child's page fetch a game. With `wait` this numbers a start, and `ready` names who has answered it.
    */
   prepare(gameId: RoundConfig["gameId"], wait = false): void {
-    this.named = { gameId, n: wait ? ++this.#starts : 0, ready: new Set() };
+    this.named = { gameId, n: wait ? ++this.#starts : 0, pages: new Map() };
     this.#fanOut({ type: "prepare", gameId, n: this.named.n });
   }
-  /** The kids whose pages are ready for the numbered start. */
-  get ready(): string[] {
+  /**
+   * The kids whose pages are ready for the numbered start, over the connection they answered on; with `any`, those
+   * whose pages have answered it at all.
+   */
+  answered(any?: boolean): string[] {
     return Object.values(this.#state.players)
-      .filter((p) => this.named?.ready.has(p.slot as number))
+      .filter((p) => {
+        const pub = this.named?.pages.get(p.slot as number);
+        return any ? pub !== undefined : pub && pub === this.pairwise.get(p.slot as number)?.pub;
+      })
       .map((p) => p.id);
   }
   /** Loads what starting a round needs on the host, so that the start itself waits on nothing. */
@@ -357,7 +370,7 @@ export class HostSession {
     if (up) this.#guard.forget(slot);
     else this.pairwise.delete(slot);
     // The next kid on this seat, or this one after a reload, has its own answer to give.
-    this.named?.ready.delete(slot);
+    this.named?.pages.delete(slot);
     this.#dispatch({ type: "peer", slot, up, now: this.#now() });
   }
 
@@ -381,6 +394,9 @@ export class HostSession {
         this.#attach(link);
         // Seats are numbered from 1, after the host's own.
         for (let slot = 1; slot <= MAX_PLAYERS; slot++) this.#peer(slot, link.peers.includes(slot));
+        // Readiness from before the drop was just cleared, so the pages still here are asked again.
+        if (this.named)
+          this.#fanOut({ type: "prepare", gameId: this.named.gameId, n: this.named.n });
         return this.#setLinkDown(false);
       } catch (e) {
         if (e instanceof ConnectError && e.reason !== "unreachable") break;
@@ -597,7 +613,7 @@ export class HostSession {
         return this.#dispatch({ type: "knock", slot: f.from, hello: msg, now });
       case "ready":
         if (msg.n !== this.named?.n) return;
-        this.named.ready.add(f.from);
+        this.named.pages.set(f.from, msg.wait ? "" : f.pub);
         for (const l of this.#listeners) l(this.#state);
         return;
       case "answer":
@@ -890,6 +906,8 @@ export class PlayerSession {
 
   /** Not awaited by the queue: the frames behind it must not wait for a download. */
   #prepare(gameId: RoundConfig["gameId"], n: number): void {
+    // Said at once, so the teacher can tell a slow page from one too old to answer.
+    if (n) void this.#enqueue(() => this.#send({ type: "ready", n, wait: true }));
     void Promise.resolve(this.#opts.prepare?.(gameId, n)).then(() => {
       if (n) void this.#enqueue(() => this.#send({ type: "ready", n }));
     });

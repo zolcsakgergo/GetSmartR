@@ -13,6 +13,7 @@ import { CONFIG } from "./arena-rules.ts";
 import { render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { lang, ui } from "./i18n.ts";
+import { loading } from "./loading.ts";
 import { finished } from "./picker.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { zooBoard } from "./zoo.ts";
@@ -176,15 +177,15 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       heading?.focus({ preventScroll: true });
     }
   }
-  void loadGame("zoo")
-    .then((game) => {
-      if (disposed) return;
-      driver = game;
-      init();
-    })
-    .catch(() => {
-      if (!disposed) ctx.go(homeScreen);
-    });
+  void loading(
+    () => loadGame("zoo"),
+    () => ctx.go(homeScreen),
+    "game.zoo",
+  ).then((game) => {
+    if (disposed) return;
+    driver = game;
+    init();
+  });
   return {
     busy: () => startedAt !== Infinity && !timedOut() && !driver.finished(state),
     render: show,

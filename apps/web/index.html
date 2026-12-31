@@ -20,8 +20,18 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <!-- biome-ignore lint/a11y/useValidAnchor: an empty address reloads this very link, its code and key with it -->
-    <div id="app"><p style="text-align:center">GetSmartR: loading… · betöltés… <a href="">Reload / Újratöltés</a></p></div>
+    <!-- biome-ignore lint/a11y/useValidAnchor: the script makes it reload, the code and key in the address kept -->
+    <div id="app"><p style="text-align:center"><span>GetSmartR: loading…</span> <a href="">Reload</a></p></div>
+    <!-- Allowed by its hash in headers.ts: the first load must speak the browser's language before any file arrives. -->
+    <script>
+      if (/^hu/i.test(navigator.language)) {
+        document.documentElement.lang = "hu";
+        app.querySelector("span").textContent = "GetSmartR: betöltés…";
+        app.querySelector("a").textContent = "Újratöltés";
+      }
+      // The invitation and How to play live in the fragment, where following a link would only scroll.
+      app.querySelector("a").onclick = () => !!location.reload();
+    </script>
     <noscript>GetSmartR needs JavaScript to run in your browser.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>

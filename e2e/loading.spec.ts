@@ -1,5 +1,5 @@
-import { type Browser, expect, type Page, type Route, test } from "@playwright/test";
-import { playGame } from "./support/picker.ts";
+import { type Browser, expect, type Page, type Route, test, webkit } from "@playwright/test";
+import { playGame, toHome } from "./support/picker.ts";
 import { open } from "./support/screens.ts";
 
 // The approved loading plan: one panel wherever a download holds the screen, with honest slow and failed states,
@@ -81,17 +81,76 @@ test("a slow download says so, stops after 15 s and opens on another try, in eit
   await context.close();
 });
 
-test("a refused download says so at once, and another try asks for it again", async ({
+for (const engine of ["Chromium", "WebKit"])
+  test(`a refused download says so at once, and another try asks for it again, by keyboard in ${engine}`, async ({
+    browser,
+  }) => {
+    const other = engine === "WebKit" ? await webkit.launch() : undefined;
+    const { page, context } = await home(other ?? browser);
+    let asked = 0;
+    await page.route(SOLO, (route) => (asked++ ? route.continue() : route.abort()));
+    await solo(page).press("Enter");
+    await expect(page.getByRole("alert")).toContainText(
+      "It did not arrive. Check your connection.",
+    );
+    await page.locator("[data-retry]").press("Enter");
+    await expect(page.locator("[data-act=warmup]")).toBeVisible();
+    expect(asked).toBe(2);
+    await context.close();
+    await other?.close();
+  });
+
+test("a page whose build has been replaced says it was updated", async ({ browser }) => {
+  const { page, context } = await home(browser);
+  await page.route(SOLO, (route) => route.abort());
+  await page.route(/\/assets\/index-[^/]+\.js$/, (route) =>
+    route.request().method() === "HEAD" ? route.fulfill({ status: 404 }) : route.continue(),
+  );
+  await solo(page).click();
+  await expect(page.getByRole("alert")).toContainText("GetSmartR has been updated.");
+  await expect(page.locator("[data-reload]")).toBeVisible();
+  await context.close();
+});
+
+test("a table game whose screen is refused opens on another try", async ({ browser }) => {
+  const { page, context } = await home(browser);
+  // Past the warm-up, which a new tab gets before any game.
+  await toHome(page);
+  let down = true;
+  await page.route(/\/assets\/screen-fortune-[^/]+\.js$/, (route) =>
+    down ? route.abort() : route.continue(),
+  );
+  await playGame(page, "fortune");
+  await expect(page.getByRole("alert")).toContainText("It did not arrive.");
+  down = false;
+  await page.locator("[data-retry]").click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await context.close();
+});
+
+test("a code corrected while the page fetches does not knock with the old one", async ({
   browser,
 }) => {
-  const { page, context } = await home(browser);
-  let asked = 0;
-  await page.route(SOLO, (route) => (asked++ ? route.continue() : route.abort()));
-  await solo(page).click();
-  await expect(page.getByRole("alert")).toContainText("It did not arrive. Check your connection.");
-  await page.locator("[data-retry]").click();
-  await expect(page.locator("[data-act=warmup]")).toBeVisible();
-  expect(asked).toBe(2);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.clock.install();
+  const play = await hold(page, /\/assets\/play-[^/]+\.js$/);
+  let knocks = 0;
+  page.on("websocket", () => knocks++);
+  await page.goto("/#/join");
+  await page.locator("[data-code]").fill("ABCDEF");
+  // With the page's clock held, the panel has not yet covered the code when it is corrected.
+  await page.clock.pauseAt(Date.now() + 1000);
+  await page.locator("[data-act=knock]").click();
+  await page.locator("[data-code]").fill("ABCDE");
+  await expect(page.locator("[data-code]")).toHaveValue("ABCDE");
+  await page.clock.resume();
+  const landed = page.waitForResponse(/\/assets\/play-/);
+  await play.release();
+  await landed;
+  await page.waitForTimeout(500);
+  expect(knocks).toBe(0);
   await context.close();
 });
 
@@ -115,8 +174,24 @@ test("before the app arrives the page says so and offers a reload", async ({ bro
   const page = await context.newPage();
   await page.route(/\/assets\/index-[^/]+\.js$/, (route) => route.abort());
   await page.goto("/");
-  await expect(page.locator("#app")).toContainText("loading… · betöltés…");
-  await expect(page.getByRole("link", { name: "Reload / Újratöltés" })).toBeVisible();
+  await expect(page.locator("#app")).toContainText("GetSmartR: loading…");
+  await expect(page.locator("#app")).not.toContainText("betöltés");
+  await expect(page.getByRole("link", { name: "Reload", exact: true })).toBeVisible();
+  await context.close();
+});
+
+test("before the app arrives a Hungarian browser reads Hungarian, and Reload keeps the invitation", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ locale: "hu-HU" });
+  const page = await context.newPage();
+  await page.route(/\/assets\/index-[^/]+\.js$/, (route) => route.abort());
+  await page.goto("/#/join/ABCDEF");
+  await expect(page.locator("#app")).toContainText("GetSmartR: betöltés…");
+  const again = page.waitForEvent("load");
+  await page.getByRole("link", { name: "Újratöltés" }).click();
+  await again;
+  expect(new URL(page.url()).hash).toBe("#/join/ABCDEF");
   await context.close();
 });
 
@@ -193,9 +268,29 @@ test("the countdown waits until both children can play, and starts them together
   // Longer than the countdown: nothing may have begun.
   await room.a.waitForTimeout(4000);
   await expect(playing(room.a)).toHaveCount(0);
+  await expect(room.teacher.locator("[data-act=start]")).toHaveCount(0);
   await slow?.release();
   await expect(playing(room.a)).toBeVisible({ timeout: 10_000 });
   await expect(playing(room.b)).toBeVisible({ timeout: 2000 });
+  // The first input each can give: a fish taken by keyboard, told back to that child.
+  for (const page of [room.a, room.b]) {
+    const water = (await page.locator(".sea canvas").boundingBox()) as { x: number; width: number };
+    // A fish swims in from a side, so the first one well on the water is taken.
+    await expect
+      .poll(async () => {
+        for (const fish of await page.locator(".gulp-fish button").all()) {
+          const box = await fish.boundingBox();
+          const x = box ? box.x + box.width / 2 : 0;
+          if (box && x > water.x + 20 && x < water.x + water.width - 20) {
+            await page.mouse.click(x, box.y + box.height / 2);
+            return true;
+          }
+        }
+        return false;
+      })
+      .toBe(true);
+    await expect(page.locator(".sea-stage p.sr")).toContainText("=");
+  }
   await room.close();
 });
 
@@ -209,6 +304,8 @@ test("the teacher may start without a child whose download keeps failing", async
   await room.teacher.locator("[data-act=without]").click({ timeout: 10_000 });
   await expect(playing(room.a)).toBeVisible({ timeout: 10_000 });
   await expect(playing(room.b)).toHaveCount(0);
+  await expect(panel(room.b)).toHaveCount(0);
+  await expect(room.b.locator("#view")).toBeVisible();
   await expect(room.b.locator("#view")).toContainText("A round is running.");
   await room.close();
 });
@@ -225,8 +322,10 @@ test("a cancelled start is forgotten, and a child who reloads is waited for agai
   await choose(room.teacher, "gulp");
   await start(room.teacher);
   await expect(waiting("0/2")).toBeVisible();
+  await expect(panel(room.a)).toBeVisible();
   await room.teacher.locator("[data-act=unhold]").click();
   await expect(room.teacher.locator("[data-act=start]")).toBeEnabled();
+  await expect(panel(room.a)).toHaveCount(0);
 
   await start(room.teacher);
   await expect(waiting("0/2")).toBeVisible();
@@ -292,6 +391,37 @@ test("a big screen that cannot load holds no child back", async ({ browser }) =>
   await room.close();
 });
 
+test("a knockout waits for both racers, and cannot run with only one", async ({ browser }) => {
+  const room = await classOfTwo(browser, {
+    b: (page) => page.route(/\/assets\/zoo-(?!solo)[^/]+\.js$/, (route) => route.abort()),
+  });
+  await choose(room.teacher, "zoo");
+  await room.teacher.getByRole("button", { name: "Knockout" }).click();
+  await start(room.teacher);
+  await expect(hint(room.teacher, "1/2")).toBeVisible();
+  await expect(room.teacher.locator("[data-act=without]")).toBeDisabled({ timeout: 10_000 });
+  await expect(room.teacher.locator(".startbox")).toContainText("Let in more players to start.");
+  await expect(room.a.locator(".zoo-hud")).toHaveCount(0);
+  await room.close();
+});
+
+test("a teacher's own slow download can be left, and Start offered again", async ({ browser }) => {
+  let mine: Awaited<ReturnType<typeof hold>> | undefined;
+  const room = await classOfTwo(browser, {}, async (page) => {
+    mine = await hold(page, GULP);
+  });
+  await choose(room.teacher, "gulp");
+  await start(room.teacher);
+  await expect(panel(room.teacher).getByRole("heading")).toHaveText("Big Gulp", {
+    useInnerText: true,
+  });
+  await room.teacher.locator(".loading [data-back]").click();
+  await expect(room.teacher.locator("[data-act=start]")).toBeEnabled();
+  await mine?.release();
+  await expect(playing(room.a)).toHaveCount(0);
+  await room.close();
+});
+
 test("How to play, reloaded, shows the panel while its guide is on the way", async ({
   browser,
 }) => {
@@ -300,6 +430,7 @@ test("How to play, reloaded, shows the panel while its guide is on the way", asy
   await expect(page).toHaveURL(/#\/help/);
   const guide = await hold(page, /\/assets\/help-[^/]+\.js$/);
   await page.reload();
+  await expect(panel(page).getByRole("heading")).toHaveText("How to play", { useInnerText: true });
   await expect(panel(page)).toContainText("Getting it ready");
   await guide.release();
   await expect(page.locator(".hsec").first()).toBeVisible();

@@ -1,3 +1,4 @@
+import { t } from "@getsmartr/core";
 import { announce } from "./dom.ts";
 
 /**
@@ -25,9 +26,9 @@ const updated = () =>
 /**
  * Waits for `get`, showing the panel once that takes longer than a moment, and resolves with its result. It never
  * rejects: a failure or 15 s without an answer offers another try, and Back calls `back` and leaves the promise open.
- * A new wait takes the place of the one before.
+ * A new wait takes the place of the one before. `name` is the catalog key of what is being opened.
  */
-export function loading<T>(get: () => Promise<T>, back?: () => void): Promise<T> {
+export function loading<T>(get: () => Promise<T>, back?: () => void, name?: string): Promise<T> {
   stopLoading();
   const root = document.getElementById("view") as HTMLElement;
   return new Promise((done) => {
@@ -44,9 +45,9 @@ export function loading<T>(get: () => Promise<T>, back?: () => void): Promise<T>
         used = document.activeElement as HTMLElement;
         panel = document.createElement("div");
         panel.className = "panel center loading";
-        const button = (name: string, label: string) =>
-          `<button class="btn" type="button" data-${name}>${label}</button>`;
-        panel.innerHTML = `<b class="wordmark">GetSmartR</b><p class="lead">${both("Getting it ready…", "Előkészítés…")}</p><p class="slow">${both("It is taking longer than usual.", "A szokásosnál tovább tart.")}</p><p class="alert" data-fail></p><div class="row">${button("retry", both("Try again", "Újra"))}${button("reload", both("Reload the page", "Oldal újratöltése"))}${button("back", both("Back", "Vissza"))}</div>`;
+        const button = (name: string, label: string, kind = "") =>
+          `<button class="btn${kind}" type="button" data-${name}>${label}</button>`;
+        panel.innerHTML = `${name ? `<h1 class="h2">${both(t("en", name), t("hu", name))}</h1>` : ""}<p class="lead">${both("Getting it ready…", "Előkészítés…")}</p><p class="slow">${both("It is taking longer than usual.", "A szokásosnál tovább tart.")}</p><p class="alert" data-fail></p><div class="row">${button("retry", both("Try again", "Újra"), " primary")}${button("reload", both("Reload", "Frissítés"))}${button("back", both("Back", "Vissza"))}</div>`;
         panel.onclick = (e) => {
           const b = (e.target as Element).closest("button");
           if (!b) return;
@@ -125,9 +126,12 @@ export function loading<T>(get: () => Promise<T>, back?: () => void): Promise<T>
   });
 }
 
-/** Whether to fetch ahead of a press: not for someone who asked their browser to save data. */
-export const spare = (): boolean =>
-  !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+/** Whether to fetch ahead of a press: not for someone saving data, or on a 2G connection. */
+export const spare = (): boolean => {
+  const c = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } })
+    .connection;
+  return !c?.saveData && !c?.effectiveType?.includes("2g");
+};
 
 /** Tug's animals: a phone, held either way, gets the sheet at two thirds of the size. */
 export const tugTeams = (): string =>

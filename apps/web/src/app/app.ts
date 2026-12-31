@@ -88,7 +88,7 @@ export function startApp(host: HTMLElement): void {
     // The results of every game offer the next one, so the page opens it for all of them.
     const next = (e.target as Element).closest<HTMLElement>("[data-next]")?.dataset.next;
     if (next) {
-      void loading(() => import("./practice.ts")).then((m) =>
+      void loading(() => import("./practice.ts"), undefined, `game.${next}`).then((m) =>
         go((c) => m.practiceScreen(c, next as PickerGame)),
       );
       return;
@@ -120,6 +120,7 @@ export function startApp(host: HTMLElement): void {
           history.replaceState(null, "", location.pathname + location.search);
           go(homeScreen);
         },
+        "ui.help",
         // The browser's Back may have left the address while the guide was on its way.
       ).then((help) => go(location.hash.startsWith("#/help") ? help : homeScreen));
       return true;

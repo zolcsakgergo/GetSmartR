@@ -83,7 +83,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
     pending = true;
     // Only the setup has a view of its own to go back to.
     const back = stage === "setup" ? () => (pending = false) : () => ctx.go(homeScreen);
-    void loading(get, back).then((value) => {
+    void loading(get, back, `game.${card}`).then((value) => {
       pending = false;
       if (active) then(value);
     });
