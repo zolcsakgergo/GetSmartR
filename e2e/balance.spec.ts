@@ -24,6 +24,16 @@ async function fillsPage(page: Page) {
   expect([at.x, at.y, at.width, at.height]).toEqual([0, 0, size?.width, size?.height]);
 }
 
+async function keysWhole(page: Page) {
+  const keys = await page.locator(".bal .sea-pad button").all();
+  expect(keys).toHaveLength(13);
+  for (const key of keys) {
+    await expect(key).toBeInViewport({ ratio: 1 });
+    // A trial click fails on a key that something else covers, and waits for the answer key to open.
+    if (await key.isEnabled()) await key.click({ trial: true });
+  }
+}
+
 /** The number that levels the scale, worked out from what a screen reader hears of the two pans. */
 async function solution(page: Page): Promise<number> {
   const pan = (side: string) =>
@@ -50,13 +60,7 @@ for (const lang of ["en", "hu"] as const)
     await toHome(page, lang);
     await start(page);
     await fillsPage(page);
-    const keys = await page.locator(".bal .sea-pad button").all();
-    expect(keys).toHaveLength(13);
-    for (const key of keys) {
-      await expect(key).toBeInViewport({ ratio: 1 });
-      // A trial click fails on a key that something else covers, and waits for the answer key to open.
-      if (await key.isEnabled()) await key.click({ trial: true });
-    }
+    await keysWhole(page);
     await context.close();
   });
 
@@ -100,6 +104,33 @@ const labels = (page: Page) =>
       }),
   );
 
+/** The oldest grade's scales, whose sums are the longest, with their labels watched. */
+async function startLongest(page: Page) {
+  await watchLabels(page);
+  await playGame(page, "balance");
+  await page.locator('[data-act=grade][data-v="8"]').click();
+  await page.locator("[data-act=go]").click();
+  await expect(page.locator(".bal canvas")).toBeVisible();
+}
+
+/** Both sums stand under the baskets, whole within the picture and clear of each other. */
+async function sumsWhole(page: Page) {
+  const canvas = await box(page.locator(".bal canvas"));
+  const drawn = await labels(page);
+  const sums = await page
+    .locator(".bal [data-pan]")
+    .evaluateAll((pans) => pans.map((pan) => pan.getAttribute("aria-label")?.split(": ")[1] ?? ""));
+  expect(Object.keys(drawn)).toEqual(expect.arrayContaining(sums));
+  const [left, right] = sums.map((sum) => drawn[sum]) as [Edges, Edges];
+  for (const label of [left, right]) {
+    expect(label[0]).toBeGreaterThanOrEqual(0);
+    expect(label[1]).toBeGreaterThanOrEqual(0);
+    expect(label[2]).toBeLessThanOrEqual(canvas.width);
+    expect(label[3]).toBeLessThanOrEqual(canvas.height);
+  }
+  expect(left[2]).toBeLessThan(right[0]);
+}
+
 // Source: a finding on a 390 by 664 phone: with the page given back, the short picture cut off the two sums under the
 // baskets.
 for (const [width, height] of [
@@ -112,31 +143,29 @@ for (const [width, height] of [
   }) => {
     const { context, page } = await open(browser, { width, height });
     await toHome(page);
-    await watchLabels(page);
-    await playGame(page, "balance");
-    // The oldest grade's sums are the longest.
-    await page.locator('[data-act=grade][data-v="8"]').click();
-    await page.locator("[data-act=go]").click();
+    await startLongest(page);
     await page.locator(".sea-shrink").click();
     await expect(page.getByRole("button", { name: "Fill the page" })).toBeVisible();
-    const canvas = await box(page.locator(".bal canvas"));
-    const drawn = await labels(page);
-    const edges = async (side: string) => {
-      const pan = page.getByRole("img", { name: new RegExp(`^${side} pan`) });
-      const sum = ((await pan.getAttribute("aria-label")) as string).split(": ")[1] as string;
-      expect(Object.keys(drawn)).toContain(sum);
-      return drawn[sum] as Edges;
-    };
-    const left = await edges("Left");
-    const right = await edges("Right");
-    for (const label of [left, right]) {
-      expect(label[0]).toBeGreaterThanOrEqual(0);
-      expect(label[1]).toBeGreaterThanOrEqual(0);
-      expect(label[2]).toBeLessThanOrEqual(canvas.width);
-      expect(label[3]).toBeLessThanOrEqual(canvas.height);
-    }
-    // Neither covers the other.
-    expect(left[2]).toBeLessThan(right[0]);
+    await sumsWhole(page);
+    await context.close();
+  });
+
+// Source: a finding on a 568 by 320 phone: over the whole page the keys left the picture no height, so a child saw
+// neither the scale nor a sum.
+for (const [width, height, lang] of [
+  [568, 320, "en"],
+  [480, 320, "hu"],
+] as const)
+  test(`a ${width} by ${height} phone on its side in ${lang} shows both sums beside the keys, all whole`, async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, { width, height });
+    await toHome(page, lang);
+    await startLongest(page);
+    await fillsPage(page);
+    await expect(page.locator(".bal canvas")).toBeInViewport({ ratio: 1 });
+    await sumsWhole(page);
+    await keysWhole(page);
     await context.close();
   });
 
