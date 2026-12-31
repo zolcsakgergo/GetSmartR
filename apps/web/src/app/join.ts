@@ -91,6 +91,8 @@ export function joinScreen(
   let p4: { set(v: never): void } | null = null;
   /** The play area of a game the host runs, once its round has started. */
   let tview: TableView | null = null;
+  /** Set while a language change redraws: the game under way then keeps its node and what is typed in it. */
+  let relang = false;
   let unsubscribe: (() => void) | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   const fromLink = link?.roomKey !== undefined;
@@ -273,6 +275,9 @@ export function joinScreen(
       seaGame?.stop();
       seaGame = null;
     }
+    // A new screen in the same place starts at its top; a child scrolled down to the button before it.
+    if (s.phase !== ps?.phase || s.round?.start.roundId !== ps?.round?.start.roundId)
+      scrollTo(0, 0);
     ps = s;
     if (s.round?.start.gameId === "zoo" && s.round.hosted?.view)
       privateRace = s.round.hosted.view as import("./zoo.ts").ZooView;
@@ -349,13 +354,20 @@ export function joinScreen(
 
   function draw(): void {
     const s = ps;
-    view = null;
-    pin?.destroy();
-    pin = null;
-    bal = null;
-    pyramid = null;
-    p4 = null;
-    tview = null;
+    const kept =
+      relang && s?.phase === "playing" ? ctx.root.querySelector<HTMLElement>("[data-play]") : null;
+    relang = false;
+    // A board still on its way draws into the node it was given, so only a mounted one is kept.
+    const mounted = view || tview || bal || pyramid || p4 || pin;
+    if (!kept || !mounted) {
+      view = null;
+      pin?.destroy();
+      pin = null;
+      bal = null;
+      pyramid = null;
+      p4 = null;
+      tview = null;
+    }
     if (!session || !s) {
       const tiles = Array.from(
         { length: CODE_LENGTH },
@@ -425,6 +437,15 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         }
         // The boards below have no lock of their own, and the host drops a move sent while it is away without a word.
         at.inert = s.hostAway && !!s.round?.hosted;
+        if (kept && mounted) {
+          at.replaceWith(kept);
+          kept.inert = at.inert;
+          view?.sync(snapshot(s));
+          if (tview) syncTable(s);
+          (pin as { redraw?(): void } | null)?.redraw?.();
+          syncBalance(s);
+          break;
+        }
         if (s.round?.hosted && s.round.started && isMaterial(s.round.start.gameId)) {
           tview = new TableView(at, s.round.start.gameId, {
             send: (a) => session?.act(a),
@@ -537,6 +558,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
     },
     render() {
       drawn = "";
+      relang = true;
       if (ps) onState(ps);
       else draw();
     },

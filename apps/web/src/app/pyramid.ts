@@ -15,7 +15,7 @@ import {
 import { randomToken } from "@getsmartr/rooms";
 import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { addStrings, ui } from "./i18n.ts";
+import { addStrings, lang, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { finished } from "./picker.ts";
 import { againHtml, resultsHtml } from "./results.ts";
@@ -67,14 +67,19 @@ export function pyramidBoard(el: HTMLElement, send: (action: PyramidAction) => v
   });
   return {
     sync(v: PyramidFacts): void {
-      const key = JSON.stringify(v);
+      const tower = `|${JSON.stringify(v)}`;
+      const key = `${lang()}${tower}`;
       if (key === drawn) return;
+      // The same tower in another language keeps what stands in its boxes.
+      const typed = drawn.endsWith(tower)
+        ? [...el.querySelectorAll("input")].map((box) => box.value)
+        : [];
       drawn = key;
       if (v.over) {
         render(el, `<p class="lead" role="status">${esc(ui("pyramidDone"))}</p>`);
         return;
       }
-      const tower = v.rows
+      const bricks = v.rows
         .map((row, r) => ({ row, r }))
         .reverse()
         .map(
@@ -90,8 +95,9 @@ export function pyramidBoard(el: HTMLElement, send: (action: PyramidAction) => v
         .join("");
       render(
         el,
-        `<div class="narrow stack center"><h2>${esc(ui("pyramidTower", { n: v.n, of: v.of }))}</h2><p class="note">${esc(ui("pyramidHelp"))}</p><div class="pyr">${tower}</div><button class="btn primary big" type="button" data-check data-fid="check">${esc(ui("pyramidCheck"))}</button></div>`,
+        `<div class="narrow stack center"><h2>${esc(ui("pyramidTower", { n: v.n, of: v.of }))}</h2><p class="note">${esc(ui("pyramidHelp"))}</p><div class="pyr">${bricks}</div><button class="btn primary big" type="button" data-check data-fid="check">${esc(ui("pyramidCheck"))}</button></div>`,
       );
+      for (const [i, box] of el.querySelectorAll("input").entries()) box.value = typed[i] ?? "";
       el.querySelector<HTMLInputElement>("input[data-r]")?.focus();
     },
   };
@@ -117,6 +123,7 @@ export function pyramidScreen(ctx: Ctx): Screen {
 
   const fill = (a: PyramidAction) => {
     state = actPyramid(state, a);
+    if (pyramidView(state).over) scrollTo(0, 0);
     draw();
   };
 
@@ -149,16 +156,15 @@ export function pyramidScreen(ctx: Ctx): Screen {
 
   return {
     busy: () => !pyramidView(state).over,
-    render() {
-      board = null;
-      draw();
-    },
+    render: draw,
     act(name) {
       if (name === "again") {
         state = initPyramid(randomToken(8), soloTier(learner));
+        scrollTo(0, 0);
         draw();
       } else if (name === "home") ctx.go(homeScreen);
     },
+    solo: true,
     destroy() {},
   };
 }

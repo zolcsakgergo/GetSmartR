@@ -3,7 +3,7 @@ import { type GameDriver, loadGame } from "@getsmartr/rooms";
 import { balanceCrowd, balanceScene, type Kid } from "./balance-scene.ts";
 import { esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
-import { addStrings, gameName, ui } from "./i18n.ts";
+import { addStrings, gameName, lang, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { finished } from "./picker.ts";
 import { againHtml, resultsHtml } from "./results.ts";
@@ -88,11 +88,15 @@ export class BalanceView {
   sync(b: BalanceData): void {
     const was = this.#data;
     this.#data = b;
-    const key = `${b.round}|${b.guess}|${b.attempts}|${b.done}`;
+    const round = `${b.round}|${b.guess}|${b.attempts}|${b.done}`;
+    const key = `${lang()}|${round}`;
     if (key === this.#frame) return;
+    // The same try in another language keeps the digits typed so far.
+    if (!this.#frame.endsWith(`|${round}`)) {
+      this.#typed = "";
+      if (!b.round && !b.attempts) page.renew();
+    }
     this.#frame = key;
-    this.#typed = "";
-    if (!b.round && !b.attempts) page.renew();
     render(this.#root, this.#html(b));
     this.#mount();
     if (b.guess !== null && (was?.attempts !== b.attempts || was.round !== b.round))
@@ -236,12 +240,19 @@ export function balanceScreen(ctx: Ctx): Screen {
   const move = (action: Record<string, unknown>): void => {
     if (!driver) return;
     state = driver.act(state, "solo", action, 0);
-    if (driver.finished(state)) draw();
-    else view?.sync(driver.view(state, "solo") as unknown as BalanceData);
+    if (driver.finished(state)) {
+      scrollTo(0, 0);
+      draw();
+    } else view?.sync(driver.view(state, "solo") as unknown as BalanceData);
   };
 
   function draw(): void {
     const me = ctx.me();
+    // Still playing: the board redraws itself, keeping what is typed.
+    if (view && driver && !driver.finished(state)) {
+      view.sync(driver.view(state, "solo") as unknown as BalanceData);
+      return;
+    }
     view = null;
     if (!driver || state === null) {
       render(
@@ -274,10 +285,12 @@ export function balanceScreen(ctx: Ctx): Screen {
         draw();
       } else if (name === "go" || name === "again") {
         if (name === "again") state = null;
+        scrollTo(0, 0);
         void start();
       } else if (name === "home") ctx.go(homeScreen);
     },
     keydown: (ev) => view?.key(ev),
+    solo: true,
     destroy() {},
   };
 }

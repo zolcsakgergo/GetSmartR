@@ -108,8 +108,12 @@ export function mountPin(root: HTMLElement, hooks: PinHooks) {
     },
     /** A language switch redraws the screen in place. */
     redraw(): void {
+      // A pin moved but not yet thrown stays where the child put it.
+      const at = root.querySelector<HTMLInputElement>("[data-range]")?.value;
       shown = -1;
       this.sync(frame);
+      const range = root.querySelector<HTMLInputElement>("[data-range]");
+      if (range && at) range.value = at;
     },
     destroy(): void {
       root.removeEventListener("click", onClick);
@@ -136,9 +140,15 @@ export function pinSoloScreen(ctx: Ctx): Screen {
   }
 
   function draw(): void {
+    const v = pinItView(state);
+    const back = ctx.root.querySelector("[data-act=home]");
+    if (pinView && !v.done && back) {
+      back.textContent = ui("back");
+      pinView.redraw();
+      return;
+    }
     pinView?.destroy();
     pinView = null;
-    const v = pinItView(state);
     if (v.done) {
       render(
         ctx.root,
@@ -155,8 +165,10 @@ export function pinSoloScreen(ctx: Ctx): Screen {
       announce: ctx.announce,
       pin(p) {
         state = actPinIt(state, { kind: "pin", pin: p });
-        if (pinItView(state).done) draw();
-        else pinView?.sync(pinItView(state));
+        if (pinItView(state).done) {
+          scrollTo(0, 0);
+          draw();
+        } else pinView?.sync(pinItView(state));
       },
     });
     pinView.sync(v);
@@ -168,9 +180,11 @@ export function pinSoloScreen(ctx: Ctx): Screen {
     act(name) {
       if (name === "again") {
         state = start();
+        scrollTo(0, 0);
         draw();
       } else if (name === "home") ctx.go(homeScreen);
     },
+    solo: true,
     destroy: () => pinView?.destroy(),
   };
 }

@@ -82,7 +82,7 @@ export class PlayView {
   #typed = "";
   #seen = 0;
   #shown: Question | null = null;
-  #fb: { right: boolean; text: string } | null = null;
+  #fb: { right: boolean; points: number | null; asked: Question } | null = null;
 
   readonly #root: HTMLElement;
   readonly #hooks: PlayHooks;
@@ -98,16 +98,17 @@ export class PlayView {
     if (snap.answered > this.#seen && this.#shown) {
       this.#seen = snap.answered;
       const right = snap.lastRight === true;
-      const text = right
-        ? `${ui("right")}${snap.lastPoints === null ? "" : ` ${ui("plusPoints", { n: snap.lastPoints })}`}`
-        : ui("wrong", { answer: answerText(this.#shown) });
-      this.#fb = { right, text };
-      this.#hooks.announce(text);
+      this.#fb = { right, points: snap.lastPoints, asked: this.#shown };
+      this.#hooks.announce(this.#fbText());
     }
     const key = `${lang()}|${snap.stage}|${snap.question?.index ?? "-"}|${snap.waitKey}|${snap.unit}|${snap.pending}`;
     if (key !== this.#frame) {
       this.#frame = key;
-      this.#typed = "";
+      // A language change redraws the same question: what is half typed stays, with that language's decimal mark.
+      this.#typed =
+        snap.question?.index === this.#shown?.index
+          ? this.#typed.replace(/[.,]/, lang() === "hu" ? "," : ".")
+          : "";
       this.#shown = snap.question;
       render(this.#root, this.#html(snap));
     }
@@ -152,6 +153,15 @@ export class PlayView {
     const pauseNote = this.#root.querySelector<HTMLElement>("[data-bind=pause]");
     if (pauseNote) pauseNote.hidden = !paused;
     this.#syncSubmit();
+  }
+
+  /** Written when shown, so a language change rewrites it. */
+  #fbText(): string {
+    const f = this.#fb;
+    if (!f) return "";
+    return f.right
+      ? `${ui("right")}${f.points === null ? "" : ` ${ui("plusPoints", { n: f.points })}`}`
+      : ui("wrong", { answer: answerText(f.asked) });
   }
 
   #rankText(s: PlaySnap): string {
@@ -241,7 +251,7 @@ export class PlayView {
       : ui("gameKind", { game: gameName(s.gameId), n });
     const pad = inputFor(q.answer) === "choice" ? this.#tiles(q) : this.#keypad(q);
     const fb = this.#fb
-      ? `<p class="fb ${this.#fb.right ? "good" : "bad"}">${this.#fb.right ? tickIcon : crossIcon}<span>${esc(this.#fb.text)}</span></p>`
+      ? `<p class="fb ${this.#fb.right ? "good" : "bad"}">${this.#fb.right ? tickIcon : crossIcon}<span>${esc(this.#fbText())}</span></p>`
       : `<p class="fb"></p>`;
     return `<div class="play" data-game="${s.gameId}">${head}${this.#clockRow(s)}${s.rank ? `<p class="rank" data-bind="rank">${esc(this.#rankText(s))}</p>` : ""}<div class="qa"><div class="qside"><p class="kind">${esc(kind)}</p><div class="panel qcard"><div class="eq" data-q="${q.skillId}" aria-label="${esc(questionText(q, lang()))}">${esc(questionText(q, lang()))}</div></div>${fb}<p class="hint" data-bind="pause" hidden>${esc(ui("wrongPause"))}</p></div><div class="answers"><h2 class="sr">${esc(ui(inputFor(q.answer) === "choice" ? "pickAnswer" : "typeAnswer"))}</h2>${pad}</div></div>${slotHtml("actions", { gameId: s.gameId, rows: [] })}</div>`;
   }

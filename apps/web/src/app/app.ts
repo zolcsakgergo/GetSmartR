@@ -4,6 +4,7 @@ import "./zoo-trail.ts";
 import { createBrowserMemory } from "@getsmartr/memory";
 import { normalizeRoomCode, parseJoinFragment } from "@getsmartr/rooms";
 import { announce, esc, wordmark } from "./dom.ts";
+import { loadHelp } from "./help-link.ts";
 import { heldSeat, homeScreen } from "./home.ts";
 import { browserLang, lang, setLang, ui, word } from "./i18n.ts";
 import { loadIdentity, type Me, reroll } from "./identity.ts";
@@ -39,7 +40,7 @@ export function startApp(host: HTMLElement): void {
 
   function drawHeader(): void {
     skip.textContent = ui("skipLink");
-    header.innerHTML = `<button class="wordmark" type="button" data-top="home" aria-label="${esc(ui("app.name"))} · ${esc(ui("home"))}">${wordmark}</button><div class="row" role="group" aria-label="${esc(ui("language"))}">${(
+    header.innerHTML = `<button class="wordmark" type="button" data-top="home" aria-label="${esc(ui("app.name"))} · ${esc(ui("home"))}">${wordmark}</button>${screen?.solo ? `<button class="btn leave" type="button" data-top="leave">${esc(ui("back"))}</button>` : ""}<div class="row" role="group" aria-label="${esc(ui("language"))}">${(
       ["en", "hu"] as const
     )
       .map(
@@ -52,6 +53,7 @@ export function startApp(host: HTMLElement): void {
   function go(next: ScreenFactory): void {
     screen?.destroy();
     screen = next(ctx);
+    drawHeader();
     screen.render();
     document.title = ui("app.name");
     // Within the press that opened the screen, or a phone keeps its keyboard shut.
@@ -107,6 +109,14 @@ export function startApp(host: HTMLElement): void {
   const openLink = (): boolean => {
     // A link cut or changed on its way still opens the join screen, with whatever code it holds.
     const [, route, typed = ""] = location.hash.split("/");
+    // How to play's own address, met after a reload or the browser's Forward.
+    if (route === "help") {
+      void loadHelp(homeScreen).then(
+        (help) => location.hash.startsWith("#/help") && go(help),
+        () => go(homeScreen),
+      );
+      return true;
+    }
     const link =
       parseJoinFragment(location.hash) ??
       (route === "join" ? { code: normalizeRoomCode(typed) ?? "", broken: true } : null);

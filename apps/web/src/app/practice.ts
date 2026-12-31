@@ -56,6 +56,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
   let loading = false;
   let failed = false;
   let active = true;
+  let shown: Stage | undefined;
 
   async function whileLoading(load: () => Promise<(() => void) | undefined>): Promise<void> {
     if (loading) return;
@@ -287,6 +288,8 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
     const error = failed ? `<p class="alert" role="alert">${esc(ui("loadFailed"))}</p>` : "";
     if (stage !== "play" && stage !== "warmup") view = null;
     if (stage !== "table") tview = null;
+    if (stage !== shown) scrollTo(0, 0);
+    shown = stage;
     if (stage === "intro") {
       render(
         ctx.root,
@@ -304,22 +307,27 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
         `<div class="narrow stack"><h1>${esc(gameName("detectives"))}</h1>${error}<div class="field"><label class="lbl" for="colour">${esc(ui("detectives.colour"))}</label><select id="colour" data-colour data-fid="colour"${disabled}>${COLOURS.map((c) => `<option value="${c}"${c === colour ? " selected" : ""}>${esc(ui(`colour.${c}`))}</option>`).join("")}</select></div><div class="field"><label class="lbl" for="mission">${esc(ui("detectives.missionPick"))}</label><select id="mission" data-mission data-fid="mission"${disabled}>${Array.from({ length: unlockedMissions() }, (_, i) => `<option value="${i + 1}"${i + 1 === mission ? " selected" : ""}>${i + 1}</option>`).join("")}</select></div><button class="btn primary big" type="button" data-act="startTable" data-fid="go"${disabled}>${esc(ui("play"))}</button><button class="btn" type="button" data-act="home"${disabled}>${esc(ui("back"))}</button></div>`,
       );
     } else if (stage === "table" && solo) {
+      const kept = tview && ctx.root.querySelector<HTMLElement>("[data-play]");
       // Tug of War covers the page, so its own panel holds the way to finish.
       const stopper =
         tableGame === "tug"
           ? ""
           : `<div class="narrow stack"><button class="btn" type="button" data-act="stopTable" data-fid="stop">${esc(ui(solo.over() ? "seeResults" : "finishGame"))}</button></div>`;
       render(ctx.root, `<div data-play></div>${stopper}`);
-      tview = new TableView(ctx.root.querySelector("[data-play]") as HTMLElement, tableGame, {
-        send: (a) => {
-          solo?.act(a);
-          saveProgress();
-          syncTable();
-          const stopLabel = ctx.root.querySelector<HTMLElement>("[data-act=stopTable]");
-          if (stopLabel && solo?.over()) stopLabel.textContent = ui("seeResults");
-        },
-        announce: ctx.announce,
-      });
+      const at = ctx.root.querySelector("[data-play]") as HTMLElement;
+      // A language change redraws the words around the game; its own node keeps what the child has typed.
+      if (kept) at.replaceWith(kept);
+      else
+        tview = new TableView(at, tableGame, {
+          send: (a) => {
+            solo?.act(a);
+            saveProgress();
+            syncTable();
+            const stopLabel = ctx.root.querySelector<HTMLElement>("[data-act=stopTable]");
+            if (stopLabel && solo?.over()) stopLabel.textContent = ui("seeResults");
+          },
+          announce: ctx.announce,
+        });
       syncTable();
     } else if (stage === "done" && solo && isMaterial(tableGame)) {
       const r = solo.stats();
@@ -351,12 +359,12 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
         })}${finished(ctx, card)}${againHtml()}</div>`,
       );
     } else if (state) {
+      const kept = view && ctx.root.querySelector<HTMLElement>("[data-play]");
       render(ctx.root, `<div data-play></div>`);
-      view = new PlayView(ctx.root.querySelector("[data-play]") as HTMLElement, {
-        answer,
-        announce: ctx.announce,
-      });
-      view.sync(snapshot());
+      const at = ctx.root.querySelector("[data-play]") as HTMLElement;
+      if (kept) at.replaceWith(kept);
+      else view = new PlayView(at, { answer, announce: ctx.announce });
+      view?.sync(snapshot());
     }
   }
 
@@ -441,6 +449,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
       if (stage === "play" || stage === "warmup") view?.key(ev);
       else if (stage === "table") tview?.keydown(ev);
     },
+    solo: true,
     destroy() {
       active = false;
       stop();
