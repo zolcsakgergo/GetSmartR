@@ -96,8 +96,9 @@ async function pictureWhole(page: Page, game: keyof typeof PARTS) {
   const drawn = () =>
     page.evaluate(() => (window as unknown as { drawn: Record<string, Edges> }).drawn);
   await expect.poll(async () => Object.keys(await drawn())).toEqual(expect.arrayContaining(names));
+  const at = await drawn();
   const parts = names.length
-    ? Object.values(await drawn().then((all) => names.map((name) => all[name] as Edges)))
+    ? names.map((name) => at[name] as Edges)
     : await Promise.all(
         (await page.locator("[data-spot]").all()).map(async (bed) => {
           const { x, y, width, height } = await box(bed);
