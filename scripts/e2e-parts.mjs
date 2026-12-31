@@ -1,17 +1,28 @@
 // Splits the browser spec files into parts, one per GitHub machine (see .github/workflows/ci.yml).
 // Usage: node scripts/e2e-parts.mjs <part>/<parts> [seconds-file]
-// Prints the part's spec files, space separated, for `pnpm e2e` to run. Exits 1 when the part is empty,
+// Prints the part's spec files, one per line, for `pnpm e2e` to run. Exits 1 when the part is empty,
 // because `pnpm e2e` with no files runs every test on the machine.
-import { readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// Playwright's default test pattern for .spec and .test files.
-const SPEC = /\.(spec|test)\.[cm]?[jt]sx?$/;
-
-export function specFiles(dir) {
-  return readdirSync(dir)
-    .filter((name) => SPEC.test(name))
-    .map((name) => `${dir}/${name}`);
+// The files Playwright itself finds under the config's testDir, so a spec in a subfolder or a new .test.tsx
+// file cannot be left out. Paths come back relative to the repository root, such as e2e/zoo.spec.ts.
+export function discoverSpecFiles() {
+  const out = execFileSync("pnpm", ["exec", "playwright", "test", "--list", "--reporter=json"], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const report = JSON.parse(out);
+  const files = new Set();
+  const walk = (suite) => {
+    for (const spec of suite.specs ?? [])
+      files.add(relative(process.cwd(), `${report.config.projects[0].testDir}/${spec.file}`));
+    for (const child of suite.suites ?? []) walk(child);
+  };
+  report.suites.forEach(walk);
+  return [...files].sort();
 }
 
 // Longest first, each file into the part with the least time so far (ties go to the lower part number).
@@ -37,12 +48,12 @@ function main(argv) {
   const [spec, secondsPath = "scripts/e2e-seconds.json"] = argv;
   const [part, parts] = (spec ?? "").split("/").map(Number);
   const seconds = JSON.parse(readFileSync(secondsPath, "utf8"));
-  const list = partFiles({ files: specFiles("e2e"), seconds, part, parts });
+  const list = partFiles({ files: discoverSpecFiles(), seconds, part, parts });
   if (list.length === 0) {
     console.error(`part ${spec} has no spec files; refusing to run every test`);
     process.exit(1);
   }
-  console.log(list.join(" "));
+  console.log(list.join("\n"));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

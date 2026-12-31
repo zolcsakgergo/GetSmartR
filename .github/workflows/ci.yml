@@ -1,6 +1,7 @@
 name: CI
 
 # Runs the full suite on every pull request to main and on main itself, so no one has to run it on their own machine.
+# The two required checks are pnpm check and pnpm e2e. pnpm e2e is a gate over four browser part jobs, one per machine.
 on:
   pull_request:
     branches: [main]
@@ -32,10 +33,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-  # The browser tests run as four parts on four machines, so one run takes about 7 minutes instead of 25. Each part
-  # runs its own files (scripts/e2e-parts.mjs splits them by measured time). One test at a time stays on each machine,
-  # because sharing a machine slows the pages and breaks timing-sensitive tests. Every part runs even if another fails,
-  # so one report lists the failures of all of them.
+  # The browser tests run as four parts on four machines. Each part runs the files scripts/e2e-parts.mjs gives it, so
+  # the parts together run every file Playwright lists, once. The wait should drop from about 25 minutes to about 7;
+  # that is an estimate until a timed run shows it. One test at a time stays on each machine, because sharing a machine
+  # slows the pages and breaks timing-sensitive tests. Every part runs even if another fails.
   e2e-part:
     name: pnpm e2e part ${{ matrix.part }} of 4
     runs-on: ubuntu-latest
@@ -43,6 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # The 4 here is the number of parts; scripts/e2e-parts.mjs splits the files by it.
         part: [1, 2, 3, 4]
     # The image carries the browsers and their system packages: fetching those from Ubuntu's mirror on every run once
     # took 41 of this job's 45 minutes. The tag must be the @playwright/test version in pnpm-lock.yaml, because
@@ -59,17 +61,18 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The part's files are worked out before pnpm e2e runs: with no files, pnpm e2e would run every test. The script
-      # exits 1 on an empty part, which stops this step.
       - name: Run this part's spec files
         env:
           # Each part writes its own blob report, so the last job can merge them without the names colliding.
           # The name is the whole file name, so it ends in .zip; merge-reports reads only files ending so.
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-part-${{ matrix.part }}.zip
         run: |
-          files="$(node scripts/e2e-parts.mjs "${{ matrix.part }}/4" scripts/e2e-seconds.json)"
-          echo "Part ${{ matrix.part }} runs: $files"
-          pnpm e2e $files
+          # The files are worked out before pnpm e2e runs, because pnpm e2e with no files runs every test. The script
+          # exits 1 for an empty part, and the set -e shell stops the step before pnpm e2e.
+          list="$(node scripts/e2e-parts.mjs "${{ matrix.part }}/4" scripts/e2e-seconds.json)"
+          mapfile -t files <<< "$list"
+          printf 'Part %s runs %s files:\n%s\n' "${{ matrix.part }}" "${#files[@]}" "$list"
+          pnpm e2e "${files[@]}"
       - name: Upload this part's blob report when it does not pass
         if: ${{ !success() }}
         uses: actions/upload-artifact@v4
@@ -79,38 +82,59 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The gate that branch protection requires, named pnpm e2e. It always runs, so a part that failed, was cancelled or
-  # was skipped cannot leave this check green: GitHub counts a skipped required check as passed.
+  # The gate that branch protection requires, named pnpm e2e. It always runs. It reads each part's own conclusion from
+  # the run's job list, because a matrix job's aggregate result can read success when one leg never ran. It passes only
+  # when all four named parts succeeded. Its last step fails otherwise, so a missing report cannot pass the gate.
   e2e:
     name: pnpm e2e
     needs: e2e-part
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     steps:
+      - name: Read each part's own conclusion
+        id: parts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" --jq '.jobs[] | "\(.name)\t\(.conclusion)"')"
+          echo "$jobs"
+          all_passed=true
+          for part in 1 2 3 4; do
+            if ! grep -qxF "pnpm e2e part $part of 4"$'\t'"success" <<< "$jobs"; then
+              echo "part $part did not succeed, or is missing from the run" >&2
+              all_passed=false
+            fi
+          done
+          echo "all_passed=$all_passed" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-        if: needs.e2e-part.result != 'success'
+        if: steps.parts.outputs.all_passed != 'true'
       - uses: pnpm/action-setup@v4
-        if: needs.e2e-part.result != 'success'
+        if: steps.parts.outputs.all_passed != 'true'
       - uses: actions/setup-node@v4
-        if: needs.e2e-part.result != 'success'
+        if: steps.parts.outputs.all_passed != 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        if: needs.e2e-part.result != 'success'
-      - name: Download the blob reports of the parts that did not pass
-        if: needs.e2e-part.result != 'success'
+        if: steps.parts.outputs.all_passed != 'true'
+      - name: Download the blob reports of the parts that uploaded one
+        if: steps.parts.outputs.all_passed != 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: blob-report-part-*
           path: all-blob-reports
           merge-multiple: true
-      - name: Merge the reports into one and print the failed tests
-        if: needs.e2e-part.result != 'success'
+      - name: Merge the uploaded reports into one and print the failed tests
+        if: steps.parts.outputs.all_passed != 'true'
+        # A part that passed uploads no blob, so this report covers only the parts that did not pass.
         run: pnpm exec playwright merge-reports --reporter list,html ./all-blob-reports
       - name: Upload the merged Playwright report
-        if: needs.e2e-part.result != 'success'
+        if: steps.parts.outputs.all_passed != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -120,7 +144,7 @@ jobs:
       - name: Fail unless every part passed
         if: always()
         run: |
-          if [ "${{ needs.e2e-part.result }}" != "success" ]; then
-            echo "pnpm e2e part result: ${{ needs.e2e-part.result }}. Every part must pass." >&2
+          if [ "${{ steps.parts.outputs.all_passed }}" != "true" ] || [ "${{ needs.e2e-part.result }}" != "success" ]; then
+            echo "pnpm e2e failed: a part did not succeed, or its result could not be read. The list above shows each part." >&2
             exit 1
           fi

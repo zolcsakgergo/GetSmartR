@@ -13,7 +13,8 @@ export default defineConfig({
   // .github/workflows/ci.yml), so the speed comes from the machines. Two tests on one machine slow each page
   // and have broken timing-sensitive tests before (GETS-112, GETS-181, GETS-91).
   workers: 1,
-  // On CI each part writes a blob report, which the last CI job merges into one report.
+  // On CI each part writes a blob report. The CI workflow uploads the reports of the parts that did not pass, and its
+  // last job merges only those.
   reporter: process.env.CI ? [["blob"], ["list"]] : [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, browserName: "chromium", headless: true },
   webServer: {
