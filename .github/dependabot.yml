@@ -11,6 +11,7 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns: [vite]
     ignore:
       # Its version must equal the Playwright image tag in workflows/ci.yml, which Dependabot cannot change, so raise
       # both by hand in one change. Listing the update types, not only the name, keeps its security updates on.
