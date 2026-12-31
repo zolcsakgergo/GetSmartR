@@ -115,6 +115,9 @@ export class HostSession {
   private readonly pairwise = new Map<number, { key: CryptoKey; pub: string }>();
   private queue: Promise<void> = Promise.resolve();
   #startToken = 0;
+  /** The game named to the class, and the seats that have said they are ready for its numbered start. */
+  private named: { gameId: RoundConfig["gameId"]; n: number; ready: Set<number> } | null = null;
+  #starts = 0;
   readonly #sentAt: number[] = [];
   #persistedAt = 0;
   #lobbyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -246,15 +249,22 @@ export class HostSession {
   setLocked = (locked: boolean) => this.#dispatch({ type: "setLocked", locked });
   setAutoAdmit = (on: boolean) => this.#dispatch({ type: "setAutoAdmit", on });
   /** A game that runs on the host loads its code first, which takes a moment the first time. */
-  startRound = (config: RoundConfig, countdownMs?: number): void | Promise<void> => {
-    const begin = () =>
+  startRound = (
+    config: RoundConfig,
+    countdownMs?: number,
+    only?: readonly string[],
+  ): void | Promise<void> => {
+    const begin = () => {
+      this.named = null;
       this.#dispatch({
         type: "start",
         config,
         seed: randomToken(8),
         now: this.#now(),
         ...(countdownMs === undefined ? {} : { countdownMs }),
+        ...(only ? { only } : {}),
       });
+    };
     const id = config.gameId;
     const token = ++this.#startToken;
     const printed = config.settings?.source === "printed";
@@ -271,6 +281,24 @@ export class HostSession {
   setStandings = (standings: HostState["standings"]) =>
     this.#dispatch({ type: "setStandings", standings });
 
+  /**
+   * Has every child's page fetch a game. With `wait` this numbers a start, and `ready` names who has answered it.
+   */
+  prepare(gameId: RoundConfig["gameId"], wait = false): void {
+    this.named = { gameId, n: wait ? ++this.#starts : 0, ready: new Set() };
+    this.#fanOut({ type: "prepare", gameId, n: this.named.n });
+  }
+  /** The kids whose pages are ready for the numbered start. */
+  get ready(): string[] {
+    return Object.values(this.#state.players)
+      .filter((p) => this.named?.ready.has(p.slot as number))
+      .map((p) => p.id);
+  }
+  /** Loads what starting a round needs on the host, so that the start itself waits on nothing. */
+  async load(config: Pick<RoundConfig, "gameId" | "settings">): Promise<void> {
+    if (isHosted(config.gameId)) await this.#load(config.gameId, config.settings);
+  }
+
   /** Loads before merging, so two loads in flight never overwrite each other's drivers. */
   async #load(id: HostedGameId, settings: RoundConfig["settings"]): Promise<void> {
     const loaded = await loadFor(id, settings);
@@ -280,6 +308,7 @@ export class HostSession {
   backToLobby = () => {
     // A start still loading its code would otherwise begin a round in the lobby just returned to.
     this.#startToken++;
+    this.named = null;
     this.#dispatch({ type: "toLobby", now: this.#now() });
   };
 
@@ -327,6 +356,8 @@ export class HostSession {
   #peer(slot: number, up: boolean): void {
     if (up) this.#guard.forget(slot);
     else this.pairwise.delete(slot);
+    // The next kid on this seat, or this one after a reload, has its own answer to give.
+    this.named?.ready.delete(slot);
     this.#dispatch({ type: "peer", slot, up, now: this.#now() });
   }
 
@@ -450,6 +481,11 @@ export class HostSession {
       const slot = effect.to as number;
       const bound = this.pairwise.get(slot);
       void this.#enqueue(() => this.#sendTo(slot, effect.msg, bound));
+      // A kid let in, or back, hears which game is on its way.
+      if (effect.msg.type === "welcome" && this.named) {
+        const { gameId, n } = this.named;
+        void this.#enqueue(() => this.#sendTo(slot, { type: "prepare", gameId, n }, bound));
+      }
     }
   }
 
@@ -475,6 +511,9 @@ export class HostSession {
     for (const recipient of recipients) {
       const slot = recipient.slot as number;
       let msg = message;
+      // A kid left out of a start waits for the next one, and is told a round is running.
+      if (msg.type === "roundStart" && !this.#state.round?.participants.includes(recipient.id))
+        msg = currentLobby(this.#state);
       if (msg.type === "roundStart") {
         const own = msg.playerLevels?.[recipient.id];
         msg = { ...msg, playerLevels: own ? { [recipient.id]: own } : {} };
@@ -556,6 +595,11 @@ export class HostSession {
             this.pairwise.get(f.from),
           );
         return this.#dispatch({ type: "knock", slot: f.from, hello: msg, now });
+      case "ready":
+        if (msg.n !== this.named?.n) return;
+        this.named.ready.add(f.from);
+        for (const l of this.#listeners) l(this.#state);
+        return;
       case "answer":
         return this.#dispatch({ type: "answer", slot: f.from, msg, now });
       case "action":
@@ -584,6 +628,8 @@ export interface JoinOptions {
   levels?: Levels;
   /** Pause between reconnect attempts; tests shorten it. */
   retryMs?: number;
+  /** Fetches what `gameId` needs; a kid with `n` set is waited for until this resolves. */
+  prepare?: (gameId: RoundConfig["gameId"], n: number) => Promise<unknown>;
 }
 
 export class PlayerSession {
@@ -838,7 +884,15 @@ export class PlayerSession {
       if (!key2) return;
       this.#key = key2;
     }
+    if (msg.type === "prepare") return this.#prepare(msg.gameId, msg.n);
     this.#dispatch({ type: "host", msg, now: this.#now() });
+  }
+
+  /** Not awaited by the queue: the frames behind it must not wait for a download. */
+  #prepare(gameId: RoundConfig["gameId"], n: number): void {
+    void Promise.resolve(this.#opts.prepare?.(gameId, n)).then(() => {
+      if (n) void this.#enqueue(() => this.#send({ type: "ready", n }));
+    });
   }
 }
 

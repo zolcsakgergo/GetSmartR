@@ -8,7 +8,9 @@ const ALWAYS = [
   "X-Content-Type-Options: nosniff",
   "Permissions-Policy: camera=(), microphone=(), geolocation=()",
 ];
-const lines = (text: string) => text.split("\n").filter((l) => l.startsWith("  "));
+/** The headers of the block that covers every page. */
+const lines = (text: string) =>
+  (text.split("\n/assets/*\n")[0] as string).split("\n").filter((l) => l.startsWith("  "));
 
 describe("renderHeaders", () => {
   it("sends the security headers and tells search engines to stay away before go-live", () => {
@@ -21,6 +23,14 @@ describe("renderHeaders", () => {
   it("keeps every security header and sends no robots header once live", () => {
     expect(lines(renderHeaders(true))).toEqual(ALWAYS.map((l) => `  ${l}`));
     expect(renderHeaders(true)).not.toMatch(/robots/i);
+  });
+
+  // The approved loading plan: content-named files are kept, so a child who has them does not wait again.
+  it("lets a browser keep the content-named files, and no other", () => {
+    expect(renderHeaders(true)).toContain(
+      "\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n",
+    );
+    expect(renderHeaders(true).match(/Cache-Control/g)).toHaveLength(1);
   });
 
   it("goes live on one build setting and on nothing else", () => {

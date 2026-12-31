@@ -27,5 +27,6 @@ export function renderHeaders(live: boolean): string {
     "Permissions-Policy: camera=(), microphone=(), geolocation=()",
   ];
   if (!live) lines.push("X-Robots-Tag: noindex");
-  return `/*\n${lines.map((l) => `  ${l}`).join("\n")}\n`;
+  // A file under /assets is named by its content, so a browser may keep it; every other file is asked about again.
+  return `/*\n${lines.map((l) => `  ${l}`).join("\n")}\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n`;
 }

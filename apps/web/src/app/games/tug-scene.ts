@@ -1,4 +1,5 @@
 import type { TugPublic } from "@getsmartr/core";
+import { tugTeams } from "../loading.ts";
 import {
   backdrop,
   camera,
@@ -12,7 +13,6 @@ import {
   stillPlease,
 } from "../sea/stage.ts";
 
-const TEAMS = "zoo/teams";
 const THINGS = "zoo/things";
 // From the packed pictures: a cell of the animals' grid, the point an animal stands on in it, and one of its pixels
 // in the scene's units. Three animals to a side, and the grid's rows are those six.
@@ -29,14 +29,17 @@ const GROUND = 80;
 
 /** The animals of one side pulling the rope. Frames: 0 to 3 pull, 4 and 5 slip, 6 to 9 cheer, 10 and 11 sit dizzy. */
 function animal({ c }: Stage, row: number, frame: number, x: number, y: number, size: number) {
-  const im = picture(TEAMS);
+  const im = picture(tugTeams());
   if (!im) return;
+  // The cells below are measured on the full sheet.
+  const k = im.naturalWidth / (CW * 12);
   const z = size * UNIT;
   c.save();
   c.translate(x, y);
   // The second side faces the first.
   if (row > 2) c.scale(-1, 1);
-  c.drawImage(im, Math.floor(frame) * CW, row * CH, CW, CH, -AX * z, -AY * z, CW * z, CH * z);
+  const [sw, sh] = [CW * k, CH * k];
+  c.drawImage(im, Math.floor(frame) * sw, row * sh, sw, sh, -AX * z, -AY * z, CW * z, CH * z);
   c.restore();
 }
 

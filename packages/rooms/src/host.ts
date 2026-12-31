@@ -169,7 +169,15 @@ export type HostEvent =
   | { type: "admitAll"; now: number }
   | { type: "setLocked"; locked: boolean }
   | { type: "setAutoAdmit"; on: boolean }
-  | { type: "start"; config: RoundConfig; seed: string; now: number; countdownMs?: number }
+  | {
+      type: "start";
+      config: RoundConfig;
+      seed: string;
+      now: number;
+      countdownMs?: number;
+      /** Only these kids play: the ones whose pages were ready. */
+      only?: readonly string[];
+    }
   | { type: "answer"; slot: number; msg: AnswerMsg; now: number }
   | { type: "action"; slot: number; msg: ActionMsg; now: number }
   | { type: "hostAction"; id: string; now: number }
@@ -580,11 +588,12 @@ function start(
   seed: string,
   now: number,
   countdownMs: number,
+  only?: readonly string[],
 ): Step {
   if (s.phase !== "lobby" && s.phase !== "results") return same(s);
-  // A child still in a knockout keeps a place while away, and is shown their race on coming back.
+  // A child still in a knockout keeps a place while away or still fetching, and is shown their race on coming back.
   const participants = admittedPlayers(s).filter(
-    (p) => p.slot !== null || asked.cup?.in.includes(p.id),
+    (p) => (p.slot !== null && (only?.includes(p.id) ?? true)) || asked.cup?.in.includes(p.id),
   );
   if (participants.length === 0) return same(s);
   const config = { ...asked, sums: 2 };
@@ -1111,7 +1120,7 @@ function reduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
     case "setAutoAdmit":
       return { state: { ...s, autoAdmit: e.on }, effects: [{ type: "persist" }] };
     case "start":
-      return start(s, ctx, e.config, e.seed, e.now, e.countdownMs ?? COUNTDOWN_MS);
+      return start(s, ctx, e.config, e.seed, e.now, e.countdownMs ?? COUNTDOWN_MS, e.only);
     case "setStandings":
       return { state: { ...s, standings: e.standings }, effects: [{ type: "persist" }] };
     case "action": {

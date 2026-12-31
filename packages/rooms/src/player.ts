@@ -358,6 +358,9 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
 
 function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): PlayerStep {
   switch (msg.type) {
+    // The session answers it: it changes nothing a kid's screen holds.
+    case "prepare":
+      return same(s);
     case "lobby": {
       const roster = { lobby: msg.players, locked: msg.locked, running: msg.running === true };
       if (s.phase === "knocking") return same({ ...s, ...roster, phase: "waiting" });

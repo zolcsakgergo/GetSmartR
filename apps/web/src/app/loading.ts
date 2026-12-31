@@ -1,0 +1,134 @@
+import { announce } from "./dom.ts";
+
+/**
+ * The one panel for every wait on a download. It stands beside the page's main part, which it hides, so a screen
+ * that redraws, or changes language, neither loses it nor starts the download again, and Back finds the screen as it
+ * was. Both languages are in the markup and CSS shows the one in use.
+ */
+
+const both = (en: string, hu: string) => `<span lang="en">${en}</span><span lang="hu">${hu}</span>`;
+
+let drop: (() => void) | undefined;
+/** Takes the panel away and forgets the download it waited for. */
+export const stopLoading = (): void => drop?.();
+
+/** Whether this page's own script is gone from the server: another build has replaced it, old files and all. */
+const updated = () =>
+  fetch(document.querySelector<HTMLScriptElement>("script[type=module]")?.src as string, {
+    method: "HEAD",
+    cache: "no-store",
+  }).then(
+    (r) => r.status === 404,
+    () => false,
+  );
+
+/**
+ * Waits for `get`, showing the panel once that takes longer than a moment, and resolves with its result. It never
+ * rejects: a failure or 15 s without an answer offers another try, and Back calls `back` and leaves the promise open.
+ * A new wait takes the place of the one before.
+ */
+export function loading<T>(get: () => Promise<T>, back?: () => void): Promise<T> {
+  stopLoading();
+  const root = document.getElementById("view") as HTMLElement;
+  return new Promise((done) => {
+    let panel: HTMLElement | undefined;
+    let used: HTMLElement | undefined;
+    let attempt = 0;
+    let failures = 0;
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    const halt = () => timers.forEach(clearTimeout);
+    const find = (name: string) => panel?.querySelector(`[data-${name}]`) as HTMLElement;
+
+    function show(step: "" | "slow" | "fail"): void {
+      if (!panel) {
+        used = document.activeElement as HTMLElement;
+        panel = document.createElement("div");
+        panel.className = "panel center loading";
+        const button = (name: string, label: string) =>
+          `<button class="btn" type="button" data-${name}>${label}</button>`;
+        panel.innerHTML = `<b class="wordmark">GetSmartR</b><p class="lead">${both("Getting it ready…", "Előkészítés…")}</p><p class="slow">${both("It is taking longer than usual.", "A szokásosnál tovább tart.")}</p><p class="alert" data-fail></p><div class="row">${button("retry", both("Try again", "Újra"))}${button("reload", both("Reload the page", "Oldal újratöltése"))}${button("back", both("Back", "Vissza"))}</div>`;
+        panel.onclick = (e) => {
+          const b = (e.target as Element).closest("button");
+          if (!b) return;
+          if (b.matches("[data-reload]")) location.reload();
+          else if (b.matches("[data-retry]")) {
+            find("back").focus();
+            run();
+          } else {
+            stopLoading();
+            back?.();
+          }
+        };
+        // Focus moves only when the panel takes the place of what held it.
+        const held = root.contains(used);
+        root.before(panel);
+        root.hidden = true;
+        if (held) find("back").focus();
+      }
+      panel.dataset.step = step;
+      // The panel's own words, in the language shown.
+      if (step !== "fail")
+        announce((panel.querySelector(step ? ".slow" : ".lead") as HTMLElement).innerText);
+    }
+
+    function fail(): void {
+      const mine = ++attempt;
+      halt();
+      show("fail");
+      const alert = find("fail");
+      alert.setAttribute("role", "alert");
+      alert.innerHTML = both(
+        "It did not arrive. Check your connection.",
+        "Nem érkezett meg. Ellenőrizd az internetkapcsolatot.",
+      );
+      if (++failures > 1) panel?.classList.add("stuck");
+      void updated().then((yes) => {
+        if (!yes || mine !== attempt) return;
+        panel?.classList.add("stuck");
+        alert.innerHTML = both("GetSmartR has been updated.", "A GetSmartR frissült.");
+      });
+    }
+
+    function run(): void {
+      const mine = ++attempt;
+      halt();
+      if (panel) {
+        find("fail").removeAttribute("role");
+        show("");
+      }
+      timers = [
+        setTimeout(show, 250, ""),
+        setTimeout(show, 5000, "slow"),
+        setTimeout(fail, 15_000),
+      ];
+      get().then(
+        (value) => {
+          if (mine !== attempt) return;
+          stopLoading();
+          done(value);
+        },
+        () => mine === attempt && fail(),
+      );
+    }
+
+    drop = () => {
+      drop = undefined;
+      attempt++;
+      halt();
+      if (!panel) return;
+      const held = panel.contains(document.activeElement);
+      panel.remove();
+      root.hidden = false;
+      if (held) used?.focus();
+    };
+    run();
+  });
+}
+
+/** Whether to fetch ahead of a press: not for someone who asked their browser to save data. */
+export const spare = (): boolean =>
+  !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+
+/** Tug's animals: a phone, held either way, gets the sheet at two thirds of the size. */
+export const tugTeams = (): string =>
+  `zoo/teams${Math.min(screen.width, screen.height) < 600 ? "-s" : ""}`;

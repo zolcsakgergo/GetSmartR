@@ -2281,3 +2281,21 @@ button.wordmark {
     line-height: 1.3;
   }
 }
+
+/* The shared wait for a download. */
+.loading {
+  max-width: 28rem;
+  margin: var(--space-4, 1rem) auto;
+}
+.loading .row {
+  justify-content: center;
+}
+html[lang="en"] .loading [lang="hu"],
+html[lang="hu"] .loading [lang="en"],
+.loading:not([data-step="slow"]) .slow,
+.loading:not([data-step="fail"]) [data-fail],
+.loading[data-step="fail"] .lead,
+.loading:not([data-step="slow"], [data-step="fail"]) [data-retry],
+.loading:not(.stuck) [data-reload] {
+  display: none;
+}

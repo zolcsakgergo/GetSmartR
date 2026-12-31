@@ -9,6 +9,7 @@ import { heldSeat, homeScreen } from "./home.ts";
 import { browserLang, lang, setLang, ui, word } from "./i18n.ts";
 import { loadIdentity, type Me, reroll } from "./identity.ts";
 import { joinScreen } from "./join.ts";
+import { loading, stopLoading } from "./loading.ts";
 import type { PickerGame } from "./picker.ts";
 import type { Ctx, Screen, ScreenFactory } from "./screen.ts";
 
@@ -51,6 +52,7 @@ export function startApp(host: HTMLElement): void {
   }
 
   function go(next: ScreenFactory): void {
+    stopLoading();
     screen?.destroy();
     screen = next(ctx);
     drawHeader();
@@ -86,8 +88,9 @@ export function startApp(host: HTMLElement): void {
     // The results of every game offer the next one, so the page opens it for all of them.
     const next = (e.target as Element).closest<HTMLElement>("[data-next]")?.dataset.next;
     if (next) {
-      // Already loaded: every game played alone was opened through it.
-      void import("./practice.ts").then((m) => go((c) => m.practiceScreen(c, next as PickerGame)));
+      void loading(() => import("./practice.ts")).then((m) =>
+        go((c) => m.practiceScreen(c, next as PickerGame)),
+      );
       return;
     }
     const el = (e.target as Element).closest<HTMLElement>("[data-act]");
@@ -111,10 +114,14 @@ export function startApp(host: HTMLElement): void {
     const [, route, typed = ""] = location.hash.split("/");
     // How to play's own address, met after a reload or the browser's Forward.
     if (route === "help") {
-      void loadHelp(homeScreen).then(
-        (help) => location.hash.startsWith("#/help") && go(help),
-        () => go(homeScreen),
-      );
+      void loading(
+        () => loadHelp(homeScreen),
+        () => {
+          history.replaceState(null, "", location.pathname + location.search);
+          go(homeScreen);
+        },
+        // The browser's Back may have left the address while the guide was on its way.
+      ).then((help) => go(location.hash.startsWith("#/help") ? help : homeScreen));
       return true;
     }
     const link =
