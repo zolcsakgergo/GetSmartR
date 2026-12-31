@@ -58,7 +58,8 @@ export const __vitePreload = (load, deps = []) => Promise.all(deps.map((dep) => 
     no(Error(dep));
   };
   document.head.append(link);
-}))).then(load);`
+}))).then(load);
+export const __vitePreloadThunk = (load, deps) => __vitePreload(load, deps).then((run) => run());`
           : undefined,
     },
     {

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Port } from "../src/hub.ts";
 import { RoomHub } from "../src/hub.ts";
@@ -117,8 +117,8 @@ describe("room hub", () => {
     expect(a.port.got.filter((m) => m.t === "frame")).toHaveLength(480);
   });
 
-  it("keeps any host that sends at most 80 frames in any second, even when a stall of up to 1.5 s delivers them at once", () => {
-    fc.assert(
+  it("keeps any host that sends at most 80 frames in any second, even when a stall of up to 1.5 s delivers them at once", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({
