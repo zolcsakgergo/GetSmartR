@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   checkAnswer,
@@ -44,8 +44,8 @@ describe("parseNumber", () => {
     expect(parseNumber(text, "hu")).toBeNull();
   });
 
-  it("round-trips any decimal written with either separator", () => {
-    fc.assert(
+  it("round-trips any decimal written with either separator", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 99999 }),
         fc.integer({ min: 0, max: 99 }),
@@ -61,8 +61,8 @@ describe("parseNumber", () => {
     );
   });
 
-  it("rejects text mixed into a number", () => {
-    fc.assert(
+  it("rejects text mixed into a number", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 999 }),
         fc.stringMatching(/^[a-zA-Z!?]{1,4}$/),
@@ -124,9 +124,9 @@ describe("choice of four", () => {
     expect(choice.answer.options[choice.answer.correct]).toBe("12");
   });
 
-  it("always gives four distinct options that include the right answer, for every starter number skill", () => {
+  it("always gives four distinct options that include the right answer, for every starter number skill", async () => {
     const numeric = defaultCatalog.skills.filter((s) => s.gen !== "compare");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...numeric), fc.string(), fc.nat(200), (skill, seed, index) => {
         const level = index % skill.levels.length;
         const q = generateQuestion(defaultCatalog, seed, skill.id, level, index);

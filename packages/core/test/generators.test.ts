@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Question } from "../src/index.ts";
 import { defaultCatalog, generateQuestion } from "../src/index.ts";
@@ -59,8 +59,8 @@ const allLevels = defaultCatalog.skills
   .flatMap((s) => s.levels.map((_, level) => ({ id: s.id, level })));
 
 describe("generators against independent calculation", () => {
-  it("each question's stored answer equals the answer worked out from its operands", () => {
-    fc.assert(
+  it("each question's stored answer equals the answer worked out from its operands", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...allLevels),
         fc.string(),
@@ -78,8 +78,8 @@ describe("generators against independent calculation", () => {
     );
   });
 
-  it("is deterministic and carries its skill, level, index and time limit", () => {
-    fc.assert(
+  it("is deterministic and carries its skill, level, index and time limit", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...allLevels),
         fc.string(),
@@ -94,8 +94,8 @@ describe("generators against independent calculation", () => {
     );
   });
 
-  it("keeps operands in the level's ranges and honours carry and borrow flags", () => {
-    fc.assert(
+  it("keeps operands in the level's ranges and honours carry and borrow flags", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...allLevels),
         fc.string(),
