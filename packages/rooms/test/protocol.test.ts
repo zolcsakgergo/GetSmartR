@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { PROTOCOL_VERSION, parseHostMsg, parsePlayerMsg } from "../src/index.ts";
 
@@ -40,8 +40,8 @@ describe("protocol v2 player messages", () => {
     expect(parsePlayerMsg({ ...hello, nickname: "" })).toBeNull();
   });
 
-  it("never throws on any input", () => {
-    fc.assert(
+  it("never throws on any input", async () => {
+    await fc.assert(
       fc.property(fc.anything(), (x) => {
         parsePlayerMsg(x);
         parseHostMsg(x);
