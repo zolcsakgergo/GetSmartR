@@ -150,13 +150,33 @@ for (const [width, height] of [
     await context.close();
   });
 
-// Source: a finding on a 568 by 320 phone: over the whole page the keys left the picture no height, so a child saw
-// neither the scale nor a sum.
+/**
+ * The hint's words keep clear of the bar above them and of the answer box below them, which would cover them. A line's
+ * box reaches more than 2 px past its letters at both ends, so that much overlap covers none of them.
+ */
+async function hintWhole(page: Page) {
+  const bar = await box(page.locator(".bal .sea-hud"));
+  const answer = await box(page.locator(".bal output"));
+  const words = await page.locator(".bal .sea-hint").evaluate((hint) => {
+    const all = document.createRange();
+    all.selectNodeContents(hint);
+    const { top, bottom } = all.getBoundingClientRect();
+    return { top, bottom };
+  });
+  expect(words.top).toBeGreaterThanOrEqual(bar.y + bar.height - 2);
+  expect(words.bottom).toBeLessThanOrEqual(answer.y + 2);
+}
+
+// Sources: a finding on a 568 by 320 phone, where over the whole page the keys left the picture no height, so a child
+// saw neither the scale nor a sum; and one on phones 620 px wide or more, where the bar and the answer box covered the
+// hint's first and last lines.
 for (const [width, height, lang] of [
   [568, 320, "en"],
   [480, 320, "hu"],
+  [640, 320, "en"],
+  [750, 342, "hu"],
 ] as const)
-  test(`a ${width} by ${height} phone on its side in ${lang} shows both sums beside the keys, all whole`, async ({
+  test(`a ${width} by ${height} phone on its side in ${lang} shows the hint, both sums and every key whole`, async ({
     browser,
   }) => {
     const { context, page } = await open(browser, { width, height });
@@ -164,6 +184,7 @@ for (const [width, height, lang] of [
     await startLongest(page);
     await fillsPage(page);
     await expect(page.locator(".bal canvas")).toBeInViewport({ ratio: 1 });
+    await hintWhole(page);
     await sumsWhole(page);
     await keysWhole(page);
     await context.close();
