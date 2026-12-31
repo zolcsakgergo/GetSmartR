@@ -11,7 +11,7 @@ import {
   warmupPool,
 } from "@getsmartr/core";
 import { loadGame, randomToken } from "@getsmartr/rooms";
-import { esc, loadProduct4, render } from "./dom.ts";
+import { BOARDS, esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
@@ -45,15 +45,15 @@ const MIN_ELAPSED_MS = 300;
 /** The games with a solo screen of their own, each fetched when first asked for. */
 const OWN: Partial<Record<PickerGame, () => Promise<ScreenFactory>>> = {
   bingo: () => import("./bingo.ts").then((m) => m.bingoScreen),
-  pinit: () => import("./pinit.ts").then((m) => m.pinSoloScreen),
-  pyramid: () => import("./pyramid.ts").then((m) => m.pyramidScreen),
-  product4: () => loadProduct4().then((m) => m.product4Solo),
-  balance: () => import("./balance.ts").then((m) => m.balanceScreen),
-  target: () => import("./target.ts").then((m) => m.targetSoloScreen),
-  reef: () => import("./reef.ts").then((m) => m.reefSoloScreen),
-  gulp: () => import("./gulp.ts").then((m) => m.gulpSoloScreen),
-  juggle: () => import("./juggle.ts").then((m) => m.juggleSoloScreen),
-  nap: () => import("./nap.ts").then((m) => m.napSoloScreen),
+  pinit: () => BOARDS.pinit().then((m) => m.pinSoloScreen),
+  pyramid: () => BOARDS.pyramid().then((m) => m.pyramidScreen),
+  product4: () => BOARDS.product4().then((m) => m.product4Solo),
+  balance: () => BOARDS.balance().then((m) => m.balanceScreen),
+  target: () => BOARDS.target().then((m) => m.targetSoloScreen),
+  reef: () => BOARDS.reef().then((m) => m.reefSoloScreen),
+  gulp: () => BOARDS.gulp().then((m) => m.gulpSoloScreen),
+  juggle: () => BOARDS.juggle().then((m) => m.juggleSoloScreen),
+  nap: () => BOARDS.nap().then((m) => m.napSoloScreen),
   zoo: () =>
     Promise.all([import("./zoo-solo.ts"), loadGame("zoo")]).then(
       ([m, driver]) =>

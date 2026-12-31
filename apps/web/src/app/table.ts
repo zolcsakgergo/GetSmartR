@@ -5,7 +5,7 @@ import {
   type Question,
   questionText,
 } from "@getsmartr/core";
-import { crossIcon, esc, render, stickerHtml, tickIcon } from "./dom.ts";
+import { BOARDS, crossIcon, esc, render, stickerHtml, tickIcon } from "./dom.ts";
 import { lang, ui } from "./i18n.ts";
 import { teamLocked, teamOf } from "./teams.ts";
 import { formatClock, keypadKeys, optionLabel, pressKey } from "./view.ts";
@@ -90,7 +90,7 @@ const loaders: Record<string, () => Promise<{ screen: GameUi }>> = {
   detectives: () => import("./games/screen-detectives.ts"),
   conquest: () => import("./games/screen-conquest.ts"),
   tricks: () => import("./games/screen-tricks.ts"),
-  tug: () => import("./games/tug.ts"),
+  tug: BOARDS.tug,
 };
 const loaded = new Map<string, Promise<GameUi>>();
 /** The game's screen code, fetched once; a failed fetch is forgotten, so the next call asks again. */
@@ -284,7 +284,7 @@ export class TableView {
   #draw(): void {
     const s = this.#snap;
     if (!s) return;
-    if (this.#screen && this.#prev === null && s.view !== null) this.#watch();
+    if (this.#prev === null && s.view !== null) this.#watch();
     const body =
       s.view === null
         ? `<div class="panel center"><h2>${esc(ui(s.idle))}</h2></div>`

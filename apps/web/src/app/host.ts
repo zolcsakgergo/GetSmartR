@@ -15,7 +15,7 @@ import {
 } from "@getsmartr/rooms";
 import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
-import { esc, render, stickerHtml } from "./dom.ts";
+import { BOARDS, esc, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { addStrings, gameName, lang, modeName, skillName, ui, word } from "./i18n.ts";
 import { loading, spare } from "./loading.ts";
@@ -135,10 +135,10 @@ const SEA_CLASSES: Record<
   "balance" | "nap" | "gulp" | "reef" | "juggle" | "tug",
   () => Promise<SeaOpen>
 > = {
-  balance: async () => (await import("./balance.ts")).balanceClass,
-  tug: async () => (await import("./games/tug.ts")).tugClass,
+  balance: async () => (await BOARDS.balance()).balanceClass,
+  tug: async () => (await BOARDS.tug()).tugClass,
   nap: async () => {
-    const m = await import("./nap.ts");
+    const m = await BOARDS.nap();
     return (shut) => {
       const view = m.napClass(shut);
       return {
@@ -160,9 +160,9 @@ const SEA_CLASSES: Record<
       };
     };
   },
-  gulp: async () => (await import("./gulp.ts")).gulpClass,
+  gulp: async () => (await BOARDS.gulp()).gulpClass,
   juggle: async () => {
-    const m = await import("./juggle.ts");
+    const m = await BOARDS.juggle();
     return (shut) => {
       const view = m.juggleClass(shut);
       return {
@@ -185,7 +185,7 @@ const SEA_CLASSES: Record<
     };
   },
   reef: async () => {
-    const m = await import("./reef.ts");
+    const m = await BOARDS.reef();
     return (shut) => {
       const view = m.reefClass(shut);
       return {
@@ -582,8 +582,8 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     picked();
   }
   const course = () => (zooRace === "3" ? ZOO_COURSE : ZOO_LONG_COURSE);
-  /** Names the picked game to the class, with Zoo Escape's track length. */
-  const nameGame = () => host?.prepare(game, false, game === "zoo" ? course() : undefined);
+  /** Names the picked game to the class, with the track length, which only Zoo Escape's pages read. */
+  const nameGame = () => host?.prepare(game, false, course());
   /** Fetches what the picked game needs before it can be set up. */
   function picked(): void {
     packs = [];

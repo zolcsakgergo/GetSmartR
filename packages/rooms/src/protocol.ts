@@ -290,7 +290,7 @@ export const prepareMsg = z.object({
   type: z.literal("prepare"),
   gameId,
   n: int(0, 1e6),
-  /** Zoo Escape's track length, once the teacher's setup names one. */
+  /** The track length the teacher's setup would give Zoo Escape; other games ignore it. */
   course: z.optional(int(0, 99)),
 });
 

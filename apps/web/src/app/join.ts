@@ -8,7 +8,7 @@ import {
   type RoundEndMsg,
 } from "@getsmartr/rooms";
 import { connector } from "./connector.ts";
-import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
+import { BOARDS, esc, render, stickerHtml } from "./dom.ts";
 import { homeScreen, meCard, rerollInto } from "./home.ts";
 import { lang, ui, word } from "./i18n.ts";
 import { loading, spare, stopLoading, tugTeams } from "./loading.ts";
@@ -21,19 +21,6 @@ import { teamName, winnerHtml, withTeams } from "./teams.ts";
 import { seatFill } from "./view.ts";
 
 const loadPlay = () => import("./play.ts");
-/** The code of each game that brings a board of its own; the others play on the round view or the table screens. */
-const BOARDS = {
-  zoo: () => import("./zoo.ts"),
-  nap: () => import("./nap.ts"),
-  gulp: () => import("./gulp.ts"),
-  reef: () => import("./reef.ts"),
-  juggle: () => import("./juggle.ts"),
-  pinit: () => import("./pinit.ts"),
-  pyramid: () => import("./pyramid.ts"),
-  product4: loadProduct4,
-  balance: () => import("./balance.ts"),
-  target: () => import("./target.ts"),
-};
 /** Everything a child's page needs before it can take its first answer in a game. */
 const gameCode = (id: string): Promise<unknown> =>
   isMaterial(id) ? loadScreen(id) : (BOARDS[id as keyof typeof BOARDS]?.() ?? Promise.resolve());
