@@ -62,16 +62,18 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Run this part's spec files
+        # Bash, not the container's default sh: the selectors are read into an array.
+        shell: bash
         env:
           # Each part writes its own blob report, so the last job can merge them without the names colliding.
           # The name is the whole file name, so it ends in .zip; merge-reports reads only files ending so.
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-part-${{ matrix.part }}.zip
         run: |
-          # The files are worked out before pnpm e2e runs, because pnpm e2e with no files runs every test. The script
-          # exits 1 for an empty part, and the set -e shell stops the step before pnpm e2e.
-          list="$(node scripts/e2e-parts.mjs "${{ matrix.part }}/4" scripts/e2e-seconds.json)"
-          mapfile -t files <<< "$list"
-          printf 'Part %s runs %s files:\n%s\n' "${{ matrix.part }}" "${#files[@]}" "$list"
+          # The selectors are worked out before pnpm e2e runs, because pnpm e2e with no files runs every test. The
+          # script exits 1 for an empty part, and the set -e shell stops the step before pnpm e2e. Its stderr shows the
+          # files each selector picks.
+          selectors="$(node scripts/e2e-parts.mjs "${{ matrix.part }}/4" scripts/e2e-seconds.json)"
+          mapfile -t files <<< "$selectors"
           pnpm e2e "${files[@]}"
       - name: Upload this part's blob report when it does not pass
         if: ${{ !success() }}
@@ -95,18 +97,24 @@ jobs:
       contents: read
       actions: read
     steps:
-      - name: Read each part's own conclusion
+      - name: Read each part's newest conclusion
         id: parts
         if: always()
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" --jq '.jobs[] | "\(.name)\t\(.conclusion)"')"
+          # Every attempt's jobs are listed, so a part that passed on an earlier attempt still counts when a rerun
+          # re-ran only the others. For each part only its newest attempt decides, so an older success never hides a
+          # newer failure, and a part with no job at all reads as not succeeded.
+          jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all&per_page=100" --jq '.jobs[] | "\(.name)\t\(.run_attempt)\t\(.conclusion)"')"
           echo "$jobs"
           all_passed=true
           for part in 1 2 3 4; do
-            if ! grep -qxF "pnpm e2e part $part of 4"$'\t'"success" <<< "$jobs"; then
-              echo "part $part did not succeed, or is missing from the run" >&2
+            newest="$(awk -F'\t' -v name="pnpm e2e part $part of 4" '$1 == name && $2 + 0 > max { max = $2 + 0; conclusion = $3 } END { print conclusion }' <<< "$jobs")"
+            echo "part $part: newest attempt concluded '${newest:-no job}'"
+            if [ "$newest" != "success" ]; then
+              echo "part $part did not succeed" >&2
               all_passed=false
             fi
           done
@@ -143,6 +151,7 @@ jobs:
           retention-days: 7
       - name: Fail unless every part passed
         if: always()
+        shell: bash
         run: |
           if [ "${{ steps.parts.outputs.all_passed }}" != "true" ] || [ "${{ needs.e2e-part.result }}" != "success" ]; then
             echo "pnpm e2e failed: a part did not succeed, or its result could not be read. The list above shows each part." >&2

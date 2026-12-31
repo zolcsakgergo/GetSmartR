@@ -1,57 +1,68 @@
-import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { partFiles } from "./e2e-parts.mjs";
+import { discoverTestFiles, partFiles, selectorFor } from "./e2e-parts.mjs";
 
 const secondsPath = join(process.cwd(), "scripts/e2e-seconds.json");
 const seconds = JSON.parse(readFileSync(secondsPath, "utf8"));
 
+// Playwright's default test pattern, used here as the independent oracle: a walk of the folder on disk.
+const SPEC = /\.(spec|test)\.[cm]?[jt]sx?$/;
+const onDisk = readdirSync("e2e", { recursive: true })
+  .filter((name) => SPEC.test(name))
+  .sort();
+
+// Reads a selector the way Playwright does: a /…/ literal is a regex with its own flags.
+function selects(selector, path) {
+  const match = selector.match(/^\/(.*)\/([gi]*)$/);
+  return new RegExp(match[1], match[2]).test(path);
+}
+
 describe("browser test parts", () => {
-  it("puts every file Playwright lists in exactly one of four parts", () => {
-    // Playwright's own raw listing, read here directly rather than through the splitter's discovery.
-    const listed = JSON.parse(
-      execFileSync("pnpm", ["exec", "playwright", "test", "--list", "--reporter=json"], {
-        encoding: "utf8",
-        maxBuffer: 64 * 1024 * 1024,
-      }),
-    );
-    const expected = new Set();
-    const walk = (suite) => {
-      for (const spec of suite.specs ?? []) {
-        expected.add(relative(process.cwd(), `${listed.config.projects[0].testDir}/${spec.file}`));
-      }
-      for (const child of suite.suites ?? []) walk(child);
-    };
-    listed.suites.forEach(walk);
-
-    const parts = [1, 2, 3, 4].flatMap((part) =>
-      partFiles({ files: [...expected], seconds, part, parts: 4 }),
-    );
-    expect(parts.sort()).toEqual([...expected].sort());
+  it("discovers the same spec files that are on disk under e2e", () => {
+    expect(discoverTestFiles().map((file) => file.name)).toEqual(onDisk);
   });
 
-  // Two parts; a=100s, b=50s, c=10s measured; new has no time, so it counts as the median 50s.
-  // Longest first: a, then b and new (50s, name order), then c. b takes part 2, then new joins part 2 (100s),
-  // and c goes to part 1 on the tie at 100s, making part 1 total 110s.
-  it("gives a file with no measured time the median time and places it mid-list", () => {
-    const files = ["e2e/a.spec.ts", "e2e/b.spec.ts", "e2e/c.spec.ts", "e2e/new.spec.ts"];
-    const measured = { "a.spec.ts": 100, "b.spec.ts": 50, "c.spec.ts": 10 };
-    expect(partFiles({ files, seconds: measured, part: 1, parts: 2 })).toEqual([
-      "e2e/a.spec.ts",
-      "e2e/c.spec.ts",
-    ]);
-    expect(partFiles({ files, seconds: measured, part: 2, parts: 2 })).toEqual([
-      "e2e/b.spec.ts",
-      "e2e/new.spec.ts",
-    ]);
+  it("puts every discovered file in exactly one of four parts", () => {
+    const files = discoverTestFiles();
+    const parts = [1, 2, 3, 4].flatMap((part) => partFiles({ files, seconds, part, parts: 4 }));
+    expect(parts.map((file) => file.name).sort()).toEqual(onDisk);
   });
 
-  // 50 parts for 41 files: part 45 gets nothing. The command must stop with no file list on stdout.
-  it("exits non-zero with no output when a part has no spec files", () => {
+  // Two parts. b.spec.ts is measured at 100s; sub/b.spec.ts has the same basename but no time of its own, so it
+  // takes the median of 10, 20 and 100, which is 20. Longest first: b; then d and sub/b (20s, name order), then c.
+  // d goes to part 2, sub/b joins it (40s), and c (10s) joins it (50s), against 100s in part 1.
+  it("gives a nested file its own timing key, not a top-level file's time with the same basename", () => {
+    const files = [
+      { name: "b.spec.ts", path: "e2e/b.spec.ts" },
+      { name: "sub/b.spec.ts", path: "e2e/sub/b.spec.ts" },
+      { name: "c.spec.ts", path: "e2e/c.spec.ts" },
+      { name: "d.spec.ts", path: "e2e/d.spec.ts" },
+    ];
+    const measured = { "b.spec.ts": 100, "c.spec.ts": 10, "d.spec.ts": 20 };
+    const part = (n) =>
+      partFiles({ files, seconds: measured, part: n, parts: 2 }).map((file) => file.name);
+    expect(part(1)).toEqual(["b.spec.ts"]);
+    expect(part(2)).toEqual(["d.spec.ts", "sub/b.spec.ts", "c.spec.ts"]);
+  });
+
+  // Playwright takes each argument as an unanchored regex, so the selector must match only its own file.
+  it("selects a spec file and no other file whose name it contains", () => {
+    const selector = selectorFor("e2e/zoo.spec.ts");
+    expect(selects(selector, "/repo/e2e/zoo.spec.ts")).toBe(true);
+    expect(selects(selector, "/repo/e2e/zoo.spec.tsx")).toBe(false);
+    expect(selects(selector, "/repo/e2e/zoo.spec.ts.bak")).toBe(false);
+    expect(selects(selector, "/repo/xe2e/zoo.spec.ts")).toBe(false);
+    expect(selects(selector, "/repo/e2e/zoo-solo.spec.ts")).toBe(false);
+  });
+
+  // 3 files into 4 parts leaves part 4 empty whatever the suite holds: the command must stop with no selectors.
+  it("exits non-zero with no selector output when a part has no spec files", () => {
+    const count = discoverTestFiles().length;
     const run = spawnSync(
       process.execPath,
-      [join(process.cwd(), "scripts/e2e-parts.mjs"), "45/50", secondsPath],
+      ["scripts/e2e-parts.mjs", `${count + 1}/${count + 1}`, secondsPath],
       {
         cwd: process.cwd(),
         encoding: "utf8",
@@ -59,5 +70,6 @@ describe("browser test parts", () => {
     );
     expect(run.status).toBe(1);
     expect(run.stdout).toBe("");
+    expect(run.stderr).toContain("refusing to run every test");
   });
 });
