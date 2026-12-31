@@ -581,12 +581,15 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     Object.assign(setup, kept.setup);
     picked();
   }
+  const course = () => (zooRace === "3" ? ZOO_COURSE : ZOO_LONG_COURSE);
+  /** Names the picked game to the class, with Zoo Escape's track length. */
+  const nameGame = () => host?.prepare(game, false, game === "zoo" ? course() : undefined);
   /** Fetches what the picked game needs before it can be set up. */
   function picked(): void {
     packs = [];
     asked.clear();
     prepare(game);
-    host?.prepare(game);
+    nameGame();
     if (spare()) preload(game);
   }
   /** The class screen's code, fetched ahead; a failure is met again when the round starts. */
@@ -873,12 +876,14 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   const connected = (s: HostState) => admittedPlayers(s).filter((p) => p.slot !== null);
 
   function zooConfig(still: string[]): Partial<RoundConfig> {
-    const course = zooRace === "3" ? ZOO_COURSE : ZOO_LONG_COURSE;
     return {
       durationMs: zooRace === "3" ? 180_000 : CONFIG.zoo.durationMs,
       ...(zooRace === "cup"
-        ? { cup: { in: still, path: [] }, settings: { course, places: cupPlaces(still.length) } }
-        : { settings: { course } }),
+        ? {
+            cup: { in: still, path: [] },
+            settings: { course: course(), places: cupPlaces(still.length) },
+          }
+        : { settings: { course: course() } }),
     };
   }
 
@@ -1250,6 +1255,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       draw();
     } else if (name === "length") {
       zooRace = el.dataset.v as typeof zooRace;
+      nameGame();
       draw();
     } else if (name === "sink") {
       sink = el.dataset.v as typeof sink;

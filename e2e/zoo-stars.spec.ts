@@ -121,9 +121,27 @@ for (const how of ["Start now", "the countdown"])
       await expect(line).toContainText("Race for your place.");
     }
     expect(out).toBe(3);
+    // A racer who reloads between races comes back still fetching: the next race waits for that page as well.
+    const back = kids[1]?.page as Page;
+    let release = () => {};
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    await back.route(/\/assets\/zoo-(?!solo)[^/]+\.js$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await back.reload();
+    await back.locator(".resume").click();
+    // Seated again, and shown the old race's result, before the next race is asked for.
+    await expect(back.getByRole("heading", { name: "Results", exact: true })).toBeVisible();
     muted = true;
     if (how === "Start now") await host.page.locator(".zoo-class [data-act=cupnext]").click();
     else await Promise.all([host, ...kids].map((k) => k.page.clock.fastForward("00:21")));
+    await expect(
+      host.page.locator(".zoo-class").getByText("Waiting for players: 4/6 ready").first(),
+    ).toBeVisible();
+    release();
     await expect(
       host.page.locator(".zoo-class").getByText("Waiting for players: 5/6 ready").first(),
     ).toBeVisible();

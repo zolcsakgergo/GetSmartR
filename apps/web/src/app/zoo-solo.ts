@@ -182,6 +182,8 @@ export function zooSoloScreen(ctx: Ctx, driver: GameDriver): Screen {
       if (startedAt !== Infinity || !select.matches(".zoo-length select")) return;
       length = LENGTHS.find((l) => String(l.minutes) === select.value) ?? LENGTHS[0];
       run = { course: length.course, at: [] };
+      // Dealt again, so that the track shown, and fetched, is the one now chosen.
+      deal();
       show();
     },
     act(name) {

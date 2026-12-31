@@ -31,7 +31,7 @@ const updated = () =>
 export function loading<T>(get: () => Promise<T>, back?: () => void, name?: string): Promise<T> {
   stopLoading();
   const root = document.getElementById("view") as HTMLElement;
-  const used = document.activeElement as HTMLElement;
+  let used = document.activeElement as HTMLElement;
   const held = root.contains(used);
   // A redraw or a language switch behind the panel replaces the control; its stand-in carries the same name.
   const restore = () => {
@@ -72,10 +72,14 @@ export function loading<T>(get: () => Promise<T>, back?: () => void, name?: stri
             if (inside) restore();
           }
         };
-        // Focus moves only when the panel takes the place of what held it.
+        // Focus moves only when the panel takes the place of what holds it now, or held it until a redraw disabled it.
+        const at = document.activeElement as HTMLElement;
+        const inside = root.contains(at);
+        // A redraw may have moved the keyboard off a control it disabled, which is still where Back returns to.
+        if (inside && !held) used = at;
         root.before(panel);
         root.hidden = true;
-        if (held) find("back").focus();
+        if (inside || (held && at === document.body)) find("back").focus();
       }
       panel.dataset.step = step;
       // The panel's own words, in the language shown.
@@ -97,6 +101,11 @@ export function loading<T>(get: () => Promise<T>, back?: () => void, name?: stri
       void updated().then((yes) => {
         if (!yes || mine !== attempt) return;
         panel?.classList.add("stuck");
+        // Another try asks for files that are gone: Back, to the way into the arena, comes first, and Reload stays
+        // beside it.
+        if (document.activeElement === find("retry")) find("back").focus();
+        find("retry").remove();
+        find("back").classList.add("primary");
         alert.innerHTML = both("GetSmartR has been updated.", "A GetSmartR frissült.");
       });
     }

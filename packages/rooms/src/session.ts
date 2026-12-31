@@ -92,6 +92,9 @@ const PERSIST_GAP_MS = 300;
 const REPLAY_GAP_MS = 60;
 /** Reactions go out as one frame per second, however many kids clapped. */
 const REACTION_GAP_MS = 1000;
+/** How long a returned link waits for the pages it finds to greet: a silent one must not hold the class. */
+const SETTLE_MS = 3000;
+
 /** Roster changes within this window go out as one roster, since every roster is sealed once per kid. */
 const LOBBY_COALESCE_MS = 150;
 
@@ -124,9 +127,13 @@ export class HostSession {
   private named: {
     gameId: RoundConfig["gameId"];
     n: number;
+    course: number | undefined;
     pages: Map<number, string>;
   } | null = null;
   #starts = 0;
+  /** Seats the relay showed taken that have not greeted since the link came back, and what ends the wait for them. */
+  #unheard = new Set<number>();
+  #heard: (() => void) | undefined;
   readonly #sentAt: number[] = [];
   #persistedAt = 0;
   #lobbyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -280,12 +287,15 @@ export class HostSession {
     const id = config.gameId;
     const token = ++this.#startToken;
     const printed = config.settings?.source === "printed";
-    if (!isHosted(id) || (this.ctx.games?.[id] && (!printed || this.ctx.decks?.[id])))
-      return begin();
-    return this.#load(id, config.settings).then(() => {
-      // A later start superseded this one while its code was loading.
-      if (token === this.#startToken) return begin();
-    });
+    if (!isHosted(id)) return begin();
+    const loaded = this.ctx.games?.[id] && (!printed || this.ctx.decks?.[id]);
+    // Behind whatever is still queued, or the count would run out before the round reaches the last seat.
+    return (loaded ? this.queue : this.#load(id, config.settings).then(() => this.queue)).then(
+      () => {
+        // A later start, or a dropped link, superseded this one meanwhile.
+        if (token === this.#startToken) return begin();
+      },
+    );
   };
   /** The host's own move for a kid, such as the HQ check that lets a Detectives mission count. */
   hostAction = (id: string) => this.#dispatch({ type: "hostAction", id, now: this.#now() });
@@ -296,9 +306,13 @@ export class HostSession {
   /**
    * Has every child's page fetch a game. With `wait` this numbers a start, and `ready` names who has answered it.
    */
-  prepare(gameId: RoundConfig["gameId"], wait = false): void {
-    this.named = { gameId, n: wait ? ++this.#starts : 0, pages: new Map() };
-    this.#fanOut({ type: "prepare", gameId, n: this.named.n });
+  prepare(gameId: RoundConfig["gameId"], wait = false, course?: number): void {
+    this.named = { gameId, course, n: wait ? ++this.#starts : 0, pages: new Map() };
+    this.#fanOut(this.#asked());
+  }
+  #asked(): HostMsg {
+    const { gameId, n, course } = this.named as NonNullable<HostSession["named"]>;
+    return { type: "prepare", gameId, n, course };
   }
   /**
    * Where a kid's page stands on the numbered start: ready over the connection they are on, still fetching, or with no
@@ -345,14 +359,22 @@ export class HostSession {
 
   #attach(link: RoomLink): void {
     this.#link = link;
+    // A link that dropped may still have news in the queue, about seats as they were.
+    const current = () => link === this.#link;
     link.listen({
       frame: (f) => {
         // Read before the queue, which a whole class being let in holds up for seconds.
         const arrivedAt = this.#now();
-        void this.#enqueue(() => this.#onFrame(f, arrivedAt));
+        void this.#enqueue(async () => {
+          if (current()) await this.#onFrame(f, arrivedAt);
+        });
       },
-      peer: (slot, up) => void this.#enqueue(async () => this.#peer(slot, up)),
+      peer: (slot, up) =>
+        void this.#enqueue(async () => {
+          if (current()) this.#peer(slot, up);
+        }),
       closed: (reason) => {
+        if (!current()) return;
         if (reason === "dropped" && !this.#closedLocally) return void this.#reconnect();
         this.#stop();
         // Another tab holds the arena now: claiming it again would take it back and forth between the two.
@@ -370,10 +392,18 @@ export class HostSession {
 
   #peer(slot: number, up: boolean): void {
     if (up) this.#guard.forget(slot);
-    else this.pairwise.delete(slot);
+    else {
+      this.pairwise.delete(slot);
+      this.#greeted(slot);
+    }
     // The next kid on this seat, or this one after a reload, has its own answer to give.
     this.named?.pages.delete(slot);
     this.#dispatch({ type: "peer", slot, up, now: this.#now() });
+  }
+
+  #greeted(slot: number): void {
+    this.#unheard.delete(slot);
+    if (!this.#unheard.size) this.#heard?.();
   }
 
   /** Tries for as long as it takes: only the relay can say that the room is gone. */
@@ -382,6 +412,7 @@ export class HostSession {
     // new number, so that an answer still on its way from the dropped link counts for nothing.
     if (this.named)
       this.named = { ...this.named, n: this.named.n && ++this.#starts, pages: new Map() };
+    this.#startToken++;
     this.#setLinkDown(true);
     for (let attempt = 0; !this.#closedLocally; attempt++) {
       await new Promise((r) =>
@@ -400,10 +431,18 @@ export class HostSession {
         this.#attach(link);
         // Seats are numbered from 1, after the host's own.
         for (let slot = 1; slot <= MAX_PLAYERS; slot++) this.#peer(slot, link.peers.includes(slot));
+        this.#unheard = new Set(link.peers.filter((slot) => slot !== HOST_SLOT));
         // Readiness from before the drop was just cleared, so the pages still here are asked again.
-        if (this.named)
-          this.#fanOut({ type: "prepare", gameId: this.named.gameId, n: this.named.n });
-        return this.#setLinkDown(false);
+        if (this.named) this.#fanOut(this.#asked());
+        // Only its greeting says who sits in a seat: nothing starts until each has, or has had the time to.
+        await new Promise<void>((done) => {
+          this.#heard = done;
+          if (!this.#unheard.size) done();
+          else setTimeout(done, SETTLE_MS);
+        });
+        // Dropped again meanwhile: that drop's own return says when.
+        if (link === this.#link) this.#setLinkDown(false);
+        return;
       } catch (e) {
         if (e instanceof ConnectError && e.reason !== "unreachable") break;
       }
@@ -505,8 +544,8 @@ export class HostSession {
       void this.#enqueue(() => this.#sendTo(slot, effect.msg, bound));
       // A kid let in, or back, hears which game is on its way.
       if (effect.msg.type === "welcome" && this.named) {
-        const { gameId, n } = this.named;
-        void this.#enqueue(() => this.#sendTo(slot, { type: "prepare", gameId, n }, bound));
+        const asked = this.#asked();
+        void this.#enqueue(() => this.#sendTo(slot, asked, bound));
       }
     }
   }
@@ -609,6 +648,7 @@ export class HostSession {
     const now = msg.type === "ping" ? arrivedAt : this.#now();
     switch (msg.type) {
       case "hello":
+        this.#greeted(f.from);
         // The host sees no knock from a damaged link; the kid is told, or their page would wait for ever.
         if (msg.proof !== undefined && !(await this.#holdsRoomKey(f.from, msg.proof)))
           return this.#sendTo(
@@ -651,7 +691,7 @@ export interface JoinOptions {
   /** Pause between reconnect attempts; tests shorten it. */
   retryMs?: number;
   /** Fetches what `gameId` needs; a kid with `n` set is waited for until this resolves. */
-  prepare?: (gameId: RoundConfig["gameId"], n: number) => Promise<unknown>;
+  prepare?: (gameId: RoundConfig["gameId"], n: number, course?: number) => Promise<unknown>;
 }
 
 export class PlayerSession {
@@ -906,12 +946,12 @@ export class PlayerSession {
       if (!key2) return;
       this.#key = key2;
     }
-    if (msg.type === "prepare") return this.#prepare(msg.gameId, msg.n);
+    if (msg.type === "prepare") return this.#prepare(msg.gameId, msg.n, msg.course);
     this.#dispatch({ type: "host", msg, now: this.#now() });
   }
 
   /** Not awaited by the queue: the frames behind it must not wait for a download. */
-  #prepare(gameId: RoundConfig["gameId"], n: number): void {
+  #prepare(gameId: RoundConfig["gameId"], n: number, course?: number): void {
     const { link } = this;
     // An answer belongs to the connection that was asked: after a drop the host asks the new one again.
     const answer = (wait?: true) =>
@@ -920,7 +960,7 @@ export class PlayerSession {
       });
     // Said at once, so the teacher can tell a slow page from one too old to answer.
     answer(true);
-    void Promise.resolve(this.#opts.prepare?.(gameId, n)).then(() => answer());
+    void Promise.resolve(this.#opts.prepare?.(gameId, n, course)).then(() => answer());
   }
 }
 

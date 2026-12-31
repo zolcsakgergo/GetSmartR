@@ -243,7 +243,7 @@ export function joinScreen(
   }
 
   /** The host names the next game: fetched quietly, and waited for in the open once a start needs this child. */
-  async function getReady(id: string, starting: number): Promise<void> {
+  async function getReady(id: string, starting: number, course?: number): Promise<void> {
     if (starting) {
       wait = 1;
       await loading(() => gameCode(id), home, `game.${id}`);
@@ -252,7 +252,7 @@ export function joinScreen(
     } else {
       if (spare()) {
         gameCode(id).catch(() => {});
-        // The picture each game draws first, asked for ahead but never waited for. Zoo's boards wait for the course.
+        // The picture each game draws first, asked for ahead but never waited for.
         const art =
           id === "tug"
             ? `sea/${tugTeams()}`
@@ -261,7 +261,9 @@ export function joinScreen(
               : /^(nap|gulp|reef|juggle)$/.test(id) && `sea/toy/${id}-back`;
         if (art) new Image().src = `/${art}.webp`;
         if (id === "tug") new Image().src = "/sea/zoo/back.webp";
-        // The child's own runner, which their seat and name already settle. The track is not known before the start.
+        // Zoo's track, once the teacher's setup names its length, and the child's own runner, which their seat and name
+        // already settle.
+        if (id === "zoo" && course) new Image().src = `/zoo/board-${course > 24 ? 56 : 24}.webp`;
         const me = ps?.id ? { id: ps.id, nickname: ps.nickname } : null;
         if (id === "zoo" && me)
           BOARDS.zoo().then(

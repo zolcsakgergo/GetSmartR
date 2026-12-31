@@ -1,6 +1,7 @@
 import { type Browser, expect, type Page, type Route, test, webkit } from "@playwright/test";
 import { choose as pick, playGame, toHome } from "./support/picker.ts";
 import { open, respond, solve } from "./support/screens.ts";
+import { play } from "./support/zoo.ts";
 
 // The approved loading plan: one panel wherever a download holds the screen, with honest slow and failed states,
 // the chosen game fetched ahead, and one class countdown once the racers' pages can play.
@@ -684,4 +685,195 @@ test("a teacher who saves data gets the table's board back after a reload, even 
   await expect(board).toBeVisible({ timeout: 20_000 });
   expect(asked).toBe(2);
   await room.close();
+});
+
+/** A page whose own script is no longer on the server, as after a new build. */
+const replaced = (page: Page) =>
+  page.route(/\/assets\/index-[^/]+\.js$/, (route) =>
+    route.request().method() === "HEAD" ? route.fulfill({ status: 404 }) : route.continue(),
+  );
+
+// The plan keeps the way back into the arena as the first recovery; a refresh is asked for, or comes second.
+test("a replaced build keeps the way back to a live seat first, for child and teacher", async ({
+  browser,
+}) => {
+  const room = await classOfTwo(browser, {
+    b: async (page) => {
+      await page.route(GULP, (route) => route.abort());
+      await replaced(page);
+    },
+  });
+  await choose(room.teacher, "gulp");
+  await start(room.teacher);
+  const recovery = async (page: Page) => {
+    await expect(page.getByRole("alert")).toContainText("GetSmartR has been updated.");
+    await expect(page.locator(".loading [data-retry]")).toHaveCount(0);
+    await expect(page.locator(".loading [data-back]")).toHaveClass(/primary/);
+    await expect(page.locator(".loading [data-reload]")).toBeVisible();
+  };
+  await recovery(room.b);
+  await room.b.locator(".loading [data-back]").click();
+  await expect(room.b.locator(".resume")).toBeVisible();
+  await room.teacher.route(GULP, (route) => route.abort());
+  await replaced(room.teacher);
+  await room.teacher.reload();
+  await room.teacher.locator(".resume").click();
+  await recovery(room.teacher);
+  await room.teacher.locator(".loading [data-back]").click();
+  await expect(room.teacher.locator(".resume")).toBeVisible();
+  await room.close();
+});
+
+test("during the quiet moment the keyboard stays where the child takes it", async ({ browser }) => {
+  const { page, context } = await home(browser, { clock: true });
+  await hold(page, SOLO);
+  await page.clock.pauseAt(Date.now() + 1000);
+  await solo(page).press("Enter");
+  const elsewhere = page.locator('[data-lang="en"]');
+  await elsewhere.focus();
+  await page.clock.runFor(300);
+  await expect(panel(page)).toBeVisible();
+  await expect(elsewhere).toBeFocused();
+  await context.close();
+});
+
+test("a wait is announced once it shows, in the language in use", async ({ browser }) => {
+  const { page, context } = await home(browser, { clock: true });
+  await page.locator('[data-lang="hu"]').click();
+  await hold(page, SOLO);
+  await page.clock.runFor(100);
+  await page.clock.pauseAt(Date.now() + 1000);
+  await solo(page).click();
+  await page.clock.runFor(100);
+  await expect(page.locator("#status")).not.toContainText("Előkészítés");
+  await page.clock.runFor(300);
+  await expect(page.locator("#status")).toHaveText("Előkészítés…");
+  await context.close();
+});
+
+test("a Join that lands at once shows no panel", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.clock.install();
+  const play = await hold(page, /\/assets\/play-[^/]+\.js$/);
+  await page.goto("/#/join");
+  await page.locator("[data-code]").fill("ABCDEF");
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.querySelector(".loading")) document.body.dataset.flashed = "yes";
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  await page.clock.pauseAt(Date.now() + 1000);
+  const knocked = page.waitForEvent("websocket");
+  await page.locator("[data-act=knock]").click();
+  await expect.poll(() => play.seen.length).toBeGreaterThan(0);
+  await page.clock.runFor(80);
+  await play.release();
+  await knocked;
+  await expect(page.locator("body")).not.toHaveAttribute("data-flashed", "yes");
+  await context.close();
+});
+
+test("a teacher who saves data fetches the class screen only once a start needs it", async ({
+  browser,
+}) => {
+  const asked: string[] = [];
+  const room = await classOfTwo(browser, {}, async (page) => {
+    // The teacher's page is already open, so this is set on it and not on its next load.
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "connection", { value: { saveData: true } }),
+    );
+    page.on("request", (r) => {
+      if (GULP.test(r.url())) asked.push(r.url());
+    });
+  });
+  await choose(room.teacher, "gulp");
+  await expect(room.teacher.locator("[data-act=start]")).toBeEnabled();
+  expect(asked).toEqual([]);
+  await start(room.teacher);
+  // The big screen is up over the teacher's page: it was waited for, not left out.
+  await expect(room.teacher.locator(".sea-class")).toBeVisible({ timeout: 10_000 });
+  expect(new Set(asked).size).toBe(2);
+  await room.close();
+});
+
+// The plan's art is decoration: every game is playable on the drawing its canvas can make alone.
+for (const game of ["tug", "zoo"])
+  test(`${game} takes an answer with every painted picture refused`, async ({ browser }) => {
+    const room = await classOfTwo(browser, {}, (page) =>
+      page.route(/\.webp$/, (route) => route.abort()),
+    );
+    await choose(room.teacher, game);
+    await start(room.teacher);
+    if (game === "tug") {
+      await expect(room.a.locator(".tug-s")).toHaveCount(2, { timeout: 10_000 });
+      await respond(room.a);
+      await expect(room.a.locator(".fb")).toBeVisible();
+    } else {
+      await expect(room.a.locator(".zoo-mini")).toBeVisible({ timeout: 10_000 });
+      await play(room.a);
+      await expect(room.a.locator(".zoo-mini")).toHaveAttribute(
+        "aria-label",
+        /You are [1-9]\d* of 56 /,
+      );
+    }
+    await room.close();
+  });
+
+test("a lone racer's track is fetched and drawn again when the length changes", async ({
+  browser,
+}) => {
+  const { page, context } = await home(browser);
+  await toHome(page);
+  const boards: string[] = [];
+  page.on("request", (r) => {
+    const board = /board-\d+\.webp$/.exec(r.url());
+    if (board) boards.push(board[0]);
+  });
+  await playGame(page, "zoo");
+  await expect.poll(() => boards).toContain("board-56.webp");
+  const track = page.locator(".zoo-mini");
+  await expect(track).toHaveAttribute("data-course", "56");
+  await page.locator(".zoo-length select").selectOption("3");
+  await expect(track).toHaveAttribute("data-course", "24");
+  await expect.poll(() => boards).toContain("board-24.webp");
+  await context.close();
+});
+
+test("a phone in class fetches the track of the length the teacher has set", async ({
+  browser,
+}) => {
+  const boards: string[] = [];
+  const room = await classOfTwo(browser, {
+    a: (page) => {
+      page.on("request", (r) => {
+        const board = /board-\d+\.webp$/.exec(r.url());
+        if (board) boards.push(board[0]);
+      });
+    },
+  });
+  await choose(room.teacher, "zoo");
+  await expect.poll(() => boards).toContain("board-56.webp");
+  expect(boards).not.toContain("board-24.webp");
+  await room.teacher.getByRole("button", { name: "3 minutes" }).click();
+  await expect.poll(() => boards).toContain("board-24.webp");
+  await room.close();
+});
+
+test("leaving a wait returns the keyboard to where it went during the quiet moment", async ({
+  browser,
+}) => {
+  const { page, context } = await home(browser, { clock: true });
+  await hold(page, SOLO);
+  const elsewhere = page.locator('[data-lang="en"]');
+  await elsewhere.focus();
+  await page.clock.pauseAt(Date.now() + 1000);
+  // A press that leaves the keyboard in the header, which then moves into the page before the panel shows.
+  await solo(page).dispatchEvent("click");
+  await page.locator("[data-act=help]").focus();
+  await page.clock.runFor(300);
+  await expect(page.locator(".loading [data-back]")).toBeFocused();
+  await page.locator(".loading [data-back]").press("Enter");
+  await expect(page.locator("[data-act=help]")).toBeFocused();
+  await context.close();
 });

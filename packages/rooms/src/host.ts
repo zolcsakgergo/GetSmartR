@@ -348,7 +348,7 @@ function rejoin(s: HostState, ctx: HostContext, p: HostPlayer, now: number): Ste
     ...(late?.effects ?? []),
     { type: "send", to: p.slot, msg: roundStartFor(state, back, p.id) },
   ];
-  if (table && s.phase === "round") {
+  if (table && s.phase !== "results") {
     effects.push(...viewEffects(ctx, state, back, table, p.id));
     // Boards go out only after a move changes them, so an idle table may send none; the returning kid is sent one
     // directly rather than waiting for another move to show their score and rank.
@@ -576,21 +576,18 @@ function startHosted(
     lastBoardAt: null,
     hosted,
   };
-  const draft = { ...s, round };
+  // Dealt on the Go just counted to, once: each child holds their first view through the count-in.
+  const opened = openTables(ctx, { ...s, round }, round, startAt);
+  const draft = { ...s, round: opened.round };
   const message = parseHostMsg({
-    ...roundStartFor(draft, round, participants[0]?.id as string),
+    ...roundStartFor(draft, opened.round, participants[0]?.id as string),
     playerLevels: Object.fromEntries(participants.map((p) => [p.id, p.levels])),
   });
   if (!message || message.type !== "roundStart")
     throw new RangeError("Invalid round configuration");
   return {
-    state: { ...s, phase: "countdown", nextRound: roundId + 1, round, lastResults: null },
-    // Each child holds their first view through the count-in, so that Go waits on no queue. No move counts before it.
-    effects: [
-      { type: "send", to: "all", msg: message },
-      ...openTables(ctx, draft, round, startAt).effects,
-      { type: "persist" },
-    ],
+    state: { ...draft, phase: "countdown", nextRound: roundId + 1, lastResults: null },
+    effects: [{ type: "send", to: "all", msg: message }, ...opened.effects, { type: "persist" }],
   };
 }
 
@@ -604,7 +601,8 @@ function start(
   only?: readonly string[],
 ): Step {
   if (s.phase !== "lobby" && s.phase !== "results") return same(s);
-  // A child still in a knockout keeps a place while away or still fetching, and is shown their race on coming back.
+  // A child still in a knockout keeps a place while away, and is shown their race on coming back. A connected one who
+  // is still fetching is left out, like any child `only` does not name.
   const participants = admittedPlayers(s).filter((p) =>
     p.slot === null ? asked.cup?.in.includes(p.id) : (only?.includes(p.id) ?? true),
   );
@@ -1149,13 +1147,18 @@ function reduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       if (!round?.hosted || !p || e.msg.roundId !== round.roundId) return same(s);
       if (e.now >= round.endsAt || !round.participants.includes(p.id)) return same(s);
       if (s.phase === "round") return settle(hostedAction(ctx, s, round, p, e.msg, e.now), ctx);
-      // A kid's Go may come before the host's tick, and they already hold a view to move on: the move opens the round.
-      // Dropped, it would leave them waiting for a view that never comes.
-      if (s.phase !== "countdown" || e.now < round.startAt - START_SLACK_MS) return same(s);
-      const live = { ...s, phase: "round" as const };
-      const opened = openTables(ctx, live, round, e.now);
-      const step = hostedAction(ctx, live, opened.round, p, e.msg, e.now);
-      return settle({ state: step.state, effects: [...opened.effects, ...step.effects] }, ctx);
+      if (s.phase !== "countdown") return same(s);
+      // A kid's clock may run ahead of the host's: their move counts as made at Go, and the host's tick still opens the
+      // round. One too early for that is only acknowledged, or their page would wait for ever on it.
+      if (e.now >= round.startAt - START_SLACK_MS)
+        return settle(hostedAction(ctx, s, round, p, e.msg, Math.max(e.now, round.startAt)), ctx);
+      const seqs = { ...round.hosted.seqs, [p.id]: e.msg.seq };
+      const seen = { ...round, hosted: { ...round.hosted, seqs } };
+      const table = tableOf(seen, p.id);
+      return {
+        state: { ...s, round: seen },
+        effects: table ? viewEffects(ctx, s, seen, table, p.id) : [],
+      };
     }
     case "hostAction": {
       const round = s.round;
@@ -1233,11 +1236,7 @@ function reduce(s: HostState, e: HostEvent, ctx: HostContext): Step {
       const round = s.round;
       if (!round) return same(s);
       if (s.phase === "countdown" && e.now >= round.startAt) {
-        if (round.hosted) {
-          const live = { ...s, phase: "round" as const };
-          const opened = openTables(ctx, live, round, e.now);
-          return { state: { ...live, round: opened.round }, effects: opened.effects };
-        }
+        if (round.hosted) return same({ ...s, phase: "round" });
         return reduce({ ...s, phase: "round" }, e, ctx);
       }
       if (s.phase !== "round") return same(s);
