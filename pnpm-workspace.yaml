@@ -6,3 +6,8 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+# Moves ws 8.x to a release with the four 2026 fixes. miniflare (via wrangler
+# and @cloudflare/vitest-plugin) pins ws 8.23.1 exactly, so Dependabot cannot
+# bump it. Remove this override once miniflare itself asks for a fixed ws.
+overrides:
+  ws@8: ^8.23.4
