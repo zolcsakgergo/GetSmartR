@@ -24,6 +24,35 @@ async function respond(page: Page, right = true): Promise<void> {
   await page.locator("[data-act=submit]").click({ timeout: 5000 });
 }
 
+/** The teacher's device opens a room, lets these kids in and chooses Tug of War. */
+async function hostTug(host: Screen, kids: Screen[]): Promise<void> {
+  await host.page.locator("[data-act=host]").click();
+  await host.page.waitForSelector(".bigcode");
+  const code = ((await host.page.locator(".bigcode").getAttribute("aria-label")) ?? "")
+    .split(": ")[1]
+    ?.replace(/ /g, "") as string;
+  for (const { page } of kids) {
+    await page.locator("[data-act=join]").click();
+    await page.locator("[data-code]").fill(code);
+    await page.locator("[data-act=knock]").click();
+  }
+  await expect(host.page.locator(".knocks li")).toHaveCount(kids.length);
+  await host.page.locator("[data-act=admitAll]").click();
+  for (const { page } of kids) await expect(page.locator(".sticker").first()).toBeVisible();
+  await hostGame(host.page, "tug");
+}
+
+/** Every key of the number pad is whole on the screen, with nothing over it. */
+async function wholeKeys(page: Page): Promise<void> {
+  const keys = page.locator(".tug-page .pad button");
+  await expect(keys).toHaveCount(13);
+  for (const key of await keys.all()) {
+    await expect(key).toBeInViewport({ ratio: 1 });
+    // A trial click fails on a key that something else covers; Answer is off until a digit is typed.
+    if (await key.isEnabled()) await key.click({ trial: true });
+  }
+}
+
 const knot = async (page: Page) => (await page.locator(".tug figcaption").textContent()) ?? "";
 
 test("a child pulls the rope against the pacer in Tug of War to the end", async ({ browser }) => {
@@ -69,27 +98,11 @@ test("four kids pull as two teams: every member answers, and the host's board dr
 }) => {
   test.setTimeout(180_000);
   const host = await open(browser, { width: 1280, height: 800 });
-  const errors: string[] = [];
-  host.page.on("pageerror", (e) => errors.push(String(e)));
-  await host.page.locator("[data-act=host]").click();
-  await host.page.waitForSelector(".bigcode");
-  const code = ((await host.page.locator(".bigcode").getAttribute("aria-label")) ?? "")
-    .split(": ")[1]
-    ?.replace(/ /g, "") as string;
   const kids: Screen[] = [];
-  for (let i = 0; i < 4; i++) {
-    const kid = await open(browser, { width: 390, height: 800 });
-    kid.page.on("pageerror", (e) => errors.push(String(e)));
-    await kid.page.locator("[data-act=join]").click();
-    await kid.page.locator("[data-code]").fill(code);
-    await kid.page.locator("[data-act=knock]").click();
-    kids.push(kid);
-  }
-  await expect(host.page.locator(".knocks li")).toHaveCount(4);
-  await host.page.locator("[data-act=admitAll]").click();
-  for (const k of kids) await expect(k.page.locator(".sticker").first()).toBeVisible();
-
-  await hostGame(host.page, "tug");
+  for (let i = 0; i < 4; i++) kids.push(await open(browser, { width: 390, height: 800 }));
+  const errors: string[] = [];
+  for (const { page } of [host, ...kids]) page.on("pageerror", (e) => errors.push(String(e)));
+  await hostTug(host, kids);
   await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
   // Tug of War is only played as teams, so the way to play is not asked.
   await expect(host.page.locator("#play")).toHaveCount(0);
@@ -125,12 +138,14 @@ test("four kids pull as two teams: every member answers, and the host's board dr
 
 // Intent, from the request for Tug of War's scene: its page is laid out as the sea games', nothing scrolls on a
 // 390 by 780 phone, and every key and label is whole at 320 px in English and Hungarian. On a phone on its side, from a
-// finding at 568 by 320, the keys had left the rope no height: the whole picture stands beside them.
+// finding at 568 by 320, the keys had left the rope no height: the whole picture stands beside them. At 620 by 300, from
+// a follow-up to that finding, the bottom row of keys was cut off.
 for (const [width, height] of [
   [390, 780],
   [320, 568],
   [568, 320],
   [480, 320],
+  [620, 300],
 ] as const)
   for (const lang of ["en", "hu"] as const)
     test(`Tug of War fills a ${width} by ${height} phone in ${lang} with every key and label whole`, async ({
@@ -143,13 +158,7 @@ for (const [width, height] of [
       await page.waitForSelector(".tug-page .eq");
       for (let i = 0; i < 6 && (await page.locator(".tug-page .tiles").count()); i++)
         await page.locator(".tug-page .tiles button").first().click();
-      const keys = page.locator(".tug-page .pad button");
-      await expect(keys).toHaveCount(13);
-      for (const key of await keys.all()) {
-        await expect(key).toBeInViewport({ ratio: 1 });
-        // A trial click fails on a key that something else covers; Answer is off until a digit is typed.
-        if (await key.isEnabled()) await key.click({ trial: true });
-      }
+      await wholeKeys(page);
       const whole = ".tug-s, .tug figcaption, .tug-page .sea-hud > *:not([hidden]), .tug-page .eq";
       for (const label of await page.locator(whole).all())
         await expect(label).toBeInViewport({ ratio: 1 });
@@ -179,3 +188,30 @@ for (const [width, height] of [
       await expect(page.locator(".tug-page.sea-fill")).toHaveCount(0);
       await context.close();
     });
+
+// Intent, from the same follow-up: every answer control shows at 620 by 300 without a scroll. A class can be asked
+// questions in words, which had pushed all 13 keys off that screen.
+test("a question in words leaves every Tug of War key on a 620 by 300 phone", async ({
+  browser,
+}) => {
+  const host = await open(browser, { width: 1280, height: 800 });
+  const kids = [
+    await open(browser, { width: 620, height: 300 }),
+    await open(browser, { width: 620, height: 300 }),
+  ];
+  await kids[1]?.page.locator('[data-lang="hu"]').click();
+  await hostTug(host, kids);
+  await host.page.locator('[data-act=mode][data-v="same-questions"]').click();
+  await host.page.locator("[data-fid=skills-sum]").click();
+  const ticked = host.page.locator("[data-skill]:checked");
+  while ((await ticked.count()) > 0) await ticked.first().click();
+  await host.page.locator('[data-skill="measure"]').check();
+  await host.page.locator("[data-act=start]").click();
+  for (const { page } of kids) {
+    const question = page.locator(".tug-page .eq");
+    await expect(question).toHaveText(/\w+ \w+.*\?$/, { timeout: 20_000 });
+    await expect(question).toBeInViewport({ ratio: 1 });
+    await wholeKeys(page);
+  }
+  for (const { context } of [host, ...kids]) await context.close();
+});

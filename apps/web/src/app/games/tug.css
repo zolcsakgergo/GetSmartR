@@ -304,6 +304,33 @@
     .panel.center h2 {
       font-size: 22px;
     }
+    /* Below these heights the sum, the typed answer and four rows of keys no longer stack. The sum stands above the rope,
+       which gives up the height, so a question of any length leaves the keys whole. */
+    @media (max-height: 316px), (min-width: 620px) and (max-height: 333px) {
+      .eq {
+        grid-area: 3 / 1 / span 2;
+        align-content: center;
+        border-right: 3px solid var(--ink);
+        font-size: 22px;
+      }
+      .typed {
+        grid-row: 3;
+        margin-top: 4px;
+      }
+      .pad {
+        grid-row: 4 / -1;
+      }
+      .tiles {
+        grid-row: 3 / -1;
+      }
+      .sea-stage {
+        grid-row: 5;
+      }
+      /* Lower than elsewhere, to clear the animals' feet in the shorter picture. */
+      .tug figcaption {
+        bottom: 3px;
+      }
+    }
   }
 }
 
