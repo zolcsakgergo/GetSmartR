@@ -953,3 +953,40 @@ test("leaving a wait returns the keyboard to the control it had moved on to in t
   await expect(page.locator("[data-act=join]")).toBeFocused();
   await context.close();
 });
+
+// GETS-201: after a few seconds the teacher may start with the ready children. A child let in while the all-ready start
+// is still on its way is not ready, and one press then starts without them.
+test("one press starts with the ready players, even with a start already on its way", async ({
+  browser,
+}) => {
+  const room = await classOfTwo(browser, {
+    b: async (page) => {
+      await hold(page, GULP);
+    },
+  });
+  await room.teacher.clock.install();
+  await choose(room.teacher, "gulp");
+  await start(room.teacher);
+  await expect(panel(room.b)).toBeVisible();
+  await room.teacher.clock.runFor(6000);
+  const without = room.teacher.locator("[data-act=without]");
+  await expect(without).toBeEnabled();
+  // The page's timers stand still from here, so the roster that is about to go holds the start on its way.
+  await room.teacher.clock.pauseAt(Date.now() + 60_000);
+  await room.b.locator(".loading [data-back]").click();
+  await expect(room.teacher.locator(".startbox")).toContainText("1/1 ready");
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 } });
+  const late = await context.newPage();
+  await hold(late, GULP);
+  await late.goto(room.a.url());
+  await late.locator("[data-act=knock]").click();
+  await room.teacher.locator("[data-act=admit]").click();
+  // Let in and asked to fetch, so not ready; the teacher's page cannot redraw while its timers stand still.
+  await expect(panel(late)).toBeVisible();
+  await without.click();
+  await room.teacher.clock.resume();
+  await expect(playing(room.a)).toBeVisible({ timeout: 10_000 });
+  await expect(late.locator("#view")).toContainText("A round is running.");
+  await context.close();
+  await room.close();
+});

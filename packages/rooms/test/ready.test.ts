@@ -1,4 +1,5 @@
 import { defaultCatalog } from "@getsmartr/core";
+import { createBrowserMemory } from "@getsmartr/memory";
 import { describe, expect, it, vi } from "vitest";
 import { type HostEvent, type HostState, hostReduce, newHostState } from "../src/host.ts";
 import {
@@ -559,6 +560,38 @@ describe("getting a class ready", () => {
     await starting;
     expect(seen).toBe(1);
     await host.endRoom();
+  });
+
+  it("leaves a saved arena in the lobby when the page stops while its start waits", async () => {
+    const net = new MemoryNetwork();
+    const stored = new Map<string, string>();
+    const memory = createBrowserMemory({
+      getItem: (k) => stored.get(k) ?? null,
+      setItem: (k, v) => void stored.set(k, v),
+      removeItem: (k) => void stored.delete(k),
+      get length() {
+        return stored.size;
+      },
+      key: (i) => [...stored.keys()][i] ?? null,
+    });
+    const host = await HostSession.create({ connector: net.connector(), memory, tickMs: 20 });
+    await PlayerSession.join({
+      connector: net.connector(),
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => here(host).length === 1);
+    host.admitAll();
+    // A second's whole send allowance, so that the start has to wait.
+    for (let i = 0; i < 80; i++) host.prepare("sprint");
+    const starting = host.startRound(SPRINT, 50);
+    await new Promise((r) => setTimeout(r, 300));
+    // The teacher leaves the lobby.
+    host.detach();
+    await starting;
+    const back = await HostSession.resume({ connector: net.connector(), memory, tickMs: 20 });
+    expect(back?.current.phase).toBe("lobby");
+    await back?.endRoom();
   });
 
   it("applies no greeting that was still being read when the link dropped again", async () => {

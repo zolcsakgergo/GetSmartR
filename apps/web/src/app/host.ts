@@ -225,7 +225,9 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   let starting = false;
   let startFailed = false;
   /** The start that waits for the kids' pages: its round, and when it was asked for. */
-  let held: { config: RoundConfig; since: number; sent?: boolean } | undefined;
+  let held: { config: RoundConfig; since: number } | undefined;
+  /** Set while a start is on its way: true once the teacher goes on without the rest, which it reads when sent. */
+  let rest: boolean | null = null;
   /** How many of the kids here are ready for it, as last said. */
   let counted = "";
   function browse(id: GameKey, swiped = false) {
@@ -820,9 +822,9 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   }
 
   /** The held round as it would start now, with everyone or only the kids who are ready; null if it cannot. */
-  function seating(rest: boolean) {
+  function seating() {
     // With the teacher's own link down, the roster and its answers are not this class's yet.
-    if (!held || !host || host.linkDown) return null;
+    if (!held || host?.linkDown !== false) return null;
     const { here, ready } = readiness(host.current);
     // The ready ones are everyone, unless the teacher goes on without the rest.
     if ((!rest && ready.length < here.length) || !ready.length || short(ready.length)) return null;
@@ -833,14 +835,23 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   }
 
   /** Starts the held round. Who it is for is asked again at the moment it is sent. */
-  async function release(rest = false): Promise<void> {
+  async function release(without = false): Promise<void> {
     const wait = held;
-    if (!wait || wait.sent || !seating(rest)) return;
-    wait.sent = true;
+    if (!wait) return;
+    // A start already on its way asks again when it is sent.
+    if (rest !== null) {
+      rest ||= without;
+      return;
+    }
+    rest = without;
+    if (!seating()) {
+      rest = null;
+      return;
+    }
     // Not unhold: its cancel would queue ahead of the countdown, once for every child.
     try {
       await host?.startRound(wait.config, undefined, () => {
-        const now = held === wait ? seating(rest) : null;
+        const now = held === wait ? seating() : null;
         if (now) held = undefined;
         return now;
       });
@@ -852,7 +863,8 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       deadline = undefined;
       ctx.memory.remove("cupNext");
     }
-    wait.sent = false;
+    // The press went with this attempt: the teacher decides again about a class that has changed.
+    rest = null;
     // Not sent, as for a kid let in or a link dropped meanwhile: the wait goes on.
     if (!held) starting = false;
     if (!stopped && hs?.phase === "lobby") {
@@ -864,7 +876,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   function checkHeld(s: HostState): void {
     if (!held || host?.linkDown) return;
     const { here, ready } = readiness(s);
-    if (seating(false)) return void release();
+    if (seating()) return void release();
     const text = `${ready.length}/${here.length}`;
     if (text !== counted) {
       counted = text;
@@ -884,7 +896,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     // No answer comes from a page older than the class wait, or one the question has not reached. A reload suits both.
     const old = here.filter((p) => host?.ready(p.id) === undefined).map((p) => p.nickname);
     const without = late
-      ? `${old.length ? `<p class="alert">${esc(word("No answer yet, try a reload: ", "Még nincs válasz, frissítés segíthet: ") + old.join(", "))}</p>` : ""}<button class="btn yes wide" type="button" data-act="without" data-fid="without"${why || !ready.length ? " disabled" : ""}>${word("Start with ready players", "Indítás a kész játékosokkal")}</button>${why ? `<p class="hint">${esc(ui(why))}</p>` : ""}`
+      ? `${old.length ? `<p class="alert">${esc(word("No answer yet, try a reload: ", "Még nincs válasz, frissítés segíthet: ") + old.join(", "))}</p>` : ""}<button class="btn yes wide" type="button" data-act="without" data-fid="without"${!ready.length || why ? " disabled" : ""}>${word("Start with ready players", "Indítás a kész játékosokkal")}</button>${why ? `<p class="hint">${esc(ui(why))}</p>` : ""}`
       : "";
     return `<p class="hint">${esc(waitingText(`${ready.length}/${here.length}`))}</p>${without}<button class="btn" type="button" data-act="unhold" data-fid="unhold">${esc(ui("cancelGame"))}</button>`;
   }

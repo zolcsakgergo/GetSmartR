@@ -469,6 +469,8 @@ export class HostSession {
 
   #stop(): void {
     this.#closedLocally = true;
+    // A start still waiting would deal and save a round this page never shows.
+    this.#startToken++;
     if (this.#timer) clearInterval(this.#timer);
     this.#timer = null;
     if (this.#persistTimer) this.#persistNow();
