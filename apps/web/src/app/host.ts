@@ -594,7 +594,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     nameGame();
     if (spare()) preload(game);
   }
-  /** The class screen's code, fetched ahead; a failure is met again when the round starts. */
+  /** The class screen's code and the host's rules, fetched ahead; a failure is met again when the round starts. */
   function preload(id: GameKey): void {
     if (id === "zoo") {
       classLoad ??= import("./zooclass.ts");
@@ -602,8 +602,9 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
         classLoad = undefined;
       });
     } else if (isSea(id)) SEA_CLASSES[id]().catch(() => {});
-    else if (setup.source === "printed")
-      host?.load({ gameId: id, settings: { source: "printed" } }).catch(() => {});
+    host
+      ?.load({ gameId: id, settings: isMaterial(id) ? { source: setup.source } : {} })
+      .catch(() => {});
   }
 
   /** Shown over the page and the class screens while the relay link is being taken back. */

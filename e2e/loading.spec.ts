@@ -504,7 +504,8 @@ test("choosing a game fetches it ahead, except on a device that saves data", asy
   );
   await choose(room.teacher, "gulp");
   await expect.poll(() => asked.a.length).toBeGreaterThan(0);
-  await expect.poll(() => asked.teacher.length).toBeGreaterThan(0);
+  // The teacher's page needs both before a start: the rules it runs the round with and the class screen.
+  await expect.poll(() => new Set(asked.teacher).size).toBe(2);
   expect(asked.b).toEqual([]);
   await start(room.teacher);
   await expect(playing(room.b)).toBeVisible({ timeout: 10_000 });
