@@ -714,6 +714,8 @@ test("a replaced build keeps the way back to a live seat first, for child and te
   await recovery(room.b);
   await room.b.locator(".loading [data-back]").click();
   await expect(room.b.locator(".resume")).toBeVisible();
+  // With that child away the round starts for the other; only a round under way is loaded again after a reload.
+  await expect(room.teacher.locator("[data-act=stop]")).toBeVisible();
   await room.teacher.route(GULP, (route) => route.abort());
   await replaced(room.teacher);
   await room.teacher.reload();
