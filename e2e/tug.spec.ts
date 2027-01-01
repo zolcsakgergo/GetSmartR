@@ -1,28 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { hostGame, playGame, toHome } from "./support/picker.ts";
-import { open, type Screen, solve } from "./support/screens.ts";
-
-/** One answer as a child gives it, through the screen's own controls: a comparison by its tiles, anything else on the keypad. */
-async function respond(page: Page, right = true): Promise<void> {
-  await page.waitForSelector(".eq", { timeout: 5000 });
-  const line = ((await page.locator(".eq").first().textContent()) ?? "").trim();
-  const cmp = /^(\S+) \? (\S+)$/.exec(line);
-  if (cmp) {
-    const [x, y] = [Number(cmp[1]), Number(cmp[2])];
-    const truth = x < y ? 0 : x === y ? 1 : 2;
-    const names = ["less than", "equal to", "greater than"];
-    await page
-      .getByRole("button", { name: names[right ? truth : (truth + 1) % 3] as string, exact: true })
-      .click({ timeout: 5000 });
-    return;
-  }
-  // A sum the helper cannot read, or whose answer the keypad cannot type, is sent as 0, which only costs the child that question.
-  const solved = solve(line);
-  const value = solved !== null && Number.isInteger(solved) && solved >= 0 ? solved : 0;
-  for (const ch of String(value + (right ? 0 : 1)))
-    await page.locator(`[data-key="${ch}"]`).click({ timeout: 5000 });
-  await page.locator("[data-act=submit]").click({ timeout: 5000 });
-}
+import { open, respond, type Screen } from "./support/screens.ts";
 
 /** The teacher's device opens a room, lets these kids in and chooses Tug of War. */
 async function hostTug(host: Screen, kids: Screen[]): Promise<void> {

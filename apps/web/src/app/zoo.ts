@@ -134,6 +134,9 @@ function boostName(tier: number, paces = tier) {
 /** How long a run of `paces` takes; the animal, its camera and its dot on the corner map share it. */
 const paceMs = (paces: number) => Math.min(1500, 450 + 230 * paces);
 
+/** The sheet a racer is drawn from. */
+export const zooRunner = (r: { id: string; nickname: string }) => ANIMALS[zooAnimal(r)];
+
 export function zooBoard(root: HTMLElement, send: (a: Record<string, unknown>) => void, solo = "") {
   // Three to a row: 1 to 9, then delete, 0 and Go.
   const keys = [..."123456789 0"].map((k) =>

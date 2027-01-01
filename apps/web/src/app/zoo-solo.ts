@@ -3,7 +3,6 @@ import { defaultCatalog, newLearner } from "@getsmartr/core";
 import {
   COUNTDOWN_MS,
   type GameDriver,
-  loadGame,
   randomToken,
   type SumSource,
   ZOO_COURSE,
@@ -62,15 +61,13 @@ const LEVELS: { name: [en: string, hu: string]; from: SumSource[] }[] = [
 /** The approved race settings' startLevel. */
 const START_LEVEL = 2;
 /** The room's driver runs only in this tab, with no host, relay or saved score. */
-export function zooSoloScreen(ctx: Ctx): Screen {
+export function zooSoloScreen(ctx: Ctx, driver: GameDriver): Screen {
   let board: ReturnType<typeof zooBoard> | undefined;
-  let driver: GameDriver;
   let state: unknown;
   let startedAt = Infinity;
   // As in a room, a card's time runs from the last accepted answer, or from Go for the first.
   let shownAt = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
-  let disposed = false;
   let announced = false;
   let level = START_LEVEL;
   let length: (typeof LENGTHS)[number] = LENGTHS[0];
@@ -176,18 +173,19 @@ export function zooSoloScreen(ctx: Ctx): Screen {
       heading?.focus({ preventScroll: true });
     }
   }
-  void loadGame("zoo")
-    .then((game) => {
-      if (disposed) return;
-      driver = game;
-      init();
-    })
-    .catch(() => {
-      if (!disposed) ctx.go(homeScreen);
-    });
+  init();
   return {
     busy: () => startedAt !== Infinity && !timedOut() && !driver.finished(state),
     render: show,
+    input(e) {
+      const select = e.target as HTMLSelectElement;
+      if (startedAt !== Infinity || !select.matches(".zoo-length select")) return;
+      length = LENGTHS.find((l) => String(l.minutes) === select.value) ?? LENGTHS[0];
+      run = { course: length.course, at: [] };
+      // Dealt again, so that the track shown, and fetched, is the one now chosen.
+      deal();
+      show();
+    },
     act(name) {
       if (name === "home") ctx.go(homeScreen);
       if (name === "start" || name === "again") {
@@ -217,7 +215,6 @@ export function zooSoloScreen(ctx: Ctx): Screen {
     },
     solo: true,
     destroy() {
-      disposed = true;
       clearInterval(timer);
       board?.stop();
     },

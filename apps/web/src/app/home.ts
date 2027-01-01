@@ -3,6 +3,7 @@ import { loadHelp } from "./help-link.ts";
 import { gameName, ui, word } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
 import { joinScreen } from "./join.ts";
+import { loading } from "./loading.ts";
 import {
   catalog,
   chosen,
@@ -48,7 +49,7 @@ export function rerollInto(ctx: Ctx, root: HTMLElement): void {
 export function homeScreen(ctx: Ctx): Screen {
   let card = chosen.get(ctx) ?? "sprint";
   let request = 0;
-  let failed: "" | "loadFailed" | "err.unreachable" = "";
+  let failed: "" | "err.unreachable" = "";
   let asking = false;
   function select(id: PickerGame, swiped = false) {
     card = id;
@@ -91,29 +92,17 @@ ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
     );
     followDeck(ctx.root, card, select);
   }
-  function launch(load: () => Promise<ScreenFactory>): void {
-    const latest = ++request;
-    if (failed) {
-      failed = "";
-      draw();
-    }
-    void load().then(
-      (screen) => {
-        if (latest === request) ctx.go(screen);
-      },
-      () => {
-        if (latest !== request) return;
-        failed = "loadFailed";
-        draw();
-      },
-    );
+  function launch(load: () => Promise<ScreenFactory>, name: string): void {
+    // A newer press takes the place of an older one still waiting.
+    request++;
+    void loading(load, undefined, name).then(ctx.go);
   }
   const forgetQuestion = () => (ctx.memory.get("hostSnapshot") ? "forgetArena" : "forgetAsk");
   /** An arena this tab hosts is closed first: wiping the tab drops the only way back to it, with the class inside. */
   function forget(): void {
     const latest = ++request;
     const closed = ctx.memory.get("hostSnapshot")
-      ? import("./host.ts").then((m) => m.closeArena(ctx))
+      ? loading(() => import("./host.ts")).then((m) => m.closeArena(ctx))
       : Promise.resolve();
     void closed.then(
       () => {
@@ -158,11 +147,14 @@ ${note}</section>${narrow ? sheet(ctx) : ""}</div>`,
         const code = held().seat;
         ctx.go((c) => joinScreen(c, undefined, code));
       } else if (name === "useGame")
-        launch(() => import("./practice.ts").then((m) => (c) => m.practiceScreen(c, card)));
+        launch(
+          () => import("./practice.ts").then((m) => (c) => m.practiceScreen(c, card)),
+          `game.${card}`,
+        );
       else if (name === "host" || name === "rehost") {
         const code = name === "rehost" ? held().hosting : undefined;
-        launch(() => import("./host.ts").then((m) => (c) => m.hostScreen(c, code)));
-      } else if (name === "help") launch(() => loadHelp(homeScreen));
+        launch(() => import("./host.ts").then((m) => (c) => m.hostScreen(c, code)), "ui.host");
+      } else if (name === "help") launch(() => loadHelp(homeScreen), "ui.help");
       else if (name === "forget" || name === "forgetNo") {
         // Cancel also drops a close still on its way.
         request++;

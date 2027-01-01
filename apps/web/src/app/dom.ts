@@ -65,3 +65,21 @@ export function announce(text: string): void {
 
 /** Product Four's screen and words, fetched the first time a host, a kid or a practising child needs them. */
 export const loadProduct4 = () => import("./product4.ts");
+
+/**
+ * The code of each game that brings a screen of its own, named here once: every place that writes such an import ships
+ * its chunk's name and stylesheet list again.
+ */
+export const BOARDS = {
+  zoo: () => import("./zoo.ts"),
+  nap: () => import("./nap.ts"),
+  gulp: () => import("./gulp.ts"),
+  reef: () => import("./reef.ts"),
+  juggle: () => import("./juggle.ts"),
+  pinit: () => import("./pinit.ts"),
+  pyramid: () => import("./pyramid.ts"),
+  product4: loadProduct4,
+  balance: () => import("./balance.ts"),
+  target: () => import("./target.ts"),
+  tug: () => import("./games/tug.ts"),
+};

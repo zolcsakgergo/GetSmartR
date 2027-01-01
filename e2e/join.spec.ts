@@ -163,8 +163,8 @@ test("Home does without the round view, and a knock waits for a slow one", async
   });
   const knock = page.locator("[data-act=knock]");
   await knock.click();
-  await expect(knock).toHaveText("Connecting…");
-  await expect(knock).toBeDisabled();
+  // Intent (the approved loading plan): a download is not called connecting, and the knock waits for it.
+  await expect(page.locator(".loading")).toContainText("Getting it ready");
   // Long enough for a knock that did not wait to have reached the teacher.
   await page.waitForTimeout(1_000);
   await expect(teacher.locator("[data-act=admit]")).toHaveCount(0);
@@ -186,7 +186,7 @@ test("leaving Join while the round view downloads cancels the knock", async ({ b
   const sockets: string[] = [];
   page.on("websocket", (socket) => sockets.push(socket.url()));
   await page.locator("[data-act=knock]").click();
-  await expect(page.locator("[data-act=knock]")).toBeDisabled();
+  await expect(page.locator(".loading")).toBeVisible();
   await page.locator('[data-top="home"]').click();
   await expect(page.locator(".home")).toBeVisible();
   release();
@@ -200,18 +200,18 @@ test("leaving Join while the round view downloads cancels the knock", async ({ b
   await teacher.context().close();
 });
 
-test("a round view that will not load says so at the knock, and another knock gets in", async ({
+test("a round view that will not load says so, and another try sends the one knock", async ({
   browser,
 }) => {
   let down = true;
-  const { page, play } = await invited(browser, (route) =>
+  const { page, teacher, play } = await invited(browser, (route) =>
     down ? route.abort() : route.continue(),
   );
   await page.locator("[data-act=knock]").click();
-  await expect(page.getByRole("alert")).toHaveText(
-    "We cannot reach the arena. Check your connection.",
-  );
+  await expect(page.getByRole("alert")).toContainText("It did not arrive. Check your connection.");
+  await expect(teacher.locator("[data-act=admit]")).toHaveCount(0);
   down = false;
-  await page.locator("[data-act=knock]").click();
+  await page.locator("[data-retry]").click();
+  await expect(teacher.locator("[data-act=admit]")).toHaveCount(1);
   await play();
 });

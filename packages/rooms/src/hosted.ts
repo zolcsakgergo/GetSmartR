@@ -647,7 +647,7 @@ export function noteAway(round: RoundRun, id: string, now: number): RoundRun {
   return { ...round, hosted: { ...hosted, away: { ...hosted.away, [id]: now } } };
 }
 
-/** A kid is back inside the hold: their turn clock starts again. A kid who was never away, or whose hold ran out, keeps the clock they have. */
+/** A kid is back inside the hold: their turn clock starts again, from Go if that is still to come. A kid who was never away, or whose hold ran out, keeps the clock they have. */
 export function noteBack(ctx: Games, round: RoundRun, id: string, now: number): RoundRun {
   const hosted = round.hosted as HostedRun;
   const driver = driverOf(ctx, round.config.gameId);
@@ -662,7 +662,10 @@ export function noteBack(ctx: Games, round: RoundRun, id: string, now: number): 
     driver.waiting &&
     t.seats.includes(seat) &&
     driver.waiting(t.state).includes(seat)
-      ? { ...t, deadlines: { ...t.deadlines, [seat]: now + hosted.turnMs } }
+      ? {
+          ...t,
+          deadlines: { ...t.deadlines, [seat]: Math.max(now, round.startAt) + hosted.turnMs },
+        }
       : t,
   );
   return { ...round, hosted: { ...hosted, away, tables } };

@@ -5,7 +5,7 @@ import {
   type Question,
   questionText,
 } from "@getsmartr/core";
-import { crossIcon, esc, render, stickerHtml, tickIcon } from "./dom.ts";
+import { BOARDS, crossIcon, esc, render, stickerHtml, tickIcon } from "./dom.ts";
 import { lang, ui } from "./i18n.ts";
 import { teamLocked, teamOf } from "./teams.ts";
 import { formatClock, keypadKeys, optionLabel, pressKey } from "./view.ts";
@@ -90,10 +90,10 @@ const loaders: Record<string, () => Promise<{ screen: GameUi }>> = {
   detectives: () => import("./games/screen-detectives.ts"),
   conquest: () => import("./games/screen-conquest.ts"),
   tricks: () => import("./games/screen-tricks.ts"),
-  tug: () => import("./games/tug.ts"),
+  tug: BOARDS.tug,
 };
 const loaded = new Map<string, Promise<GameUi>>();
-/** The game's screen code, fetched once on first use. */
+/** The game's screen code, fetched once; a failed fetch is forgotten, so the next call asks again. */
 export function loadScreen(game: string): Promise<GameUi> {
   let p = loaded.get(game);
   if (!p) {
@@ -101,6 +101,7 @@ export function loadScreen(game: string): Promise<GameUi> {
     if (!load) throw new RangeError(`No screen for ${game}`);
     p = load().then((m) => m.screen);
     loaded.set(game, p);
+    p.catch(() => loaded.delete(game));
   }
   return p;
 }
@@ -216,32 +217,22 @@ let banner: typeof import("./teams-banner.ts").teamBanner | null = null;
 
 export class TableView {
   #snap: TableSnap | null = null;
-  #screen: GameUi | null = null;
+  readonly #screen: GameUi;
   #local = freshLocal();
   #key = "";
   #prev: unknown = null;
   #shown: unknown = null;
   /** The two views the last note came from, so it is written again in the language the page has now. */
   #noted: [unknown, unknown] | null = null;
-  #loadFailed = false;
 
   readonly #root: HTMLElement;
   readonly #game: string;
   readonly #hooks: TableHooks;
-  constructor(root: HTMLElement, game: string, hooks: TableHooks) {
+  constructor(root: HTMLElement, game: string, screen: GameUi, hooks: TableHooks) {
     this.#root = root;
     this.#game = game;
     this.#hooks = hooks;
-    loadScreen(game).then(
-      (s) => {
-        this.#screen = s;
-        this.#draw();
-      },
-      () => {
-        this.#loadFailed = true;
-        this.#draw();
-      },
-    );
+    this.#screen = screen;
   }
 
   sync(snap: TableSnap): void {
@@ -293,14 +284,11 @@ export class TableView {
   #draw(): void {
     const s = this.#snap;
     if (!s) return;
-    if (this.#screen && this.#prev === null && s.view !== null) this.#watch();
-    const body = this.#loadFailed
-      ? `<p class="alert" role="alert">${esc(ui("hostFailed"))}</p>`
-      : !this.#screen
-        ? `<div class="panel center"><p class="lead" role="status">${esc(ui("loading"))}</p></div>`
-        : s.view === null
-          ? `<div class="panel center"><h2>${esc(ui(s.idle))}</h2></div>`
-          : this.#screen.play(s.view, this.#cx());
+    if (this.#prev === null && s.view !== null) this.#watch();
+    const body =
+      s.view === null
+        ? `<div class="panel center"><h2>${esc(ui(s.idle))}</h2></div>`
+        : this.#screen.play(s.view, this.#cx());
     const team = teamOf(s.view);
     // The banner's code and strings load with the first team view, so classes without teams never fetch them.
     const squad = team && banner ? banner(team, s.people) : "";

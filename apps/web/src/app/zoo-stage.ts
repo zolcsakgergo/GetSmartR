@@ -259,7 +259,8 @@ export function zooStage(host: HTMLElement) {
           : rate && !calm
             ? Math.round(phase * 8)
             : 0;
-      cell(ANIMALS[r.kind] as string, n, q.x, q.y - lift, size, q.dx < -0.2);
+      // The child's own runner is enough to start on: the others' sheets are asked for once the race runs.
+      if (own || s?.running) cell(ANIMALS[r.kind] as string, n, q.x, q.y - lift, size, q.dx < -0.2);
       return lift;
     }
 

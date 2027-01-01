@@ -84,12 +84,17 @@ export interface HostOptions {
   tickMs?: number;
   /** Pause between reconnect attempts; tests shorten it. */
   retryMs?: number;
+  /** Shows the wait for what a saved round needs, and may ask for it again. */
+  wait?: <T>(game: HostedGameId, get: () => Promise<T>) => Promise<T>;
 }
 
 const PERSIST_GAP_MS = 300;
 const REPLAY_GAP_MS = 60;
 /** Reactions go out as one frame per second, however many kids clapped. */
 const REACTION_GAP_MS = 1000;
+/** How long a returned link waits for the pages it finds to greet: a silent one must not hold the class. */
+const SETTLE_MS = 3000;
+
 /** Roster changes within this window go out as one roster, since every roster is sealed once per kid. */
 const LOBBY_COALESCE_MS = 150;
 
@@ -115,6 +120,22 @@ export class HostSession {
   private readonly pairwise = new Map<number, { key: CryptoKey; pub: string }>();
   private queue: Promise<void> = Promise.resolve();
   #startToken = 0;
+  /**
+   * The game named to the class. `pages` holds, for each seat that has answered its numbered start, the key of the
+   * connection that is ready, or "" while that page is still fetching.
+   */
+  private named: {
+    gameId: RoundConfig["gameId"];
+    n: number;
+    course: number | undefined;
+    pages: Map<number, string>;
+  } | null = null;
+  #starts = 0;
+  /** How often the link has dropped. */
+  #drops = 0;
+  /** Seats the relay showed taken that have not greeted since the link came back, and what ends the wait for them. */
+  #unheard = new Set<number>();
+  #heard: (() => void) | undefined;
   readonly #sentAt: number[] = [];
   #persistedAt = 0;
   #lobbyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -191,13 +212,16 @@ export class HostSession {
     const roomKey = await importKey(saved.roomKey);
     const kx = await restoreKx(saved.kxPriv);
     if (!roomKey || !kx) return null;
+    // Before the claim: a download that fails must not leave this page holding the room.
+    const ctx: HostContext = { catalog: opts.catalog ?? defaultCatalog };
+    const config = saved.snapshot.state.round?.config;
+    if (config && isHosted(config.gameId)) {
+      const { gameId, settings } = config;
+      const get = () => loadFor(gameId, settings);
+      Object.assign(ctx, await (opts.wait?.(gameId, get) ?? get()));
+    }
     try {
       const link = await opts.connector.claim(saved.code, saved.hostToken, kx.pub, true);
-      const ctx: HostContext = { catalog: opts.catalog ?? defaultCatalog };
-      const config = saved.snapshot.state.round?.config;
-      if (config && isHosted(config.gameId)) {
-        Object.assign(ctx, await loadFor(config.gameId, config.settings));
-      }
       return new HostSession(
         restoreHost(saved.snapshot, ctx, (opts.clock ?? systemClock).now()),
         link,
@@ -245,24 +269,41 @@ export class HostSession {
   decline = (id: string) => this.#dispatch({ type: "decline", id, now: this.#now() });
   setLocked = (locked: boolean) => this.#dispatch({ type: "setLocked", locked });
   setAutoAdmit = (on: boolean) => this.#dispatch({ type: "setAutoAdmit", on });
-  /** A game that runs on the host loads its code first, which takes a moment the first time. */
-  startRound = (config: RoundConfig, countdownMs?: number): void | Promise<void> => {
-    const begin = () =>
-      this.#dispatch({
-        type: "start",
-        config,
-        seed: randomToken(8),
-        now: this.#now(),
-        ...(countdownMs === undefined ? {} : { countdownMs }),
-      });
-    const id = config.gameId;
+  /**
+   * A game that runs on the host loads its code first, which takes a moment the first time. The start then waits until
+   * nothing is ahead of it, and only then asks `seating` who the round is for; null means no round.
+   */
+  startRound = async (
+    config: RoundConfig,
+    countdownMs?: number,
+    seating: () => { config: RoundConfig; only?: readonly string[] | undefined } | null = () => ({
+      config,
+    }),
+  ): Promise<void> => {
     const token = ++this.#startToken;
-    const printed = config.settings?.source === "printed";
-    if (!isHosted(id) || (this.ctx.games?.[id] && (!printed || this.ctx.decks?.[id])))
-      return begin();
-    return this.#load(id, config.settings).then(() => {
-      // A later start superseded this one while its code was loading.
-      if (token === this.#startToken) return begin();
+    await this.load(config);
+    // Everything queued applied and sent, no roster about to go, and room left in the send allowance to tell every seat
+    // the count at once. Waiting outside the queue lets what arrives meanwhile be read first.
+    for (;;) {
+      const tail = this.queue;
+      await tail;
+      // A later start or a dropped link superseded this one, or this page has stopped running the arena: a round dealt
+      // now would be saved where nobody sees it.
+      if (token !== this.#startToken || this.#closedLocally) return;
+      const full = this.#sentAt.at(Math.min(this.pairwise.size - HOST_SEND_BUDGET, 0) - 1) ?? 0;
+      const wait = full + 1000 - Date.now();
+      if (tail === this.queue && !this.#lobbyTimer && wait <= 0) break;
+      await new Promise((r) => setTimeout(r, Math.max(wait, 0)));
+    }
+    const seated = seating();
+    if (!seated) return;
+    this.named = null;
+    this.#dispatch({
+      type: "start",
+      ...seated,
+      seed: randomToken(8),
+      now: this.#now(),
+      countdownMs,
     });
   };
   /** The host's own move for a kid, such as the HQ check that lets a Detectives mission count. */
@@ -271,15 +312,38 @@ export class HostSession {
   setStandings = (standings: HostState["standings"]) =>
     this.#dispatch({ type: "setStandings", standings });
 
-  /** Loads before merging, so two loads in flight never overwrite each other's drivers. */
-  async #load(id: HostedGameId, settings: RoundConfig["settings"]): Promise<void> {
-    const loaded = await loadFor(id, settings);
+  /**
+   * Has every child's page fetch a game. With `wait` this numbers a start, and `ready` names who has answered it.
+   */
+  prepare(gameId: RoundConfig["gameId"], wait = false, course?: number): void {
+    this.named = { gameId, course, n: wait ? ++this.#starts : 0, pages: new Map() };
+    this.#fanOut(this.#asked());
+  }
+  #asked(): HostMsg {
+    const { gameId, n, course } = this.named as NonNullable<HostSession["named"]>;
+    return { type: "prepare", gameId, n, course };
+  }
+  /**
+   * Where a kid's page stands on the numbered start: ready over the connection they are on, still fetching, or with no
+   * answer yet.
+   */
+  ready(id: string): boolean | undefined {
+    const slot = this.#state.players[id]?.slot as number;
+    const pub = this.named?.pages.get(slot);
+    return pub === undefined ? undefined : pub === this.pairwise.get(slot)?.pub;
+  }
+  /** Loads what starting a round needs on the host, so that the start itself waits on nothing. */
+  async load({ gameId, settings }: Pick<RoundConfig, "gameId" | "settings">): Promise<void> {
+    if (!isHosted(gameId)) return;
+    // Loads before merging, so two loads in flight never overwrite each other's drivers.
+    const loaded = await loadFor(gameId, settings);
     this.ctx.games = { ...this.ctx.games, ...loaded.games };
     if (loaded.decks) this.ctx.decks = { ...this.ctx.decks, ...loaded.decks };
   }
   backToLobby = () => {
     // A start still loading its code would otherwise begin a round in the lobby just returned to.
     this.#startToken++;
+    this.named = null;
     this.#dispatch({ type: "toLobby", now: this.#now() });
   };
 
@@ -301,14 +365,23 @@ export class HostSession {
 
   #attach(link: RoomLink): void {
     this.#link = link;
+    // A link that dropped may still have news in the queue, about seats as they were.
+    const drops = this.#drops;
+    const current = () => drops === this.#drops;
     link.listen({
       frame: (f) => {
         // Read before the queue, which a whole class being let in holds up for seconds.
         const arrivedAt = this.#now();
-        void this.#enqueue(() => this.#onFrame(f, arrivedAt));
+        void this.#enqueue(async () => {
+          if (current()) await this.#onFrame(f, arrivedAt, current);
+        });
       },
-      peer: (slot, up) => void this.#enqueue(async () => this.#peer(slot, up)),
+      peer: (slot, up) =>
+        void this.#enqueue(async () => {
+          if (current()) this.#peer(slot, up);
+        }),
       closed: (reason) => {
+        if (!current()) return;
         if (reason === "dropped" && !this.#closedLocally) return void this.#reconnect();
         this.#stop();
         // Another tab holds the arena now: claiming it again would take it back and forth between the two.
@@ -326,12 +399,28 @@ export class HostSession {
 
   #peer(slot: number, up: boolean): void {
     if (up) this.#guard.forget(slot);
-    else this.pairwise.delete(slot);
+    else {
+      this.pairwise.delete(slot);
+      this.#greeted(slot);
+    }
+    // The next kid on this seat, or this one after a reload, has its own answer to give.
+    this.named?.pages.delete(slot);
     this.#dispatch({ type: "peer", slot, up, now: this.#now() });
+  }
+
+  #greeted(slot: number): void {
+    this.#unheard.delete(slot);
+    if (!this.#unheard.size) this.#heard?.();
   }
 
   /** Tries for as long as it takes: only the relay can say that the room is gone. */
   async #reconnect(): Promise<void> {
+    // Forgotten whole, before any seat is looked at again: a start must not go on a half-read roster. The start takes a
+    // new number, so that an answer still on its way from the dropped link counts for nothing.
+    if (this.named)
+      this.named = { ...this.named, n: this.named.n && ++this.#starts, pages: new Map() };
+    this.#startToken++;
+    const drop = ++this.#drops;
     this.#setLinkDown(true);
     for (let attempt = 0; !this.#closedLocally; attempt++) {
       await new Promise((r) =>
@@ -350,7 +439,20 @@ export class HostSession {
         this.#attach(link);
         // Seats are numbered from 1, after the host's own.
         for (let slot = 1; slot <= MAX_PLAYERS; slot++) this.#peer(slot, link.peers.includes(slot));
-        return this.#setLinkDown(false);
+        this.#unheard = new Set(link.peers.filter((slot) => slot !== HOST_SLOT));
+        // Readiness from before the drop was just cleared, so the pages still here are asked again.
+        if (this.named) this.#fanOut(this.#asked());
+        // Only its greeting says who sits in a seat: nothing starts until each has, or has had the time to.
+        await new Promise<void>((done) => {
+          this.#heard = done;
+          if (!this.#unheard.size) done();
+          else setTimeout(done, SETTLE_MS);
+        });
+        // The last greeting is still being acted on.
+        await this.queue;
+        // Dropped again meanwhile: that drop's own return says when.
+        if (drop === this.#drops) this.#setLinkDown(false);
+        return;
       } catch (e) {
         if (e instanceof ConnectError && e.reason !== "unreachable") break;
       }
@@ -450,6 +552,11 @@ export class HostSession {
       const slot = effect.to as number;
       const bound = this.pairwise.get(slot);
       void this.#enqueue(() => this.#sendTo(slot, effect.msg, bound));
+      // A kid let in, or back, hears which game is on its way.
+      if (effect.msg.type === "welcome" && this.named) {
+        const asked = this.#asked();
+        void this.#enqueue(() => this.#sendTo(slot, asked, bound));
+      }
     }
   }
 
@@ -475,6 +582,9 @@ export class HostSession {
     for (const recipient of recipients) {
       const slot = recipient.slot as number;
       let msg = message;
+      // A kid left out of a start waits for the next one, and is told a round is running.
+      if (msg.type === "roundStart" && !this.#state.round?.participants.includes(recipient.id))
+        msg = currentLobby(this.#state);
       if (msg.type === "roundStart") {
         const own = msg.playerLevels?.[recipient.id];
         msg = { ...msg, playerLevels: own ? { [recipient.id]: own } : {} };
@@ -529,7 +639,7 @@ export class HostSession {
     return sealed?.m === LINK_PROOF;
   }
 
-  async #onFrame(f: Frame, arrivedAt: number): Promise<void> {
+  async #onFrame(f: Frame, arrivedAt: number, current: () => boolean): Promise<void> {
     if (f.to !== HOST_SLOT || f.from === HOST_SLOT) return;
     // A kid speaks only under their own key: a frame sealed under the shared room key proves nothing about who sent it.
     if (f.k !== "p" || !f.pub) return;
@@ -542,20 +652,30 @@ export class HostSession {
     }
     if (!key) return;
     const sealed = await open(key, { to: f.to, from: f.from, k: f.k }, f.ct);
-    if (!sealed || !this.#guard.accept(f.from, sealed.c)) return;
+    // The link can drop while a frame is being read, and what it said is then about seats as they were.
+    if (!current() || !sealed || !this.#guard.accept(f.from, sealed.c)) return;
     const msg = parsePlayerMsg(sealed.m);
     if (!msg) return;
     const now = msg.type === "ping" ? arrivedAt : this.#now();
     switch (msg.type) {
-      case "hello":
+      case "hello": {
+        this.#greeted(f.from);
+        const proven = msg.proof === undefined || (await this.#holdsRoomKey(f.from, msg.proof));
+        if (!current()) return;
         // The host sees no knock from a damaged link; the kid is told, or their page would wait for ever.
-        if (msg.proof !== undefined && !(await this.#holdsRoomKey(f.from, msg.proof)))
+        if (!proven)
           return this.#sendTo(
             f.from,
             { type: "denied", reason: "link" },
             this.pairwise.get(f.from),
           );
         return this.#dispatch({ type: "knock", slot: f.from, hello: msg, now });
+      }
+      case "ready":
+        if (msg.n !== this.named?.n) return;
+        this.named.pages.set(f.from, msg.wait ? "" : f.pub);
+        for (const l of this.#listeners) l(this.#state);
+        return;
       case "answer":
         return this.#dispatch({ type: "answer", slot: f.from, msg, now });
       case "action":
@@ -584,6 +704,8 @@ export interface JoinOptions {
   levels?: Levels;
   /** Pause between reconnect attempts; tests shorten it. */
   retryMs?: number;
+  /** Fetches what `gameId` needs; a kid with `n` set is waited for until this resolves. */
+  prepare?: (gameId: RoundConfig["gameId"], n: number, course?: number) => Promise<unknown>;
 }
 
 export class PlayerSession {
@@ -838,7 +960,21 @@ export class PlayerSession {
       if (!key2) return;
       this.#key = key2;
     }
+    if (msg.type === "prepare") return this.#prepare(msg.gameId, msg.n, msg.course);
     this.#dispatch({ type: "host", msg, now: this.#now() });
+  }
+
+  /** Not awaited by the queue: the frames behind it must not wait for a download. */
+  #prepare(gameId: RoundConfig["gameId"], n: number, course?: number): void {
+    const { link } = this;
+    // An answer belongs to the connection that was asked: after a drop the host asks the new one again.
+    const answer = (wait?: true) =>
+      void this.#enqueue(async () => {
+        if (n && link === this.link) await this.#send({ type: "ready", n, ...(wait && { wait }) });
+      });
+    // Said at once, so the teacher can tell a slow page from one too old to answer.
+    answer(true);
+    void Promise.resolve(this.#opts.prepare?.(gameId, n, course)).then(() => answer());
   }
 }
 

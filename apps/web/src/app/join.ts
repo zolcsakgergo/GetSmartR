@@ -8,16 +8,22 @@ import {
   type RoundEndMsg,
 } from "@getsmartr/rooms";
 import { connector } from "./connector.ts";
-import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
+import { BOARDS, esc, render, stickerHtml } from "./dom.ts";
 import { homeScreen, meCard, rerollInto } from "./home.ts";
-import { lang, ui } from "./i18n.ts";
+import { lang, ui, word } from "./i18n.ts";
+import { loading, spare, stopLoading, tugTeams } from "./loading.ts";
 import type { PlaySnap, PlayView } from "./play.ts";
 import { awardsHtml, boardHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen } from "./screen.ts";
 import { scoreUnit, slotHtml } from "./slots.ts";
-import { isMaterial, TableView, tableHead } from "./table.ts";
+import { isMaterial, loadScreen, TableView, tableHead } from "./table.ts";
 import { teamName, winnerHtml, withTeams } from "./teams.ts";
 import { seatFill } from "./view.ts";
+
+const loadPlay = () => import("./play.ts");
+/** Everything a child's page needs before it can take its first answer in a game. */
+const gameCode = (id: string): Promise<unknown> =>
+  isMaterial(id) ? loadScreen(id) : (BOARDS[id as keyof typeof BOARDS]?.() ?? Promise.resolve());
 
 /** The kid's side: code or QR link, knock, wait, play, results, and every way a room can end. */
 export function joinScreen(
@@ -36,11 +42,14 @@ export function joinScreen(
   /** The code was sent short, or something longer was pasted. */
   let wrongLength = false;
   let showAll = false;
+  /** 1 while a start the host numbered is being fetched for, 2 once this page is ready for it. */
+  let wait = 0;
+  /** The phase a wait on screen belongs to. */
+  let shown: string | undefined;
   let lastGame = "sprint";
   let drawn = "";
   let view: PlayView | null = null;
   // The round view is fetched when Join opens, not with Home, whose first load has no room for it.
-  const loadPlay = () => import("./play.ts");
   // A failure here is met again, and shown, at the knock.
   loadPlay().catch(() => {});
   let Play: typeof PlayView;
@@ -58,15 +67,7 @@ export function joinScreen(
       return;
     }
     // Each game seats itself, so that the first load carries one call for all of them.
-    void (
-      id === "nap"
-        ? import("./nap.ts")
-        : id === "gulp"
-          ? import("./gulp.ts")
-          : id === "reef"
-            ? import("./reef.ts")
-            : import("./juggle.ts")
-    ).then((m) =>
+    mount(at, BOARDS[id] as typeof BOARDS.nap, (m) =>
       m.seat(
         at,
         (a) => session?.act(a),
@@ -75,6 +76,13 @@ export function joinScreen(
       ),
     );
   }
+  /** Draws a board once its code is in, unless the page has moved on. */
+  function mount<M>(at: HTMLElement, get: () => Promise<M>, draw: (m: M) => void) {
+    const id = ps?.round?.start.gameId;
+    void loading(get, home, `game.${id}`).then((m) => {
+      if (at.isConnected) draw(m);
+    });
+  }
   function mountZoo(at: HTMLElement) {
     // Keep the same form and feedback timer across room redraws and the handoff to results.
     if (zoo && ps) {
@@ -82,8 +90,8 @@ export function joinScreen(
       zoo.sync(ps, privateRace ?? undefined);
       return;
     }
-    void import("./zoo.ts").then((m) => {
-      if (!at.isConnected || !ps) return;
+    mount(at, BOARDS.zoo, (m) => {
+      if (!ps) return;
       zoo = m.zooBoard(at, (a) => session?.act(a));
       zoo.sync(ps, privateRace ?? undefined);
     });
@@ -182,18 +190,20 @@ export function joinScreen(
     }
     if (!normal || connecting) return;
     error = null;
+    // Before the knock: a child already in an arena could miss a round waiting for the view. A second press takes the
+    // place of the first, so one knock is sent.
+    ({ PlayView: Play } = await loading(loadPlay, undefined, "ui.joinTitle"));
+    if (gone || connecting) return;
     connecting = true;
     draw();
     try {
-      // Before the knock: a child already in an arena could miss a round waiting for the view.
-      ({ PlayView: Play } = await loadPlay());
-      if (gone) return;
       const joined = await PlayerSession.join({
         connector: connector(),
         memory: ctx.memory,
         code: normal,
         locale: lang(),
         identity: ctx.me(),
+        prepare: getReady,
         ...(roomKey ? { roomKey } : {}),
       });
       // The page moved on while this was connecting.
@@ -219,6 +229,49 @@ export function joinScreen(
     }
   }
 
+  /** The host names the next game: fetched quietly, and waited for in the open once a start needs this child. */
+  async function getReady(id: string, starting: number, course?: number): Promise<void> {
+    if (starting) {
+      wait = 1;
+      await loading(() => gameCode(id), home, `game.${id}`);
+      // Still in the lobby: the others may not be ready yet.
+      wait = 2;
+    } else {
+      if (spare()) {
+        gameCode(id).catch(() => {});
+        // The picture each game draws first, asked for ahead but never waited for.
+        const art =
+          id === "tug"
+            ? `sea/${tugTeams()}`
+            : id === "zoo"
+              ? "zoo/heads"
+              : /^(nap|gulp|reef|juggle)$/.test(id) && `sea/toy/${id}-back`;
+        if (art) new Image().src = `/${art}.webp`;
+        if (id === "tug") new Image().src = "/sea/zoo/back.webp";
+        // Zoo's track, once the teacher's setup names its length, and the child's own runner, which their seat and name
+        // already settle.
+        if (id === "zoo" && course) new Image().src = `/zoo/board-${course > 24 ? 56 : 24}.webp`;
+        const me = ps?.id ? { id: ps.id, nickname: ps.nickname } : null;
+        if (id === "zoo" && me)
+          BOARDS.zoo().then(
+            (m) => {
+              new Image().src = `/zoo/${m.zooRunner(me)}.webp`;
+            },
+            () => {},
+          );
+      }
+      if (!wait) return;
+      // The start was called off, or has gone ahead without this page.
+      wait = 0;
+      stopLoading();
+    }
+    drawn = "";
+    if (ps) onState(ps);
+  }
+
+  /** Home, with the way back to this seat: a wait that failed must not cost a child their place. */
+  const home = () => ctx.go(homeScreen);
+
   function leave(): void {
     session?.leave();
     cleanup();
@@ -242,7 +295,7 @@ export function joinScreen(
       s.endedReason,
       s.hostAway,
       // Only the screens that say so, or a child let in mid-round would redraw everyone's board.
-      (s.phase === "waiting" || s.phase === "lobby") && s.running,
+      s.phase !== "playing" && s.running,
       racing || s.locked,
       racing || s.lobby.map((p) => p.id).join(","),
       s.results?.roundId,
@@ -278,6 +331,11 @@ export function joinScreen(
     // A new screen in the same place starts at its top; a child scrolled down to the button before it.
     if (s.phase !== ps?.phase || s.round?.start.roundId !== ps?.round?.start.roundId)
       scrollTo(0, 0);
+    // A start this child is not in has gone ahead, or a round is on: there is nothing left to wait for.
+    if (s.running || (s.phase !== "lobby" && s.phase !== "results")) {
+      if (wait === 1) stopLoading();
+      wait = 0;
+    }
     ps = s;
     if (s.round?.start.gameId === "zoo" && s.round.hosted?.view)
       privateRace = s.round.hosted.view as import("./zoo.ts").ZooView;
@@ -354,6 +412,9 @@ export function joinScreen(
 
   function draw(): void {
     const s = ps;
+    // A wait for a phase that has passed has nothing left to show.
+    if (shown !== s?.phase) stopLoading();
+    shown = s?.phase;
     const kept =
       relang && s?.phase === "playing" ? ctx.root.querySelector<HTMLElement>("[data-play]") : null;
     relang = false;
@@ -409,19 +470,22 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           `<div class="narrow stack center">${banner}<div class="panel center wait"><div class="pop">${stickerHtml(s.identity.avatar, s.id ?? "p1")}</div><strong class="name">${esc(s.nickname)}</strong><h1 class="h2">${esc(s.phase === "connecting" ? ui("loading") : ui("waiting"))}</h1><p>${esc(ui(s.running ? "roundRunning" : "waitingSub"))}</p></div><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
         );
         break;
-      case "lobby":
+      case "lobby": {
+        // One left out of a start sits ready too, and is told about the round instead.
+        const waiting = wait > 1 && !s.running;
         render(
           ctx.root,
-          `<div class="narrow stack">${banner}<div class="panel center"><h1 class="h2">${esc(ui("admitted"))}</h1><p>${esc(ui(s.running ? "roundRunning" : "admittedSub"))}</p>${me}</div>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}<section class="panel"><h2>${esc(ui("roster", { n: s.lobby.length }))}</h2><ul class="crowd">${s.lobby.map((p) => `<li class="${p.id === s.id ? "own" : ""}">${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.id === s.id ? ` <small>(${esc(ui("you"))})</small>` : ""}</span></li>`).join("")}</ul></section><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
+          `<div class="narrow stack">${banner}<div class="panel center"><h1 class="h2">${esc(waiting ? word("Waiting for players", "Várunk a játékosokra") : ui("admitted"))}</h1>${waiting ? "" : `<p>${esc(ui(s.running ? "roundRunning" : "admittedSub"))}</p>`}${me}</div>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}<section class="panel"><h2>${esc(ui("roster", { n: s.lobby.length }))}</h2><ul class="crowd">${s.lobby.map((p) => `<li class="${p.id === s.id ? "own" : ""}">${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.id === s.id ? ` <small>(${esc(ui("you"))})</small>` : ""}</span></li>`).join("")}</ul></section><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`,
         );
         break;
+      }
       case "playing": {
         render(ctx.root, `${banner}<div data-play></div>`);
         const at = ctx.root.querySelector("[data-play]") as HTMLElement;
         // These have nothing to draw before the start, so they share the other games' count-in.
         const early =
           !s.round?.started &&
-          /^(balance|pyramid|product4|target)$/.test(s.round?.start.gameId ?? "");
+          /^(balance|pyramid|product4|target|pinit)$/.test(s.round?.start.gameId ?? "");
         if (s.round?.start.gameId === "zoo") {
           mountZoo(at);
           break;
@@ -447,17 +511,23 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         if (s.round?.hosted && s.round.started && isMaterial(s.round.start.gameId)) {
-          tview = new TableView(at, s.round.start.gameId, {
-            send: (a) => session?.act(a),
-            announce: ctx.announce,
-          });
-          syncTable(s);
+          const game = s.round.start.gameId;
+          mount(
+            at,
+            () => loadScreen(game),
+            (screen) => {
+              tview = new TableView(at, game, screen, {
+                send: (a) => session?.act(a),
+                announce: ctx.announce,
+              });
+              if (ps) syncTable(ps);
+            },
+          );
           break;
         }
-        if (s.round?.start.gameId === "pinit") {
+        if (!early && s.round?.start.gameId === "pinit") {
           // Pin It has its own screen, fetched the first time a kid plays it.
-          void import("./pinit.ts").then((m) => {
-            if (!at.isConnected) return;
+          mount(at, BOARDS.pinit, (m) => {
             const mounted = m.mountPin(at, {
               pin: (p) => session?.act({ kind: "pin", pin: p }),
               announce: ctx.announce,
@@ -468,8 +538,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
           break;
         }
         if (!early && s.round?.start.gameId === "pyramid") {
-          void import("./pyramid.ts").then((m) => {
-            if (!at.isConnected) return;
+          mount(at, BOARDS.pyramid, (m) => {
             pyramid = m.pyramidBoard(at, (a) => session?.act(a));
             if (ps) syncBalance(ps);
           });
@@ -477,24 +546,21 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         }
         if (!early && s.round?.start.gameId === "product4") {
           const names = Object.fromEntries(s.lobby.map((p) => [p.id, p.nickname]));
-          void loadProduct4().then((m) => {
-            if (!at.isConnected) return;
+          mount(at, BOARDS.product4, (m) => {
             p4 = new m.Board(at, { names, announce: ctx.announce, act: (a) => session?.act(a) });
             if (ps) syncBalance(ps);
           });
           break;
         }
         if (!early && s.round?.start.gameId === "balance") {
-          void import("./balance.ts").then((m) => {
-            if (!at.isConnected) return;
+          mount(at, BOARDS.balance, (m) => {
             bal = new m.BalanceView(at, { act: (a) => session?.act(a), announce: ctx.announce });
             if (ps) syncBalance(ps);
           });
           break;
         }
         if (!early && s.round?.start.gameId === "target") {
-          void import("./target.ts").then((m) => {
-            if (!at.isConnected) return;
+          mount(at, BOARDS.target, (m) => {
             pyramid = new m.TargetView(at, (a) => session?.act(a));
             if (ps) syncBalance(ps);
           });
@@ -546,7 +612,7 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
             rank: { rank: mine.rank, tied, total: rows.length },
           })
         : ""
-    }<section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: s.id, showAll })}${rows.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}</section><section class="stack"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, rows)}</section>${slotHtml("table", { gameId, rows: [] })}<p class="note">${esc(ui("waitHost"))}</p><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`;
+    }<section class="panel"><h2>${esc(ui("liveBoard"))}</h2>${boardHtml(rows, { ownId: s.id, showAll })}${rows.length > 8 ? `<button class="btn" type="button" data-act="showall" data-fid="showall">${esc(ui(showAll ? "hideAll" : "showAll"))}</button>` : ""}</section><section class="stack"><h2>${esc(ui("awards"))}</h2>${awardsHtml(res.awards, rows)}</section>${slotHtml("table", { gameId, rows: [] })}<p class="note">${esc(ui(s.running ? "roundRunning" : "waitHost"))}</p><button class="btn" type="button" data-act="leave">${esc(ui("leave"))}</button></div>`;
   }
 
   if (back) void knock();
@@ -604,6 +670,8 @@ ${error ? `<p class="alert" role="alert">${esc(ui(`err.${error}`))}</p>` : ""}${
         el.setSelectionRange(at, at);
       }
       if (next !== code && link && next !== link.code) roomKey = undefined;
+      // A knock still waiting for the round view was for the code as it was.
+      if (next !== code) stopLoading();
       code = next;
       ctx.root.querySelectorAll<HTMLElement>("[data-tiles] span").forEach((t, i) => {
         t.textContent = code[i] ?? " ";
