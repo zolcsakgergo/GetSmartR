@@ -594,6 +594,37 @@ describe("getting a class ready", () => {
     await back?.endRoom();
   });
 
+  it("starts nothing from a page that another has replaced, though it is asked after", async () => {
+    const net = new MemoryNetwork();
+    const stored = new Map<string, string>();
+    const memory = createBrowserMemory({
+      getItem: (k) => stored.get(k) ?? null,
+      setItem: (k, v) => void stored.set(k, v),
+      removeItem: (k) => void stored.delete(k),
+      get length() {
+        return stored.size;
+      },
+      key: (i) => [...stored.keys()][i] ?? null,
+    });
+    const host = await HostSession.create({ connector: net.connector(), memory, tickMs: 20 });
+    await PlayerSession.join({
+      connector: net.connector(),
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => here(host).length === 1);
+    host.admitAll();
+    // Another tab takes the arena over.
+    const newer = await HostSession.resume({ connector: net.connector(), memory, tickMs: 20 });
+    await until(() => host.replaced);
+    const saved = [...stored];
+    // As the teacher's screen does when a child's last "ready" was still queued.
+    await host.startRound(SPRINT, 50);
+    expect(host.current.phase).toBe("lobby");
+    expect([...stored]).toEqual(saved);
+    await newer?.endRoom();
+  });
+
   it("applies no greeting that was still being read when the link dropped again", async () => {
     const network = new MemoryNetwork();
     const teacher = droppable(network);

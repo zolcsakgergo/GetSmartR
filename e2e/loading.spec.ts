@@ -990,3 +990,32 @@ test("one press starts with the ready players, even with a start already on its 
   await context.close();
   await room.close();
 });
+
+// A start still on its way when another tab takes the arena must end there, and leave the old page usable.
+test("a teacher's page replaced while a start waits starts nothing and still answers", async ({
+  browser,
+}) => {
+  const room = await classOfTwo(browser, {
+    b: async (page) => {
+      await hold(page, GULP);
+    },
+  });
+  await room.teacher.clock.install();
+  await choose(room.teacher, "gulp");
+  await start(room.teacher);
+  await expect(panel(room.b)).toBeVisible();
+  // The page's timers stand still from here, so the roster that is about to go holds the start on its way.
+  await room.teacher.clock.pauseAt(Date.now() + 60_000);
+  await room.b.locator(".loading [data-back]").click();
+  const opened = room.teacher.waitForEvent("popup");
+  await room.teacher.evaluate(() => window.open(location.href));
+  const second = await opened;
+  await second.locator("[data-act=rehost]").click();
+  await expect(second.locator("[data-act=close]")).toBeVisible();
+  await room.teacher.clock.resume();
+  await expect(room.teacher.getByRole("alert")).toHaveText("This arena is open in another tab.");
+  await room.teacher.locator("[data-act=home]").click();
+  await expect(room.teacher.locator(".home")).toBeVisible();
+  await expect(playing(room.a)).toHaveCount(0);
+  await room.close();
+});

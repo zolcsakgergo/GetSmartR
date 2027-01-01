@@ -874,9 +874,10 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   }
 
   function checkHeld(s: HostState): void {
-    if (!held || host?.linkDown) return;
-    const { here, ready } = readiness(s);
+    // A replaced page starts nothing, and asking it again would never end.
+    if (!held || host?.linkDown || host?.replaced) return;
     if (seating()) return void release();
+    const { here, ready } = readiness(s);
     const text = `${ready.length}/${here.length}`;
     if (text !== counted) {
       counted = text;

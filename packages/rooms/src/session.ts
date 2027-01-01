@@ -287,8 +287,9 @@ export class HostSession {
     for (;;) {
       const tail = this.queue;
       await tail;
-      // A later start, or a dropped link, superseded this one meanwhile.
-      if (token !== this.#startToken) return;
+      // A later start or a dropped link superseded this one, or this page has stopped running the arena: a round dealt
+      // now would be saved where nobody sees it.
+      if (token !== this.#startToken || this.#closedLocally) return;
       const full = this.#sentAt.at(Math.min(this.pairwise.size - HOST_SEND_BUDGET, 0) - 1) ?? 0;
       const wait = full + 1000 - Date.now();
       if (tail === this.queue && !this.#lobbyTimer && wait <= 0) break;
@@ -469,8 +470,6 @@ export class HostSession {
 
   #stop(): void {
     this.#closedLocally = true;
-    // A start still waiting would deal and save a round this page never shows.
-    this.#startToken++;
     if (this.#timer) clearInterval(this.#timer);
     this.#timer = null;
     if (this.#persistTimer) this.#persistNow();
