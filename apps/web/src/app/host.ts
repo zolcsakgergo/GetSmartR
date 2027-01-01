@@ -225,7 +225,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   let starting = false;
   let startFailed = false;
   /** The start that waits for the kids' pages: its round, and when it was asked for. */
-  let held: { config: RoundConfig; since: number } | undefined;
+  let held: { config: RoundConfig; since: number; sent?: boolean } | undefined;
   /** How many of the kids here are ready for it, as last said. */
   let counted = "";
   function browse(id: GameKey, swiped = false) {
@@ -819,35 +819,52 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     return { here, ready: here.filter((p) => host?.ready(p.id)).map((p) => p.id) };
   }
 
-  /** Starts the held round: with everyone, or with only the kids who are ready. */
-  async function release(only?: string[]): Promise<void> {
-    let config = held?.config;
-    if (!config || host?.linkDown) return;
+  /** The held round as it would start now, with everyone or only the kids who are ready; null if it cannot. */
+  function seating(rest: boolean) {
+    // With the teacher's own link down, the roster and its answers are not this class's yet.
+    if (!held || !host || host.linkDown) return null;
+    const { here, ready } = readiness(host.current);
+    // The ready ones are everyone, unless the teacher goes on without the rest.
+    if ((!rest && ready.length < here.length) || !ready.length || short(ready.length)) return null;
+    let { config } = held;
     // A knockout not yet run is between the kids who start it.
-    if (config.cup && !config.cup.path.length)
-      config = { ...config, ...zooConfig(only ?? connected(hs as HostState).map((p) => p.id)) };
+    if (config.cup && !config.cup.path.length) config = { ...config, ...zooConfig(ready) };
+    return { config, only: rest ? ready : undefined };
+  }
+
+  /** Starts the held round. Who it is for is asked again at the moment it is sent. */
+  async function release(rest = false): Promise<void> {
+    const wait = held;
+    if (!wait || wait.sent || !seating(rest)) return;
+    wait.sent = true;
     // Not unhold: its cancel would queue ahead of the countdown, once for every child.
-    held = undefined;
-    starting = true;
     try {
-      await host?.startRound(config, undefined, only);
+      await host?.startRound(wait.config, undefined, () => {
+        const now = held === wait ? seating(rest) : null;
+        if (now) held = undefined;
+        return now;
+      });
     } catch {
-      host?.prepare(config.gameId);
+      if (held === wait) held = undefined;
+      host?.prepare(wait.config.gameId);
       startFailed = true;
       // A knockout race that could not load is tried again after another wait.
       deadline = undefined;
       ctx.memory.remove("cupNext");
-    } finally {
-      starting = false;
-      if (!stopped && hs?.phase === "lobby") draw();
+    }
+    wait.sent = false;
+    // Not sent, as for a kid let in or a link dropped meanwhile: the wait goes on.
+    if (!held) starting = false;
+    if (!stopped && hs?.phase === "lobby") {
+      checkHeld(hs);
+      draw();
     }
   }
 
   function checkHeld(s: HostState): void {
-    // With the teacher's own link down, the roster and its answers are not this class's yet.
     if (!held || host?.linkDown) return;
     const { here, ready } = readiness(s);
-    if (ready.length === here.length && !short(here.length)) return void release();
+    if (seating(false)) return void release();
     const text = `${ready.length}/${here.length}`;
     if (text !== counted) {
       counted = text;
@@ -1299,7 +1316,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     } else if (name === "start") {
       void start();
     } else if (name === "without" && hs) {
-      void release(readiness(hs).ready);
+      void release(true);
     } else if (name === "unhold") {
       unhold();
       // A knockout waits out another count rather than asking again at once.

@@ -724,6 +724,66 @@ test("a replaced build keeps the way back to a live seat first, for child and te
   await room.close();
 });
 
+// The seat and its score are the host's: a new build takes nothing from a child who finds their way back.
+test("a child back after a replaced build finds their seat in the same round, score and all", async ({
+  browser,
+}) => {
+  const room = await classOfTwo(browser);
+  await choose(room.teacher, "gulp");
+  await start(room.teacher);
+  await take(room.a, true);
+  const score = room.a.getByText("1 eaten");
+  await expect(score).toBeVisible();
+  await room.a.route(GULP, (route) => route.abort());
+  await replaced(room.a);
+  await room.a.reload();
+  await room.a.locator(".resume").click();
+  await expect(room.a.getByRole("alert")).toContainText("GetSmartR has been updated.");
+  await room.a.locator(".loading [data-back]").click();
+  await expect(room.a.locator(".resume")).toBeVisible();
+  // The new build's files are there once the page is loaded afresh.
+  await room.a.unroute(GULP);
+  await room.a.unroute(/\/assets\/index-[^/]+\.js$/);
+  await room.a.reload();
+  await room.a.locator(".resume").click();
+  await expect(score).toBeVisible({ timeout: 10_000 });
+  await room.close();
+});
+
+test("with reduced motion, a phone's keyboard takes a slow wait through both languages", async () => {
+  const safari = await webkit.launch();
+  const context = await safari.newContext({
+    viewport: { width: 390, height: 664 },
+    reducedMotion: "reduce",
+  });
+  await context.clock.install();
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const code = await hold(page, SOLO);
+  await solo(page).press("Enter");
+  await page.clock.runFor(300);
+  await expect(page.locator("[data-back]")).toBeFocused();
+  await expect(page.getByText("Getting it ready…").first()).toBeVisible();
+  expect(await panel(page).evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.locator('[data-lang="hu"]').press("Enter");
+  await expect(panel(page).getByText("Előkészítés…")).toBeVisible();
+  await expect(panel(page).getByText("Getting it ready…")).toBeHidden();
+  await page.clock.runFor(5000);
+  await expect(page.getByRole("status")).toHaveText("A szokásosnál tovább tart.");
+  await page.clock.runFor(10_000);
+  await expect(page.getByRole("alert")).toContainText("Nem érkezett meg.");
+  await page.locator("[data-retry]").press("Enter");
+  await expect(page.locator("[data-back]")).toBeFocused();
+  await page.locator('[data-lang="en"]').press("Enter");
+  await expect(panel(page).getByText("Getting it ready…")).toBeVisible();
+  await code.release();
+  await expect(page.locator("[data-act=warmup]")).toBeVisible();
+  await expect(panel(page)).toHaveCount(0);
+  await context.close();
+  await safari.close();
+});
+
 test("during the quiet moment the keyboard stays where the child takes it", async ({ browser }) => {
   const { page, context } = await home(browser, { clock: true });
   await hold(page, SOLO);
@@ -875,5 +935,19 @@ test("leaving a wait returns the keyboard to where it went during the quiet mome
   await expect(page.locator(".loading [data-back]")).toBeFocused();
   await page.locator(".loading [data-back]").press("Enter");
   await expect(page.locator("[data-act=help]")).toBeFocused();
+  await context.close();
+});
+
+test("leaving a wait returns the keyboard to the control it had moved on to in the page", async ({
+  browser,
+}) => {
+  const { page, context } = await home(browser, { clock: true });
+  await hold(page, SOLO);
+  await page.clock.pauseAt(Date.now() + 1000);
+  await solo(page).press("Enter");
+  await page.locator("[data-act=join]").focus();
+  await page.clock.runFor(300);
+  await page.locator(".loading [data-back]").press("Enter");
+  await expect(page.locator("[data-act=join]")).toBeFocused();
   await context.close();
 });

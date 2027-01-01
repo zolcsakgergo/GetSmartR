@@ -34,13 +34,13 @@ export function loading<T>(get: () => Promise<T>, back?: () => void, name?: stri
   let used = document.activeElement as HTMLElement;
   const held = root.contains(used);
   // A redraw or a language switch behind the panel replaces the control; its stand-in carries the same name.
-  const restore = () => {
+  const standIn = () => {
     const { fid, act } = used.dataset;
-    (used.isConnected
+    return used.isConnected
       ? used
-      : root.querySelector<HTMLElement>(`[data-fid="${fid}"],[data-act="${act}"]`) || root
-    ).focus();
+      : root.querySelector<HTMLElement>(`[data-fid="${fid}"],[data-act="${act}"]`) || root;
   };
+  const restore = () => standIn().focus();
   return new Promise((done) => {
     let panel: HTMLElement | undefined;
     let attempt = 0;
@@ -75,8 +75,8 @@ export function loading<T>(get: () => Promise<T>, back?: () => void, name?: stri
         // Focus moves only when the panel takes the place of what holds it now, or held it until a redraw disabled it.
         const at = document.activeElement as HTMLElement;
         const inside = root.contains(at);
-        // A redraw may have moved the keyboard off a control it disabled, which is still where Back returns to.
-        if (inside && !held) used = at;
+        // Unless a redraw moved the keyboard off a control it disabled, which is still where Back returns to.
+        if (inside && !standIn().matches(":disabled")) used = at;
         root.before(panel);
         root.hidden = true;
         if (inside || (held && at === document.body)) find("back").focus();

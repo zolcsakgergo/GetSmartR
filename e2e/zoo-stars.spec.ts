@@ -137,7 +137,13 @@ for (const how of ["Start now", "the countdown"])
     await expect(back.getByRole("heading", { name: "Results", exact: true })).toBeVisible();
     muted = true;
     if (how === "Start now") await host.page.locator(".zoo-class [data-act=cupnext]").click();
-    else await Promise.all([host, ...kids].map((k) => k.page.clock.fastForward("00:21")));
+    // The reloaded page's clock jumps only once its download is in: a jump before that runs out the 15 s limit.
+    else
+      await Promise.all(
+        [host, ...kids]
+          .filter((k) => k.page !== back)
+          .map((k) => k.page.clock.fastForward("00:21")),
+      );
     await expect(
       host.page.locator(".zoo-class").getByText("Waiting for players: 4/6 ready").first(),
     ).toBeVisible();
@@ -145,6 +151,8 @@ for (const how of ["Start now", "the countdown"])
     await expect(
       host.page.locator(".zoo-class").getByText("Waiting for players: 5/6 ready").first(),
     ).toBeVisible();
+    // Level with the others again, or its Go would seem 21 s away.
+    if (how !== "Start now") await back.clock.fastForward("00:21");
     await host.page.clock.fastForward("00:05");
     await expect(host.page.locator(".zoo-class")).toContainText("No answer yet, try a reload:");
     await host.page.locator(".zoo-class [data-act=without]").click();

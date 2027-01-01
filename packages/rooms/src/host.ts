@@ -176,9 +176,9 @@ export type HostEvent =
       config: RoundConfig;
       seed: string;
       now: number;
-      countdownMs?: number;
+      countdownMs?: number | undefined;
       /** Only these kids play: the ones whose pages were ready. */
-      only?: readonly string[];
+      only?: readonly string[] | undefined;
     }
   | { type: "answer"; slot: number; msg: AnswerMsg; now: number }
   | { type: "action"; slot: number; msg: ActionMsg; now: number }

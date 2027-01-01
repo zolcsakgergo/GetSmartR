@@ -56,6 +56,54 @@ async function classOfTwo() {
   return { net, host, fast, slow };
 }
 
+/** A connector whose link can be dropped, and whose later claims and incoming frames can be held back. */
+function droppable(net: MemoryNetwork) {
+  const inner = net.connector();
+  const frames: (() => void)[] = [];
+  let holding = false;
+  let claims = 0;
+  let open = Promise.resolve();
+  let openClaims = () => {};
+  let drop = () => {};
+  const watch = (link: RoomLink) => {
+    const listen = link.listen.bind(link);
+    link.listen = (l) => {
+      drop = () => {
+        link.close();
+        l.closed("dropped");
+      };
+      listen({ ...l, frame: (f) => (holding ? void frames.push(() => l.frame(f)) : l.frame(f)) });
+    };
+    claims++;
+    return link;
+  };
+  const connector: RoomConnector = {
+    join: async (code) => watch(await inner.join(code)),
+    claim: async (...a) => {
+      await open;
+      return watch(await inner.claim(...a));
+    },
+  };
+  return {
+    connector,
+    drop: () => drop(),
+    claims: () => claims,
+    held: () => frames.length,
+    holdFrames: () => {
+      holding = true;
+    },
+    release: () => {
+      for (const frame of frames.splice(0)) frame();
+    },
+    holdClaims: () => {
+      open = new Promise((done) => {
+        openClaims = done;
+      });
+    },
+    openClaims: () => openClaims(),
+  };
+}
+
 const here = (host: HostSession) => Object.keys(host.current.players);
 /** The kids the teacher's page counts as ready. */
 const readyOf = (host: HostSession) => here(host).filter((id) => host.ready(id));
@@ -108,7 +156,7 @@ describe("getting a class ready", () => {
     await until(() => fast.asked.length === 1);
     fast.arrive();
     await until(() => readyOf(host).length === 1);
-    await host.startRound(SPRINT, 50, readyOf(host));
+    await host.startRound(SPRINT, 50, () => ({ config: SPRINT, only: readyOf(host) }));
     expect(host.current.round?.participants).toEqual([fast.session.current.id]);
     await until(() => slow.session.current.running === true);
     expect(slow.session.current.phase).toBe("lobby");
@@ -202,10 +250,24 @@ describe("getting a class ready", () => {
     await host.endRoom();
   });
 
-  // Forty seats and a queue already longer than the count-in, as after a class has just been let in.
+  // Forty seats, with a second's whole send allowance queued just ahead of the start.
   it("counts the same three seconds down on the first and last seat of a busy full class", async () => {
     const net = new MemoryNetwork();
-    const host = await HostSession.create({ connector: net.connector(), tickMs: 20 });
+    const inner = net.connector();
+    let sent = 0;
+    const connector: RoomConnector = {
+      join: (code) => inner.join(code),
+      claim: async (...args) => {
+        const link = await inner.claim(...args);
+        const send = link.send.bind(link);
+        link.send = (frame) => {
+          sent = Date.now();
+          send(frame);
+        };
+        return link;
+      },
+    };
+    const host = await HostSession.create({ connector, tickMs: 20 });
     const kids = await Promise.all(
       Array.from({ length: 40 }, () =>
         PlayerSession.join({
@@ -218,15 +280,24 @@ describe("getting a class ready", () => {
     await until(() => Object.keys(host.current.players).length === 40, 10_000);
     host.admitAll();
     await until(() => kids.every((k) => k.current.lobby.length === 40), 10_000);
+    // How long before Go each child had the count, and had something to answer.
+    const told = new Map<PlayerSession, number>();
     const seen = new Map<PlayerSession, number>();
     for (const kid of kids)
       kid.subscribe((s) => {
         const round = s.round;
-        if (round?.hosted?.view && !seen.has(kid)) seen.set(kid, round.startsAtLocal - Date.now());
+        if (!round) return;
+        if (!told.has(kid)) told.set(kid, round.startsAtLocal - Date.now());
+        if (round.hosted?.view && !seen.has(kid)) seen.set(kid, round.startsAtLocal - Date.now());
       });
-    for (let i = 0; i < 6; i++) host.prepare("gulp");
+    // Quiet first, once every page has measured the clock, so that the allowance is then spent whole.
+    await until(() => Date.now() - sent > 1100, 10_000);
+    host.prepare("gulp");
+    host.prepare("gulp");
     await host.startRound({ ...SPRINT, gameId: "gulp" }, 3000);
     await until(() => seen.size === 40, 10_000);
+    // The whole count, less what one machine takes to seal and open a class's frames.
+    expect(Math.min(...told.values())).toBeGreaterThan(2500);
     expect(Math.min(...seen.values())).toBeGreaterThan(1000);
     const seated = Object.values(host.current.players).sort(
       (a, b) => (a.slot as number) - (b.slot as number),
@@ -377,6 +448,152 @@ describe("getting a class ready", () => {
     await until(() => !host.linkDown, 2000);
     clearInterval(release);
     await host.endRoom();
+  });
+
+  it("stays down after a second drop, whatever the first drop's link still hears", async () => {
+    const network = new MemoryNetwork();
+    const teacher = droppable(network);
+    const host = await HostSession.create({
+      connector: teacher.connector,
+      tickMs: 20,
+      retryMs: 20,
+    });
+    const kid = await PlayerSession.join({
+      connector: network.connector(),
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => Object.keys(host.current.players).length === 1);
+    host.admitAll();
+    await until(() => kid.current.lobby.length === 1);
+    teacher.holdFrames();
+    teacher.drop();
+    await until(() => teacher.claims() === 2 && teacher.held() > 0);
+    // Dropped again before the greeting was read, with no new claim yet.
+    teacher.holdClaims();
+    teacher.drop();
+    teacher.release();
+    // Past the longest the first return waits for a greeting.
+    await new Promise((r) => setTimeout(r, 3200));
+    expect(host.linkDown).toBe(true);
+    await host.endRoom();
+  }, 10_000);
+
+  it("comes back up only once a child who changed seats is read into their new one", async () => {
+    const network = new MemoryNetwork();
+    const teacher = droppable(network);
+    const child = droppable(network);
+    const host = await HostSession.create({
+      connector: teacher.connector,
+      tickMs: 20,
+      retryMs: 20,
+    });
+    const kid = await PlayerSession.join({
+      connector: child.connector,
+      code: host.code,
+      roomKey: host.roomKeyText,
+      retryMs: 100,
+    });
+    await until(() => Object.keys(host.current.players).length === 1);
+    host.admitAll();
+    await until(() => kid.current.lobby.length === 1);
+    teacher.holdClaims();
+    teacher.drop();
+    child.drop();
+    // The relay hears of the closing a moment later.
+    await new Promise((r) => setTimeout(r, 0));
+    // Someone else has the child's old seat as they come back, and has gone again by the teacher's return.
+    const passing = await network.connector().join(host.code);
+    await until(() => child.claims() === 2);
+    passing.close();
+    let seat: number | null | undefined;
+    host.subscribe((s) => {
+      if (!host.linkDown && seat === undefined) seat = Object.values(s.players)[0]?.slot;
+    });
+    teacher.openClaims();
+    await until(() => seat !== undefined, 5000);
+    expect(seat).toBe(2);
+    await host.endRoom();
+  });
+
+  it("asks who a start is for when it is sent, after what was already waiting", async () => {
+    const { host, fast, slow } = await classOfTwo();
+    const ids = [fast.session.current.id as string];
+    let only: string[] = [];
+    const starting = host.startRound(SPRINT, 50, () => ({ config: SPRINT, only }));
+    only = ids;
+    await starting;
+    expect(host.current.round?.participants).toEqual(ids);
+    await until(() => slow.session.current.running === true);
+    await host.endRoom();
+  });
+
+  it("sends no start once the teacher's link drops while it waits its turn", async () => {
+    const network = new MemoryNetwork();
+    const teacher = droppable(network);
+    const host = await HostSession.create({
+      connector: teacher.connector,
+      tickMs: 20,
+      retryMs: 60_000,
+    });
+    let asked = false;
+    const starting = host.startRound(SPRINT, 50, () => {
+      asked = true;
+      return { config: SPRINT };
+    });
+    teacher.drop();
+    await starting;
+    expect([asked, host.current.phase]).toEqual([false, "lobby"]);
+    await host.endRoom();
+  });
+
+  it("times a turn from Go for a child back during the count, and from their return after it", async () => {
+    const ctx = { catalog: defaultCatalog, games: { tricks: await loadGame("tricks") } };
+    let state = newHostState("ABC234");
+    const run = (event: HostEvent) => {
+      state = hostReduce(state, event, ctx).state;
+    };
+    const knock = (slot: number, now: number) =>
+      run({
+        type: "knock",
+        slot,
+        now,
+        hello: {
+          type: "hello",
+          protocol: PROTOCOL_VERSION,
+          avatar: "🐼",
+          nickname: "Swift Panda",
+          token: `seat-${slot}`,
+          levels: {},
+        },
+      });
+    knock(1, 0);
+    knock(2, 0);
+    run({ type: "admitAll", now: 0 });
+    run({
+      type: "start",
+      seed: "from-go",
+      now: 1000,
+      config: {
+        gameId: "tricks",
+        mode: "same-questions",
+        skills: ["add.within10"],
+        durationMs: 300_000,
+        settings: { turnMs: 60_000 },
+      },
+    });
+    const deadline = () => state.round?.hosted?.tables[0]?.deadlines ?? {};
+    const seat = Object.keys(deadline())[0] as string;
+    const slot = Number(state.players[seat]?.slot);
+    const back = (left: number, now: number) => {
+      run({ type: "peer", slot, up: false, now: left });
+      knock(slot, now);
+      return deadline()[seat];
+    };
+    // Go is at 4000.
+    expect(back(1500, 2000)).toBe(64_000);
+    run({ type: "tick", now: 4000 });
+    expect(back(4500, 9000)).toBe(69_000);
   });
 
   it("keeps a racer the knockout started without out of it when their page comes back", async () => {

@@ -131,6 +131,8 @@ export class HostSession {
     pages: Map<number, string>;
   } | null = null;
   #starts = 0;
+  /** How often the link has dropped. */
+  #drops = 0;
   /** Seats the relay showed taken that have not greeted since the link came back, and what ends the wait for them. */
   #unheard = new Set<number>();
   #heard: (() => void) | undefined;
@@ -267,34 +269,52 @@ export class HostSession {
   decline = (id: string) => this.#dispatch({ type: "decline", id, now: this.#now() });
   setLocked = (locked: boolean) => this.#dispatch({ type: "setLocked", locked });
   setAutoAdmit = (on: boolean) => this.#dispatch({ type: "setAutoAdmit", on });
-  /** A game that runs on the host loads its code first, which takes a moment the first time. */
+  /**
+   * A game that runs on the host loads its code first, which takes a moment the first time. The start then waits its
+   * turn to be sent, and only then asks `seating` who the round is for; null means no round.
+   */
   startRound = (
     config: RoundConfig,
     countdownMs?: number,
-    only?: readonly string[],
-  ): void | Promise<void> => {
-    const begin = () => {
-      this.named = null;
-      this.#dispatch({
-        type: "start",
-        config,
-        seed: randomToken(8),
-        now: this.#now(),
-        ...(countdownMs === undefined ? {} : { countdownMs }),
-        ...(only ? { only } : {}),
-      });
-    };
-    const id = config.gameId;
+    seating: () => { config: RoundConfig; only?: readonly string[] | undefined } | null = () => ({
+      config,
+    }),
+  ): Promise<void> => {
     const token = ++this.#startToken;
-    const printed = config.settings?.source === "printed";
-    if (!isHosted(id)) return begin();
-    const loaded = this.ctx.games?.[id] && (!printed || this.ctx.decks?.[id]);
-    // Behind whatever is still queued, or the count would run out before the round reaches the last seat.
-    return (loaded ? this.queue : this.#load(id, config.settings).then(() => this.queue)).then(
-      () => {
-        // A later start, or a dropped link, superseded this one meanwhile.
-        if (token === this.#startToken) return begin();
-      },
+    return (
+      this.load(config)
+        // Behind whatever is queued, and with room in the send allowance for a countdown and a first view to every
+        // seat, or the count would run out on the way to the last one.
+        .then(() =>
+          this.#enqueue(
+            () =>
+              new Promise((r) =>
+                setTimeout(
+                  r,
+                  Math.max(
+                    (this.#sentAt.at(Math.min(3 * this.pairwise.size - HOST_SEND_BUDGET, 0) - 1) ??
+                      0) +
+                      1000 -
+                      Date.now(),
+                    0,
+                  ),
+                ),
+              ),
+          ),
+        )
+        .then(() => {
+          // A later start, or a dropped link, superseded this one meanwhile.
+          const seated = token === this.#startToken && seating();
+          if (!seated) return;
+          this.named = null;
+          this.#dispatch({
+            type: "start",
+            ...seated,
+            seed: randomToken(8),
+            now: this.#now(),
+            countdownMs,
+          });
+        })
     );
   };
   /** The host's own move for a kid, such as the HQ check that lets a Detectives mission count. */
@@ -324,13 +344,10 @@ export class HostSession {
     return pub === undefined ? undefined : pub === this.pairwise.get(slot)?.pub;
   }
   /** Loads what starting a round needs on the host, so that the start itself waits on nothing. */
-  async load(config: Pick<RoundConfig, "gameId" | "settings">): Promise<void> {
-    if (isHosted(config.gameId)) await this.#load(config.gameId, config.settings);
-  }
-
-  /** Loads before merging, so two loads in flight never overwrite each other's drivers. */
-  async #load(id: HostedGameId, settings: RoundConfig["settings"]): Promise<void> {
-    const loaded = await loadFor(id, settings);
+  async load({ gameId, settings }: Pick<RoundConfig, "gameId" | "settings">): Promise<void> {
+    if (!isHosted(gameId)) return;
+    // Loads before merging, so two loads in flight never overwrite each other's drivers.
+    const loaded = await loadFor(gameId, settings);
     this.ctx.games = { ...this.ctx.games, ...loaded.games };
     if (loaded.decks) this.ctx.decks = { ...this.ctx.decks, ...loaded.decks };
   }
@@ -360,7 +377,8 @@ export class HostSession {
   #attach(link: RoomLink): void {
     this.#link = link;
     // A link that dropped may still have news in the queue, about seats as they were.
-    const current = () => link === this.#link;
+    const drops = this.#drops;
+    const current = () => drops === this.#drops;
     link.listen({
       frame: (f) => {
         // Read before the queue, which a whole class being let in holds up for seconds.
@@ -413,6 +431,7 @@ export class HostSession {
     if (this.named)
       this.named = { ...this.named, n: this.named.n && ++this.#starts, pages: new Map() };
     this.#startToken++;
+    const drop = ++this.#drops;
     this.#setLinkDown(true);
     for (let attempt = 0; !this.#closedLocally; attempt++) {
       await new Promise((r) =>
@@ -440,8 +459,10 @@ export class HostSession {
           if (!this.#unheard.size) done();
           else setTimeout(done, SETTLE_MS);
         });
+        // The last greeting is still being acted on.
+        await this.queue;
         // Dropped again meanwhile: that drop's own return says when.
-        if (link === this.#link) this.#setLinkDown(false);
+        if (drop === this.#drops) this.#setLinkDown(false);
         return;
       } catch (e) {
         if (e instanceof ConnectError && e.reason !== "unreachable") break;

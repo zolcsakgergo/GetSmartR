@@ -16,7 +16,9 @@ export default defineConfig({
         },
         // Every import repeats its file's hash, which gzip cannot shrink, so the hash is kept short. Seven characters,
         // not six: Rolldown refuses six once a build has more than 64 files (INVALID_OPTION), and seven costs about 40
-        // bytes over six on the first load while still telling two versions of one file apart.
+        // bytes over six on the first load while still telling two versions of one file apart. Hex, because the wider
+        // default alphabet compresses worse, by an amount that swings with each build's own hashes.
+        hashCharacters: "hex",
         entryFileNames: "assets/[name]-[hash:7].js",
         // Printed decks are content fetched only for printed play; naming them apart keeps them out of a game's code chunk.
         chunkFileNames: (chunk) =>
