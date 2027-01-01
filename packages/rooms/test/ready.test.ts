@@ -1,5 +1,5 @@
 import { defaultCatalog } from "@getsmartr/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type HostEvent, type HostState, hostReduce, newHostState } from "../src/host.ts";
 import {
   HostSession,
@@ -294,6 +294,11 @@ describe("getting a class ready", () => {
     await until(() => Date.now() - sent > 1100, 10_000);
     host.prepare("gulp");
     host.prepare("gulp");
+    // And as much again joins the queue while the start is waiting for room.
+    setTimeout(() => {
+      host.prepare("gulp");
+      host.prepare("gulp");
+    }, 300);
     await host.startRound({ ...SPRINT, gameId: "gulp" }, 3000);
     await until(() => seen.size === 40, 10_000);
     // The whole count, less what one machine takes to seal and open a class's frames.
@@ -525,6 +530,78 @@ describe("getting a class ready", () => {
     await starting;
     expect(host.current.round?.participants).toEqual(ids);
     await until(() => slow.session.current.running === true);
+    await host.endRoom();
+  });
+
+  it("seats a start by a roster that has read what happened while it waited", async () => {
+    const net = new MemoryNetwork();
+    const child = droppable(net);
+    const host = await HostSession.create({ connector: net.connector(), tickMs: 20 });
+    for (const connector of [net.connector(), child.connector])
+      await PlayerSession.join({
+        connector,
+        code: host.code,
+        roomKey: host.roomKeyText,
+        retryMs: 60_000,
+      });
+    await until(() => here(host).length === 2);
+    host.admitAll();
+    const connected = () => Object.values(host.current.players).filter((p) => p.slot !== null);
+    // A second's whole send allowance, so that the start has to wait.
+    for (let i = 0; i < 40; i++) host.prepare("sprint");
+    let seen = 0;
+    const starting = host.startRound(SPRINT, 50, () => {
+      seen = connected().length;
+      return { config: SPRINT };
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    child.drop();
+    await starting;
+    expect(seen).toBe(1);
+    await host.endRoom();
+  });
+
+  it("applies no greeting that was still being read when the link dropped again", async () => {
+    const network = new MemoryNetwork();
+    const teacher = droppable(network);
+    const host = await HostSession.create({
+      connector: teacher.connector,
+      tickMs: 20,
+      retryMs: 20,
+    });
+    const kid = await PlayerSession.join({
+      connector: network.connector(),
+      code: host.code,
+      roomKey: host.roomKeyText,
+    });
+    await until(() => here(host).length === 1);
+    host.admitAll();
+    await until(() => kid.current.lobby.length === 1);
+    teacher.holdFrames();
+    teacher.drop();
+    await until(() => teacher.claims() === 2 && teacher.held() > 0);
+    // A slow device: the greeting is half read when the link drops and the child leaves.
+    let read = () => {};
+    const slow = new Promise<void>((done) => {
+      read = done;
+    });
+    const decrypt = crypto.subtle.decrypt.bind(crypto.subtle);
+    const reading = vi.spyOn(crypto.subtle, "decrypt").mockImplementation(async (...args) => {
+      await slow;
+      return decrypt(...args);
+    });
+    teacher.release();
+    await until(() => reading.mock.calls.length > 0);
+    teacher.holdClaims();
+    teacher.drop();
+    kid.leave();
+    await new Promise((r) => setTimeout(r, 0));
+    teacher.openClaims();
+    await until(() => teacher.claims() === 3);
+    read();
+    await until(() => !host.linkDown, 5000);
+    expect(Object.values(host.current.players).map((p) => p.slot)).toEqual([null]);
+    reading.mockRestore();
     await host.endRoom();
   });
 

@@ -270,10 +270,10 @@ export class HostSession {
   setLocked = (locked: boolean) => this.#dispatch({ type: "setLocked", locked });
   setAutoAdmit = (on: boolean) => this.#dispatch({ type: "setAutoAdmit", on });
   /**
-   * A game that runs on the host loads its code first, which takes a moment the first time. The start then waits its
-   * turn to be sent, and only then asks `seating` who the round is for; null means no round.
+   * A game that runs on the host loads its code first, which takes a moment the first time. The start then waits until
+   * nothing is ahead of it, and only then asks `seating` who the round is for; null means no round.
    */
-  startRound = (
+  startRound = async (
     config: RoundConfig,
     countdownMs?: number,
     seating: () => { config: RoundConfig; only?: readonly string[] | undefined } | null = () => ({
@@ -281,41 +281,29 @@ export class HostSession {
     }),
   ): Promise<void> => {
     const token = ++this.#startToken;
-    return (
-      this.load(config)
-        // Behind whatever is queued, and with room in the send allowance for a countdown and a first view to every
-        // seat, or the count would run out on the way to the last one.
-        .then(() =>
-          this.#enqueue(
-            () =>
-              new Promise((r) =>
-                setTimeout(
-                  r,
-                  Math.max(
-                    (this.#sentAt.at(Math.min(3 * this.pairwise.size - HOST_SEND_BUDGET, 0) - 1) ??
-                      0) +
-                      1000 -
-                      Date.now(),
-                    0,
-                  ),
-                ),
-              ),
-          ),
-        )
-        .then(() => {
-          // A later start, or a dropped link, superseded this one meanwhile.
-          const seated = token === this.#startToken && seating();
-          if (!seated) return;
-          this.named = null;
-          this.#dispatch({
-            type: "start",
-            ...seated,
-            seed: randomToken(8),
-            now: this.#now(),
-            countdownMs,
-          });
-        })
-    );
+    await this.load(config);
+    // Everything queued applied and sent, no roster about to go, and room left in the send allowance to tell every seat
+    // the count at once. Waiting outside the queue lets what arrives meanwhile be read first.
+    for (;;) {
+      const tail = this.queue;
+      await tail;
+      // A later start, or a dropped link, superseded this one meanwhile.
+      if (token !== this.#startToken) return;
+      const full = this.#sentAt.at(Math.min(this.pairwise.size - HOST_SEND_BUDGET, 0) - 1) ?? 0;
+      const wait = full + 1000 - Date.now();
+      if (tail === this.queue && !this.#lobbyTimer && wait <= 0) break;
+      await new Promise((r) => setTimeout(r, Math.max(wait, 0)));
+    }
+    const seated = seating();
+    if (!seated) return;
+    this.named = null;
+    this.#dispatch({
+      type: "start",
+      ...seated,
+      seed: randomToken(8),
+      now: this.#now(),
+      countdownMs,
+    });
   };
   /** The host's own move for a kid, such as the HQ check that lets a Detectives mission count. */
   hostAction = (id: string) => this.#dispatch({ type: "hostAction", id, now: this.#now() });
@@ -384,7 +372,7 @@ export class HostSession {
         // Read before the queue, which a whole class being let in holds up for seconds.
         const arrivedAt = this.#now();
         void this.#enqueue(async () => {
-          if (current()) await this.#onFrame(f, arrivedAt);
+          if (current()) await this.#onFrame(f, arrivedAt, current);
         });
       },
       peer: (slot, up) =>
@@ -650,7 +638,7 @@ export class HostSession {
     return sealed?.m === LINK_PROOF;
   }
 
-  async #onFrame(f: Frame, arrivedAt: number): Promise<void> {
+  async #onFrame(f: Frame, arrivedAt: number, current: () => boolean): Promise<void> {
     if (f.to !== HOST_SLOT || f.from === HOST_SLOT) return;
     // A kid speaks only under their own key: a frame sealed under the shared room key proves nothing about who sent it.
     if (f.k !== "p" || !f.pub) return;
@@ -663,21 +651,25 @@ export class HostSession {
     }
     if (!key) return;
     const sealed = await open(key, { to: f.to, from: f.from, k: f.k }, f.ct);
-    if (!sealed || !this.#guard.accept(f.from, sealed.c)) return;
+    // The link can drop while a frame is being read, and what it said is then about seats as they were.
+    if (!current() || !sealed || !this.#guard.accept(f.from, sealed.c)) return;
     const msg = parsePlayerMsg(sealed.m);
     if (!msg) return;
     const now = msg.type === "ping" ? arrivedAt : this.#now();
     switch (msg.type) {
-      case "hello":
+      case "hello": {
         this.#greeted(f.from);
+        const proven = msg.proof === undefined || (await this.#holdsRoomKey(f.from, msg.proof));
+        if (!current()) return;
         // The host sees no knock from a damaged link; the kid is told, or their page would wait for ever.
-        if (msg.proof !== undefined && !(await this.#holdsRoomKey(f.from, msg.proof)))
+        if (!proven)
           return this.#sendTo(
             f.from,
             { type: "denied", reason: "link" },
             this.pairwise.get(f.from),
           );
         return this.#dispatch({ type: "knock", slot: f.from, hello: msg, now });
+      }
       case "ready":
         if (msg.n !== this.named?.n) return;
         this.named.pages.set(f.from, msg.wait ? "" : f.pub);
