@@ -9,6 +9,7 @@ import { heldSeat, homeScreen } from "./home.ts";
 import { browserLang, lang, setLang, ui, word } from "./i18n.ts";
 import { loadIdentity, type Me, reroll } from "./identity.ts";
 import { joinScreen } from "./join.ts";
+import { loading, stopLoading } from "./loading.ts";
 import type { PickerGame } from "./picker.ts";
 import type { Ctx, Screen, ScreenFactory } from "./screen.ts";
 
@@ -19,6 +20,8 @@ export function startApp(host: HTMLElement): void {
   setLang(saved === "hu" || saved === "en" ? saved : browserLang());
   let me: Me = loadIdentity(memory);
   let screen: Screen | null = null;
+  /** Whether the wait on screen is for How to play's own address. */
+  let helping = false;
 
   host.innerHTML = `<a class="skip" href="#view" data-act-skip></a><header class="top"></header><main id="view" tabindex="-1"></main><div id="status" class="sr" role="status" aria-live="polite"></div>`;
   const header = host.querySelector<HTMLElement>(".top") as HTMLElement;
@@ -51,6 +54,8 @@ export function startApp(host: HTMLElement): void {
   }
 
   function go(next: ScreenFactory): void {
+    stopLoading();
+    helping = false;
     screen?.destroy();
     screen = next(ctx);
     drawHeader();
@@ -86,8 +91,9 @@ export function startApp(host: HTMLElement): void {
     // The results of every game offer the next one, so the page opens it for all of them.
     const next = (e.target as Element).closest<HTMLElement>("[data-next]")?.dataset.next;
     if (next) {
-      // Already loaded: every game played alone was opened through it.
-      void import("./practice.ts").then((m) => go((c) => m.practiceScreen(c, next as PickerGame)));
+      void loading(() => import("./practice.ts"), undefined, `game.${next}`).then((m) =>
+        go((c) => m.practiceScreen(c, next as PickerGame)),
+      );
       return;
     }
     const el = (e.target as Element).closest<HTMLElement>("[data-act]");
@@ -97,7 +103,8 @@ export function startApp(host: HTMLElement): void {
   document.addEventListener("keydown", (e) => screen?.keydown?.(e));
   skip.addEventListener("click", (e) => {
     e.preventDefault();
-    root.focus();
+    // While a wait hides the page, its panel stands in front of it.
+    ((root.hidden && (root.previousElementSibling as HTMLElement)) || root).focus();
   });
 
   // A reload or Back gets the browser's own question; some phones skip it, and Home then offers the way back.
@@ -110,11 +117,21 @@ export function startApp(host: HTMLElement): void {
     // A link cut or changed on its way still opens the join screen, with whatever code it holds.
     const [, route, typed = ""] = location.hash.split("/");
     // How to play's own address, met after a reload or the browser's Forward.
+    // A guide still on its way has nothing to say once its address is left.
+    if (helping && route !== "help") {
+      helping = false;
+      stopLoading();
+    }
     if (route === "help") {
-      void loadHelp(homeScreen).then(
-        (help) => location.hash.startsWith("#/help") && go(help),
-        () => go(homeScreen),
-      );
+      helping = true;
+      void loading(
+        () => loadHelp(homeScreen),
+        () => {
+          history.replaceState(null, "", location.pathname + location.search);
+          go(homeScreen);
+        },
+        "ui.help",
+      ).then(go);
       return true;
     }
     const link =
@@ -128,6 +145,8 @@ export function startApp(host: HTMLElement): void {
     return true;
   };
   // A link opened in a tab that is already running the page replaces the screen only when it is a join link.
-  window.addEventListener("hashchange", openLink);
+  window.addEventListener("hashchange", () => {
+    if (!openLink() && !screen) go(homeScreen);
+  });
   if (!openLink()) go(homeScreen);
 }

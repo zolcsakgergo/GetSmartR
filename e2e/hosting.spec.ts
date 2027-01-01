@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { CSP } from "../apps/web/headers.ts";
 import { device } from "./support/room.ts";
 
 // The build the server runs inherits this variable, so the same journey checks a pre-launch and a live build.
@@ -11,8 +12,8 @@ test("the Worker serves the pages with the security headers, and noindex until g
   expect(res.status()).toBe(200);
   const headers = res.headers();
   expect(headers).toMatchObject({
-    "content-security-policy":
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+    // The policy's words are pinned beside their source; here, that the Worker sends it.
+    "content-security-policy": CSP,
     "referrer-policy": "no-referrer",
     "x-content-type-options": "nosniff",
     "permissions-policy": "camera=(), microphone=(), geolocation=()",

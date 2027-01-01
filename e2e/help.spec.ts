@@ -139,14 +139,16 @@ test("Home reports a failed Play load and ignores an earlier Help request", asyn
   await page.locator("[data-act=help]").click();
   const earlier = (await pending).url();
   try {
+    await page.locator(".loading [data-back]").click();
     await page.locator('[data-game="sprint"] [data-act=useGame]').click();
-    await expect(page.getByRole("alert")).toHaveText(
-      "This could not load. Check your connection and try again.",
+    await expect(page.getByRole("alert")).toContainText(
+      "It did not arrive. Check your connection.",
     );
   } finally {
     release();
   }
   await page.evaluate((url) => import(url).then(() => undefined), earlier);
+  await page.locator(".loading [data-back]").click();
   await expect(page.locator(".home")).toBeVisible();
   await expect(page.locator(".help")).toHaveCount(0);
   await context.close();

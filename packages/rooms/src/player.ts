@@ -310,7 +310,9 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
     case "act": {
       const r = s.round;
       const h = r?.hosted;
-      if (s.phase !== "playing" || !r?.started || !h || !h.table) return same(s);
+      // Go by the kid's clock opens input: their view is on screen already, and the next tick may still be to come.
+      if (s.phase !== "playing" || !r || !h || !h.table) return same(s);
+      if (!r.started && e.now < r.startsAtLocal) return same(s);
       const msg: ActionMsg = {
         type: "action",
         roundId: r.start.roundId,
@@ -358,6 +360,9 @@ export function playerReduce(s: PlayerState, e: PlayerEvent, ctx: PlayerContext)
 
 function onHost(s: PlayerState, msg: HostMsg, now: number, ctx: PlayerContext): PlayerStep {
   switch (msg.type) {
+    // The session answers it: it changes nothing a kid's screen holds.
+    case "prepare":
+      return same(s);
     case "lobby": {
       const roster = { lobby: msg.players, locked: msg.locked, running: msg.running === true };
       if (s.phase === "knocking") return same({ ...s, ...roster, phase: "waiting" });

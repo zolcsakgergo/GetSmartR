@@ -15,9 +15,10 @@ import {
 } from "@getsmartr/rooms";
 import { CONFIG, MAX_SKILLS, MINUTES, TURN_SECONDS } from "./arena-rules.ts";
 import { connector } from "./connector.ts";
-import { esc, loadProduct4, render, stickerHtml } from "./dom.ts";
+import { BOARDS, esc, render, stickerHtml } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { addStrings, gameName, lang, modeName, skillName, ui, word } from "./i18n.ts";
+import { loading, spare } from "./loading.ts";
 import {
   afterSwipe,
   catalog,
@@ -80,6 +81,9 @@ const maxTeams = (id: GameKey): number => TEAM_GAMES[id] ?? 2;
 addStrings(
   {
     startNeedsTwo: "This game needs two players at a table. Let in more players to start.",
+    startNeedsTeams: "Let in more players, or choose fewer teams.",
+    p4Even: "Product Four needs an even number of kids.",
+    p4Negatives: "Include negative factors (grades 6–8)",
     startNeedsMode: "Choose how questions work to start.",
     finishPicking: "Confirm or cancel your game choice first.",
     tooManySkills: "Select at most eight maths skills.",
@@ -98,6 +102,9 @@ addStrings(
   },
   {
     startNeedsTwo: "Ehhez a játékhoz két játékos kell egy asztalhoz. Engedj be még játékosokat.",
+    startNeedsTeams: "Engedj be még játékosokat, vagy válassz kevesebb csapatot.",
+    p4Even: "A Négyes szorzathoz páros számú gyerek kell.",
+    p4Negatives: "Negatív tényezőkkel (6–8. osztály)",
     startNeedsMode: "A kezdéshez válaszd ki, hogyan jönnek a kérdések.",
     finishPicking: "Előbb válassz játékot, vagy lépj vissza.",
     tooManySkills: "Legfeljebb nyolc matematikai készséget válassz.",
@@ -123,15 +130,15 @@ type SeaClass = {
 };
 type SeaOpen = (shut: () => void) => SeaClass;
 const isSea = (id: string | undefined): id is keyof typeof SEA_CLASSES => !!id && id in SEA_CLASSES;
-/** Each drawn game's class screen, fetched when its round starts, and what it reads of the tables. */
+/** Each drawn game's class screen, fetched ahead of its round when it can be, and what it reads of the tables. */
 const SEA_CLASSES: Record<
   "balance" | "nap" | "gulp" | "reef" | "juggle" | "tug",
   () => Promise<SeaOpen>
 > = {
-  balance: async () => (await import("./balance.ts")).balanceClass,
-  tug: async () => (await import("./games/tug.ts")).tugClass,
+  balance: async () => (await BOARDS.balance()).balanceClass,
+  tug: async () => (await BOARDS.tug()).tugClass,
   nap: async () => {
-    const m = await import("./nap.ts");
+    const m = await BOARDS.nap();
     return (shut) => {
       const view = m.napClass(shut);
       return {
@@ -153,9 +160,9 @@ const SEA_CLASSES: Record<
       };
     };
   },
-  gulp: async () => (await import("./gulp.ts")).gulpClass,
+  gulp: async () => (await BOARDS.gulp()).gulpClass,
   juggle: async () => {
-    const m = await import("./juggle.ts");
+    const m = await BOARDS.juggle();
     return (shut) => {
       const view = m.juggleClass(shut);
       return {
@@ -178,7 +185,7 @@ const SEA_CLASSES: Record<
     };
   },
   reef: async () => {
-    const m = await import("./reef.ts");
+    const m = await BOARDS.reef();
     return (shut) => {
       const view = m.reefClass(shut);
       return {
@@ -217,6 +224,12 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   let draft: GameKey | null = null;
   let starting = false;
   let startFailed = false;
+  /** The start that waits for the kids' pages: its round, and when it was asked for. */
+  let held: { config: RoundConfig; since: number } | undefined;
+  /** Set while a start is on its way: true once the teacher goes on without the rest, which it reads when sent. */
+  let rest: boolean | null = null;
+  /** How many of the kids here are ready for it, as last said. */
+  let counted = "";
   function browse(id: GameKey, swiped = false) {
     draft = id;
     if (!swiped) draw();
@@ -250,8 +263,8 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   let grade = 3;
   /** Whether Product Four uses the factors -9 to 9, for grades 6 to 8. */
   let negatives = false;
-  /** Product Four's setup words arrive with its code, fetched when the host first picks it. */
-  let p4Loaded = false;
+  /** Games whose board drawing has been asked for, so a redraw does not ask again. */
+  const asked = new Set<string>();
   const screens = new Map<string, GameUi>();
   /** Only the class screen's cross uncovers the board's trail, so the code that draws it is in by then. */
   let zooMap: typeof import("./zooclass.ts").zooMap | undefined;
@@ -313,23 +326,16 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       : "";
     const body = winner
       ? `<h2>${esc(name ? word(`${name} wins the cup`, `${name} nyerte a kupát`) : word("The cup ended with no winner", "A kupa győztes nélkül ért véget"))}</h2>${draw}`
-      : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><ul class="cup-names">${names.map((r) => `<li>${esc(r.nickname)}</li>`).join("")}</ul>${draw}<p>${end.next?.settings?.places === 1 ? word("Next: Final in", "Következik a döntő:") : word("Next round in", "Következő kör:")} <b data-bind="next"></b> ${word("s", "mp")}</p><p>${word("Everyone else keeps racing for their own class place.", "A többiek a saját osztálybeli helyezésükért futnak tovább.")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`;
+      : `<h2>${word(`${through.length} go through`, `${through.length} versenyző jutott tovább`)}</h2><ul class="cup-names">${names.map((r) => `<li>${esc(r.nickname)}</li>`).join("")}</ul>${draw}${held ? heldHtml(s) : `<p>${end.next?.settings?.places === 1 ? word("Next: Final in", "Következik a döntő:") : word("Next round in", "Következő kör:")} <b data-bind="next"></b> ${word("s", "mp")}</p><p>${word("Everyone else keeps racing for their own class place.", "A többiek a saját osztálybeli helyezésükért futnak tovább.")}</p>${button("cupnext", word("Start now", "Indulhat most"), " primary")} ${button("again", word("Stop the knockout", "Kupa leállítása"))}`}`;
     const knocks = pending(s).length ? ` ${button("admitAll", ui("letAll"), " yes")}` : "";
     return `<section class="panel center cup">${body}${knocks}</section>`;
   }
   /** Starts the next knockout round with those who went through. */
-  async function nextRound(): Promise<void> {
+  function nextRound(): void {
     const next = cupEnd(hs)?.next;
     if (!next || starting || !host) return;
     starting = true;
-    try {
-      await host.startRound(next);
-    } catch {
-      // A round that could not load is tried again after another wait.
-      deadline = undefined;
-      ctx.memory.remove("cupNext");
-    }
-    starting = false;
+    hold(next);
   }
   /** The zoo round on the class screen: the one being raced, or a knockout round just finished, with no start. */
   const classRound = (s: HostState | null) => {
@@ -423,7 +429,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       return;
     }
     classLoad ??= import("./zooclass.ts");
-    // If the chunk cannot be fetched the board stands alone.
+    // The big screen is optional: if its chunk cannot be fetched, the board and its standings stand alone.
     void classLoad.then(
       (m) => {
         const round = classRound(hs);
@@ -577,16 +583,30 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     Object.assign(setup, kept.setup);
     picked();
   }
+  const course = () => (zooRace === "3" ? ZOO_COURSE : ZOO_LONG_COURSE);
+  /** Names the picked game to the class, with the track length, which only Zoo Escape's pages read. */
+  const nameGame = () => host?.prepare(game, false, course());
   /** Fetches what the picked game needs before it can be set up. */
   function picked(): void {
     packs = [];
+    asked.clear();
     prepare(game);
-    if (game === "product4" && !p4Loaded)
-      void loadProduct4().then(() => {
-        p4Loaded = true;
-        if (hs) draw();
-      });
+    nameGame();
+    if (spare()) preload(game);
   }
+  /** The class screen's code and the host's rules, fetched ahead; a failure is met again when the round starts. */
+  function preload(id: GameKey): void {
+    if (id === "zoo") {
+      classLoad ??= import("./zooclass.ts");
+      classLoad.catch(() => {
+        classLoad = undefined;
+      });
+    } else if (isSea(id)) SEA_CLASSES[id]().catch(() => {});
+    host
+      ?.load({ gameId: id, settings: isMaterial(id) ? { source: setup.source } : {} })
+      .catch(() => {});
+  }
+
   /** Shown over the page and the class screens while the relay link is being taken back. */
   let banner: HTMLElement | undefined;
   function syncLink(): void {
@@ -615,7 +635,11 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     failed = false;
     draw();
     try {
-      let found = await HostSession.resume({ connector: connector(), memory: ctx.memory });
+      let found = await HostSession.resume({
+        connector: connector(),
+        memory: ctx.memory,
+        wait: (id, get) => loading(get, () => ctx.go(homeScreen), `game.${id}`),
+      });
       if (!found && back) {
         expired = true;
         return draw();
@@ -641,6 +665,8 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     // A replaced page must not start the cup's next race, nor save its stale room over the tab's copy.
     if (!hs || host?.replaced) return;
     const now = Date.now();
+    // Also redraws the wait when its choice to go on appears.
+    if (held) onState(hs);
     const clock = ctx.root.querySelector<HTMLElement>("[data-bind=clock]");
     if (clock && hs.round) {
       clock.textContent = formatClock(hs.round.startAt + hs.round.config.durationMs - now);
@@ -658,7 +684,7 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       const at = nextAt(end.roundId);
       for (const el of document.querySelectorAll("[data-bind=next]"))
         el.textContent = String(Math.max(0, Math.ceil((at - now) / 1000)));
-      if (now >= at) void nextRound();
+      if (now >= at) nextRound();
     }
     syncClass();
   }
@@ -672,12 +698,14 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
       players.map((p) => `${p.id}${p.admitted ? "+" : "-"}${p.slot === null ? "x" : ""}`).join(","),
       s.lastResults?.roundId,
       s.round?.roundId,
+      held && `${connected(s).map((p) => host?.ready(p.id))}|${Date.now() - held.since < 5000}`,
     ].join("|");
   }
 
   function onState(s: HostState): void {
     const was = hs?.phase;
     hs = s;
+    checkHeld(s);
     const k = key(s);
     // Saved with the round's end, not on the next tick: a page reloaded in between would count afresh.
     const end = cupEnd(s);
@@ -701,34 +729,43 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
     if (mode === null) return "startNeedsMode";
     if (selectedSkills().length > MAX_SKILLS) return "tooManySkills";
     if (selectedSkills().length === 0) return "startNeedsSkill";
-    const here = admittedPlayers(s).filter((p) => p.slot !== null).length;
-    if (here === 0) return "startNeedsPlayers";
+    const here = connected(s).length;
+    return unseated(here);
+  }
+
+  /** Why `n` kids cannot be seated at the game as it is set up, or null when they can. */
+  function unseated(n: number): string | null {
+    if (!n) return "startNeedsPlayers";
     if (
-      (isMaterial(game) && TABLE_SIZES(game).min > here) ||
-      (game === "zoo" && zooRace === "cup" && here < 2)
+      (isMaterial(game) && TABLE_SIZES(game).min > n) ||
+      (game === "zoo" && zooRace === "cup" && n < 2)
     )
       return "startNeedsTwo";
-    if (game === "product4" && !p4Loaded) return "loading";
-    if (game === "product4" && here % 2 === 1) return "p4Even";
-    return null;
+    const teams = canTeam(game) && (setup.play === "teams" || game === TEAMS_ONLY);
+    if (teams && n < Math.min(setup.teams, maxTeams(game))) return "startNeedsTeams";
+    return game === "product4" && n % 2 === 1 ? "p4Even" : null;
   }
+  /** The same for the start being held. A later knockout race keeps its places, so anyone may run it. */
+  const short = (n: number) => (held?.config.cup?.path.length ? null : unseated(n));
 
   async function start(): Promise<void> {
     if (!host || hs?.phase !== "lobby" || blocker(hs) || mode === null) return;
     const ids = selectedSkills();
-    const config: RoundConfig = {
+    const asks = mode;
+    // Built again once the download is in: a printed pack is known only from the game's own code.
+    const build = (): RoundConfig => ({
       gameId: game,
       skills: ids,
-      mode,
+      mode: asks,
       ...(isMaterial(game) ? hostedConfig(game) : CONFIG[game]),
       ...(game === "balance" ? { settings: { grade } } : {}),
-      ...(game === "zoo" ? zooConfig(hs) : {}),
+      ...(game === "zoo" ? zooConfig(connected(hs as HostState).map((p) => p.id)) : {}),
       ...(game === "nap" ? { settings: { shark } } : {}),
       ...(game === "gulp" ? { settings: { swim } } : {}),
       ...(game === "reef" ? { settings: { corals } } : {}),
       ...(game === "juggle" ? { settings: { sink } } : {}),
       ...(game === "product4" && negatives ? { settings: { negatives: true } } : {}),
-      ...(mode === "same-questions" && level !== ""
+      ...(asks === "same-questions" && level !== ""
         ? {
             levels: Object.fromEntries(
               ids.map((id) => [
@@ -738,30 +775,146 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
             ),
           }
         : {}),
-    };
+    });
     starting = true;
     startFailed = false;
+    // The teacher's own download is waited for on the shared panel, which Back leaves. Asked for before the redraw
+    // disables Start, so that the panel knows where the keyboard was.
+    const wait = loading(
+      async () => {
+        if (isMaterial(game)) packs = (await loadGame(game)).packs ?? [];
+        await (host as HostSession).load(build());
+      },
+      () => {
+        starting = false;
+        draw();
+      },
+      `game.${game}`,
+    );
     draw();
-    try {
-      await host.startRound(config);
-    } catch {
-      startFailed = true;
-    } finally {
+    await wait;
+    if (stopped || hs?.phase !== "lobby") {
       starting = false;
-      if (!stopped && hs?.phase === "lobby") draw();
+      return;
+    }
+    hold(build());
+  }
+
+  function hold(config: RoundConfig): void {
+    asked.delete(config.gameId);
+    held = { config, since: Date.now() };
+    counted = "";
+    host?.prepare(config.gameId, true);
+    draw();
+  }
+
+  /** Stops waiting, and has every page that was fetching for this start stop too. */
+  function unhold(): void {
+    if (!held) return;
+    host?.prepare(held.config.gameId);
+    held = undefined;
+    starting = false;
+  }
+
+  /** The kids here, and those of them whose pages are ready. */
+  function readiness(s: HostState) {
+    const here = connected(s);
+    return { here, ready: here.filter((p) => host?.ready(p.id)).map((p) => p.id) };
+  }
+
+  /** The held round as it would start now, with everyone or only the kids who are ready; null if it cannot. */
+  function seating() {
+    // With the teacher's own link down, the roster and its answers are not this class's yet.
+    if (!held || host?.linkDown !== false) return null;
+    const { here, ready } = readiness(host.current);
+    // The ready ones are everyone, unless the teacher goes on without the rest.
+    if ((!rest && ready.length < here.length) || !ready.length || short(ready.length)) return null;
+    let { config } = held;
+    // A knockout not yet run is between the kids who start it.
+    if (config.cup && !config.cup.path.length) config = { ...config, ...zooConfig(ready) };
+    return { config, only: rest ? ready : undefined };
+  }
+
+  /** Starts the held round. Who it is for is asked again at the moment it is sent. */
+  async function release(without = false): Promise<void> {
+    const wait = held;
+    if (!wait) return;
+    // A start already on its way asks again when it is sent.
+    if (rest !== null) {
+      rest ||= without;
+      return;
+    }
+    rest = without;
+    if (!seating()) {
+      rest = null;
+      return;
+    }
+    // Not unhold: its cancel would queue ahead of the countdown, once for every child.
+    try {
+      await host?.startRound(wait.config, undefined, () => {
+        const now = held === wait ? seating() : null;
+        if (now) held = undefined;
+        return now;
+      });
+    } catch {
+      if (held === wait) held = undefined;
+      host?.prepare(wait.config.gameId);
+      startFailed = true;
+      // A knockout race that could not load is tried again after another wait.
+      deadline = undefined;
+      ctx.memory.remove("cupNext");
+    }
+    // The press went with this attempt: the teacher decides again about a class that has changed.
+    rest = null;
+    // Not sent, as for a kid let in or a link dropped meanwhile: the wait goes on.
+    if (!held) starting = false;
+    if (!stopped && hs?.phase === "lobby") {
+      checkHeld(hs);
+      draw();
     }
   }
 
-  function zooConfig(s: HostState): Partial<RoundConfig> {
-    const still = admittedPlayers(s)
-      .filter((p) => p.slot !== null)
-      .map((p) => p.id);
-    const course = zooRace === "3" ? ZOO_COURSE : ZOO_LONG_COURSE;
+  function checkHeld(s: HostState): void {
+    // A replaced page starts nothing, and asking it again would never end.
+    if (!held || host?.linkDown || host?.replaced) return;
+    if (seating()) return void release();
+    const { here, ready } = readiness(s);
+    const text = `${ready.length}/${here.length}`;
+    if (text !== counted) {
+      counted = text;
+      ctx.announce(waitingText(text));
+    }
+  }
+
+  const waitingText = (n: string) =>
+    word(`Waiting for players: ${n} ready`, `Várunk a játékosokra: ${n} kész`);
+
+  /** Under Start while the class gets ready. After a few seconds the teacher may go on without the rest. */
+  function heldHtml(s: HostState): string {
+    if (!held) return "";
+    const { here, ready } = readiness(s);
+    const why = short(ready.length);
+    const late = Date.now() - held.since >= 5000;
+    // No answer comes from a page older than the class wait, or one the question has not reached. A reload suits both.
+    const old = here.filter((p) => host?.ready(p.id) === undefined).map((p) => p.nickname);
+    const without = late
+      ? `${old.length ? `<p class="alert">${esc(word("No answer yet, try a reload: ", "Még nincs válasz, frissítés segíthet: ") + old.join(", "))}</p>` : ""}<button class="btn yes wide" type="button" data-act="without" data-fid="without"${!ready.length || why ? " disabled" : ""}>${word("Start with ready players", "Indítás a kész játékosokkal")}</button>${why ? `<p class="hint">${esc(ui(why))}</p>` : ""}`
+      : "";
+    return `<p class="hint">${esc(waitingText(`${ready.length}/${here.length}`))}</p>${without}<button class="btn" type="button" data-act="unhold" data-fid="unhold">${esc(ui("cancelGame"))}</button>`;
+  }
+
+  /** The kids whose pages are connected. */
+  const connected = (s: HostState) => admittedPlayers(s).filter((p) => p.slot !== null);
+
+  function zooConfig(still: string[]): Partial<RoundConfig> {
     return {
       durationMs: zooRace === "3" ? 180_000 : CONFIG.zoo.durationMs,
       ...(zooRace === "cup"
-        ? { cup: { in: still, path: [] }, settings: { course, places: cupPlaces(still.length) } }
-        : { settings: { course } }),
+        ? {
+            cup: { in: still, path: [] },
+            settings: { course: course(), places: cupPlaces(still.length) },
+          }
+        : { settings: { course: course() } }),
     };
   }
 
@@ -920,16 +1073,28 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
   /** Loads what a game needs to be drawn and set up, then draws again. */
   function prepare(id: GameKey): void {
     if (!isMaterial(id)) return;
-    void loadGame(id).then((d) => {
-      if (game === id) {
-        packs = d.packs ?? [];
-        draw();
-      }
-    });
-    if (!screens.has(id))
-      void loadScreen(id).then((u) => {
-        screens.set(id, u);
-      });
+    // A refusal is met again by Start, on the panel that offers another try.
+    void loadGame(id).then(
+      (d) => {
+        if (game === id) {
+          packs = d.packs ?? [];
+          draw();
+        }
+      },
+      () => {},
+    );
+    // The board's drawing is only needed once a round runs, so it is fetched ahead for those who have data to spare.
+    if (!screens.has(id) && !asked.has(id) && (spare() || (hs && hs.phase !== "lobby"))) {
+      asked.add(id);
+      void loadScreen(id).then(
+        (u) => {
+          screens.set(id, u);
+          if (hs?.phase !== "lobby") draw();
+        },
+        // Tried again after a pause: each redraw until then would otherwise ask at once.
+        () => setTimeout(() => asked.delete(id), 5000),
+      );
+    }
   }
 
   /** Who is knocking, each with a way in and out, on the lobby and while a round runs. */
@@ -964,15 +1129,15 @@ export function hostScreen(ctx: Ctx, back?: string): Screen {
 <section class="panel join-card"><h2>${esc(ui("joinWith"))}</h2><div class="codeqr"><div><div class="bigcode" role="img" aria-label="${esc(ui("codeField"))}: ${esc(code.join(" "))}">${code.map((c) => `<span aria-hidden="true"><b>${esc(c)}</b></span>`).join("")}</div><p>${esc(ui("scanOr"))}</p><button class="btn" type="button" data-act="copy" data-fid="copy">${esc(copied ? ui("linkCopied") : ui("copyLink"))}</button>${copyFailed ? `<p class="alert">${esc(ui("copyFail"))}</p>` : ""}</div><div class="qrbox">${qrSvg(link, ui("qrLabel"))}</div></div></section>
 <section class="panel knockcard">${knocks(s)}<button class="btn wide" type="button" data-act="lock" aria-pressed="${s.locked}" data-fid="lock">${esc(s.locked ? ui("unlock") : ui("lock"))}</button>${s.locked ? `<p class="note">${esc(ui("lockedNote"))}</p>` : ""}</section>
 <section class="panel crowdcard"><h2>${esc(ui("inside", { n: admitted.length, max: MAX_PLAYERS }))}</h2>${admitted.length === 0 ? `<p class="note">${esc(ui("emptyArena"))}</p>` : `<ul class="crowd">${admitted.map((p) => `<li${p.slot === null ? ' class="away"' : ""}>${stickerHtml(p.avatar, p.id)}<span class="name">${esc(p.nickname)}${p.slot === null ? ` <small>(${esc(ui("away"))})</small>` : ""}</span></li>`).join("")}</ul>`}${full ? `<p class="note">${esc(ui("fullNote"))}</p>` : ""}</section>
-<section class="panel setup">${
+<section class="panel setup"${starting ? " inert" : ""}>${
       draft
         ? `<h2>${esc(ui("chooseGame"))}</h2>${picker("host", draft)}`
         : `<div class="pick-confirmed ${kindClass(game)}">${gameArt(game)}<div class="grow"><span class="lbl">${esc(ui("game"))}</span><h2>${esc(gameName(game))}</h2></div><button class="btn" data-act="changeGame" data-fid="changeGame"${starting ? " disabled" : ""}>${esc(ui("changeGame"))}</button></div>
-${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "nap" ? `<div class="field"><span class="lbl" id="l-shark">${word("Shark sleeps", "A cápa alvása")}</span><div class="segs" role="group" aria-labelledby="l-shark">${(["short", "medium", "long"] as const).map((m) => seg(`shark-${m}`, m === "short" ? word("Short", "Rövid") : m === "long" ? word("Long", "Hosszú") : word("Medium", "Közepes"), shark === m, "shark", m)).join("")}</div></div>` : ""}${game === "gulp" ? `<div class="field"><span class="lbl" id="l-swim">${word("Fish swim", "A halak úszása")}</span><div class="segs" role="group" aria-labelledby="l-swim">${(["slow", "medium", "fast"] as const).map((m) => seg(`swim-${m}`, m === "slow" ? word("Slow", "Lassú") : m === "fast" ? word("Fast", "Gyors") : word("Medium", "Közepes"), swim === m, "swim", m)).join("")}</div></div>` : ""}${game === "reef" ? `<div class="field"><span class="lbl" id="l-corals">${word("Corals come", "Így jönnek a korallok")}</span><div class="segs" role="group" aria-labelledby="l-corals">${(["calm", "wild"] as const).map((m) => seg(`corals-${m}`, m === "calm" ? word("In small groups", "Kis csoportokban") : word("All mixed", "Teljesen vegyesen"), corals === m, "corals", m)).join("")}</div></div>` : ""}${game === "juggle" ? `<div class="field"><span class="lbl" id="l-sink">${word("Balls sink", "A labdák süllyednek")}</span><div class="segs" role="group" aria-labelledby="l-sink">${(["slow", "medium", "fast"] as const).map((m) => seg(`sink-${m}`, m === "slow" ? word("Slowly", "Lassan") : m === "fast" ? word("Fast", "Gyorsan") : word("Medium", "Közepesen"), sink === m, "sink", m)).join("")}</div></div>` : ""}${game === "product4" && p4Loaded ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
+${game === "zoo" ? `<div class="field"><span class="lbl" id="l-length">${word("Race length", "A verseny hossza")}</span><div class="segs" role="group" aria-labelledby="l-length">${(["5", "3", "cup"] as const).map((m) => seg(`length-${m}`, m === "cup" ? word("Knockout", "Kieséses") : ui("minutesN", { n: Number(m) }), zooRace === m, "length", m)).join("")}</div></div>` : ""}${game === "nap" ? `<div class="field"><span class="lbl" id="l-shark">${word("Shark sleeps", "A cápa alvása")}</span><div class="segs" role="group" aria-labelledby="l-shark">${(["short", "medium", "long"] as const).map((m) => seg(`shark-${m}`, m === "short" ? word("Short", "Rövid") : m === "long" ? word("Long", "Hosszú") : word("Medium", "Közepes"), shark === m, "shark", m)).join("")}</div></div>` : ""}${game === "gulp" ? `<div class="field"><span class="lbl" id="l-swim">${word("Fish swim", "A halak úszása")}</span><div class="segs" role="group" aria-labelledby="l-swim">${(["slow", "medium", "fast"] as const).map((m) => seg(`swim-${m}`, m === "slow" ? word("Slow", "Lassú") : m === "fast" ? word("Fast", "Gyors") : word("Medium", "Közepes"), swim === m, "swim", m)).join("")}</div></div>` : ""}${game === "reef" ? `<div class="field"><span class="lbl" id="l-corals">${word("Corals come", "Így jönnek a korallok")}</span><div class="segs" role="group" aria-labelledby="l-corals">${(["calm", "wild"] as const).map((m) => seg(`corals-${m}`, m === "calm" ? word("In small groups", "Kis csoportokban") : word("All mixed", "Teljesen vegyesen"), corals === m, "corals", m)).join("")}</div></div>` : ""}${game === "juggle" ? `<div class="field"><span class="lbl" id="l-sink">${word("Balls sink", "A labdák süllyednek")}</span><div class="segs" role="group" aria-labelledby="l-sink">${(["slow", "medium", "fast"] as const).map((m) => seg(`sink-${m}`, m === "slow" ? word("Slowly", "Lassan") : m === "fast" ? word("Fast", "Gyorsan") : word("Medium", "Közepesen"), sink === m, "sink", m)).join("")}</div></div>` : ""}${game === "product4" ? `<div class="field"><label class="check"><input type="checkbox" data-negatives data-fid="negatives"${negatives ? " checked" : ""}><span>${esc(ui("p4Negatives"))}</span></label></div>` : ""}${game === "balance" ? `<div class="field"><span class="lbl" id="l-grade">${esc(ui("balance.grade"))}</span><div class="segs" role="group" aria-labelledby="l-grade">${[1, 2, 3, 4, 5, 6, 7, 8].map((g) => seg(`grade-${g}`, String(g), grade === g, "grade", String(g))).join("")}</div></div>` : ""}<div class="field"><span class="lbl" id="l-mode">${esc(ui("questions"))}</span><div class="segs" role="group" aria-labelledby="l-mode">${modes.map((m) => seg(`mode-${m}`, modeName(m), mode === m, "mode", m)).join("")}</div></div>
 ${mode === "same-questions" ? `<div class="field"><label class="lbl" for="level">${esc(ui("level"))}</label><select id="level" data-level data-fid="level"><option value=""${level === "" ? " selected" : ""}>${esc(ui("levelMedian"))}</option>${Array.from({ length: topLevel }, (_, i) => `<option value="${i}"${level === String(i) ? " selected" : ""}>${esc(ui("levelN", { n: i + 1 }))}</option>`).join("")}</select></div>` : ""}
 ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><summary class="btn" data-fid="skills-sum">${esc(ui("maths"))} · ${selected.length}</summary><div class="checks">${skillList}</div></details>`
     }</section>
-<div class="startbox"><div class="startbar"><button class="btn primary big wide" type="button" data-act="start" data-fid="start" aria-describedby="why"${why ? " disabled" : ""}>${esc(ui("start"))}</button><p class="hint" id="why">${esc(why ? ui(why) : "")}</p></div>${startFailed ? `<p class="alert" role="alert">${esc(ui("loadFailed"))}</p>` : ""}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>
+<div class="startbox">${held ? heldHtml(s) : `<div class="startbar"><button class="btn primary big wide" type="button" data-act="start" data-fid="start" aria-describedby="why"${why ? " disabled" : ""}>${esc(ui("start"))}</button><p class="hint" id="why">${esc(why ? ui(why) : "")}</p></div>`}${startFailed ? `<p class="alert" role="alert">${esc(ui("loadFailed"))}</p>` : ""}<button class="btn" type="button" data-act="close" data-fid="close">${esc(ui("endArena"))}</button></div>
 </div>`;
   }
 
@@ -981,7 +1146,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     const awards = currentAwards(s);
     const id = s.round?.config.gameId ?? game;
     const shown = isMaterial(id) ? screens.get(id) : undefined;
-    if (isMaterial(id) && !screens.has(id)) prepare(id);
+    if (isMaterial(id) && !screens.has(id) && !asked.has(id)) prepare(id);
     // Only each table's public part leaves the host's state, so a private hand never reaches the shared screen.
     const tables =
       shown?.pub && s.round?.hosted
@@ -1114,15 +1279,14 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
     else if (name === "useGame" && draft) {
       const changed = game !== draft;
       game = draft;
-      if (changed) {
-        picked();
-      }
+      if (changed) picked();
       closePicker();
     } else if (name === "grade") {
       grade = Number(el.dataset.v);
       draw();
     } else if (name === "length") {
       zooRace = el.dataset.v as typeof zooRace;
+      nameGame();
       draw();
     } else if (name === "sink") {
       sink = el.dataset.v as typeof sink;
@@ -1137,7 +1301,7 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       shark = el.dataset.v as typeof shark;
       draw();
     } else if (name === "cupnext") {
-      void nextRound();
+      nextRound();
     } else if (name === "classfull") {
       classShut = undefined;
       draw();
@@ -1165,7 +1329,17 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       );
     } else if (name === "start") {
       void start();
+    } else if (name === "without" && hs) {
+      void release(true);
+    } else if (name === "unhold") {
+      unhold();
+      // A knockout waits out another count rather than asking again at once.
+      deadline = undefined;
+      ctx.memory.remove("cupNext");
+      draw();
+      syncClass();
     } else if (name === "again") {
+      unhold();
       mode = null;
       host?.backToLobby();
     } else if (name === "showall") {
@@ -1232,8 +1406,11 @@ ${setupHtml()}<details class="skills" data-skills${skillsOpen ? " open" : ""}><s
       if (draft && el.matches("[data-pick]")) browse(el.value as GameKey);
       else if (el.dataset.set) {
         const k = el.dataset.set;
-        if (k === "source") setup.source = el.value === "printed" ? "printed" : "generated";
-        else if (k === "pack") setup.pack = el.value;
+        if (k === "source") {
+          setup.source = el.value === "printed" ? "printed" : "generated";
+          // The printed deck is fetched as soon as it is chosen.
+          if (setup.source === "printed") preload(game);
+        } else if (k === "pack") setup.pack = el.value;
         else if (k === "seating") setup.seating = el.value === "level" ? "level" : "random";
         else if (k === "colour") setup.colour = el.value;
         else if (k === "mission") setup.mission = el.value;

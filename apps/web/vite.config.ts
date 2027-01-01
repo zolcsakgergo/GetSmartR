@@ -16,7 +16,9 @@ export default defineConfig({
         },
         // Every import repeats its file's hash, which gzip cannot shrink, so the hash is kept short. Seven characters,
         // not six: Rolldown refuses six once a build has more than 64 files (INVALID_OPTION), and seven costs about 40
-        // bytes over six on the first load while still telling two versions of one file apart.
+        // bytes over six on the first load while still telling two versions of one file apart. Hex, because the wider
+        // default alphabet compresses worse, by an amount that swings with each build's own hashes.
+        hashCharacters: "hex",
         entryFileNames: "assets/[name]-[hash:7].js",
         // Printed decks are content fetched only for printed play; naming them apart keeps them out of a game's code chunk.
         chunkFileNames: (chunk) =>
@@ -57,10 +59,23 @@ export const __vitePreload = (load, deps = []) => Promise.all(deps.map((dep) => 
     delete styles[dep];
     no(Error(dep));
   };
-  document.head.append(link);
+  document.body.append(link);
 }))).then(load);
 export const __vitePreloadThunk = (load, deps) => __vitePreload(load, deps).then((run) => run());`
           : undefined,
+    },
+    {
+      // A stylesheet in the head holds back the first paint and every script after it. At the end of the body it leaves
+      // the first shell readable, in the browser's language and with a working Reload, while the file is on its way.
+      name: "shell-before-styles",
+      apply: "build",
+      transformIndexHtml: {
+        order: "post",
+        handler: (html: string) => {
+          const link = /\s*<link rel="stylesheet"[^>]*>/.exec(html)?.[0] ?? "";
+          return html.replace(link, "").replace("</body>", `${link}\n  </body>`);
+        },
+      },
     },
     {
       name: "security-headers",

@@ -1,4 +1,5 @@
 import type { TugPublic } from "@getsmartr/core";
+import { tugTeams } from "../loading.ts";
 import {
   backdrop,
   camera,
@@ -12,7 +13,6 @@ import {
   stillPlease,
 } from "../sea/stage.ts";
 
-const TEAMS = "zoo/teams";
 const THINGS = "zoo/things";
 // From the packed pictures: a cell of the animals' grid, the point an animal stands on in it, and one of its pixels
 // in the scene's units. Three animals to a side, and the grid's rows are those six.
@@ -28,15 +28,26 @@ const [POND, POST0, POST1, BOW] = [
 const GROUND = 80;
 
 /** The animals of one side pulling the rope. Frames: 0 to 3 pull, 4 and 5 slip, 6 to 9 cheer, 10 and 11 sit dizzy. */
-function animal({ c }: Stage, row: number, frame: number, x: number, y: number, size: number) {
-  const im = picture(TEAMS);
+function animal(
+  { c }: Stage,
+  sheet: string,
+  row: number,
+  frame: number,
+  x: number,
+  y: number,
+  size: number,
+) {
+  const im = picture(sheet);
   if (!im) return;
+  // The cells below are measured on the full sheet.
+  const k = im.naturalWidth / (CW * 12);
   const z = size * UNIT;
   c.save();
   c.translate(x, y);
   // The second side faces the first.
   if (row > 2) c.scale(-1, 1);
-  c.drawImage(im, Math.floor(frame) * CW, row * CH, CW, CH, -AX * z, -AY * z, CW * z, CH * z);
+  const [sw, sh] = [CW * k, CH * k];
+  c.drawImage(im, Math.floor(frame) * sw, row * sh, sw, sh, -AX * z, -AY * z, CW * z, CH * z);
   c.restore();
 }
 
@@ -50,6 +61,7 @@ export function tugScene(
   read: () => { pub: TugPublic; crowd: boolean } | undefined,
   gone?: () => void,
 ) {
+  const sheet = tugTeams();
   let knot: number | undefined;
   const right = [0, 0];
   let won = 0;
@@ -156,7 +168,7 @@ export function tugScene(
       c.beginPath();
       c.ellipse(x, y + 1, 27 * scale, 7 * scale, 0, 0, 7);
       c.fill();
-      animal(s, a.side * 3 + (a.i % 3), frame, x, y - up, scale);
+      animal(s, sheet, a.side * 3 + (a.i % 3), frame, x, y - up, scale);
     }
     if (!pub.over) part(s, THINGS, BOW, off + jig, rope + 1, many ? 0.8 : 1.05);
     c.restore();

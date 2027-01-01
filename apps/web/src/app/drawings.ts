@@ -305,7 +305,12 @@ export function pyramidArt(label: string, rows: readonly (readonly (number | nul
 
 /** A picture from `public/sea` of a whole card: the first load has no room to draw one. */
 const card = (label: string, name: string): string =>
-  svg("0 0 340 150", label, `<image href="/sea/${name}-card.webp" width="340" height="150"/>`);
+  // An <image> is fetched at once, shown or not; this one waits until its card comes into view.
+  svg(
+    "0 0 340 150",
+    label,
+    `<foreignObject width="340" height="150"><img src="/sea/${name}-card.webp" width="340" height="150" loading="lazy" alt=""></foreignObject>`,
+  );
 /** A sleeping shark beside a heap of pearls, with a fish carrying one away. */
 export const napArt = (label: string): string => card(label, "nap");
 /** A turtle going for a little fish with a sum on it, a shark behind. */

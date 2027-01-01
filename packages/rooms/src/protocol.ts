@@ -122,7 +122,17 @@ export const pingMsg = z.object({
   rttMs: z.optional(int(0, 60_000)),
 });
 
+/**
+ * The kid's page holds everything it needs to play the start the host numbered, or with `wait` has begun to fetch it.
+ */
+export const readyMsg = z.object({
+  type: z.literal("ready"),
+  n: int(1, 1e6),
+  wait: z.optional(z.boolean()),
+});
+
 export const playerMsg = z.discriminatedUnion("type", [
+  readyMsg,
   helloMsg,
   answerMsg,
   actionMsg,
@@ -272,7 +282,20 @@ export const pongMsg = z.object({
   heldMs: z.optional(z.number()),
 });
 
+/**
+ * The game to fetch: `n` is 0 when the teacher has only picked it, and numbers the start that waits for this kid to
+ * answer `ready`.
+ */
+export const prepareMsg = z.object({
+  type: z.literal("prepare"),
+  gameId,
+  n: int(0, 1e6),
+  /** The track length the teacher's setup would give Zoo Escape; other games ignore it. */
+  course: z.optional(int(0, 99)),
+});
+
 export const hostMsg = z.discriminatedUnion("type", [
+  prepareMsg,
   welcomeMsg,
   deniedMsg,
   lobbyMsg,

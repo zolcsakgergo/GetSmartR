@@ -10,17 +10,25 @@ import {
   WARMUP_QUESTIONS,
   warmupPool,
 } from "@getsmartr/core";
-import { randomToken } from "@getsmartr/rooms";
-import { esc, loadProduct4, render } from "./dom.ts";
+import { loadGame, randomToken } from "@getsmartr/rooms";
+import { BOARDS, esc, render } from "./dom.ts";
 import { homeScreen } from "./home.ts";
 import { gameName, ui } from "./i18n.ts";
 import { avatarSeat } from "./identity.ts";
+import { loading, spare } from "./loading.ts";
 import { chosen, finished, type PickerGame } from "./picker.ts";
 import { type PlaySnap, PlayView } from "./play.ts";
 import type { Solo } from "./practice-table.ts";
 import { againHtml, resultsHtml } from "./results.ts";
 import type { Ctx, Screen, ScreenFactory } from "./screen.ts";
-import { isMaterial, type MaterialGame, TableView, tableHead } from "./table.ts";
+import {
+  type GameUi,
+  isMaterial,
+  loadScreen,
+  type MaterialGame,
+  TableView,
+  tableHead,
+} from "./table.ts";
 
 const COLOURS = ["red", "orange", "gold", "green", "blue", "silver"];
 /** Longest a solo Race or Survival may run, as in a room. */
@@ -33,6 +41,28 @@ const SOLO_CAP_MS: Record<LegacyGameId, number> = {
 const WARMUP_CLOCK_MS = 3_600_000;
 /** A kid's answer time is never counted as faster than this, as in a room. */
 const MIN_ELAPSED_MS = 300;
+
+/** The games with a solo screen of their own, each fetched when first asked for. */
+const OWN: Partial<Record<PickerGame, () => Promise<ScreenFactory>>> = {
+  bingo: () => import("./bingo.ts").then((m) => m.bingoScreen),
+  pinit: () => BOARDS.pinit().then((m) => m.pinSoloScreen),
+  pyramid: () => BOARDS.pyramid().then((m) => m.pyramidScreen),
+  product4: () => BOARDS.product4().then((m) => m.product4Solo),
+  balance: () => BOARDS.balance().then((m) => m.balanceScreen),
+  target: () => BOARDS.target().then((m) => m.targetSoloScreen),
+  reef: () => BOARDS.reef().then((m) => m.reefSoloScreen),
+  gulp: () => BOARDS.gulp().then((m) => m.gulpSoloScreen),
+  juggle: () => BOARDS.juggle().then((m) => m.juggleSoloScreen),
+  nap: () => BOARDS.nap().then((m) => m.napSoloScreen),
+  zoo: () =>
+    Promise.all([import("./zoo-solo.ts"), loadGame("zoo")]).then(
+      ([m, driver]) =>
+        (ctx) =>
+          m.zooSoloScreen(ctx, driver),
+    ),
+};
+/** A table game played alone needs its referee and its board. */
+const table = (id: MaterialGame) => Promise.all([import("./practice-table.ts"), loadScreen(id)]);
 
 type Stage = "intro" | "warmup" | "open" | "setup" | "play" | "table" | "done";
 
@@ -50,34 +80,24 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
   let timer: ReturnType<typeof setInterval> | null = null;
   let solo: Solo | null = null;
   let tableGame: MaterialGame = "fortune";
+  let tableUi: GameUi;
   let tview: TableView | null = null;
   let colour = "red";
   let mission = 1;
-  let loading = false;
-  let failed = false;
+  let pending = false;
   let active = true;
   let shown: Stage | undefined;
+  // The chosen game is on its way while the warm-up or its setup is read.
+  if (spare())
+    (isMaterial(card) ? table(card) : (OWN[card]?.() ?? Promise.resolve())).catch(() => {});
 
-  async function whileLoading(load: () => Promise<(() => void) | undefined>): Promise<void> {
-    if (loading) return;
-    loading = true;
-    failed = false;
-    draw();
-    try {
-      const finish = await load();
-      if (active) finish?.();
-    } catch {
-      failed = true;
-    } finally {
-      loading = false;
-      if (active) draw();
-    }
-  }
-
-  function launch(load: () => Promise<ScreenFactory>): void {
-    void whileLoading(async () => {
-      const screen = await load();
-      return () => ctx.go(screen);
+  function whileLoading<T>(get: () => Promise<T>, then: (value: T) => void): void {
+    pending = true;
+    // Only the setup has a view of its own to go back to.
+    const back = stage === "setup" ? () => (pending = false) : () => ctx.go(homeScreen);
+    void loading(get, back, `game.${card}`).then((value) => {
+      pending = false;
+      if (active) then(value);
     });
   }
 
@@ -129,24 +149,27 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
 
   /** Starts a game the host would run, here with this tab as the host: the same rules and drawing as a Brain Arena. */
   function beginTable(id: MaterialGame): void {
-    void whileLoading(async () => {
-      const { startSolo } = await import("./practice-table.ts");
-      if (!active) return;
-      const me = ctx.me();
-      const loaded = await startSolo({
-        game: id,
-        catalog: defaultCatalog,
-        skills: unlockedSkills(learner, defaultCatalog).map((sk) => sk.id),
-        learner,
-        seed: randomToken(8),
-        locale: ctx.lang(),
-        name: me.nickname,
-        avatar: me.avatar,
-        computerName: ui(id === "tug" ? "tug.pacer" : "computer"),
-        ...(id === "detectives" ? { colour, mission } : {}),
-      });
-      return () => {
+    const me = ctx.me();
+    whileLoading(
+      async () => {
+        const [m, screen] = await table(id);
+        const started = await m.startSolo({
+          game: id,
+          catalog: defaultCatalog,
+          skills: unlockedSkills(learner, defaultCatalog).map((sk) => sk.id),
+          learner,
+          seed: randomToken(8),
+          locale: ctx.lang(),
+          name: me.nickname,
+          avatar: me.avatar,
+          computerName: ui(id === "tug" ? "tug.pacer" : "computer"),
+          ...(id === "detectives" ? { colour, mission } : {}),
+        });
+        return [started, screen] as const;
+      },
+      ([loaded, screen]) => {
         solo = loaded;
+        tableUi = screen;
         tableGame = id;
         stage = "table";
         stop();
@@ -156,8 +179,9 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
           const label = ctx.root.querySelector<HTMLElement>("[data-act=stopTable]");
           if (label && solo?.over()) label.textContent = ui("seeResults");
         }, 250);
-      };
-    });
+        draw();
+      },
+    );
   }
 
   /** Missions of the chosen colour this tab has unlocked: the first, then each one after a mission is cracked. */
@@ -284,8 +308,6 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
 
   function draw(): void {
     const me = ctx.me();
-    const disabled = loading ? " disabled" : "";
-    const error = failed ? `<p class="alert" role="alert">${esc(ui("loadFailed"))}</p>` : "";
     if (stage !== "play" && stage !== "warmup") view = null;
     if (stage !== "table") tview = null;
     if (stage !== shown) scrollTo(0, 0);
@@ -295,16 +317,10 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
         ctx.root,
         `<div class="narrow stack"><h1>${esc(ui("warmup"))}</h1><p class="lead">${esc(ui("warmupIntro"))}</p><button class="btn primary big" type="button" data-act="warmup" data-fid="go">${esc(ui("play"))}</button><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
       );
-    } else if (stage === "open") {
-      // Only seen while the game's own code loads, or when it failed to.
-      render(
-        ctx.root,
-        `<div class="narrow stack"><h1>${esc(gameName(card))}</h1>${error}<button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
-      );
     } else if (stage === "setup") {
       render(
         ctx.root,
-        `<div class="narrow stack"><h1>${esc(gameName("detectives"))}</h1>${error}<div class="field"><label class="lbl" for="colour">${esc(ui("detectives.colour"))}</label><select id="colour" data-colour data-fid="colour"${disabled}>${COLOURS.map((c) => `<option value="${c}"${c === colour ? " selected" : ""}>${esc(ui(`colour.${c}`))}</option>`).join("")}</select></div><div class="field"><label class="lbl" for="mission">${esc(ui("detectives.missionPick"))}</label><select id="mission" data-mission data-fid="mission"${disabled}>${Array.from({ length: unlockedMissions() }, (_, i) => `<option value="${i + 1}"${i + 1 === mission ? " selected" : ""}>${i + 1}</option>`).join("")}</select></div><button class="btn primary big" type="button" data-act="startTable" data-fid="go"${disabled}>${esc(ui("play"))}</button><button class="btn" type="button" data-act="home"${disabled}>${esc(ui("back"))}</button></div>`,
+        `<div class="narrow stack"><h1>${esc(gameName("detectives"))}</h1><div class="field"><label class="lbl" for="colour">${esc(ui("detectives.colour"))}</label><select id="colour" data-colour data-fid="colour">${COLOURS.map((c) => `<option value="${c}"${c === colour ? " selected" : ""}>${esc(ui(`colour.${c}`))}</option>`).join("")}</select></div><div class="field"><label class="lbl" for="mission">${esc(ui("detectives.missionPick"))}</label><select id="mission" data-mission data-fid="mission">${Array.from({ length: unlockedMissions() }, (_, i) => `<option value="${i + 1}"${i + 1 === mission ? " selected" : ""}>${i + 1}</option>`).join("")}</select></div><button class="btn primary big" type="button" data-act="startTable" data-fid="go">${esc(ui("play"))}</button><button class="btn" type="button" data-act="home">${esc(ui("back"))}</button></div>`,
       );
     } else if (stage === "table" && solo) {
       const kept = tview && ctx.root.querySelector<HTMLElement>("[data-play]");
@@ -318,7 +334,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
       // A language change redraws the words around the game; its own node keeps what the child has typed.
       if (kept) at.replaceWith(kept);
       else
-        tview = new TableView(at, tableGame, {
+        tview = new TableView(at, tableGame, tableUi, {
           send: (a) => {
             solo?.act(a);
             saveProgress();
@@ -371,40 +387,12 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
   /** Opens the chosen game. */
   function open(): void {
     stage = "open";
+    const own = OWN[card];
+    if (own) {
+      whileLoading(own, ctx.go);
+      return;
+    }
     switch (card) {
-      case "bingo":
-        launch(() => import("./bingo.ts").then((m) => m.bingoScreen));
-        break;
-      case "pinit":
-        launch(() => import("./pinit.ts").then((m) => m.pinSoloScreen));
-        break;
-      case "pyramid":
-        launch(() => import("./pyramid.ts").then((m) => m.pyramidScreen));
-        break;
-      case "product4":
-        launch(() => loadProduct4().then((m) => m.product4Solo));
-        break;
-      case "balance":
-        launch(() => import("./balance.ts").then((m) => m.balanceScreen));
-        break;
-      case "target":
-        launch(() => import("./target.ts").then((m) => m.targetSoloScreen));
-        break;
-      case "reef":
-        launch(() => import("./reef.ts").then((m) => m.reefSoloScreen));
-        break;
-      case "gulp":
-        launch(() => import("./gulp.ts").then((m) => m.gulpSoloScreen));
-        break;
-      case "juggle":
-        launch(() => import("./juggle.ts").then((m) => m.juggleSoloScreen));
-        break;
-      case "nap":
-        launch(() => import("./nap.ts").then((m) => m.napSoloScreen));
-        break;
-      case "zoo":
-        launch(() => import("./zoo-solo.ts").then((m) => m.zooSoloScreen));
-        break;
       case "detectives":
         tableGame = card;
         stage = "setup";
@@ -414,7 +402,7 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
         if (isMaterial(card)) beginTable(card);
         else {
           solo = null;
-          begin(card, false);
+          begin(card as LegacyGameId, false);
         }
     }
   }
@@ -423,11 +411,10 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
     // The warm-up keeps its answers as it goes, so only a game in progress is lost by leaving.
     busy: () => stage === "play" || (stage === "table" && !solo?.over()),
     render() {
-      if (stage === "open" && !loading && !failed) open();
-      else draw();
+      if (stage !== "open") draw();
+      else if (!pending) open();
     },
     act(name, el) {
-      if (loading && name !== "home") return;
       if (view?.act(name, el) || tview?.act(name, el)) return;
       if (name === "warmup") begin("sprint", true);
       else if (name === "again") open();
@@ -436,7 +423,6 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
       else if (name === "home") ctx.go(homeScreen);
     },
     input(ev) {
-      if (loading) return;
       const el = ev.target as HTMLSelectElement;
       if (el.matches("[data-colour]")) {
         colour = el.value;
@@ -445,7 +431,6 @@ export function practiceScreen(ctx: Ctx, card: PickerGame): Screen {
       } else if (el.matches("[data-mission]")) mission = Number(el.value);
     },
     keydown(ev) {
-      if (loading) return;
       if (stage === "play" || stage === "warmup") view?.key(ev);
       else if (stage === "table") tview?.keydown(ev);
     },
